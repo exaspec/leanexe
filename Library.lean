@@ -316,6 +316,7 @@ public import Library.Numerics.Interval.Elementary.PowerProof
 public import Library.Numerics.Interval.Elementary.TanProof
 public import Library.Numerics.Interval.Elementary.Atan2Proof
 public import Library.Numerics.Interval.Elementary.HypotProof
+public import Library.Numerics.Interval.Elementary.Distance
 public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Limiters.Minmod.Proof

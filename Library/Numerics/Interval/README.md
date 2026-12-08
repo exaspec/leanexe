@@ -142,6 +142,7 @@ Each function `fI` but `hypotI` has four theorems.  `fI_status` states that its 
 | `hypotI_sound`, `encloses_hypotI`, `hypot_scale` | [`HypotProof.lean`](Elementary/HypotProof.lean) | An accepted `hypotI` contains `√(x² + y²)` for every pair of points. |
 | `increasing4_sound`, `outward3_upper`, `outward4_upper` and their lower forms | [`Outward.lean`](Elementary/Outward.lean) | Three and four steps outward bound a value from a word within two and three steps of its rounding. |
 | `increasing_accepted_on` and its siblings, `outward2_accepted_of` | [`Accept.lean`](Elementary/Accept.lean) | The reference of a real of magnitude at most `2 ^ 1023` lies far enough from infinity that the words a few steps from it are finite, so the outward steps accept. |
+| `tanhI_lower_close`, `tanhI_upper_close`, `outward4_lower_close`, `outward4_upper_close` | [`Distance.lean`](Elementary/Distance.lean) | The ends of an accepted `tanhI` lie within `2 ^ -46` of `tanh` at the operand's finite ends; four steps outward from a word within three steps of the rounding of `y`, for `\|y\| ≤ 1`, lie within `2 ^ -46` of `y`. |
 
 The theorems hold for the library's tables: `expI`, the other wrappers, and the master theorems fix them, and `fIWith` applied to the same tables is the same term.
 

@@ -33,8 +33,8 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 
 # The tests of make check, the longest first, since make -j starts them in this order.
 CHECK = clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad \
-  linalginterval conjunction talos script-host \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown cells \
+  jets forms relax linalginterval conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
@@ -201,6 +201,48 @@ regex:
 polynomial: emit-polynomial
 	uv run tests/polynomial/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/polynomial.wasm
 
+# The cell module's statuses, cell intervals, region bounds, and spreads in Wasmtime against its
+# specification, exact rational values, the exact ranges of polynomials, and
+# rigorous enclosures of sinusoids, with a perturbation of a sinusoid that vanishes at the nodes,
+# and then with five seeded faults, each of which the check must detect.  Needs uv and the Wasmtime
+# host.
+cells: emit-libcells
+	uv run tests/cells/check.py build/tools/leanexe-wasmtime-host build/verified/libcells.wasm
+	for f in wide drop status slope spread; do \
+	  uv run tests/cells/check.py build/tools/leanexe-wasmtime-host build/verified/libcells.wasm --fault $$f; \
+	done
+
+# The jet module's sums, products, affine maps, tanh, and sharp tanh in Wasmtime against the clauses
+# of its specification in exact rational arithmetic, the values and derivatives of polynomials and of
+# tanh of polynomials on cells, and networks of affine layers with pointwise squares and with one or
+# two tanh layers, then with six seeded faults, each of which the check must detect.  Needs uv and
+# the Wasmtime host.
+jets: emit-libjets
+	uv run tests/jets/check.py build/tools/leanexe-wasmtime-host build/verified/libjets.wasm
+	for f in widen accept sign vec sharp loose; do \
+	  uv run tests/jets/check.py build/tools/leanexe-wasmtime-host build/verified/libjets.wasm --fault $$f; \
+	done
+
+# The affine forms of the module libforms in Wasmtime against the clauses of their specification
+# in exact rational arithmetic, x - x and linear networks against the interval affine map of
+# liblinalgaffine and the exact range, forms through tanh against the interval tanh of libjets, then
+# with three seeded faults, each of which the check must detect.  Needs uv and the Wasmtime host.
+forms: emit-libforms emit-liblinalgaffine emit-libjets
+	uv run tests/forms/check.py build/tools/leanexe-wasmtime-host build/verified/libforms.wasm build/verified/liblinalgaffine.wasm build/verified/libjets.wasm
+	for f in residual range tanh; do \
+	  uv run tests/forms/check.py build/tools/leanexe-wasmtime-host build/verified/libforms.wasm build/verified/liblinalgaffine.wasm build/verified/libjets.wasm --fault $$f; \
+	done
+
+# The tanh relaxations of the module librelax in Wasmtime against the clauses of their
+# specification with exact rational enclosures of tanh, false proposals that must not be certified,
+# and the slack that chord and tangent relaxations need on partitions, then with two seeded faults,
+# each of which the check must detect.  Needs uv and the Wasmtime host.
+relax: emit-librelax
+	uv run tests/relax/check.py build/tools/leanexe-wasmtime-host build/verified/librelax.wasm
+	for f in accept slope; do \
+	  uv run tests/relax/check.py build/tools/leanexe-wasmtime-host build/verified/librelax.wasm --fault $$f; \
+	done
+
 # The panel integrator of the module libintegration in Wasmtime against exact rational arithmetic:
 # the statuses, the inclusion of the exact range and the integral in each accepted result, the
 # distance and acceptance clauses of integratePanels_master and integratePolynomial_master, the
@@ -249,6 +291,19 @@ integration-adaptive: emit-libadaptive
 linalgcontraction: emit-liblinalgcontraction
 	uv run tests/linalgcontraction/check.py build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalgcontraction.wasm
+
+# The CROWN bound of the module libcrown in Wasmtime against the clauses of its specification, with
+# the network evaluated in rational interval arithmetic with enclosures of tanh at sampled inputs,
+# the precision on networks of one map, the distance from the exact backward substitution with the
+# boxes of jetAffine and jetLayer of libjets and the lines of tanhRelax of librelax, x - x, a false
+# proposal that must give status 2, and the widths against interval propagation through jetLayer,
+# then with four seeded faults, each of which the check must detect.
+# Needs uv and the Wasmtime host.
+crown: emit-libcrown emit-libjets emit-librelax
+	uv run tests/crown/check.py build/tools/leanexe-wasmtime-host build/verified/libcrown.wasm build/verified/libjets.wasm build/verified/librelax.wasm
+	for f in narrow widen accept reject; do \
+	  uv run tests/crown/check.py build/tools/leanexe-wasmtime-host build/verified/libcrown.wasm build/verified/libjets.wasm build/verified/librelax.wasm --fault $$f; \
+	done
 
 # The channel contractions of the module liblinalgchannel in Wasmtime against exact rational
 # arithmetic: the statuses, the inclusion of the exact coordinate ranges of every box in each
@@ -373,6 +428,14 @@ linalginflatedmatmul-accumulation: emit-liblinalginflatedmatmul emit-liblinalgin
 	uv run tests/linalginflatedmatmul/accumulation.py build/tools/leanexe-wasmtime-host \
 	  build/verified/accumulation.wasm build/verified/liblinalginflatedmatmul.wasm \
 	  build/verified/liblinalginflatedmidrad.wasm build/verified/liblinalg64.wasm $(ACCUM_ARGS)
+
+# The networks of liblinalgtanhnet in Wasmtime on point inputs through depth: every accepted box
+# contains an enclosure of the exact network output that integer arithmetic computes, and the widths
+# of the boxes and their growth per layer for each affine method, which no theorem covers.
+# DEPTH_ARGS passes options such as sizes=4,16 depth=16 seed=2.  Needs uv and the Wasmtime host.
+linalgtanhnet: emit-liblinalgtanhnet
+	uv run tests/linalgtanhnet/depth.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalgtanhnet.wasm $(DEPTH_ARGS)
 
 # The conjunction program's intervals in native Lean contain the probabilities that mpmath
 # computes at 50 digits.  Needs uv.
@@ -1001,8 +1064,8 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 .PHONY: build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated \
-  linalginterval conjunction talos script-host \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown cells \
+  jets forms relax linalginterval conjunction talos script-host \
   slew-edges isla m7-isla $(ISLA:%=isla-%) \
   $(M7ISLA:%=m7-isla-%) \
   rv32-isla $(RV32ISLA:%=rv32-isla-%) running-sum running-sumfp pump-build pump wasi-process orderbook native-verified \
@@ -1013,7 +1076,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks $(WASI:%=wasi-%) wasi-host random-histogram \
   random-choice manifest-check bignum bignum-native wgsl ptx ptx-nearest gpt32-wasm gpt32-swiftshader gpt32-llvmpipe \
   gpt32-cuda layout doc-links vkb orbit attitude attitude-q gate-assignment gate-distribution gate passivesafety frames \
-  elementary integration fouriercoeff linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
+  elementary integration fouriercoeff linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgtanhnet simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
   conjunction-benchmark conjunction-cara conjunction-accuracy conjunction-sweep drone-oracle rcv-native rcv-maine-native \
   a64-encode m7-encode rv32-encode delim-mirror m7-image m7 req usart3 m7-cosim a64-cosim rv32-cosim rv32-gen rv32-windows rv32-bounds rv32-pump rv32-pumpwin a64-fpvectors a64-fpexhaust \
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \

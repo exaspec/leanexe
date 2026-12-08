@@ -302,10 +302,16 @@ public import Library.Numerics.LinearAlgebra.Inflated.Compiled
 public import Library.Numerics.LinearAlgebra.Inflated.Affine.Compiled
 public import Library.Numerics.LinearAlgebra.Inflated.MatMul.Compiled
 public import Library.Numerics.LinearAlgebra.Inflated.MidRad.Compiled
+public import Library.Numerics.LinearAlgebra.TanhNet.Compiled
 public import Library.Numerics.Arithmetic.CeilSqrt.Compiled
 public import Library.Numerics.Bounds.Compiled
 public import Library.Numerics.Interval.Compiled
 public import Library.Numerics.Interval.Elementary.Compiled
+public import Library.Numerics.Interval.Cells.Compiled
+public import Library.Numerics.Interval.Jets.Compiled
+public import Library.Numerics.Interval.AffineForms.Compiled
+public import Library.Numerics.Interval.Relaxation.Compiled
+public import Library.Numerics.Interval.Crown.Compiled
 public import Library.Numerics.Polynomial.Compiled
 public import Library.Numerics.Limiters.Minmod.Compiled
 public import Library.Trees.WordTree.Compiled

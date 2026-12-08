@@ -14,6 +14,7 @@
 | [Inflated affine map](Inflated/Affine/README.md) | `intervalAffineInflated`, an interval affine map built row by row on the error-inflated enclosure of `dotEnclosure`. |
 | [Inflated matrix product](Inflated/MatMul/README.md) | `intervalMatMul`, the product of a point matrix with a box of matrices by error inflation, with its magnitude and error matrices. |
 | [Midpoint-radius product](Inflated/MidRad/README.md) | `midRadMul`, the product of two interval matrices in midpoint-radius form, with the midpoints and radii of its entries. |
+| [Networks of affine maps and interval tanh](TanhNet/README.md) | `netOutward`, `netInflated`, and `netMidRad`, `L` layers of an outward-rounded affine map, an error-inflated affine map, or a midpoint-radius product followed by interval tanh, with a measurement of the widths through depth. |
 
 Matrices use row-major flat arrays and `UInt64` dimensions.  Index and dimension arithmetic wraps
 modulo `2^64`.  Missing entries read as zero.  Dot products accumulate left to right with a
@@ -57,6 +58,10 @@ widens the midpoint product rounded to nearest by its error bound and by the com
 expression `|μA| ρB + ρA (|μB| + ρB)`, rounded up.
 [The channel contractions](Interval/Channel/README.md) apply the interval affine maps to boxes
 stored channel first, interval `j` of box `k` at `j s + k`.
+[The network family](TanhNet/README.md) composes `L` layers of `intervalAffine`,
+`intervalAffineInflated`, or `midRadMul` with the interval tanh `tanhVal` of [the
+jets](../Interval/Jets/README.md), proves that an accepted box contains the exact network output for
+every input of the input box, and measures how the widths grow per layer on point inputs.
 
 The [binary64 GPT](../../../Demos/Gpt/README.md) and [binary32 GPT](../../../Demos/Gpt32/README.md)
 demos import these functions.

@@ -40,6 +40,14 @@ public import Library.Numerics.Bignum.Third.Program
 public import Library.Numerics.Bounds.Program
 public import Library.Numerics.Interval.Program
 public import Library.Numerics.Interval.Elementary.Program
+public import Library.Numerics.Interval.Cells.Program
+public import Library.Numerics.Interval.Jets.Program
+public import Library.Numerics.Interval.Jets.Layer
+public import Library.Numerics.Interval.Jets.Sharp
+public import Library.Numerics.Interval.AffineForms.Program
+public import Library.Numerics.Interval.AffineForms.Tanh
+public import Library.Numerics.Interval.Relaxation.Program
+public import Library.Numerics.Interval.Crown.Program
 public import Library.Numerics.Polynomial.Program
 public import Library.Numerics.Decimal.ParseFloat.Program
 public import Library.Numerics.Decimal.PrintFloat.Program
@@ -85,6 +93,7 @@ public import Library.Numerics.LinearAlgebra.Interval.Contraction.Program
 public import Library.Numerics.LinearAlgebra.Inflated.Affine.Program
 public import Library.Numerics.LinearAlgebra.Inflated.MatMul.Program
 public import Library.Numerics.LinearAlgebra.Inflated.MidRad.Program
+public import Library.Numerics.LinearAlgebra.TanhNet.Program
 public import Library.Numerics.LinearAlgebra.Inflated.Program
 public import Library.Numerics.LinearAlgebra.Interval.Affine.Program
 public import Library.Numerics.LinearAlgebra.Interval.Channel.Program

@@ -168,10 +168,16 @@ liblinalginflated:Library.Numerics.LinearAlgebra.Inflated.Compiled:Library/Numer
 liblinalginflatedaffine:Library.Numerics.LinearAlgebra.Inflated.Affine.Compiled:Library/Numerics/LinearAlgebra/Inflated/Affine/File.lean
 liblinalginflatedmatmul:Library.Numerics.LinearAlgebra.Inflated.MatMul.Compiled:Library/Numerics/LinearAlgebra/Inflated/MatMul/File.lean
 liblinalginflatedmidrad:Library.Numerics.LinearAlgebra.Inflated.MidRad.Compiled:Library/Numerics/LinearAlgebra/Inflated/MidRad/File.lean
+liblinalgtanhnet:Library.Numerics.LinearAlgebra.TanhNet.Compiled:Library/Numerics/LinearAlgebra/TanhNet/File.lean
 libceilsqrt:Library.Numerics.Arithmetic.CeilSqrt.Compiled:Library/Numerics/Arithmetic/CeilSqrt/File.lean
 libbounds:Library.Numerics.Bounds.Compiled:Library/Numerics/Bounds/File.lean
 libinterval:Library.Numerics.Interval.Compiled:Library/Numerics/Interval/File.lean
 libelementary:Library.Numerics.Interval.Elementary.Compiled:Library/Numerics/Interval/Elementary/File.lean
+libcells:Library.Numerics.Interval.Cells.Compiled:Library/Numerics/Interval/Cells/File.lean
+libjets:Library.Numerics.Interval.Jets.Compiled:Library/Numerics/Interval/Jets/File.lean
+libforms:Library.Numerics.Interval.AffineForms.Compiled:Library/Numerics/Interval/AffineForms/File.lean
+librelax:Library.Numerics.Interval.Relaxation.Compiled:Library/Numerics/Interval/Relaxation/File.lean
+libcrown:Library.Numerics.Interval.Crown.Compiled:Library/Numerics/Interval/Crown/File.lean
 polynomial:Library.Numerics.Polynomial.Compiled:Library/Numerics/Polynomial/File.lean
 libminmod:Library.Numerics.Limiters.Minmod.Compiled:Library/Numerics/Limiters/Minmod/File.lean
 libtrees:Library.Trees.WordTree.Compiled:Library/Trees/WordTree/File.lean

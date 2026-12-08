@@ -67,6 +67,11 @@ public import Library.Numerics.Float64.Trig.Master
 public import Library.Numerics.Fourier.Master
 public import Library.Numerics.Interval.Master
 public import Library.Numerics.Interval.Elementary.Master
+public import Library.Numerics.Interval.Cells.Master
+public import Library.Numerics.Interval.Jets.Master
+public import Library.Numerics.Interval.AffineForms.Master
+public import Library.Numerics.Interval.Relaxation.Master
+public import Library.Numerics.Interval.Crown.Master
 public import Library.Numerics.Limiters.Minmod.Master
 public import Library.Numerics.LinearAlgebra.Binary32.Master
 public import Library.Numerics.LinearAlgebra.Float64.Master
@@ -80,6 +85,7 @@ public import Library.Numerics.LinearAlgebra.Inflated.Affine.Master
 public import Library.Numerics.LinearAlgebra.Inflated.Master
 public import Library.Numerics.LinearAlgebra.Inflated.MatMul.Master
 public import Library.Numerics.LinearAlgebra.Inflated.MidRad.Master
+public import Library.Numerics.LinearAlgebra.TanhNet.Master
 public import Library.Numerics.LinearAlgebra.Interval.Affine.Master
 public import Library.Numerics.LinearAlgebra.Interval.Channel.Master
 public import Library.Numerics.LinearAlgebra.Interval.Channel32.Master
@@ -321,6 +327,24 @@ master_registry [
   Library.Numerics.Interval.Elementary.hypotCore_master,
   Library.Numerics.Interval.Elementary.outward3_master,
   Library.Numerics.Interval.Elementary.increasing4_master,
+  Library.Numerics.Interval.Cells.cellBounds_master,
+  Library.Numerics.Interval.Cells.regionBound_master,
+  Library.Numerics.Interval.Cells.slope_master,
+  Library.Numerics.Interval.Cells.spread_master,
+  Library.Numerics.Interval.Jets.jetConst_master,
+  Library.Numerics.Interval.Jets.jetAdd_master,
+  Library.Numerics.Interval.Jets.jetMul_master,
+  Library.Numerics.Interval.Jets.jetAffine_master,
+  Library.Numerics.Interval.Jets.jetTanh_master,
+  Library.Numerics.Interval.Jets.jetTanhVec_master,
+  Library.Numerics.Interval.Jets.jetLayer_master,
+  Library.Numerics.Interval.Jets.jetTanhSharp_master,
+  Library.Numerics.Interval.AffineForms.formAffine_master,
+  Library.Numerics.Interval.AffineForms.formRange_master,
+  Library.Numerics.Interval.AffineForms.formTanh_master,
+  Library.Numerics.Interval.Relaxation.tanhRelax_master,
+  Library.Numerics.Interval.Relaxation.tanhCheck_master,
+  Library.Numerics.Interval.Crown.crownBound_master,
   Library.Numerics.Limiters.Minmod.minmod_master,
   Library.Numerics.LinearAlgebra.Binary32.scale32_master,
   Library.Numerics.LinearAlgebra.Binary32.axpyArray32_master,
@@ -360,6 +384,9 @@ master_registry [
   Library.Numerics.LinearAlgebra.Inflated.Affine.intervalAffineInflated_master,
   Library.Numerics.LinearAlgebra.Inflated.MatMul.intervalMatMul_master,
   Library.Numerics.LinearAlgebra.Inflated.MidRad.midRadMul_master,
+  Library.Numerics.LinearAlgebra.TanhNet.netOutward_master,
+  Library.Numerics.LinearAlgebra.TanhNet.netInflated_master,
+  Library.Numerics.LinearAlgebra.TanhNet.netMidRad_master,
   Library.Numerics.MultiPrecision.add_master,
   Library.Numerics.MultiPrecision.sub_master,
   Library.Numerics.MultiPrecision.mul_master,

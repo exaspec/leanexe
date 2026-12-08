@@ -163,10 +163,16 @@ Library.Numerics.LinearAlgebra.Inflated.Compiled:Library.Numerics.LinearAlgebra.
 Library.Numerics.LinearAlgebra.Inflated.Affine.Compiled:Library.Numerics.LinearAlgebra.Inflated.Affine.compiled.module:liblinalginflatedaffine
 Library.Numerics.LinearAlgebra.Inflated.MatMul.Compiled:Library.Numerics.LinearAlgebra.Inflated.MatMul.compiled.module:liblinalginflatedmatmul
 Library.Numerics.LinearAlgebra.Inflated.MidRad.Compiled:Library.Numerics.LinearAlgebra.Inflated.MidRad.compiled.module:liblinalginflatedmidrad
+Library.Numerics.LinearAlgebra.TanhNet.Compiled:Library.Numerics.LinearAlgebra.TanhNet.compiled.module:liblinalgtanhnet
 Library.Numerics.Arithmetic.CeilSqrt.Compiled:Library.Numerics.Arithmetic.CeilSqrt.compiled.module:libceilsqrt
 Library.Numerics.Bounds.Compiled:Library.Numerics.Bounds.compiled.module:libbounds
 Library.Numerics.Interval.Compiled:Library.Numerics.Interval.compiled.module:libinterval
 Library.Numerics.Interval.Elementary.Compiled:Library.Numerics.Interval.Elementary.compiled.module:libelementary
+Library.Numerics.Interval.Cells.Compiled:Library.Numerics.Interval.Cells.compiled.module:libcells
+Library.Numerics.Interval.Jets.Compiled:Library.Numerics.Interval.Jets.compiled.module:libjets
+Library.Numerics.Interval.AffineForms.Compiled:Library.Numerics.Interval.AffineForms.compiled.module:libforms
+Library.Numerics.Interval.Relaxation.Compiled:Library.Numerics.Interval.Relaxation.compiled.module:librelax
+Library.Numerics.Interval.Crown.Compiled:Library.Numerics.Interval.Crown.compiled.module:libcrown
 Library.Numerics.Polynomial.Compiled:Library.Numerics.Polynomial.compiled.module:polynomial
 Library.Numerics.Limiters.Minmod.Compiled:Library.Numerics.Limiters.Minmod.compiled.module:libminmod
 Library.Trees.WordTree.Compiled:Library.Trees.WordTree.compiled.module:libtrees

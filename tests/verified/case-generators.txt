@@ -21,6 +21,8 @@ bignum2:verified-cases-bignum2
 bignum3:verified-cases-bignum3
 bignumCalc:verified-cases-bignum-calc
 polynomial:verified-cases-polynomial
+libcells:verified-cases-cells
+libjets:verified-cases-jets
 libintegration:verified-cases-integration
 libfouriercoeff:verified-cases-fouriercoeff
 libgausslegendre:verified-cases-gausslegendre
@@ -30,12 +32,16 @@ liblinalgchannel:verified-cases-linalgchannel
 libsimpson:verified-cases-simpson
 libadaptive:verified-cases-libadaptive
 liblinalgcontraction:verified-cases-linalgcontraction
+libforms:verified-cases-forms
+librelax:verified-cases-relax
+libcrown:verified-cases-crown
 liblinalgaffine:verified-cases-linalgaffine
 liblinalginterval:verified-cases-linalginterval
 liblinalginflated:verified-cases-linalginflated
 liblinalginflatedaffine:verified-cases-linalginflatedaffine
 liblinalginflatedmatmul:verified-cases-linalginflatedmatmul
 liblinalginflatedmidrad:verified-cases-linalginflatedmidrad
+liblinalgtanhnet:verified-cases-linalgtanhnet
 errorfree:verified-cases-errorfree
 rounding:verified-cases-float64
 remainder:verified-cases-float64

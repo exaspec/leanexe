@@ -14,10 +14,12 @@ magnitude at most `B`.  An outward step moves a finite word by at most `|w| 2^-5
 `2^900` (`neighbors_finite`, from `F64Exact.exponent_le_of_value`).  With the characterizations of
 acceptance in `Interval.Master` (`mul_status`, `join_endpoints` with `Bounds.outAdd_outward`),
 `mul_bounded`, `add_bounded`, and `sub_bounded` state that an operation on bounded operands is
-accepted and bounded when the rounded results stay below `2^900`.  The states of the interval
-recurrences then grow at most by `ρ² = ((1 + 2^-53)(1 + 2^-52))²` per step with the coefficients'
-magnitudes raised by `2^-1072`, which gives the acceptance of `hornerI` (`hornerI_accepts`) and of
-the centered form (`centered_accepts`) under a bound on `Σᵢ (|aᵢ| + 2^-1072) w^i`.
+accepted and bounded when the rounded results stay below `2^900`, and `div_bounded` states it for
+a quotient whose divisor is accepted with finite ends of at least 1 (`div_status`,
+`divCore_status`).  The states of the interval recurrences then grow at most by
+`ρ² = ((1 + 2^-53)(1 + 2^-52))²` per step with the coefficients' magnitudes raised by `2^-1072`,
+which gives the acceptance of `hornerI` (`hornerI_accepts`) and of the centered form
+(`centered_accepts`) under a bound on `Σᵢ (|aᵢ| + 2^-1072) w^i`.
 -/
 
 namespace Library.Numerics.Polynomial
@@ -354,6 +356,65 @@ theorem sub_bounded {P Q : Interval} {A B : ℝ} (hP : Bounded P A) (hQ : Bounde
     rw [el]; exact (cl.2 false).2
   · show |value (join _ _ _).hi.toBits| ≤ _
     rw [eh]; exact (ch.2 true).2
+
+/-- A word of nonzero value has a nonzero scaled magnitude, the premise of
+`F64DivBounds.div_real_mixed` on its divisor. -/
+theorem scaled_ne_of_value_ne {w : UInt64} (h : value w ≠ 0) :
+    Wasm.IEEE64.scaledMagnitude w ≠ 0 := fun hm =>
+  h (by simp [value, Wasm.IEEE64.scaledValue, hm])
+
+/-- The quotient of a bounded interval by an accepted interval whose ends are at least 1 is
+accepted and bounded when the rounded corner quotients stay below `2^900`. -/
+theorem div_bounded {X Y : Interval} {W : ℝ} (hX : Bounded X W) (hY : Y.status = 0)
+    (fYl : Finite Y.lo.toBits) (fYh : Finite Y.hi.toBits)
+    (hYl : 1 ≤ value Y.lo.toBits) (hYh : 1 ≤ value Y.hi.toBits)
+    (h : (1 + u) * W + η < 2 ^ 900) :
+    Bounded (div X Y) (((1 + u) * W + η) * (1 + 1 / 2 ^ 52) + 1 / 2 ^ 1074) := by
+  obtain ⟨sX, fXl, fXh, bXl, bXh⟩ := hX
+  have hu := u_nonneg
+  have hη := η_nonneg
+  have hW : 0 ≤ W := (abs_nonneg _).trans bXl
+  have corner : ∀ p q : Float, Finite p.toBits → Finite q.toBits → |value p.toBits| ≤ W →
+      1 ≤ value q.toBits →
+      Finite (Wasm.IEEE64.div p.toBits q.toBits) ∧
+        ∀ up, Finite (F64Outward.neighbor up (Wasm.IEEE64.div p.toBits q.toBits)) ∧
+          |value (F64Outward.neighbor up (Wasm.IEEE64.div p.toBits q.toBits))| ≤
+            ((1 + u) * W + η) * (1 + 1 / 2 ^ 52) + 1 / 2 ^ 1074 := by
+    intro p q fp fq bp bq
+    have hq : 0 < value q.toBits := by linarith
+    have hpq : |value p.toBits / value q.toBits| ≤ W := by
+      rw [abs_div, abs_of_pos hq]
+      exact (div_le_self (abs_nonneg _) bq).trans bp
+    have hT : |value p.toBits / value q.toBits| < 2 ^ 1022 := by
+      have hW9 : W < 2 ^ 900 := by nlinarith
+      linarith [show (2 : ℝ) ^ 900 < 2 ^ 1022 by norm_num]
+    obtain ⟨fd, ed⟩ :=
+      F64DivBounds.div_real_mixed _ _ fp fq (scaled_ne_of_value_ne hq.ne') hT
+    have hd : |value (Wasm.IEEE64.div p.toBits q.toBits)| ≤ (1 + u) * W + η := by
+      have h1 := abs_sub_abs_le_abs_sub (value (Wasm.IEEE64.div p.toBits q.toBits))
+        (value p.toBits / value q.toBits)
+      have h2 := mul_le_mul_of_nonneg_left hpq hu
+      simp only [u, η] at *
+      linarith
+    exact ⟨fd, fun up => neighbor_bound up fd hd h⟩
+  have c1 := corner X.lo Y.lo fXl fYl bXl hYl
+  have c2 := corner X.lo Y.hi fXl fYh bXl hYh
+  have c3 := corner X.hi Y.lo fXh fYl bXh hYl
+  have c4 := corner X.hi Y.hi fXh fYh bXh hYh
+  have hc : (divCore X Y).status = 0 := by
+    rw [divCore_status]
+    refine ⟨sX, hY, fXl, fXh, fYl, fYh, by linarith, by linarith, ?_⟩
+    simp only [List.forall_mem_cons, List.mem_nil_iff, false_implies, implies_true, and_true]
+    exact ⟨⟨⟨c1.1, (c1.2 false).1, (c1.2 true).1⟩, ⟨c2.1, (c2.2 false).1, (c2.2 true).1⟩⟩,
+      ⟨⟨c3.1, (c3.2 false).1, (c3.2 true).1⟩, ⟨c4.1, (c4.2 false).1, (c4.2 true).1⟩⟩⟩
+  have hs : (div X Y).status = 0 := (div_status X Y).mpr ⟨Or.inl (by linarith), hc⟩
+  rw [div_eq_divCore hs]
+  obtain ⟨fl, fh, vl, vh⟩ := divCore_values hc
+  refine ⟨hc, fl, fh, ?_, ?_⟩
+  · rw [vl]
+    exact abs_min4 (c1.2 false).2 (c2.2 false).2 (c3.2 false).2 (c4.2 false).2
+  · rw [vh]
+    exact abs_max4 (c1.2 true).2 (c2.2 true).2 (c3.2 true).2 (c4.2 true).2
 
 /-! ### The recurrences -/
 

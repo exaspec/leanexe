@@ -148,6 +148,16 @@ Library.Numerics.Reductions.Float64.Compiled:Library.Numerics.Reductions.Float64
 Library.Numerics.ErrorFree.Compiled:Library.Numerics.ErrorFree.compiled.module:errorfree
 Library.Numerics.LinearAlgebra.Float64.Compiled:Library.Numerics.LinearAlgebra.Float64.compiled.module:liblinalg64
 Library.Numerics.LinearAlgebra.Binary32.Compiled:Library.Numerics.LinearAlgebra.Binary32.compiled.module:liblinalg32
+Library.Numerics.LinearAlgebra.Interval.Channel32.Compiled:Library.Numerics.LinearAlgebra.Interval.Channel32.compiled.module:liblinalgchannel32
+Library.Numerics.LinearAlgebra.Interval.Channel32Host.Compiled:Library.Numerics.LinearAlgebra.Interval.Channel32Host.compiled.module:liblinalgchannel32host
+Library.Numerics.LinearAlgebra.Interval.Channel.Compiled:Library.Numerics.LinearAlgebra.Interval.Channel.compiled.module:liblinalgchannel
+Library.Numerics.LinearAlgebra.Interval.Contraction.Compiled:Library.Numerics.LinearAlgebra.Interval.Contraction.compiled.module:liblinalgcontraction
+Library.Numerics.LinearAlgebra.Interval.Affine.Compiled:Library.Numerics.LinearAlgebra.Interval.Affine.compiled.module:liblinalgaffine
+Library.Numerics.LinearAlgebra.Interval.Compiled:Library.Numerics.LinearAlgebra.Interval.compiled.module:liblinalginterval
+Library.Numerics.LinearAlgebra.Inflated.Compiled:Library.Numerics.LinearAlgebra.Inflated.compiled.module:liblinalginflated
+Library.Numerics.LinearAlgebra.Inflated.Affine.Compiled:Library.Numerics.LinearAlgebra.Inflated.Affine.compiled.module:liblinalginflatedaffine
+Library.Numerics.LinearAlgebra.Inflated.MatMul.Compiled:Library.Numerics.LinearAlgebra.Inflated.MatMul.compiled.module:liblinalginflatedmatmul
+Library.Numerics.LinearAlgebra.Inflated.MidRad.Compiled:Library.Numerics.LinearAlgebra.Inflated.MidRad.compiled.module:liblinalginflatedmidrad
 Library.Numerics.Arithmetic.CeilSqrt.Compiled:Library.Numerics.Arithmetic.CeilSqrt.compiled.module:libceilsqrt
 Library.Numerics.Bounds.Compiled:Library.Numerics.Bounds.compiled.module:libbounds
 Library.Numerics.Interval.Compiled:Library.Numerics.Interval.compiled.module:libinterval

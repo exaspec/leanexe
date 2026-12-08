@@ -33,12 +33,15 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 
 # The tests of make check, the longest first, since make -j starts them in this order.
 CHECK = clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial conjunction talos script-host slew-edges \
-  isla m7-isla rv32-isla running-sum running-sumfp pump wasi-process orderbook native-verified native-aligned-verified \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad \
+  linalginterval conjunction talos script-host \
+  slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
+  wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
   bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
-  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary
+  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary \
+  linalgcontraction linalgaffine linalgchannel linalgchannel32 linalgchannel32host
 check: build
 	$(MAKE) $(CHECK)
 
@@ -197,6 +200,138 @@ regex:
 # Needs uv and the Wasmtime host.
 polynomial: emit-polynomial
 	uv run tests/polynomial/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/polynomial.wasm
+
+# The certified weighted sums of the module liblinalgcontraction in Wasmtime against exact rational
+# arithmetic: the statuses, the inclusion of the widened exact ranges in each accepted result, the
+# distance and acceptance clauses of weightedSum_master and complexWeightedSum_master, binary64's
+# ordinary sums, and Gauss-Legendre sums with their remainders.  Needs uv and the Wasmtime host.
+linalgcontraction: emit-liblinalgcontraction
+	uv run tests/linalgcontraction/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalgcontraction.wasm
+
+# The channel contractions of the module liblinalgchannel in Wasmtime against exact rational
+# arithmetic: the statuses, the inclusion of the exact coordinate ranges of every box in each
+# accepted result, and the distance and acceptance clauses of channelAffine_master and
+# channelMatVec_master.  Needs uv and the Wasmtime host.
+linalgchannel: emit-liblinalgchannel
+	uv run tests/linalgchannel/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalgchannel.wasm
+
+# The binary32 channel contraction's PTX kernel on the NVIDIA GPU through leanexe-cuda-host: the
+# case lines of native Lean bit for bit from the cubin, which ptxas compiles with -O3 --fmad=false
+# for the GPU's compute capability, and from the PTX text; a corpus on the GPU and in the
+# WebAssembly module of liblinalgchannel32, word for word, against exact rational arithmetic and
+# every clause of Meets; the widths of liblinalgchannel's binary64 channelAffine on the same values;
+# and the kernel's time apart from the transfers.  Needs uv, the Wasmtime and CUDA hosts, and ptxas
+# of the CUDA toolkit in CUDA_HOME, /usr/local/cuda unless set.
+linalgchannel32: emit-liblinalgchannel32 emit-liblinalgchannel build/tools/leanexe-cuda-host
+	mkdir -p build/ptx
+	$(LEAN) --run tools/EmitPtx.lean Library.Numerics.LinearAlgebra.Interval.Channel32.Ptx \
+	  Library.Numerics.LinearAlgebra.Interval.Channel32.ptxChanAffine32Kernel build/ptx/linalgChannel32.ptx
+	arch=$$(build/tools/leanexe-cuda-host info | sed -n 's/^compute capability \([0-9]*\)\.\([0-9]*\)$$/sm_\1\2/p'); \
+	  $${CUDA_HOME:-/usr/local/cuda}/bin/ptxas -arch=$$arch -O3 --fmad=false build/ptx/linalgChannel32.ptx \
+	  -o build/ptx/linalgChannel32.cubin
+	$(LEAN) --run tests/linalgchannel32/PtxCases.lean >build/ptx/linalgChannel32-cases.txt \
+	  2>build/ptx/linalgChannel32-cases.err
+	! grep -v -x $(PANICS) build/ptx/linalgChannel32-cases.err
+	uv run tests/linalgchannel32/check.py build/tools/leanexe-cuda-host build/ptx/linalgChannel32.cubin \
+	  build/ptx/linalgChannel32.ptx build/tools/leanexe-wasmtime-host build/verified/liblinalgchannel32.wasm \
+	  build/verified/liblinalgchannel.wasm build/ptx/linalgChannel32-cases.txt
+
+# The host program of the binary32 channel contraction on contiguous binary32 tensors: the session
+# lines of Library.Numerics.LinearAlgebra.Interval.Channel32Host.hostCmds from native Lean, for a
+# corpus of tensor files that tests/linalgchannel32host/check.py writes; the buffers against the
+# tensors that Python decodes and against check32 and unpack32 of liblinalgchannel32host in
+# Wasmtime; and the lines run on the NVIDIA GPU through leanexe-cuda-host, with the kernel that
+# ptxas compiles with -O3 --fmad=false, against native Lean and chanAffine32 of
+# liblinalgchannel32.  Needs uv, the Wasmtime and CUDA hosts, and ptxas of the CUDA toolkit in
+# CUDA_HOME, /usr/local/cuda unless set.
+linalgchannel32host: emit-liblinalgchannel32host emit-liblinalgchannel32 build/tools/leanexe-cuda-host
+	mkdir -p build/ptx build/channel32host
+	$(LEAN) --run tools/EmitPtx.lean Library.Numerics.LinearAlgebra.Interval.Channel32.Ptx \
+	  Library.Numerics.LinearAlgebra.Interval.Channel32.ptxChanAffine32Kernel build/ptx/linalgChannel32Host.ptx
+	arch=$$(build/tools/leanexe-cuda-host info | sed -n 's/^compute capability \([0-9]*\)\.\([0-9]*\)$$/sm_\1\2/p'); \
+	  $${CUDA_HOME:-/usr/local/cuda}/bin/ptxas -arch=$$arch -O3 --fmad=false build/ptx/linalgChannel32Host.ptx \
+	  -o build/ptx/linalgChannel32Host.cubin
+	uv run tests/linalgchannel32host/check.py corpus build/channel32host
+	$(LEAN) --run tests/linalgchannel32host/Lines.lean build/channel32host/manifest.txt \
+	  >build/channel32host/lines.txt 2>build/channel32host/lines.err
+	! grep -v -x $(PANICS) build/channel32host/lines.err
+	uv run tests/linalgchannel32host/check.py check build/channel32host build/tools/leanexe-cuda-host \
+	  build/ptx/linalgChannel32Host.cubin build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalgchannel32host.wasm build/verified/liblinalgchannel32.wasm
+
+# The interval affine maps of the module liblinalgaffine in Wasmtime against exact rational
+# arithmetic: the statuses, the inclusion of the exact coordinate ranges in each accepted result,
+# the distance and acceptance clauses of intervalAffine_master and intervalMatVec_master, and
+# binary64's sign-split rows rounded to nearest.  Needs uv and the Wasmtime host.
+linalgaffine: emit-liblinalgaffine
+	uv run tests/linalgaffine/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalgaffine.wasm
+
+# The interval dot product of the module liblinalginterval in Wasmtime against exact rational
+# arithmetic: the status of each case, the inclusion of the exact range in each accepted result,
+# acceptance and the distance bound of intervalDot_master, the widths, and binary64's sign-split
+# sums rounded to nearest.  Needs uv and the Wasmtime host.
+linalginterval: emit-liblinalginterval
+	uv run tests/linalginterval/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalginterval.wasm
+
+# The error-inflated interval dot product of the module liblinalginflated in Wasmtime against
+# exact rational arithmetic and against intervalDot of liblinalginterval: the status of each case,
+# the inclusion of the exact range in each accepted result, the distance bound, acceptance, and
+# rejection of dotEnclosure_master, and the widths, error bounds, magnitude envelopes, and times of
+# the two programs.  Needs uv and the Wasmtime host.
+linalginflated: emit-liblinalginflated emit-liblinalginterval
+	uv run tests/linalginflated/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalginflated.wasm build/verified/liblinalginterval.wasm
+
+# The interval affine map by error inflation of the module liblinalginflatedaffine in Wasmtime
+# against exact rational arithmetic and against intervalAffine of liblinalgaffine: the status of
+# each case, the inclusion of the exact ranges in each accepted result, the distance bound,
+# acceptance, and rejection of intervalAffineInflated_master, and the widths, error bounds,
+# statuses, and times of the two maps.  Needs uv and the Wasmtime host.
+linalginflatedaffine: emit-liblinalginflatedaffine emit-liblinalgaffine
+	uv run tests/linalginflatedaffine/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalginflatedaffine.wasm build/verified/liblinalgaffine.wasm
+
+# The interval matrix product by error inflation of the module liblinalginflatedmatmul in
+# Wasmtime against exact rational arithmetic, against intervalAffineBatch of liblinalgaffine and
+# intervalAffineInflated of liblinalginflatedaffine, and against matMul of liblinalg64: every
+# clause of intervalMatMul_master on each entry, and the widths, statuses, times, and allocations
+# of the products on a sweep of sizes and on sparse, cancelling, and wide-range matrices.  Needs uv
+# and the Wasmtime host.
+linalginflatedmatmul: emit-liblinalginflatedmatmul emit-liblinalgaffine emit-liblinalginflatedaffine \
+  emit-liblinalg64
+	uv run tests/linalginflatedmatmul/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalginflatedmatmul.wasm build/verified/liblinalgaffine.wasm \
+	  build/verified/liblinalginflatedaffine.wasm build/verified/liblinalg64.wasm
+
+# The midpoint-radius product of interval matrices of the module liblinalginflatedmidrad in
+# Wasmtime against exact rational arithmetic, against intervalMatMul of liblinalginflatedmatmul,
+# intervalAffineBatch of liblinalgaffine, intervalAffineInflated of liblinalginflatedaffine, and
+# matMul of liblinalg64, and against established interval matrix products computed exactly: every
+# clause of midRadMul_master on each entry, and the widths, statuses, times, and allocations of the
+# products.  Needs uv and the Wasmtime host.
+linalginflatedmidrad: emit-liblinalginflatedmidrad emit-liblinalginflatedmatmul emit-liblinalgaffine \
+  emit-liblinalginflatedaffine emit-liblinalg64
+	uv run tests/linalginflatedmidrad/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/liblinalginflatedmidrad.wasm build/verified/liblinalginflatedmatmul.wasm \
+	  build/verified/liblinalgaffine.wasm build/verified/liblinalginflatedaffine.wasm \
+	  build/verified/liblinalg64.wasm
+
+# Whether the sequential accumulation limits the speed of intervalMatMul and midRadMul: the passes of
+# their entries over all entries of a product, in the programs' left-to-right order, unrolled four
+# times in that order, and with four independent accumulators, timed in Wasmtime against the full
+# products.  tests/linalginflatedmatmul/Accumulation.lean writes the module of the passes, which no
+# theorem covers.  ACCUM_ARGS passes options such as reps=7 sizes=256,512 cores=5,0.  Needs uv,
+# taskset when cores are given, and the Wasmtime host.
+linalginflatedmatmul-accumulation: emit-liblinalginflatedmatmul emit-liblinalginflatedmidrad emit-liblinalg64
+	mkdir -p build/verified
+	$(LEAN) tests/linalginflatedmatmul/Accumulation.lean
+	uv run tests/linalginflatedmatmul/accumulation.py build/tools/leanexe-wasmtime-host \
+	  build/verified/accumulation.wasm build/verified/liblinalginflatedmatmul.wasm \
+	  build/verified/liblinalginflatedmidrad.wasm build/verified/liblinalg64.wasm $(ACCUM_ARGS)
 
 # The conjunction program's intervals in native Lean contain the probabilities that mpmath
 # computes at 50 digits.  Needs uv.
@@ -825,8 +960,10 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 .PHONY: build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial conjunction talos script-host slew-edges \
-  isla m7-isla $(ISLA:%=isla-%) $(M7ISLA:%=m7-isla-%) \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated \
+  linalginterval conjunction talos script-host \
+  slew-edges isla m7-isla $(ISLA:%=isla-%) \
+  $(M7ISLA:%=m7-isla-%) \
   rv32-isla $(RV32ISLA:%=rv32-isla-%) running-sum running-sumfp pump-build pump wasi-process orderbook native-verified \
   $(VERIFIED:%=native-verified-%) native-aligned-verified \
   native-aligned native-run \
@@ -835,7 +972,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks $(WASI:%=wasi-%) wasi-host random-histogram \
   random-choice manifest-check bignum bignum-native wgsl ptx ptx-nearest gpt32-wasm gpt32-swiftshader gpt32-llvmpipe \
   gpt32-cuda layout doc-links vkb orbit attitude attitude-q gate-assignment gate-distribution gate passivesafety frames \
-  elementary \
+  elementary linalgcontraction linalgaffine linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgchannel linalgchannel32 linalgchannel32host \
   conjunction-benchmark conjunction-cara conjunction-accuracy conjunction-sweep drone-oracle rcv-native rcv-maine-native \
   a64-encode m7-encode rv32-encode delim-mirror m7-image m7 req usart3 m7-cosim a64-cosim rv32-cosim rv32-gen rv32-windows rv32-bounds rv32-pump rv32-pumpwin a64-fpvectors a64-fpexhaust \
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \

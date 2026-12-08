@@ -23,7 +23,7 @@ The library groups reusable implementations and their proofs by algorithm family
 | [Fourier transforms](Numerics/Fourier/README.md) | WASM WASMF C | DFT, inverse transform, and power spectrum. |
 | [Reductions](Numerics/Reductions/README.md) | WASM WASMF C | Word and binary64 folds, including pairwise summation. |
 | [Error-free transformations](Numerics/ErrorFree/README.md) | WASM WASMF C | TwoSum, Fast2Sum, Veltkamp's splitting, TwoProduct by Dekker's product and by the software FMA, Kahan's compensated summation, and Sum2 and Dot2 of Ogita, Rump, and Oishi. |
-| [Linear algebra](Numerics/LinearAlgebra/README.md) | WASM WASMF C | Vector and matrix operations in binary64 and binary32. |
+| [Linear algebra](Numerics/LinearAlgebra/README.md) | WASM MASTER WASMF C | Vector and matrix operations in binary64 and binary32, interval dot products and affine maps with outward rounding and with error inflation, interval affine maps on boxes stored channel first, real and complex quadrature sums with outward rounding, an interval matrix product by error inflation, and a binary32 channel contraction by error inflation as a PTX kernel. |
 | [Statistics](../index.md#5-statistics) | WASM WASMF C | Mean and sum of squares. |
 | [Arithmetic bounds](Numerics/Bounds/README.md) | WASM SPEC WASMF C | Checked outward-rounded operations and their real bounds. |
 | [Interval arithmetic](Numerics/Interval/README.md) | WASM MASTER WASMF C | Intervals of binary64 endpoints with a status, inclusion theorems for arithmetic, square roots, and monotone functions, enclosures of the elementary functions of IEEE 1788, `atan2`, `hypot`, and the integer and real powers, and the set operations hull and intersection. |

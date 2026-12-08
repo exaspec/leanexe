@@ -70,6 +70,16 @@ public import Library.Numerics.Interval.Elementary.Master
 public import Library.Numerics.Limiters.Minmod.Master
 public import Library.Numerics.LinearAlgebra.Binary32.Master
 public import Library.Numerics.LinearAlgebra.Float64.Master
+public import Library.Numerics.LinearAlgebra.Interval.Contraction.Master
+public import Library.Numerics.LinearAlgebra.Inflated.Affine.Master
+public import Library.Numerics.LinearAlgebra.Inflated.Master
+public import Library.Numerics.LinearAlgebra.Inflated.MatMul.Master
+public import Library.Numerics.LinearAlgebra.Inflated.MidRad.Master
+public import Library.Numerics.LinearAlgebra.Interval.Affine.Master
+public import Library.Numerics.LinearAlgebra.Interval.Channel.Master
+public import Library.Numerics.LinearAlgebra.Interval.Channel32.Master
+public import Library.Numerics.LinearAlgebra.Interval.Channel32Host.Master
+public import Library.Numerics.LinearAlgebra.Interval.Master
 public import Library.Numerics.MultiPrecision.Master
 public import Library.Numerics.Polynomial.Master
 public import Library.Numerics.Reductions.Float64.Master
@@ -319,6 +329,21 @@ master_registry [
   Library.Numerics.LinearAlgebra.Float64.matMul_master,
   Library.Numerics.LinearAlgebra.Float64.matMulT_master,
   Library.Numerics.LinearAlgebra.Float64.add_master,
+  Library.Numerics.LinearAlgebra.Interval.Contraction.weightedSum_master,
+  Library.Numerics.LinearAlgebra.Interval.Contraction.complexWeightedSum_master,
+  Library.Numerics.LinearAlgebra.Interval.Affine.intervalMatVec_master,
+  Library.Numerics.LinearAlgebra.Interval.Affine.intervalAffine_master,
+  Library.Numerics.LinearAlgebra.Interval.Affine.intervalAffineBatch_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel.channelMatVec_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel.channelAffine_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel32.chanAffine32_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel32Host.check32_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel32Host.unpack32_master,
+  Library.Numerics.LinearAlgebra.Interval.intervalDot_master,
+  Library.Numerics.LinearAlgebra.Inflated.dotEnclosure_master,
+  Library.Numerics.LinearAlgebra.Inflated.Affine.intervalAffineInflated_master,
+  Library.Numerics.LinearAlgebra.Inflated.MatMul.intervalMatMul_master,
+  Library.Numerics.LinearAlgebra.Inflated.MidRad.midRadMul_master,
   Library.Numerics.MultiPrecision.add_master,
   Library.Numerics.MultiPrecision.sub_master,
   Library.Numerics.MultiPrecision.mul_master,

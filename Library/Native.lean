@@ -76,6 +76,16 @@ public import Library.Numerics.Fourier.Program
 public import Library.Numerics.Limiters.Minmod.Program
 public import Library.Numerics.LinearAlgebra.Binary32.Program
 public import Library.Numerics.LinearAlgebra.Float64.Program
+public import Library.Numerics.LinearAlgebra.Interval.Contraction.Program
+public import Library.Numerics.LinearAlgebra.Inflated.Affine.Program
+public import Library.Numerics.LinearAlgebra.Inflated.MatMul.Program
+public import Library.Numerics.LinearAlgebra.Inflated.MidRad.Program
+public import Library.Numerics.LinearAlgebra.Inflated.Program
+public import Library.Numerics.LinearAlgebra.Interval.Affine.Program
+public import Library.Numerics.LinearAlgebra.Interval.Channel.Program
+public import Library.Numerics.LinearAlgebra.Interval.Channel32.Program
+public import Library.Numerics.LinearAlgebra.Interval.Channel32Host.Program
+public import Library.Numerics.LinearAlgebra.Interval.Program
 public import Library.Numerics.MultiPrecision.Program
 public import Library.Numerics.Reductions.Float64.Program
 public import Library.Numerics.Reductions.Word.Program

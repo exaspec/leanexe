@@ -324,6 +324,46 @@ lean_exe «verified-cases-polynomial» where
   srcDir := "tests"
   root := `TestSupport.Polynomial.CasesMain
 
+lean_exe «verified-cases-linalgchannel32» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgChannel32.CasesMain
+
+lean_exe «verified-cases-linalgchannel32host» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgChannel32Host.CasesMain
+
+lean_exe «verified-cases-linalgchannel» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgChannel.CasesMain
+
+lean_exe «verified-cases-linalgcontraction» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgContraction.CasesMain
+
+lean_exe «verified-cases-linalgaffine» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgAffine.CasesMain
+
+lean_exe «verified-cases-linalginterval» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInterval.CasesMain
+
+lean_exe «verified-cases-linalginflated» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInflated.CasesMain
+
+lean_exe «verified-cases-linalginflatedaffine» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInflatedAffine.CasesMain
+
+lean_exe «verified-cases-linalginflatedmatmul» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInflatedMatMul.CasesMain
+
+lean_exe «verified-cases-linalginflatedmidrad» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInflatedMidRad.CasesMain
+
 lean_exe «verified-cases-bignum-calc» where
   srcDir := "tests"
   root := `TestSupport.BignumCalc.CasesMain

@@ -153,6 +153,16 @@ libfloatreductions:Library.Numerics.Reductions.Float64.Compiled:Library/Numerics
 errorfree:Library.Numerics.ErrorFree.Compiled:Library/Numerics/ErrorFree/File.lean
 liblinalg64:Library.Numerics.LinearAlgebra.Float64.Compiled:Library/Numerics/LinearAlgebra/Float64/File.lean
 liblinalg32:Library.Numerics.LinearAlgebra.Binary32.Compiled:Library/Numerics/LinearAlgebra/Binary32/File.lean
+liblinalgchannel32:Library.Numerics.LinearAlgebra.Interval.Channel32.Compiled:Library/Numerics/LinearAlgebra/Interval/Channel32/File.lean
+liblinalgchannel32host:Library.Numerics.LinearAlgebra.Interval.Channel32Host.Compiled:Library/Numerics/LinearAlgebra/Interval/Channel32Host/File.lean
+liblinalgchannel:Library.Numerics.LinearAlgebra.Interval.Channel.Compiled:Library/Numerics/LinearAlgebra/Interval/Channel/File.lean
+liblinalgcontraction:Library.Numerics.LinearAlgebra.Interval.Contraction.Compiled:Library/Numerics/LinearAlgebra/Interval/Contraction/File.lean
+liblinalgaffine:Library.Numerics.LinearAlgebra.Interval.Affine.Compiled:Library/Numerics/LinearAlgebra/Interval/Affine/File.lean
+liblinalginterval:Library.Numerics.LinearAlgebra.Interval.Compiled:Library/Numerics/LinearAlgebra/Interval/File.lean
+liblinalginflated:Library.Numerics.LinearAlgebra.Inflated.Compiled:Library/Numerics/LinearAlgebra/Inflated/File.lean
+liblinalginflatedaffine:Library.Numerics.LinearAlgebra.Inflated.Affine.Compiled:Library/Numerics/LinearAlgebra/Inflated/Affine/File.lean
+liblinalginflatedmatmul:Library.Numerics.LinearAlgebra.Inflated.MatMul.Compiled:Library/Numerics/LinearAlgebra/Inflated/MatMul/File.lean
+liblinalginflatedmidrad:Library.Numerics.LinearAlgebra.Inflated.MidRad.Compiled:Library/Numerics/LinearAlgebra/Inflated/MidRad/File.lean
 libceilsqrt:Library.Numerics.Arithmetic.CeilSqrt.Compiled:Library/Numerics/Arithmetic/CeilSqrt/File.lean
 libbounds:Library.Numerics.Bounds.Compiled:Library/Numerics/Bounds/File.lean
 libinterval:Library.Numerics.Interval.Compiled:Library/Numerics/Interval/File.lean

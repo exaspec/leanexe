@@ -25,6 +25,7 @@ Examples.Binary32.CompiledPtx Examples.Binary32.ptxScale32Kernel verifiedScale32
 Examples.Binary32.CompiledPtx Examples.Binary32.ptxAxpyArray32Kernel verifiedAxpyArray32
 Examples.Binary32.CompiledPtx Examples.Binary32.ptxMatVec32Kernel verifiedMatVec32
 Examples.Binary32.CompiledPtx Examples.Binary32.ptxCondMix32Kernel verifiedCondMix32
+Library.Numerics.LinearAlgebra.Interval.Channel32.Ptx Library.Numerics.LinearAlgebra.Interval.Channel32.ptxChanAffine32Kernel linalgChannel32
 Demos.Gpt32.VerifiedPtx Demos.Gpt32.VerifiedPtx.expKernel exp
 Demos.Gpt32.VerifiedPtx Demos.Gpt32.VerifiedPtx.embedKernel embed
 Demos.Gpt32.VerifiedPtx Demos.Gpt32.VerifiedPtx.layerNormKernel layerNorm

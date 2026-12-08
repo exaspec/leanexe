@@ -17,7 +17,7 @@ Floating-Point Arithmetic"](https://dl.acm.org/doi/10.1145/103162.103163).  We a
 
 These days rewriting a large codebase in a different source language is almost automatic (given appropriate stern oversight).  So inventing a new language today doesn't necessarily impose the classic high hurdles to adoption.  However, AI is of course trained on existing corpora.  Lean in particular continues to receive a lot of investment by AI companies.  So we decided to proceed from a [strict subset of Lean](docs).  A major benefit is being able to use fancy Lean (including Mathlib) to prove things about executable artifacts themselves.
 
-In the future, many more software systems will not need an operating system host or third-party dependencies or arms-length compositions. Just generate the entire bootable image from a specification.  In the near future, the toolchain could use source languages and intermediate representations as interim aids, and the source languages themselves are not important other than in their ability to facilitate artifact verification.
+In the future, many more software systems will not need an operating system host or third-party dependencies or arm's-length compositions. Just generate the entire bootable image from a specification.  In the near future, the toolchain could use source languages and intermediate representations as interim aids, and the source languages themselves are not important other than in their ability to facilitate artifact verification.
 
 ## Targets and theorems
 

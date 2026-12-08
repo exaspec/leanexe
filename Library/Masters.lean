@@ -65,6 +65,12 @@ public import Library.Numerics.Float64.Tanh.Master
 public import Library.Numerics.Float64.Tgamma.Master
 public import Library.Numerics.Float64.Trig.Master
 public import Library.Numerics.Fourier.Master
+public import Library.Numerics.Fourier.Fft.Master
+public import Library.Numerics.Fourier.Fft.InverseMaster
+public import Library.Numerics.Fourier.Fft.BatchMaster
+public import Library.Numerics.Fourier.Fft.InverseBatchMaster
+public import Library.Numerics.Fourier.Spectral.Master
+public import Library.Numerics.Fourier.Bridge.Master
 public import Library.Numerics.Interval.Master
 public import Library.Numerics.Interval.Elementary.Master
 public import Library.Numerics.Interval.Cells.Master
@@ -281,6 +287,12 @@ master_registry [
   Library.Numerics.Fourier.dft_master,
   Library.Numerics.Fourier.inverse_master,
   Library.Numerics.Fourier.powerSpectrum_master,
+  Library.Numerics.Fourier.Fft.fft_master,
+  Library.Numerics.Fourier.Fft.ifft_master,
+  Library.Numerics.Fourier.Fft.fftBatch_master,
+  Library.Numerics.Fourier.Fft.ifftBatch_master,
+  Library.Numerics.Fourier.Spectral.spectralJet_master,
+  Library.Numerics.Fourier.Bridge.fftCoeffs_master,
   Library.Numerics.Interval.fmin_master,
   Library.Numerics.Interval.fmax_master,
   Library.Numerics.Interval.make_master,

@@ -21,6 +21,9 @@ bignum2:verified-cases-bignum2
 bignum3:verified-cases-bignum3
 bignumCalc:verified-cases-bignum-calc
 polynomial:verified-cases-polynomial
+fft:verified-cases-fft
+fftbridge:verified-cases-fftbridge
+spectral:verified-cases-spectral
 libcells:verified-cases-cells
 libjets:verified-cases-jets
 libintegration:verified-cases-integration

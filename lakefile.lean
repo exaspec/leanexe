@@ -324,6 +324,14 @@ lean_exe «verified-cases-polynomial» where
   srcDir := "tests"
   root := `TestSupport.Polynomial.CasesMain
 
+lean_exe «verified-cases-fft» where
+  srcDir := "tests"
+  root := `TestSupport.Fft.CasesMain
+
+lean_exe «verified-cases-spectral» where
+  srcDir := "tests"
+  root := `TestSupport.Spectral.CasesMain
+
 lean_exe «verified-cases-cells» where
   srcDir := "tests"
   root := `TestSupport.Cells.CasesMain
@@ -359,6 +367,10 @@ lean_exe «verified-cases-integration» where
 lean_exe «verified-cases-fouriercoeff» where
   srcDir := "tests"
   root := `TestSupport.FourierCoeff.CasesMain
+
+lean_exe «verified-cases-fftbridge» where
+  srcDir := "tests"
+  root := `TestSupport.FftBridge.CasesMain
 
 lean_exe «verified-cases-gausslegendre» where
   srcDir := "tests"

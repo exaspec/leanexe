@@ -179,6 +179,9 @@ libforms:Library.Numerics.Interval.AffineForms.Compiled:Library/Numerics/Interva
 librelax:Library.Numerics.Interval.Relaxation.Compiled:Library/Numerics/Interval/Relaxation/File.lean
 libcrown:Library.Numerics.Interval.Crown.Compiled:Library/Numerics/Interval/Crown/File.lean
 polynomial:Library.Numerics.Polynomial.Compiled:Library/Numerics/Polynomial/File.lean
+fft:Library.Numerics.Fourier.Fft.Compiled:Library/Numerics/Fourier/Fft/File.lean
+fftbridge:Library.Numerics.Fourier.Bridge.Compiled:Library/Numerics/Fourier/Bridge/File.lean
+spectral:Library.Numerics.Fourier.Spectral.Compiled:Library/Numerics/Fourier/Spectral/File.lean
 libminmod:Library.Numerics.Limiters.Minmod.Compiled:Library/Numerics/Limiters/Minmod/File.lean
 libtrees:Library.Trees.WordTree.Compiled:Library/Trees/WordTree/File.lean
 treeSearch:Library.Trees.Search.Compiled:Library/Trees/Search/File.lean

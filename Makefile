@@ -33,14 +33,14 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 
 # The tests of make check, the longest first, since make -j starts them in this order.
 CHECK = clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown cells \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown fft spectral cells \
   jets forms relax linalginterval conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
   bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
-  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff \
+  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
 check: build
 	$(MAKE) $(CHECK)
@@ -201,6 +201,26 @@ regex:
 polynomial: emit-polynomial
 	uv run tests/polynomial/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/polynomial.wasm
 
+# The radix-2 transform of the module fft in Wasmtime against enclosures of the exact transform that
+# Python's integers and fractions compute, with the bound of fft_master, the direct transform dft of
+# the module fourier on the same signals, the lengths that it rejects, and the time per call of both.
+# Needs uv and the Wasmtime host.
+fft: emit-fft emit-fourier
+	uv run tests/fft/check.py build/tools/leanexe-wasmtime-host build/verified/fft.wasm \
+	  build/verified/fourier.wasm
+
+# The spectral sum of the module spectral in Wasmtime against exact enclosures of the sum and its
+# first two derivatives that Python's integers and fractions compute, at sample points of each cell
+# and sample coefficients in each box, with the statuses of invalid and overflowing input, the
+# widths as the cell shrinks and as the modes grow, and the time per call; then with three seeded
+# faults, each of which the check must detect.  Needs uv and the Wasmtime host.
+spectral: emit-spectral
+	uv run tests/spectral/check.py build/tools/leanexe-wasmtime-host build/verified/spectral.wasm
+	for f in narrow status sign; do \
+	  uv run tests/spectral/check.py build/tools/leanexe-wasmtime-host build/verified/spectral.wasm \
+	    --fault $$f; \
+	done
+
 # The cell module's statuses, cell intervals, region bounds, and spreads in Wasmtime against its
 # specification, exact rational values, the exact ranges of polynomials, and
 # rigorous enclosures of sinusoids, with a perturbation of a sinusoid that vanishes at the nodes,
@@ -259,6 +279,20 @@ integration: emit-libintegration
 fouriercoeff: emit-libfouriercoeff
 	uv run tests/fouriercoeff/check.py build/tools/leanexe-wasmtime-host \
 	  build/verified/libfouriercoeff.wasm
+
+# The bridge from the transform's output to the Fourier coefficients, module fftbridge, in Wasmtime
+# against exact rational arithmetic: the statuses, the radius, the inclusion of the exact
+# coefficients of trigonometric polynomials and of smooth periodic functions whose samples have
+# rigorous error bounds, the acceptance clause, and the comparison of the intervals' widths and
+# times with the direct enclosures of libfouriercoeff; then with seeded faults, each of which the
+# check must detect.  Needs uv and the Wasmtime host.
+fftbridge: emit-fftbridge emit-libfouriercoeff
+	uv run tests/fftbridge/check.py build/tools/leanexe-wasmtime-host build/verified/fftbridge.wasm \
+	  build/verified/libfouriercoeff.wasm
+	for f in radius alias slot status accept fft wide; do \
+	  uv run tests/fftbridge/check.py build/tools/leanexe-wasmtime-host build/verified/fftbridge.wasm \
+	    build/verified/libfouriercoeff.wasm --fault $$f; \
+	done
 
 # The two-point Gauss-Legendre rule of the module libgausslegendre in Wasmtime against exact
 # rational arithmetic: the isolation of the nodes, the statuses, the inclusion of exact integrals,
@@ -1064,7 +1098,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 .PHONY: build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown cells \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown fft spectral cells \
   jets forms relax linalginterval conjunction talos script-host \
   slew-edges isla m7-isla $(ISLA:%=isla-%) \
   $(M7ISLA:%=m7-isla-%) \
@@ -1076,7 +1110,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks $(WASI:%=wasi-%) wasi-host random-histogram \
   random-choice manifest-check bignum bignum-native wgsl ptx ptx-nearest gpt32-wasm gpt32-swiftshader gpt32-llvmpipe \
   gpt32-cuda layout doc-links vkb orbit attitude attitude-q gate-assignment gate-distribution gate passivesafety frames \
-  elementary integration fouriercoeff linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgtanhnet simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
+  elementary integration fouriercoeff fftbridge linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgtanhnet simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
   conjunction-benchmark conjunction-cara conjunction-accuracy conjunction-sweep drone-oracle rcv-native rcv-maine-native \
   a64-encode m7-encode rv32-encode delim-mirror m7-image m7 req usart3 m7-cosim a64-cosim rv32-cosim rv32-gen rv32-windows rv32-bounds rv32-pump rv32-pumpwin a64-fpvectors a64-fpexhaust \
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \

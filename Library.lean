@@ -18,6 +18,9 @@ public import Library.Random.Xorshift.Period
 public import Library.Random.Xorshift.Program
 public import Library.Numerics.Float64.Trig.Compiled
 public import Library.Numerics.Fourier.Compiled
+public import Library.Numerics.Fourier.Fft.Compiled
+public import Library.Numerics.Fourier.Spectral.Compiled
+public import Library.Numerics.Fourier.Bridge.Compiled
 public import Library.Random.Lcg.Verified
 public import Library.Random.ParkMiller.Verified
 public import Library.Random.Xorshift.Verified
@@ -342,6 +345,11 @@ public import Library.Numerics.Interval.Elementary.HypotProof
 public import Library.Numerics.Interval.Elementary.Distance
 public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
+public import Library.Numerics.Fourier.Fft.Exact
+public import Library.Numerics.Fourier.Fft.ExactInverse
+public import Library.Numerics.Fourier.Spectral.Example
+public import Library.Numerics.Fourier.Bridge.Example
+public import Library.Numerics.Fourier.Fft.RoundTrip
 public import Library.Numerics.Limiters.Minmod.Proof
 public import Library.Arrays.Search.Proof
 public import Library.Arrays.MaxSegmentSum.Proof

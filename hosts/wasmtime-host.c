@@ -388,14 +388,23 @@ static wasmtime_error_t *define_random_file(wasmtime_linker_t *linker) {
 }
 
 /* The engine of every mode.  Wasmtime loads a precompiled module only into an engine of the
-   configuration that compiled it. */
+   configuration that compiled it.  LEANEXE_HOST_PARALLEL_COMPILATION=0 makes Wasmtime compile a
+   module on one thread, and unset or 1 keeps Wasmtime's default, which compiles on several. */
 static wasm_engine_t *new_engine(void) {
+  const char *parallel = getenv("LEANEXE_HOST_PARALLEL_COMPILATION");
+  if (parallel != NULL && strcmp(parallel, "0") != 0 && strcmp(parallel, "1") != 0) {
+    fprintf(stderr, "LEANEXE_HOST_PARALLEL_COMPILATION must be 0 or 1, not '%s'\n", parallel);
+    finish_host(1);
+  }
   wasm_config_t *config = wasm_config_new();
   if (config == NULL) {
     die("failed to create Wasmtime configuration");
   }
   wasmtime_config_strategy_set(config, WASMTIME_STRATEGY_CRANELIFT);
   wasmtime_config_cranelift_nan_canonicalization_set(config, true);
+  if (parallel != NULL && strcmp(parallel, "0") == 0) {
+    wasmtime_config_parallel_compilation_set(config, false);
+  }
   wasm_engine_t *engine = wasm_engine_new_with_config(config);
   if (engine == NULL) {
     die("failed to create Wasmtime engine");

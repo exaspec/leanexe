@@ -21,12 +21,14 @@ RV32ISLA := $(basename $(notdir $(wildcard tests/TestSupport/RV32/Isla/*.lean)))
 
 # The libraries, the executables, Talos's test runner testsuite, the package's modules that any Lean
 # file imports, and the Wasmtime and WebGPU hosts.  -R elaborates the configuration again, so that a fast build's configuration does
-# not stay in use, and each lean process that the build starts runs one thread.
+# not stay in use, and each lean process that the build starts runs one thread.  bash lists the
+# imported modules when it runs the recipe, since make passes the recipe to bash as one argument,
+# which Linux limits to 32 pages, 128 KiB with 4 KiB pages.
 EXES := $(shell sed -n -E 's/^lean_exe («([^»]+)»|([A-Za-z0-9_.-]+)).*/\2\3/p' lakefile.lean)
-IMPORTS := $(shell git grep -h -o -E '^(public )?(meta )?import (all )?(LeanExe|Verified|Examples|Library|Demos|TestSupport)(\.[A-Za-z0-9_.]+)?$$' \
-  -- '*.lean' | awk '{ print $$NF }' | sort -u)
 build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
-	lake -R -K leanThreads=1 build LeanExe Examples Library Demos TestSupport Verified $(EXES) testsuite $(IMPORTS) \
+	imports=$$(git grep -h -o -E '^(public )?(meta )?import (all )?(LeanExe|Verified|Examples|Library|Demos|TestSupport)(\.[A-Za-z0-9_.]+)?$$' \
+	  -- '*.lean' | awk '{ print $$NF }' | sort -u); \
+	lake -R -K leanThreads=1 build LeanExe Examples Library Demos TestSupport Verified $(EXES) testsuite $$imports \
 	  $(AXIOM_MODULES)
 
 # The tests of make check, the longest first, since make -j starts them in this order.

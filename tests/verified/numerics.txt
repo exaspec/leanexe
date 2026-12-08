@@ -96,6 +96,7 @@ owned:Verified.Examples.Owned:Verified/Examples/OwnedFile.lean
 updates:Verified.Examples.Updates:Verified/Examples/UpdatesFile.lean
 grow:Verified.Examples.Grow:Verified/Examples/GrowFile.lean
 modes:Verified.Examples.Modes:Verified/Examples/ModesFile.lean
+modes_nested:Verified.Examples.Modes:Verified/Examples/ModesNestedFile.lean
 floats:Verified.Examples.Floats:Verified/Examples/FloatsFile.lean
 floats32:Verified.Examples.Floats32:Verified/Examples/Floats32File.lean
 sums:Verified.Examples.Sums:Verified/Examples/SumsFile.lean

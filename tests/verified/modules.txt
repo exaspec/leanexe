@@ -35,6 +35,7 @@ Verified.Examples.Updates:Verified.Examples.Updates.compiled.module:updates
 Verified.Examples.Grow:Verified.Examples.Grow.compiled.module:grow
 Verified.Examples.Modes:Verified.Examples.Modes.compiled.module:modes
 Verified.Examples.Modes:Verified.Examples.Modes.byHandModule:byhand
+Verified.Examples.Modes:Verified.Examples.Modes.nestedCompiled.module:modes_nested
 Verified.Examples.Floats:Verified.Examples.Floats.compiled.module:floats
 Verified.Examples.Floats32:Verified.Examples.Floats32.compiled.module:floats32
 Verified.Examples.Sums:Verified.Examples.Sums.compiled.module:sums

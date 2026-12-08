@@ -40,8 +40,8 @@ CHECK = clightn references bignum axioms emit file-theorems cases accuracy float
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
   bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
-  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary \
-  linalgcontraction linalgaffine linalgchannel linalgchannel32 linalgchannel32host
+  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff \
+  linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
 check: build
 	$(MAKE) $(CHECK)
 
@@ -200,6 +200,47 @@ regex:
 # Needs uv and the Wasmtime host.
 polynomial: emit-polynomial
 	uv run tests/polynomial/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/polynomial.wasm
+
+# The panel integrator of the module libintegration in Wasmtime against exact rational arithmetic:
+# the statuses, the inclusion of the exact range and the integral in each accepted result, the
+# distance and acceptance clauses of integratePanels_master and integratePolynomial_master, the
+# enclosures' widths under refinement, and the midpoint rule.  Needs uv and the Wasmtime host.
+integration: emit-libintegration
+	uv run tests/integration/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/libintegration.wasm
+
+# The Fourier coefficients of the module libfouriercoeff in Wasmtime against exact rational
+# arithmetic: the statuses, the inclusion of the exact coefficients of constants, sinusoids, a
+# parabola, and a perturbation that vanishes at the nodes, the zero-mode and symmetry checks, an
+# independent interval quadrature, and the widths and times as the mesh and the modes grow.  Needs uv
+# and the Wasmtime host.
+fouriercoeff: emit-libfouriercoeff
+	uv run tests/fouriercoeff/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/libfouriercoeff.wasm
+
+# The two-point Gauss-Legendre rule of the module libgausslegendre in Wasmtime against exact
+# rational arithmetic: the isolation of the nodes, the statuses, the inclusion of exact integrals,
+# acceptance, and the total sound widths against the panel and midpoint rules of libintegration at
+# equal numbers of evaluations.  Needs uv and the Wasmtime host.
+gausslegendre: emit-libgausslegendre emit-libintegration
+	uv run tests/gausslegendre/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/libgausslegendre.wasm build/verified/libintegration.wasm
+
+# Simpson's rule of the module libsimpson in Wasmtime against exact rational arithmetic: the
+# statuses, the bracket of the composite rule widened by its remainder bound, and the inclusion of
+# the integrals of x^4, of e^x with rigorous certificates, and of polynomials in each accepted
+# result; the widths against the number of cells next to the panel rules of libintegration; and the
+# time of a call.  Needs uv and the Wasmtime host.
+simpson: emit-libsimpson emit-libintegration
+	uv run tests/simpson/check.py build/tools/leanexe-wasmtime-host build/verified/libsimpson.wasm \
+	  build/verified/libintegration.wasm
+
+# The adaptive cover of the module libadaptive in Wasmtime against exact rational arithmetic: the
+# statuses, the inclusion of the exact integral of the polynomial in each result with status 0 or
+# 2, the width of each result with status 0 against the tolerance, and the cells and widths that
+# the march reaches for tolerances and budgets.  Needs uv and the Wasmtime host.
+integration-adaptive: emit-libadaptive
+	uv run tests/adaptive/check.py build/tools/leanexe-wasmtime-host build/verified/libadaptive.wasm
 
 # The certified weighted sums of the module liblinalgcontraction in Wasmtime against exact rational
 # arithmetic: the statuses, the inclusion of the widened exact ranges in each accepted result, the
@@ -972,7 +1013,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks $(WASI:%=wasi-%) wasi-host random-histogram \
   random-choice manifest-check bignum bignum-native wgsl ptx ptx-nearest gpt32-wasm gpt32-swiftshader gpt32-llvmpipe \
   gpt32-cuda layout doc-links vkb orbit attitude attitude-q gate-assignment gate-distribution gate passivesafety frames \
-  elementary linalgcontraction linalgaffine linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgchannel linalgchannel32 linalgchannel32host \
+  elementary integration fouriercoeff linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
   conjunction-benchmark conjunction-cara conjunction-accuracy conjunction-sweep drone-oracle rcv-native rcv-maine-native \
   a64-encode m7-encode rv32-encode delim-mirror m7-image m7 req usart3 m7-cosim a64-cosim rv32-cosim rv32-gen rv32-windows rv32-bounds rv32-pump rv32-pumpwin a64-fpvectors a64-fpexhaust \
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \

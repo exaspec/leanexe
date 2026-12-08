@@ -290,6 +290,11 @@ public import Library.Numerics.LinearAlgebra.Interval.Channel32.Ptx
 public import Library.Numerics.LinearAlgebra.Interval.Channel32Host.Compiled
 public import Library.Numerics.LinearAlgebra.Interval.Channel32Host.Host
 public import Library.Numerics.LinearAlgebra.Interval.Channel.Compiled
+public import Library.Numerics.Integration.Compiled
+public import Library.Numerics.Integration.Fourier.Compiled
+public import Library.Numerics.Integration.Gauss.Compiled
+public import Library.Numerics.Integration.Simpson.Compiled
+public import Library.Numerics.Integration.Adaptive.Compiled
 public import Library.Numerics.LinearAlgebra.Interval.Contraction.Compiled
 public import Library.Numerics.LinearAlgebra.Interval.Affine.Compiled
 public import Library.Numerics.LinearAlgebra.Interval.Compiled

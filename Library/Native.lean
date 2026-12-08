@@ -76,6 +76,11 @@ public import Library.Numerics.Fourier.Program
 public import Library.Numerics.Limiters.Minmod.Program
 public import Library.Numerics.LinearAlgebra.Binary32.Program
 public import Library.Numerics.LinearAlgebra.Float64.Program
+public import Library.Numerics.Integration.Program
+public import Library.Numerics.Integration.Fourier.Program
+public import Library.Numerics.Integration.Gauss.Program
+public import Library.Numerics.Integration.Simpson.Program
+public import Library.Numerics.Integration.Adaptive.Program
 public import Library.Numerics.LinearAlgebra.Interval.Contraction.Program
 public import Library.Numerics.LinearAlgebra.Inflated.Affine.Program
 public import Library.Numerics.LinearAlgebra.Inflated.MatMul.Program

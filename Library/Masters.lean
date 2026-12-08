@@ -70,6 +70,11 @@ public import Library.Numerics.Interval.Elementary.Master
 public import Library.Numerics.Limiters.Minmod.Master
 public import Library.Numerics.LinearAlgebra.Binary32.Master
 public import Library.Numerics.LinearAlgebra.Float64.Master
+public import Library.Numerics.Integration.Master
+public import Library.Numerics.Integration.Fourier.Master
+public import Library.Numerics.Integration.Gauss.Master
+public import Library.Numerics.Integration.Simpson.Master
+public import Library.Numerics.Integration.Adaptive.Master
 public import Library.Numerics.LinearAlgebra.Interval.Contraction.Master
 public import Library.Numerics.LinearAlgebra.Inflated.Affine.Master
 public import Library.Numerics.LinearAlgebra.Inflated.Master
@@ -329,6 +334,17 @@ master_registry [
   Library.Numerics.LinearAlgebra.Float64.matMul_master,
   Library.Numerics.LinearAlgebra.Float64.matMulT_master,
   Library.Numerics.LinearAlgebra.Float64.add_master,
+  Library.Numerics.Integration.integratePanels_master,
+  Library.Numerics.Integration.integratePolynomial_master,
+  Library.Numerics.Integration.integrateMidpoint_master,
+  Library.Numerics.Integration.Fourier.fourierCoeff_master,
+  Library.Numerics.Integration.Fourier.fourierCoeffs_master,
+  Library.Numerics.Integration.Gauss.gaussNodes_master,
+  Library.Numerics.Integration.Gauss.gaussLegendre2_master,
+  Library.Numerics.Integration.Gauss.gaussPolynomial_master,
+  Library.Numerics.Integration.Simpson.integrateSimpson_master,
+  Library.Numerics.Integration.Simpson.simpsonPolynomial_master,
+  Library.Numerics.Integration.Adaptive.integrateAdaptive_master,
   Library.Numerics.LinearAlgebra.Interval.Contraction.weightedSum_master,
   Library.Numerics.LinearAlgebra.Interval.Contraction.complexWeightedSum_master,
   Library.Numerics.LinearAlgebra.Interval.Affine.intervalMatVec_master,

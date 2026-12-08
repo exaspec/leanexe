@@ -21,9 +21,14 @@ bignum2:verified-cases-bignum2
 bignum3:verified-cases-bignum3
 bignumCalc:verified-cases-bignum-calc
 polynomial:verified-cases-polynomial
+libintegration:verified-cases-integration
+libfouriercoeff:verified-cases-fouriercoeff
+libgausslegendre:verified-cases-gausslegendre
 liblinalgchannel32:verified-cases-linalgchannel32
 liblinalgchannel32host:verified-cases-linalgchannel32host
 liblinalgchannel:verified-cases-linalgchannel
+libsimpson:verified-cases-simpson
+libadaptive:verified-cases-libadaptive
 liblinalgcontraction:verified-cases-linalgcontraction
 liblinalgaffine:verified-cases-linalgaffine
 liblinalginterval:verified-cases-linalginterval

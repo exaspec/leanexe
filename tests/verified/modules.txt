@@ -151,6 +151,11 @@ Library.Numerics.LinearAlgebra.Binary32.Compiled:Library.Numerics.LinearAlgebra.
 Library.Numerics.LinearAlgebra.Interval.Channel32.Compiled:Library.Numerics.LinearAlgebra.Interval.Channel32.compiled.module:liblinalgchannel32
 Library.Numerics.LinearAlgebra.Interval.Channel32Host.Compiled:Library.Numerics.LinearAlgebra.Interval.Channel32Host.compiled.module:liblinalgchannel32host
 Library.Numerics.LinearAlgebra.Interval.Channel.Compiled:Library.Numerics.LinearAlgebra.Interval.Channel.compiled.module:liblinalgchannel
+Library.Numerics.Integration.Compiled:Library.Numerics.Integration.compiled.module:libintegration
+Library.Numerics.Integration.Fourier.Compiled:Library.Numerics.Integration.Fourier.compiled.module:libfouriercoeff
+Library.Numerics.Integration.Gauss.Compiled:Library.Numerics.Integration.Gauss.compiled.module:libgausslegendre
+Library.Numerics.Integration.Simpson.Compiled:Library.Numerics.Integration.Simpson.compiled.module:libsimpson
+Library.Numerics.Integration.Adaptive.Compiled:Library.Numerics.Integration.Adaptive.compiled.module:libadaptive
 Library.Numerics.LinearAlgebra.Interval.Contraction.Compiled:Library.Numerics.LinearAlgebra.Interval.Contraction.compiled.module:liblinalgcontraction
 Library.Numerics.LinearAlgebra.Interval.Affine.Compiled:Library.Numerics.LinearAlgebra.Interval.Affine.compiled.module:liblinalgaffine
 Library.Numerics.LinearAlgebra.Interval.Compiled:Library.Numerics.LinearAlgebra.Interval.compiled.module:liblinalginterval

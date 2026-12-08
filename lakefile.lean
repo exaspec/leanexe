@@ -336,6 +336,26 @@ lean_exe «verified-cases-linalgchannel» where
   srcDir := "tests"
   root := `TestSupport.LinalgChannel.CasesMain
 
+lean_exe «verified-cases-integration» where
+  srcDir := "tests"
+  root := `TestSupport.Integration.CasesMain
+
+lean_exe «verified-cases-fouriercoeff» where
+  srcDir := "tests"
+  root := `TestSupport.FourierCoeff.CasesMain
+
+lean_exe «verified-cases-gausslegendre» where
+  srcDir := "tests"
+  root := `TestSupport.GaussLegendre.CasesMain
+
+lean_exe «verified-cases-simpson» where
+  srcDir := "tests"
+  root := `TestSupport.Simpson.CasesMain
+
+lean_exe «verified-cases-libadaptive» where
+  srcDir := "tests"
+  root := `TestSupport.Adaptive.CasesMain
+
 lean_exe «verified-cases-linalgcontraction» where
   srcDir := "tests"
   root := `TestSupport.LinalgContraction.CasesMain

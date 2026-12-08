@@ -18,6 +18,7 @@ public import Demos.Conjunction.AccuracyModel
 public import Demos.Conjunction.AccuracySoundness
 public import Demos.Conjunction.Flat
 public import Demos.Conjunction.Gaussian
+public import Demos.Conjunction.LibraryPanels
 public import Demos.Conjunction.Message
 public import Demos.Conjunction.MessageSoundness
 public import Demos.Conjunction.Model

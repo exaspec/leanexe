@@ -18,7 +18,8 @@
     "Verified.Tail.costAt step charge (Verified.Tail.rank step wf x + 1) x ≤ _",
     "compiled.f.bound x = other.f.bound x for two compilations of the same functions",
     "min U (K + L) + G ≤ c where L bounds the size of an array that a loop builds",
-    "omega fails on a loopCost term that a have restated with its own binders"
+    "omega fails on a loopCost term that a have restated with its own binders",
+    "a generated loop bound without min that charges Verified.creditCost of each array of the state at each pass"
   ],
   "modules": [
     "Verified.BoundFacts",
@@ -86,7 +87,8 @@
     "Demos.Rcv.Maine.TabulateProgram.tail_cost_congr",
     "Nat.add_le_add",
     "Nat.add_le_add_left",
-    "Nat.add_le_add_right"
+    "Nat.add_le_add_right",
+    "Verified.Expr.statePaid"
   ],
   "examples": [
     "Demos.Slew.Bound.plan_bound",

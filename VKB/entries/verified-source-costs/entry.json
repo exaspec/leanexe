@@ -18,7 +18,9 @@
     "a loop whose state is a tuple that holds an array, charged a copy of the array at every pass",
     "a text built by pushes, charged 80 bytes for each byte",
     "a tuple, structure, or sum parameter that a listed function consumes, taken owned",
-    "a process step's call of a helper whose record parameter is paid"
+    "a process step's call of a helper whose record parameter is paid",
+    "Verified.blockCost of a record's array in p.f.bound_eq of a function that updates the record and reads the array",
+    "verified_compile exhausts its heartbeats on nested @[inline] setters of a record"
   ],
   "modules": [
     "Verified.Reflect.Command",
@@ -62,7 +64,8 @@
     "Verified.blockCost",
     "LeanExe.Dialect.get_set",
     "LeanExe.Bytes.set",
-    "Library.Regex.scan"
+    "Library.Regex.scan",
+    "Verified.Reflect.reflect"
   ],
   "examples": [
     "Library.Regex.matchWith_bound",

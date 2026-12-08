@@ -691,8 +691,8 @@ The form is `call MODULE.wasm FUNCTION RESULT-KIND ARG …`.  The first command 
 |---|---|
 | `alloc ID SIZE`, `bytes ID HEX`, `bytes-file ID PATH`, `file-u64 ID PATH` | Allocate an object and name its pointer `ID`. |
 | `write-u64 ID OFFSET VALUE`, `write-ptr ID OFFSET ID2`, `write-bytes ID OFFSET HEX` | Write into an object. |
-| `arg-u64 VALUE`, `arg-ptr ID`, `arg-f64 BITS` | Push an argument for the next call. |
-| `call FUNCTION NRESULTS` | Call an export and print `results r0 r1 …`. |
+| `arg-u64 VALUE`, `arg-ptr ID`, `arg-f64 VALUE` | Push an argument for the next call, for `arg-f64` the float whose bit pattern is `VALUE`. |
+| `call FUNCTION NRESULTS` | Call an export and print `results r0 r1 …`, each result a decimal word, the bit pattern for an `f64` or `f32` result. |
 | `keep ID VALUE` | Name a value, such as a returned pointer, `ID`. |
 | `save-u64 VALUE PATH` | Write the array at a pointer to a file. |
 | `read-u64 V PTR OFFSET`, `read-memory PTR LEN` | Read memory after a call. |

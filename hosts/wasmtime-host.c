@@ -1499,6 +1499,24 @@ static uint64_t checked_add_u64(uint64_t left, uint64_t right) {
   return left + right;
 }
 
+/* The word of a session result: an i64 itself, a float its bit pattern. */
+static uint64_t result_word(const wasmtime_val_t *value) {
+  if (value->kind == WASMTIME_I64) {
+    return (uint64_t)value->of.i64;
+  }
+  if (value->kind == WASMTIME_F64) {
+    uint64_t bits = 0;
+    memcpy(&bits, &value->of.f64, sizeof bits);
+    return bits;
+  }
+  if (value->kind == WASMTIME_F32) {
+    uint32_t bits = 0;
+    memcpy(&bits, &value->of.f32, sizeof bits);
+    return bits;
+  }
+  die("expected i64, f64, or f32 result");
+}
+
 static uint64_t resolve_script_value(const char *text, const wasmtime_val_t *results,
                                      size_t nresults, const uint64_t *vars) {
   if (strncmp(text, "result:", 7) == 0) {
@@ -1506,7 +1524,7 @@ static uint64_t resolve_script_value(const char *text, const wasmtime_val_t *res
     if (index >= nresults) {
       die("result index is outside result slots");
     }
-    return (uint64_t)results[index].of.i64;
+    return result_word(&results[index]);
   }
   if (strncmp(text, "u64:", 4) == 0) {
     uint64_t index = parse_u64(text + 4);
@@ -1733,7 +1751,7 @@ static void command_script(Runtime *runtime, int argc, char **argv, bool session
       if (nargs >= 256) {
         die("too many arguments");
       }
-      uint64_t bits = parse_u64(bits_text);
+      uint64_t bits = resolve_script_value(bits_text, results, nresults, vars);
       args[nargs].kind = WASMTIME_F64;
       memcpy(&args[nargs].of.f64, &bits, sizeof bits);
       nargs++;
@@ -1755,12 +1773,16 @@ static void command_script(Runtime *runtime, int argc, char **argv, bool session
         die("too many result slots");
       }
       wasmtime_func_t func = get_func(runtime, func_name);
-      invoke_func(runtime, &func, args, nargs, results, nresults);
+      call_func(runtime, &func, args, nargs, results, nresults, 2);
       nargs = 0;
       called = true;
+      uint64_t words[128];
+      for (size_t i = 0; i < nresults; i++) {
+        words[i] = result_word(&results[i]);
+      }
       fprintf(control_output, "results");
       for (size_t i = 0; i < nresults; i++) {
-        fprintf(control_output, " %" PRIu64, (uint64_t)results[i].of.i64);
+        fprintf(control_output, " %" PRIu64, words[i]);
       }
       fprintf(control_output, "\n");
     } else if (strcmp(command, "read-u64") == 0) {

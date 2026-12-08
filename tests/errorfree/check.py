@@ -4,8 +4,8 @@
 # ///
 """The exports of build/verified/errorfree.wasm against exact rational arithmetic.
 
-Each call runs in build/tools/leanexe-wasmtime-host, whose session mode returns only words, so
-every call is a process of its own, run in parallel, on the module that the host compiled once.
+Each call runs in its own process of build/tools/leanexe-wasmtime-host, in parallel with the
+others, on the module that the host compiled once.
 Every result is first compared bit for bit with the same algorithm evaluated in Python's binary64
 arithmetic, which rounds to nearest, ties to even, with the software fused multiply-add replaced
 by an exact rounding.  Then, on the inputs that meet each theorem's hypotheses, it checks with

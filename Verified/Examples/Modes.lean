@@ -11,10 +11,13 @@ body reads, or uses again after the consuming use, stays borrowed.  A tuple para
 when the body consumes one of its arrays, as `swapPair` and `parseStep` do: the loop of `parse`
 moves its state, a tuple of a word, a flag, and an array, into `parseStep` at each position, and
 `parseStep` extends the array in place, so `parse` runs in time and allocates bytes linear in its
-input.  `byHand` is a program written
-without the reflector whose parameters are owned without such a use: one function never reads its
-array parameter and releases it at entry, and the other reads it last with `size`, which releases
-it. -/
+input.  The code keeps every variable of a call's arguments live until the call returns, so
+`nestedFirst` of `nestedCompiled`, which passes an element of `bumpEach xs` to `plusOne`, takes
+`xs` borrowed, and its call of `bumpEach` copies the array, while `namedFirst`, which names the
+element by `let` first, takes `xs` owned and moves it into `bumpEach`.  `byHand` is a program
+written without the reflector whose parameters are owned without such a use: one function never
+reads its array parameter and releases it at entry, and the other reads it last with `size`, which
+releases it. -/
 
 namespace Verified.Examples.Modes
 
@@ -72,6 +75,38 @@ example : LeanExe.Pipeline.ImplementsA true compiled.module 2
     (fun (x : LeanExe.Pipeline.Moved (Array UInt64)) => same x.val) (fun _ _ _ => True)
     (fun _ _ _ _ _ => True) :=
   compiled.same.implements
+
+/-- `xs` with each element incremented, in place. -/
+def bumpEach (xs : Array UInt64) : Array UInt64 :=
+  LeanExe.loop xs.size.toUInt64 xs fun i ys => ys.set! i.toNat (ys[i.toNat]! + 1)
+
+def plusOne (x : UInt64) : UInt64 := x + 1
+
+/-- The call of `bumpEach` inside the word argument of `plusOne`. -/
+def nestedFirst (xs : Array UInt64) : UInt64 := plusOne (bumpEach xs)[(0 : UInt64).toNat]!
+
+/-- `nestedFirst` with the argument of `plusOne` named by `let`. -/
+def namedFirst (xs : Array UInt64) : UInt64 :=
+  let x := (bumpEach xs)[(0 : UInt64).toNat]!
+  plusOne x
+
+verified_compile nestedCompiled := [bumpEach, plusOne, nestedFirst, namedFirst]
+
+/-- `nestedFirst` takes `xs` borrowed, since the code keeps every variable of a call's arguments
+live until the call returns, so its call of `bumpEach` copies the array. -/
+theorem nestedFirst_modes : nestedCompiled.nestedFirst.func.modes = [.borrowed] := rfl
+
+theorem nestedFirst_bound (xs : Array UInt64) :
+    nestedCompiled.nestedFirst.bound xs = Verified.blockCost xs.size :=
+  nestedCompiled.nestedFirst.bound_eq xs
+
+/-- `namedFirst` takes `xs` owned and moves it into `bumpEach`, which updates it in place. -/
+theorem namedFirst_modes : nestedCompiled.namedFirst.func.modes = [.owned] := rfl
+
+theorem namedFirst_bound (xs : Array UInt64) : nestedCompiled.namedFirst.bound ⟨xs⟩ = 0 :=
+  nestedCompiled.namedFirst.bound_eq xs
+
+theorem nestedFirst_eq_namedFirst : nestedFirst = namedFirst := rfl
 
 /-- `dropArg xs n = n`, with `xs` owned and never read. -/
 def dropArg (S : List Sig) : Func S where

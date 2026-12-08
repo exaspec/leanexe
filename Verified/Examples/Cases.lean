@@ -1204,6 +1204,9 @@ def main : IO Unit := do
     IO.println s!"modes|twoSame|{kinds}|{a}|{arrayOut t1} {arrayOut t2}|3|3"
     let (k1, k2) := Modes.bumpKeep xs
     IO.println s!"modes|bumpKeep|{kinds}|{a}|{arrayOut k1} {arrayOut k2}|2|2"
+    IO.println s!"modes_nested|bumpEach|array-u64|{a}|{arrayOut (Modes.bumpEach xs)}|1|1"
+    IO.println s!"modes_nested|nestedFirst|i64|{a}|{Modes.nestedFirst xs}|1|2"
+    IO.println s!"modes_nested|namedFirst|i64|{a}|{Modes.namedFirst xs}|0|1"
     IO.println s!"byhand|dropArg|i64|{a} i64:7|7|0|1"
     IO.println s!"byhand|sizeOwned|i64|{a}|{xs.size}|0|1"
     for k in ([0, 7, 18446744073709551615] : List UInt64) do
@@ -1219,6 +1222,8 @@ def main : IO Unit := do
   for m in modesManifests do
     IO.println s!"modes|parse|array-u64|bytes:{HeapSums.hex m}|{arrayOut (Modes.parse m)}|2|\
       {5 + Nat.log2 (m.data.size + 1)}"
+  for x in words do
+    IO.println s!"modes_nested|plusOne|i64|i64:{x}|{Modes.plusOne x}|0|0"
   for s in sumShapes do
     for n in ([0, 1, 2, 17, 1000] : List UInt64) do
       IO.println s!"sums|spin|list:i64,f64,i64,i64|i64:{n} {sumShapeArg s}|\

@@ -20,7 +20,8 @@
     "a tuple, structure, or sum parameter that a listed function consumes, taken owned",
     "a process step's call of a helper whose record parameter is paid",
     "Verified.blockCost of a record's array in p.f.bound_eq of a function that updates the record and reads the array",
-    "verified_compile exhausts its heartbeats on nested @[inline] setters of a record"
+    "verified_compile exhausts its heartbeats on nested @[inline] setters of a record",
+    "a copy of an array that a call inside a word argument of another call consumes"
   ],
   "modules": [
     "Verified.Reflect.Command",
@@ -99,7 +100,9 @@
     "Verified.Examples.HeapSums.rescale",
     "Demos.OrderBook.Process.afterRead",
     "Demos.OrderBook.Process.readCharge",
-    "Verified.Examples.Modes.parse"
+    "Verified.Examples.Modes.parse",
+    "Verified.Examples.Modes.nestedFirst_bound",
+    "Verified.Examples.Modes.namedFirst_bound"
   ],
   "unimported": {
     "Demos/Conjunction/Box.lean": [

@@ -137,6 +137,19 @@ theorem translate_nres {m : Module} {cap : Nat} {al : Bool} {T : Translation}
   obtain ⟨-, decl, -, -, gdefs, -, -, funs, -, rfl⟩ := h
   rfl
 
+/-- The names of a translation from the module, the translation's functions, and its result
+positions, without the translations of the bodies. -/
+theorem names_of_translate {m : Module} {cap : Nat} {al : Bool} {T : Translation}
+    (h : translate cap m al = some T) :
+    T.names = (statusId, "lx_status") ::
+      ((List.range m.globals.length).map fun i => (globalId i, s!"lx_g{i}")) ++
+      [(pagesId, "lx_pages"), (memId, "lx_mem"), (punId, "lx_pun"), (sqrtId, "__builtin_fsqrt")] ++
+      resNames T.nres ++ T.funcs.map (fun k => (funId k, functionName m k)) ++
+      [(initId, "lx_init")] := by
+  simp [translate, Option.bind_eq_some_iff] at h
+  obtain ⟨-, decl, -, -, gdefs, -, -, funs, -, rfl⟩ := h
+  simp
+
 /-- Each function index of a translation has its definition in the program. -/
 theorem translate_funcs {m : Module} {cap : Nat} {al : Bool} {T : Translation}
     (h : translate cap m al = some T)

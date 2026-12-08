@@ -728,6 +728,9 @@ def envOf (T : Translation) (G cap : Nat) : Env :=
     pages := G + 2, mem := G + 3, cap := cap, res := fun i t => G + 6 + resOfs i t,
     nres := T.nres, pun := G + 4, sqrt := G + 5 }
 
+/-- The result positions of a translation's environment. -/
+theorem nres_envOf (T : Translation) (G cap : Nat) : (envOf T G cap).nres = T.nres := rfl
+
 /-- A writable access at offset 0 from writable bytes. -/
 theorem valid_access_of_bytes {m : mem} {b : block} {chunk : memory_chunk}
     (hsz : size_chunk chunk ≤ 8) (hal : align_chunk chunk ∣ 0)

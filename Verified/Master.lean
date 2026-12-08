@@ -21,7 +21,9 @@ the definitions of `R`, `D`, and `B` and none of the program.  `B` is usually th
 `p.f.bound` or a closed form of it.
 
 `Master.of_trapFree` proves the statement from the generated theorem `p.f.trapFree` of the export,
-the export's entry in the module, and the specification of the function.
+the export's entry in the module, and the specification of the function.  `Master.mono` gives the
+statement on a smaller domain with a weaker relation, and the implication between the relations may
+use the smaller domain's premise.
 -/
 
 namespace Verified
@@ -49,6 +51,16 @@ def Master {α β : Type} [Represent α] [Represent β] (m : Module) (tables : L
             ∀ r, heap.Region r → 0 < r.2 → Apart store (Represent.moves store params x) r →
               (∀ a, r.1 ≤ a → a < r.1 + r.2 → final.mem.bytes a = store.mem.bytes a) ∧
                 heap'.Region r ∧ Represent.outside final values.reverse (f x) r)
+
+/-- A master statement holds on a smaller domain with a weaker relation. -/
+theorem Master.mono {α β : Type} {m : Module} {tables : List (Array UInt64)} {name : String}
+    {B : α → Nat} {D D' : α → Prop} {R R' : α → β → Prop} [Represent α] [Represent β]
+    (h : Master m tables name B D R) (hD : ∀ x, D' x → D x)
+    (hR : ∀ x, D' x → ∀ y, R x y → R' x y) : Master m tables name B D' R' :=
+  h.imp fun _ ⟨hexp, hf⟩ => ⟨hexp, hf.imp fun f hcall =>
+    fun env heap store params x h₁ h₂ h₃ h₄ hx h₅ =>
+      (hcall env heap store params x h₁ h₂ h₃ h₄ (hD x hx) h₅).mono
+        fun _ _ ⟨heap', hr, more⟩ => ⟨heap', hR x hx (f x) hr, more⟩⟩
 
 /-- `Master` from the theorem of an entry that cannot trap, whose tables are tables of the
 program, when room for `B x` bytes gives its premise, its postcondition bounds the rise of `top`
@@ -106,6 +118,7 @@ theorem Master.runs {α β : Type} [Represent α] [Represent β] {m : Module}
   intro final values ⟨heap', hR, hv, hR', _⟩
   exact ⟨f x, heap', hR, hv, hR'⟩
 
+#print axioms Master.mono
 #print axioms Master.of_trapFree
 #print axioms Master.runs
 

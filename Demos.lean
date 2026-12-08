@@ -18,6 +18,7 @@ public import Demos.Conjunction.AccuracyModel
 public import Demos.Conjunction.AccuracySoundness
 public import Demos.Conjunction.Flat
 public import Demos.Conjunction.Gaussian
+public import Demos.Conjunction.LibraryPanels
 public import Demos.Conjunction.Message
 public import Demos.Conjunction.MessageSoundness
 public import Demos.Conjunction.Model
@@ -121,6 +122,8 @@ public import Demos.LineRating.NetworkRamp
 public import Demos.LineRating.NetworkRampExamples
 public import Demos.LineRating.NetworkTheorems
 public import Demos.LineRating.Theorems
+public import Demos.LineRatingForecast.Master
+public import Demos.LineRatingForecast.Theorems
 public import Demos.ManifestCheck.Budget
 public import Demos.ManifestCheck.CommandStart
 public import Demos.ManifestCheck.Compiled

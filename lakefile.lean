@@ -324,6 +324,142 @@ lean_exe «verified-cases-polynomial» where
   srcDir := "tests"
   root := `TestSupport.Polynomial.CasesMain
 
+lean_exe «verified-cases-fft» where
+  srcDir := "tests"
+  root := `TestSupport.Fft.CasesMain
+
+lean_exe «verified-cases-spectral» where
+  srcDir := "tests"
+  root := `TestSupport.Spectral.CasesMain
+
+lean_exe «verified-cases-cells» where
+  srcDir := "tests"
+  root := `TestSupport.Cells.CasesMain
+
+lean_exe «verified-cases-poisson» where
+  srcDir := "tests"
+  root := `TestSupport.Poisson.CasesMain
+
+lean_exe «verified-cases-poisson2» where
+  srcDir := "tests"
+  root := `TestSupport.Poisson2.CasesMain
+
+lean_exe «verified-cases-helmholtz» where
+  srcDir := "tests"
+  root := `TestSupport.Helmholtz.CasesMain
+
+lean_exe «verified-cases-poissonnet» where
+  srcDir := "tests"
+  root := `TestSupport.PoissonNet.CasesMain
+
+lean_exe «verified-cases-jets» where
+  srcDir := "tests"
+  root := `TestSupport.Jets.CasesMain
+
+lean_exe «verified-cases-forms» where
+  srcDir := "tests"
+  root := `TestSupport.Forms.CasesMain
+
+lean_exe «verified-cases-relax» where
+  srcDir := "tests"
+  root := `TestSupport.Relax.CasesMain
+
+lean_exe «verified-cases-linalgchannel32» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgChannel32.CasesMain
+
+lean_exe «verified-cases-linalgchannel32host» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgChannel32Host.CasesMain
+
+lean_exe «verified-cases-linalgchannel» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgChannel.CasesMain
+
+lean_exe «verified-cases-integration» where
+  srcDir := "tests"
+  root := `TestSupport.Integration.CasesMain
+
+lean_exe «verified-cases-fouriercoeff» where
+  srcDir := "tests"
+  root := `TestSupport.FourierCoeff.CasesMain
+
+lean_exe «verified-cases-fftbridge» where
+  srcDir := "tests"
+  root := `TestSupport.FftBridge.CasesMain
+
+lean_exe «verified-cases-gausslegendre» where
+  srcDir := "tests"
+  root := `TestSupport.GaussLegendre.CasesMain
+
+lean_exe «verified-cases-simpson» where
+  srcDir := "tests"
+  root := `TestSupport.Simpson.CasesMain
+
+lean_exe «verified-cases-libadaptive» where
+  srcDir := "tests"
+  root := `TestSupport.Adaptive.CasesMain
+
+lean_exe «verified-cases-linalgcontraction» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgContraction.CasesMain
+
+lean_exe «verified-cases-crown» where
+  srcDir := "tests"
+  root := `TestSupport.Crown.CasesMain
+
+lean_exe «verified-cases-linalgaffine» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgAffine.CasesMain
+
+lean_exe «verified-cases-linalginterval» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInterval.CasesMain
+
+lean_exe «verified-cases-trajectory» where
+  srcDir := "tests"
+  root := `TestSupport.Trajectory.CasesMain
+
+lean_exe «verified-cases-positivity» where
+  srcDir := "tests"
+  root := `TestSupport.Positivity.CasesMain
+
+lean_exe «verified-cases-lineratingforecast» where
+  srcDir := "tests"
+  root := `TestSupport.LineRatingForecast.CasesMain
+
+lean_exe «verified-cases-heat» where
+  srcDir := "tests"
+  root := `TestSupport.Heat.CasesMain
+
+lean_exe «verified-cases-burgers» where
+  srcDir := "tests"
+  root := `TestSupport.Burgers.CasesMain
+
+lean_exe «verified-cases-ks» where
+  srcDir := "tests"
+  root := `TestSupport.KuramotoSivashinsky.CasesMain
+
+lean_exe «verified-cases-linalginflated» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInflated.CasesMain
+
+lean_exe «verified-cases-linalginflatedaffine» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInflatedAffine.CasesMain
+
+lean_exe «verified-cases-linalginflatedmatmul» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInflatedMatMul.CasesMain
+
+lean_exe «verified-cases-linalginflatedmidrad» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgInflatedMidRad.CasesMain
+
+lean_exe «verified-cases-linalgtanhnet» where
+  srcDir := "tests"
+  root := `TestSupport.LinalgTanhNet.CasesMain
+
 lean_exe «verified-cases-bignum-calc» where
   srcDir := "tests"
   root := `TestSupport.BignumCalc.CasesMain

@@ -33,6 +33,7 @@ public import Library.Numerics.Arithmetic.PrimeFactors.Master
 public import Library.Numerics.Arithmetic.Sieve.Master
 public import Library.Numerics.Arithmetic.Uscale.Master
 public import Library.Numerics.Bounds.Master
+public import Library.Numerics.Burgers.Master
 public import Library.Numerics.Decimal.Int64Text.Master
 public import Library.Numerics.Decimal.ParseFloat.Master
 public import Library.Numerics.Decimal.PrintFloat.Master
@@ -65,17 +66,52 @@ public import Library.Numerics.Float64.Tanh.Master
 public import Library.Numerics.Float64.Tgamma.Master
 public import Library.Numerics.Float64.Trig.Master
 public import Library.Numerics.Fourier.Master
+public import Library.Numerics.Fourier.Fft.Master
+public import Library.Numerics.Fourier.Fft.InverseMaster
+public import Library.Numerics.Fourier.Fft.BatchMaster
+public import Library.Numerics.Fourier.Fft.InverseBatchMaster
+public import Library.Numerics.Fourier.Spectral.Master
+public import Library.Numerics.Fourier.Bridge.Master
 public import Library.Numerics.Interval.Master
 public import Library.Numerics.Interval.Elementary.Master
+public import Library.Numerics.Interval.Cells.Master
+public import Library.Numerics.Poisson.Checker.Master
+public import Library.Numerics.Poisson.Rectangle.Checker.Master
+public import Library.Numerics.Helmholtz.Checker.Master
+public import Library.Numerics.Poisson.Network.Master
+public import Library.Numerics.Interval.Jets.Master
+public import Library.Numerics.Interval.AffineForms.Master
+public import Library.Numerics.Interval.Relaxation.Master
+public import Library.Numerics.Heat.Master
+public import Library.Numerics.KuramotoSivashinsky.Master
+public import Library.Numerics.Interval.Crown.Master
 public import Library.Numerics.Limiters.Minmod.Master
 public import Library.Numerics.LinearAlgebra.Binary32.Master
 public import Library.Numerics.LinearAlgebra.Float64.Master
+public import Library.Numerics.Integration.Master
+public import Library.Numerics.Integration.Fourier.Master
+public import Library.Numerics.Integration.Gauss.Master
+public import Library.Numerics.Integration.Simpson.Master
+public import Library.Numerics.Integration.Adaptive.Master
+public import Library.Numerics.LinearAlgebra.Interval.Contraction.Master
+public import Library.Numerics.LinearAlgebra.Inflated.Affine.Master
+public import Library.Numerics.LinearAlgebra.Inflated.Master
+public import Library.Numerics.LinearAlgebra.Inflated.MatMul.Master
+public import Library.Numerics.LinearAlgebra.Inflated.MidRad.Master
+public import Library.Numerics.LinearAlgebra.TanhNet.Master
+public import Library.Numerics.LinearAlgebra.Interval.Affine.Master
+public import Library.Numerics.LinearAlgebra.Interval.Channel.Master
+public import Library.Numerics.LinearAlgebra.Interval.Channel32.Master
+public import Library.Numerics.LinearAlgebra.Interval.Channel32Host.Master
+public import Library.Numerics.LinearAlgebra.Interval.Master
 public import Library.Numerics.MultiPrecision.Master
 public import Library.Numerics.Polynomial.Master
+public import Library.Numerics.Positivity.Master
 public import Library.Numerics.Reductions.Float64.Master
 public import Library.Numerics.Reductions.Word.Master
 public import Library.Numerics.Statistics.Mean.Master
 public import Library.Numerics.Statistics.SumSquares.Master
+public import Library.Numerics.Trajectory.Master
 public import Library.Queues.BinaryHeap.Master
 public import Library.Random.Lcg.Master
 public import Library.Random.ParkMiller.Master
@@ -183,6 +219,7 @@ master_registry [
   Library.Numerics.Bounds.outMul_master,
   Library.Numerics.Bounds.outDiv_master,
   Library.Numerics.Bounds.outSqrt_master,
+  Library.Numerics.Burgers.burgersCheck_master,
   Library.Numerics.Decimal.Int64Text.printInt64_master,
   Library.Numerics.Decimal.Int64Text.readInt64_master,
   Library.Numerics.Decimal.ParseFloat.parse64_master,
@@ -260,6 +297,13 @@ master_registry [
   Library.Numerics.Fourier.dft_master,
   Library.Numerics.Fourier.inverse_master,
   Library.Numerics.Fourier.powerSpectrum_master,
+  Library.Numerics.Fourier.Fft.fft_master,
+  Library.Numerics.Fourier.Fft.ifft_master,
+  Library.Numerics.Fourier.Fft.fftBatch_master,
+  Library.Numerics.Fourier.Fft.ifftBatch_master,
+  Library.Numerics.Fourier.Spectral.spectralJet_master,
+  Library.Numerics.Fourier.Bridge.fftCoeffs_master,
+  Library.Numerics.Heat.heatCheck_master,
   Library.Numerics.Interval.fmin_master,
   Library.Numerics.Interval.fmax_master,
   Library.Numerics.Interval.make_master,
@@ -306,6 +350,29 @@ master_registry [
   Library.Numerics.Interval.Elementary.hypotCore_master,
   Library.Numerics.Interval.Elementary.outward3_master,
   Library.Numerics.Interval.Elementary.increasing4_master,
+  Library.Numerics.Interval.Cells.cellBounds_master,
+  Library.Numerics.Interval.Cells.regionBound_master,
+  Library.Numerics.Interval.Cells.slope_master,
+  Library.Numerics.Poisson.Checker.poissonCheck_master,
+  Library.Numerics.Poisson.Rectangle.Checker.poissonCheck2_master,
+  Library.Numerics.Helmholtz.Checker.helmholtzCheck_master,
+  Library.Numerics.Poisson.Network.poissonNetCheck_master,
+  Library.Numerics.Interval.Cells.spread_master,
+  Library.Numerics.Interval.Jets.jetConst_master,
+  Library.Numerics.Interval.Jets.jetAdd_master,
+  Library.Numerics.Interval.Jets.jetMul_master,
+  Library.Numerics.Interval.Jets.jetAffine_master,
+  Library.Numerics.Interval.Jets.jetTanh_master,
+  Library.Numerics.Interval.Jets.jetTanhVec_master,
+  Library.Numerics.Interval.Jets.jetLayer_master,
+  Library.Numerics.Interval.Jets.jetTanhSharp_master,
+  Library.Numerics.Interval.AffineForms.formAffine_master,
+  Library.Numerics.Interval.AffineForms.formRange_master,
+  Library.Numerics.Interval.AffineForms.formTanh_master,
+  Library.Numerics.Interval.Relaxation.tanhRelax_master,
+  Library.Numerics.Interval.Relaxation.tanhCheck_master,
+  Library.Numerics.KuramotoSivashinsky.ksCheck_master,
+  Library.Numerics.Interval.Crown.crownBound_master,
   Library.Numerics.Limiters.Minmod.minmod_master,
   Library.Numerics.LinearAlgebra.Binary32.scale32_master,
   Library.Numerics.LinearAlgebra.Binary32.axpyArray32_master,
@@ -319,6 +386,35 @@ master_registry [
   Library.Numerics.LinearAlgebra.Float64.matMul_master,
   Library.Numerics.LinearAlgebra.Float64.matMulT_master,
   Library.Numerics.LinearAlgebra.Float64.add_master,
+  Library.Numerics.Integration.integratePanels_master,
+  Library.Numerics.Integration.integratePolynomial_master,
+  Library.Numerics.Integration.integrateMidpoint_master,
+  Library.Numerics.Integration.Fourier.fourierCoeff_master,
+  Library.Numerics.Integration.Fourier.fourierCoeffs_master,
+  Library.Numerics.Integration.Gauss.gaussNodes_master,
+  Library.Numerics.Integration.Gauss.gaussLegendre2_master,
+  Library.Numerics.Integration.Gauss.gaussPolynomial_master,
+  Library.Numerics.Integration.Simpson.integrateSimpson_master,
+  Library.Numerics.Integration.Simpson.simpsonPolynomial_master,
+  Library.Numerics.Integration.Adaptive.integrateAdaptive_master,
+  Library.Numerics.LinearAlgebra.Interval.Contraction.weightedSum_master,
+  Library.Numerics.LinearAlgebra.Interval.Contraction.complexWeightedSum_master,
+  Library.Numerics.LinearAlgebra.Interval.Affine.intervalMatVec_master,
+  Library.Numerics.LinearAlgebra.Interval.Affine.intervalAffine_master,
+  Library.Numerics.LinearAlgebra.Interval.Affine.intervalAffineBatch_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel.channelMatVec_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel.channelAffine_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel32.chanAffine32_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel32Host.check32_master,
+  Library.Numerics.LinearAlgebra.Interval.Channel32Host.unpack32_master,
+  Library.Numerics.LinearAlgebra.Interval.intervalDot_master,
+  Library.Numerics.LinearAlgebra.Inflated.dotEnclosure_master,
+  Library.Numerics.LinearAlgebra.Inflated.Affine.intervalAffineInflated_master,
+  Library.Numerics.LinearAlgebra.Inflated.MatMul.intervalMatMul_master,
+  Library.Numerics.LinearAlgebra.Inflated.MidRad.midRadMul_master,
+  Library.Numerics.LinearAlgebra.TanhNet.netOutward_master,
+  Library.Numerics.LinearAlgebra.TanhNet.netInflated_master,
+  Library.Numerics.LinearAlgebra.TanhNet.netMidRad_master,
   Library.Numerics.MultiPrecision.add_master,
   Library.Numerics.MultiPrecision.sub_master,
   Library.Numerics.MultiPrecision.mul_master,
@@ -330,6 +426,7 @@ master_registry [
   Library.Numerics.Polynomial.centered_master,
   Library.Numerics.Polynomial.clenshaw_master,
   Library.Numerics.Polynomial.compHorner_master,
+  Library.Numerics.Positivity.check_master,
   Library.Numerics.Reductions.Float64.total_master,
   Library.Numerics.Reductions.Float64.select_master,
   Library.Numerics.Reductions.Float64.largest_master,
@@ -339,6 +436,7 @@ master_registry [
   Library.Numerics.Reductions.Word.xorArray_master,
   Library.Numerics.Statistics.Mean.mean_master,
   Library.Numerics.Statistics.SumSquares.sumSquares_master,
+  Library.Numerics.Trajectory.certify_master,
   Library.Queues.BinaryHeap.heapQueue_master,
   Library.Random.Lcg.step_master,
   Library.Random.Lcg.advance_master,

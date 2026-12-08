@@ -544,7 +544,11 @@ theorems for a retained function, a relocated tail loop, and a caller of both li
 
 [`Verified.WGSL.compile`](../Verified/WGSL/Compile.lean) translates a reflected function's typed
 body to a WGSL kernel.  The body must be an outer `LeanExe.build`, whose count is a word
-parameter or an input array's length.  Parameters and array elements are words, Booleans, or
+parameter or an input array's length.  An element can read the size of the array whose length is
+the count and of no other array, so under a count that is a word parameter it reads no size.  A
+read past an array's end yields the default element, as `xs[i]!` does in Lean, so a kernel cannot
+test the lengths of its other arrays, and a relation that needs them states them as a premise.
+Parameters and array elements are words, Booleans, or
 binary32 values.  The per-element subset includes borrowed reads, scalar bindings, conditional
 branches, and counted loops with word, Boolean, or binary32 state.  Helpers marked `@[inline]`
 can unfold into the element expression.  Source calls, heap operations inside an element,

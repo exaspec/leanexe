@@ -75,12 +75,21 @@ $(FILES:%=file-%): file-%: emit-%
 # of tests/verified/library-cases.txt adding the cases of EXPORT of NAME for TARGET_EXPORT of
 # TARGET; and the module cases of euler and of shapes, build/module-cases.txt.
 CASES := verified-cases $(shell cut -d: -f2 tests/verified/case-generators.txt | uniq)
+# The generator of module $1's cases, and the generators of $1 and of the modules whose cases
+# tests/verified/library-cases.txt copies to $1.
+case-generator = $(or $(shell awk -F: '$$1 == "$1" { print $$2; exit }' tests/verified/case-generators.txt),verified-cases)
+case-generators = $(sort $(foreach m,$1 $(shell awk -F'|' '$$3 == "$1" { print $$1 }' tests/verified/library-cases.txt),$(call case-generator,$m)))
+# The case lines of the generators $1 in $2.txt, after a check that each is built.
+case-lines-of = for e in $1; do test -x $(BIN)/$$e || { echo "$(BIN)/$$e is not built" >&2; exit 1; }; done; \
+  mkdir -p build/verified; \
+  for e in $1; do $(BIN)/$$e; done 2>$2.err | \
+  awk -F'|' 'NR == FNR { k[NR] = $$1 FS $$2; v[NR] = $$3 FS $$4; next } { print; for (i in k) if (k[i] == $$1 FS $$2) { s = $$0; sub(/^[^|]*[|][^|]*/, v[i], s); print s } }' \
+    tests/verified/library-cases.txt - >$2.txt; \
+  ! grep -v -x $(PANICS) $2.err
 case-lines:
-	mkdir -p build/verified
-	for e in $(CASES); do $(BIN)/$$e; done 2>build/verified/cases.err | \
-	  awk -F'|' 'NR == FNR { k[NR] = $$1 FS $$2; v[NR] = $$3 FS $$4; next } { print; for (i in k) if (k[i] == $$1 FS $$2) { s = $$0; sub(/^[^|]*[|][^|]*/, v[i], s); print s } }' \
-	  tests/verified/library-cases.txt - >build/verified/cases.txt
-	! grep -v -x $(PANICS) build/verified/cases.err
+	$(call case-lines-of,$(CASES),build/verified/cases)
+$(VERIFIED:%=case-lines-%): case-lines-%:
+	$(call case-lines-of,$(call case-generators,$*),build/verified/cases-$*)
 module-case-lines:
 	$(LEAN) --run tests/TestSupport/Native/ModuleCases.lean >build/module-cases.txt 2>build/module-cases.err
 	! grep -v -x $(PANICS) build/module-cases.err
@@ -90,8 +99,8 @@ module-case-lines:
 # Wasmtime host.
 cases: emit case-lines
 	uv run tests/verified/cases.py --complete <build/verified/cases.txt
-$(VERIFIED:%=cases-%): cases-%: emit-% case-lines
-	awk -F'|' '$$1 == "$*"' build/verified/cases.txt | uv run tests/verified/cases.py
+$(VERIFIED:%=cases-%): cases-%: emit-% case-lines-%
+	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py
 
 # The numerical functions' accuracy, and the limb arithmetic of the string conversions, in native
 # Lean against references computed with Lean's integers.
@@ -290,9 +299,9 @@ native-verified: case-lines module-case-lines
 native-aligned-verified: case-lines
 	tests/native/verified.sh build/native/aligned-verified --aligned <tests/verified/modules.txt
 	uv run tests/verified/cases.py --native build/native/aligned-verified <build/verified/cases.txt
-$(VERIFIED:%=native-verified-%): native-verified-%: case-lines
+$(VERIFIED:%=native-verified-%): native-verified-%: case-lines-%
 	grep ':$*$$' tests/verified/modules.txt | tests/native/verified.sh build/native/verified
-	awk -F'|' '$$1 == "$*"' build/verified/cases.txt | uv run tests/verified/cases.py --native build/native/verified
+	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py --native build/native/verified
 
 # The aligned build of tests/native/aligned.sh, the translator end to end of tests/native/run.sh,
 # and the byte examples in C on the byte cases.  Need CCOMP, CLIGHTGEN, and CCOMP_STDLIB.
@@ -803,7 +812,8 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines module-case-lines \
+.PHONY: build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+  $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial conjunction talos script-host slew-edges \
   isla m7-isla $(ISLA:%=isla-%) $(M7ISLA:%=m7-isla-%) \

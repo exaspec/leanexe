@@ -19,8 +19,10 @@ against intervalAffine on the same inputs, the statuses, the excess widths of th
 accepted by both, the a priori error bound of each row against the error of its sums rounded to
 nearest, the shared magnitude envelope against each end's own, the host's allocation counters, and
 the time of a call on layers up to 512 by 512.
-Usage: uv run tests/linalginflatedaffine/check.py HOST MODULE REFERENCE.  Fails on any violated
-clause of intervalAffineInflated_master."""
+Usage: uv run tests/linalginflatedaffine/check.py [--jobs N] HOST MODULE REFERENCE.  It runs N
+calls at a time with --jobs N and four without.  Fails on any violated clause of
+intervalAffineInflated_master."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -49,11 +51,11 @@ def unbits(w: int) -> float:
 
 
 class Host:
-    """Calls of the exports with file arguments, run four at a time on modules that the host
+    """Calls of the exports with file arguments, run `jobs` at a time on modules that the host
     compiles once to their names with the suffix .cwasm."""
 
-    def __init__(self, host: str, work: Path):
-        self.host, self.work = host, work
+    def __init__(self, host: str, work: Path, jobs: int):
+        self.host, self.work, self.jobs = host, work, jobs
         self.compile_seconds: dict[str, float] = {}
         self.calls: list[list[str]] = []
         self.files = 0
@@ -83,7 +85,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(w) for w in out.replace("[", " ").replace("]", " ").replace(",", " ").split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -244,10 +246,16 @@ def timing(host: Host, modules, rng: random.Random) -> list[str]:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    parser.add_argument("reference")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as d:
-        host = Host(sys.argv[1], Path(d))
-        inflated = host.load(sys.argv[2])
-        reference = host.load(sys.argv[3])
+        host = Host(args.host, Path(d), args.jobs)
+        inflated = host.load(args.module)
+        reference = host.load(args.reference)
         rng = random.Random(20261206)
         cases = corpus(rng)
         keys = [(host.add(inflated, "intervalAffineInflated", (W, b, lo, hi), m, n),

@@ -30,8 +30,9 @@ It reports the total widths of the three rules on exp and sin over [0, 1] at equ
 evaluations of the integrand against the widths that their distance theorems bound, and splits the
 Gauss width into the remainder, the width of the node intervals, and the rest, which is the
 arithmetic's rounding.  Usage: uv run
-tests/gausslegendre/check.py HOST GAUSS_MODULE INTEGRATION_MODULE.  Fails on any violated status
-or inclusion."""
+tests/gausslegendre/check.py [--jobs J] HOST GAUSS_MODULE INTEGRATION_MODULE.  It runs J calls at
+a time with --jobs J and four without.  Fails on any violated status or inclusion."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -68,10 +69,10 @@ def up(q: Fraction) -> float:
 
 
 class Host:
-    """Calls with file arguments, run four at a time on modules that the host compiles once."""
+    """Calls with file arguments, run `jobs` at a time on modules that the host compiles once."""
 
-    def __init__(self, host: str, work: Path, modules: dict[str, str]):
-        self.host, self.work, self.calls, self.count = host, work, [], 0
+    def __init__(self, host: str, work: Path, modules: dict[str, str], jobs: int):
+        self.host, self.work, self.jobs, self.calls, self.count = host, work, jobs, [], 0
         self.modules = {}
         for name, path in modules.items():
             out = str(Path(path).with_suffix(".cwasm"))
@@ -95,7 +96,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(w) for w in out.replace("[", " ").replace("]", " ").replace(",", " ").split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             out = list(pool.map(one, self.calls))
         self.calls = []
         return out
@@ -236,13 +237,19 @@ def mesh(a: float, b: float, n: int) -> list[float]:
 
 
 def main():
-    host_path, gauss_mod, integ_mod = sys.argv[1:4]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("gauss")
+    parser.add_argument("integration")
+    args = parser.parse_args()
+    host_path, gauss_mod, integ_mod = args.host, args.gauss, args.integration
     # The isolation of the node.
     lo, hi = unbits(0x3FE279A74590331C), unbits(0x3FE279A74590331D)
     require(3 * Fraction(lo) ** 2 < 1 < 3 * Fraction(hi) ** 2, "isolation of 1/sqrt 3")
     print("isolation: 3 lo^2 < 1 < 3 hi^2 for the adjacent doubles around 1/sqrt 3")
     with tempfile.TemporaryDirectory() as tmp:
-        H = Host(host_path, Path(tmp), {"g": gauss_mod, "i": integ_mod})
+        H = Host(host_path, Path(tmp), {"g": gauss_mod, "i": integ_mod}, args.jobs)
         # Node enclosures.
         meshes = [mesh(0.0, 1.0, 4), mesh(-3.0, 7.0, 10), [0.0, 0.5, 0.5, 1.0], mesh(1e-300, 1.0, 64),
                   sorted(random.Random(7).uniform(-100, 100) for _ in range(50))]

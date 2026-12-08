@@ -22,8 +22,9 @@ exact midpoints (x_i + x_{i+1})/2, which binary64 need not represent, as the poi
 values.  The script also reports widths against the number of cells for x^4 and e^x on [0, 1],
 next to the panel integrator's panel and midpoint rules from build/verified/libintegration.wasm,
 and the time of one call on 10^5 cells.
-Usage: uv run tests/simpson/check.py HOST MODULE INTEGRATION_MODULE.  Fails on any violated
-status, bracket, or inclusion."""
+Usage: uv run tests/simpson/check.py [--jobs N] HOST MODULE INTEGRATION_MODULE.  It runs N calls
+at a time with --jobs N and four without.  Fails on any violated status, bracket, or inclusion."""
+import argparse
 import concurrent.futures
 import math
 import struct
@@ -68,11 +69,11 @@ def up(q: Fraction) -> float:
 
 
 class Host:
-    """Calls collected and run with the host's call mode, four at a time, on modules that the host
+    """Calls collected and run with the host's call mode, `jobs` at a time, on modules that the host
     compiles once to their names with the suffix .cwasm."""
 
-    def __init__(self, host: str, modules: list[str]):
-        self.host = host
+    def __init__(self, host: str, modules: list[str], jobs: int):
+        self.host, self.jobs = host, jobs
         self.modules = []
         self.compile_seconds = []
         for module in modules:
@@ -94,7 +95,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(x) for x in out.split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -373,7 +374,13 @@ def timing(host: Host) -> list[str]:
 
 
 def main():
-    host = Host(sys.argv[1], [sys.argv[2], sys.argv[3]])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    parser.add_argument("integration")
+    args = parser.parse_args()
+    host = Host(args.host, [args.module, args.integration], args.jobs)
     failures = []
     rules = rule_corpus()
     rkeys = [host.add("integrateSimpson", [arr(xs), arr(vlo), arr(vhi), arr(mlo), arr(mhi),

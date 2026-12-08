@@ -10,8 +10,9 @@ clause of integrateAdaptive_master that these values determine: the statuses (3 
 input), finite ordered ends that contain the integral for status 0 and 2, and a width at most the
 tolerance for status 0.  It also reports the status and the width of the result for decreasing
 tolerances and for small budgets, and the time of a call.
-Usage: uv run tests/adaptive/check.py HOST MODULE.  Fails on any violated status, inclusion, or
-width."""
+Usage: uv run tests/adaptive/check.py [--jobs N] HOST MODULE.  It runs N calls at a time with
+--jobs N and four without.  Fails on any violated status, inclusion, or width."""
+import argparse
 import concurrent.futures
 import math
 import struct
@@ -44,8 +45,8 @@ def f64(x: float) -> str:
 
 
 class Host:
-    def __init__(self, host: str, module: str):
-        self.host, self.module = host, str(Path(module).with_suffix(".cwasm"))
+    def __init__(self, host: str, module: str, jobs: int):
+        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(".cwasm")), jobs
         start = time.perf_counter()
         subprocess.run([host, "compile", module, self.module], check=True)
         self.compile_seconds = time.perf_counter() - start
@@ -62,7 +63,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(x) for x in out.split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -129,7 +130,12 @@ def corpus():
 
 
 def main():
-    host = Host(sys.argv[1], sys.argv[2])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    args = parser.parse_args()
+    host = Host(args.host, args.module, args.jobs)
     failures = []
     cases = corpus()
     keys = [host.add(*case) for _, case in cases]

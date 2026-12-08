@@ -29,8 +29,10 @@ rounded outward to binary64; these are the inputs of the exports.  It requires:
   coeffWidth of Width.lean wide, computed exactly.
 
 It reports the widths against the bound as the mesh is refined and as the mode grows, and the time
-of calls as N and K grow.  Usage: uv run tests/fouriercoeff/check.py HOST MODULE.  Fails on any violated
-status or inclusion."""
+of calls as N and K grow.  Usage: uv run tests/fouriercoeff/check.py [--jobs J] HOST MODULE.  It
+runs J calls at a time with --jobs J and four without.  Fails on any violated status or
+inclusion."""
+import argparse
 import concurrent.futures
 import functools
 import math
@@ -235,11 +237,12 @@ def cells(f, xs) -> tuple[list[float], list[float]]:
 # The host.
 
 class Host:
-    """Calls with file arguments, run four at a time on the module that the host compiles once to
+    """Calls with file arguments, run `jobs` at a time on the module that the host compiles once to
     MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str, work: Path):
+    def __init__(self, host: str, module: str, work: Path, jobs: int):
         self.host, self.module, self.work = host, str(Path(module).with_suffix(".cwasm")), work
+        self.jobs = jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[list[str]] = []
         self.count = 0
@@ -263,7 +266,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(w) for w in out.replace("[", " ").replace("]", " ").replace(",", " ").split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
     def time(self, export, *args) -> float:
@@ -371,9 +374,14 @@ def width(iv) -> float:
 
 
 def main():
-    host_path, module = sys.argv[1], sys.argv[2]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    args = parser.parse_args()
+    host_path, module = args.host, args.module
     with tempfile.TemporaryDirectory() as tmp:
-        host = Host(host_path, module, Path(tmp))
+        host = Host(host_path, module, Path(tmp), args.jobs)
         known = []
         for n in (8, 32, 128):
             for L in (1.0, 6.0):

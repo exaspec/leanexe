@@ -19,8 +19,10 @@ false at a stated point, each of which must not be certified.  Chord and tangent
 concave and convex pieces, with a slack added to the intercepts, measure which slack each
 partition certifies.  With --fault NAME the results are corrupted before the checks (accept: status
 0 in place of 2 from tanhCheck; slope: the slope of tanhRelax raised by 1/8), and the run succeeds
-only when the checks detect the fault.  Usage: uv run tests/relax/check.py HOST MODULE
-[--fault NAME].  Fails on any violated clause."""
+only when the checks detect the fault.  Usage: uv run tests/relax/check.py [--jobs N] HOST MODULE
+[--fault NAME].  It runs N calls at a time with --jobs N and four without.  Fails on any violated
+clause."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -48,11 +50,12 @@ def arr(xs) -> str:
 
 
 class Session:
-    """Calls of the module's exports, four at a time, on the module that the host compiles once to
+    """Calls of the module's exports, `jobs` at a time, on the module that the host compiles once to
     MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str, fault: str | None):
+    def __init__(self, host: str, module: str, fault: str | None, jobs: int):
         self.host, self.module, self.fault = host, str(Path(module).with_suffix(".cwasm")), fault
+        self.jobs = jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[tuple[str, list[str]]] = []
 
@@ -65,7 +68,7 @@ class Session:
             name, command = call
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return corrupt(self.fault, name, out) if self.fault else out
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             out = list(pool.map(one, self.calls))
         self.calls = []
         return out
@@ -216,10 +219,15 @@ def check_status(x, aL, bL, aU, bU, out: str, label: str, samples: int = 8) -> i
 
 
 def main() -> int:
-    host, module = sys.argv[1], sys.argv[2]
-    fault = sys.argv[4] if len(sys.argv) > 4 and sys.argv[3] == "--fault" else None
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    parser.add_argument("--fault")
+    args = parser.parse_args()
+    host, module, fault = args.host, args.module, args.fault
     rng = random.Random(17)
-    S = Session(host, module, fault)
+    S = Session(host, module, fault, args.jobs)
 
     # tanhRelax on random and special intervals
     intervals = []

@@ -38,8 +38,10 @@ the term L^2 M2/(3 N^2) from both ends, slot exchanges the entries of the modes 
 reports status 3 for valid input, accept reports status 1 for input that meets the acceptance
 premise, fft removes the transform's error term from both ends, and wide widens every interval
 tenfold for N >= 512; it succeeds when the checks detect the fault.
-Usage: uv run tests/fftbridge/check.py HOST BRIDGE.wasm COEFF.wasm [--fault NAME].  Fails on any
-violated status, inclusion, or radius."""
+Usage: uv run tests/fftbridge/check.py [--jobs J] HOST BRIDGE.wasm COEFF.wasm [--fault NAME].  It
+runs J calls at a time with --jobs J and four without.  Fails on any violated status, inclusion,
+or radius."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -422,8 +424,9 @@ def dft(xs, k: int) -> Box:
 # The host.
 
 class Host:
-    def __init__(self, host: str, module: str, work: Path):
+    def __init__(self, host: str, module: str, work: Path, jobs: int):
         self.host, self.module, self.work = host, str(Path(module).with_suffix(".cwasm")), work
+        self.jobs = jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[list[str]] = []
         self.count = 0
@@ -450,7 +453,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(w) for w in out.replace("[", " ").replace("]", " ").replace(",", " ").split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             out = list(pool.map(one, self.calls))
         self.calls = []
         return out
@@ -566,13 +569,19 @@ def check_radius(name, case, iv):
 
 
 def main() -> int:
-    host_path, bridge_mod, coeff_mod = sys.argv[1], sys.argv[2], sys.argv[3]
-    fault = sys.argv[5] if len(sys.argv) > 5 and sys.argv[4] == "--fault" else None
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("bridge")
+    parser.add_argument("coeff")
+    parser.add_argument("--fault")
+    args = parser.parse_args()
+    host_path, bridge_mod, coeff_mod, fault = args.host, args.bridge, args.coeff, args.fault
     rng = random.Random(15)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        bridge = Host(host_path, bridge_mod, work)
-        direct = Host(host_path, coeff_mod, work)
+        bridge = Host(host_path, bridge_mod, work, args.jobs)
+        direct = Host(host_path, coeff_mod, work, args.jobs)
         cases = []  # (name, case, functions, check radius)
 
         # Known functions.

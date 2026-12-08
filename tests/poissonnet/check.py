@@ -35,8 +35,9 @@ place of 1 (valid), status 3 in place of 0 or 2 (accept), or, on moderate input,
 (residual-ceiling) or a boundary word (boundary-ceiling) raised to twice its ceiling with the
 bound and the status recomputed to meet every other clause, and the run succeeds only when the
 checks detect the fault.
-Usage: uv run tests/poissonnet/check.py HOST MODULE [--fault NAME].  Fails on any violated
-clause."""
+Usage: uv run tests/poissonnet/check.py [--jobs N] HOST MODULE [--fault NAME].  It runs N calls
+at a time with --jobs N and four without.  Fails on any violated clause."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -218,11 +219,11 @@ def sci(q: Q) -> str:
 
 
 class Session:
-    """Calls of poissonNetCheck with the host's `call` mode, four at a time, on the module that the
-    host compiles once to MODULE with the suffix .cwasm."""
+    """Calls of poissonNetCheck with the host's `call` mode, `jobs` at a time, on the module that
+    the host compiles once to MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str):
-        self.host, self.module = host, str(Path(module).with_suffix(".cwasm"))
+    def __init__(self, host: str, module: str, jobs: int):
+        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(".cwasm")), jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[list[str]] = []
 
@@ -235,7 +236,7 @@ class Session:
         def one(command):
             return subprocess.run(command, capture_output=True, text=True, check=True).stdout
         start = time.monotonic()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             out = list(pool.map(one, self.calls))
         self.seconds = time.monotonic() - start
         return out
@@ -404,9 +405,14 @@ FIT_D = 0.5396347045898438
 
 
 def main() -> int:
-    host, module = sys.argv[1], sys.argv[2]
-    fault = sys.argv[4] if len(sys.argv) > 4 and sys.argv[3] == "--fault" else None
-    session = Session(host, module)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    parser.add_argument("--fault")
+    args = parser.parse_args()
+    host, module, fault = args.host, args.module, args.fault
+    session = Session(host, module, args.jobs)
     jobs = []
 
     def call(case, label, group=None, samples=64):

@@ -15,8 +15,10 @@ computes binary64's sign-split sums rounded to nearest in the program's order an
 cases in which they miss the exact range, reports the distance of the ends from the exact ends in
 units in the last place and against the proved bound, the allocation counters of the host, and the
 time of a call on 0, 10^5, and 10^6 terms.
-Usage: uv run tests/linalginterval/check.py HOST MODULE.  Fails on any violated status, inclusion,
-acceptance, or distance bound."""
+Usage: uv run tests/linalginterval/check.py [--jobs N] HOST MODULE.  It runs N calls at a time
+with --jobs N and four without.  Fails on any violated status, inclusion, acceptance, or distance
+bound."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -44,11 +46,11 @@ def unbits(w: int) -> float:
 
 
 class Host:
-    """Calls of intervalDot, collected and run with the host's call mode, four at a time, on the
+    """Calls of intervalDot, collected and run with the host's call mode, `jobs` at a time, on the
     module that the host compiles once to MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str):
-        self.host, self.module = host, str(Path(module).with_suffix(".cwasm"))
+    def __init__(self, host: str, module: str, jobs: int):
+        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(".cwasm")), jobs
         start = time.perf_counter()
         subprocess.run([host, "compile", module, self.module], check=True)
         self.compile_seconds = time.perf_counter() - start
@@ -66,7 +68,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(x) for x in out.split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -205,7 +207,12 @@ def timing(host: Host, rng: random.Random) -> list[str]:
 
 
 def main():
-    host = Host(sys.argv[1], sys.argv[2])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    args = parser.parse_args()
+    host = Host(args.host, args.module, args.jobs)
     rng = random.Random(20261204)
     cases = corpus(rng)
     keys = [host.add(w, lo, hi) for _, w, lo, hi in cases]

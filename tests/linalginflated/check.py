@@ -18,8 +18,9 @@ widths and the distances of the ends from the exact ends, the a priori error bou
 against the error of the sums rounded to nearest, the shared magnitude envelope S against the
 sum of the magnitudes of the products with each end's selected points, the allocation counters
 of the host, and the time of a call on 0, 10^5, and 10^6 terms.
-Usage: uv run tests/linalginflated/check.py HOST MODULE REFERENCE.  Fails on any violated clause
-of dotEnclosure_master."""
+Usage: uv run tests/linalginflated/check.py [--jobs N] HOST MODULE REFERENCE.  It runs N calls at
+a time with --jobs N and four without.  Fails on any violated clause of dotEnclosure_master."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -49,11 +50,11 @@ def unbits(w: int) -> float:
 
 
 class Host:
-    """Calls collected and run with the host's call mode, four at a time, on modules that the host
+    """Calls collected and run with the host's call mode, `jobs` at a time, on modules that the host
     compiles once to their names with the suffix .cwasm."""
 
-    def __init__(self, host: str):
-        self.host = host
+    def __init__(self, host: str, jobs: int):
+        self.host, self.jobs = host, jobs
         self.compiled: dict[str, str] = {}
         self.compile_seconds: dict[str, float] = {}
         self.calls: list[list[str]] = []
@@ -78,7 +79,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(x) for x in out.split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -257,9 +258,15 @@ def median(xs):
 
 
 def main():
-    host = Host(sys.argv[1])
-    inflated = host.load(sys.argv[2])
-    reference = host.load(sys.argv[3])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    parser.add_argument("reference")
+    args = parser.parse_args()
+    host = Host(args.host, args.jobs)
+    inflated = host.load(args.module)
+    reference = host.load(args.reference)
     rng = random.Random(20261204)
     cases = corpus(rng)
     keys = [(host.add(inflated, "dotEnclosure", w, lo, hi),

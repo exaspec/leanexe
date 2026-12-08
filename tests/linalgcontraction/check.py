@@ -24,8 +24,10 @@ polynomial, weights enclosed by the formula 2 / ((1 - x^2) P_8'(x)^2), values by
 remainder, and the remainder bounded by Eq. (10) of Hsiang, George, and Anandkumar
 (arXiv:2611.09038v1, Appendix B.1), a premise that Lean does not prove.  For each, it requires that
 the accepted intervals contain the integral.
-Usage: uv run tests/linalgcontraction/check.py HOST MODULE.  Fails on any violated status,
-inclusion, acceptance, or distance bound."""
+Usage: uv run tests/linalgcontraction/check.py [--jobs N] HOST MODULE.  It runs N calls at a time
+with --jobs N and four without.  Fails on any violated status, inclusion, acceptance, or distance
+bound."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -64,11 +66,11 @@ def f64(x: float) -> str:
 
 
 class Host:
-    """Calls collected and run with the host's call mode, four at a time, on the module that the
+    """Calls collected and run with the host's call mode, `jobs` at a time, on the module that the
     host compiles once to MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str):
-        self.host, self.module = host, str(Path(module).with_suffix(".cwasm"))
+    def __init__(self, host: str, module: str, jobs: int):
+        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(".cwasm")), jobs
         start = time.perf_counter()
         subprocess.run([host, "compile", module, self.module], check=True)
         self.compile_seconds = time.perf_counter() - start
@@ -85,7 +87,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(x) for x in out.split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -519,7 +521,12 @@ def timing(host: Host, rng: random.Random) -> list[str]:
 
 
 def main():
-    host = Host(sys.argv[1], sys.argv[2])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    args = parser.parse_args()
+    host = Host(args.host, args.module, args.jobs)
     rng = random.Random(20261204)
     failures = []
 

@@ -16,7 +16,9 @@ most 2^898.  It also computes binary64's sign-split rows rounded to nearest, wit
 last, counts the coordinates in which they miss the exact range, reports the distances of the
 ends in units of S_i 2^-53 and against the proved bound, the host's allocation counters, and the
 time of a call on layers up to 512 by 512.
-Usage: uv run tests/linalgaffine/check.py HOST MODULE.  Fails on any violated clause."""
+Usage: uv run tests/linalgaffine/check.py [--jobs N] HOST MODULE.  It runs N calls at a time with
+--jobs N and four without.  Fails on any violated clause."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -46,11 +48,12 @@ def ratio_float(q: Fraction) -> float:
 
 
 class Host:
-    """Calls of the exports with file arguments, run four at a time on the module that the host
+    """Calls of the exports with file arguments, run `jobs` at a time on the module that the host
     compiles once to MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str, work: Path):
+    def __init__(self, host: str, module: str, work: Path, jobs: int):
         self.host, self.module, self.work = host, str(Path(module).with_suffix(".cwasm")), work
+        self.jobs = jobs
         start = time.perf_counter()
         subprocess.run([host, "compile", module, self.module], check=True)
         self.compile_seconds = time.perf_counter() - start
@@ -73,7 +76,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(w) for w in out.replace("[", " ").replace("]", " ").replace(",", " ").split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -262,8 +265,13 @@ def timing(host: Host, rng: random.Random) -> list[str]:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as d:
-        host = Host(sys.argv[1], sys.argv[2], Path(d))
+        host = Host(args.host, args.module, Path(d), args.jobs)
         rng = random.Random(20261205)
         cases = corpus(rng)
         keys = []

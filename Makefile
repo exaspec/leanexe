@@ -46,10 +46,13 @@ check: build
 	$(MAKE) $(CHECK)
 
 # The busy processes or threads that one test may use, 1 unless set, so that make -j N check keeps
-# about N busy: float64-check, errorfree, polynomial, and elementary run WORKERS calls of the
-# Wasmtime host at a time, linerating runs WORKERS of the console's test files at a time, and with
-# WORKERS at 1 the Wasmtime host compiles each module on one thread.  make errorfree WORKERS=6 runs
-# one test with six workers.
+# about N busy: float64-check, errorfree, polynomial, elementary, burgers, cells, crown, fftbridge,
+# forms, fouriercoeff, gausslegendre, heat, helmholtz, integration, integration-adaptive, jets, ks,
+# linalgaffine, linalgchannel, linalgcontraction, linalginflated, linalginflatedaffine,
+# linalginflatedmatmul, linalginflatedmidrad, linalginterval, poisson, poisson2, poissonnet, relax,
+# and simpson run WORKERS calls of the Wasmtime host at a time, linerating runs WORKERS of the
+# console's test files at a time, and with WORKERS at 1 the Wasmtime host compiles each module on
+# one thread.  make errorfree WORKERS=6 runs one test with six workers.
 WORKERS := 1
 export LEANEXE_HOST_PARALLEL_COMPILATION := $(if $(filter 1,$(WORKERS)),0,1)
 
@@ -207,21 +210,21 @@ regex:
 # enclosures at sample points with pi from Machin's formula and cos and sin from Taylor series.
 # Needs uv and the Wasmtime host.
 burgers: emit-burgers
-	uv run tests/burgers/check.py build/tools/leanexe-wasmtime-host build/verified/burgers.wasm
+	uv run tests/burgers/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/burgers.wasm
 
 # The Kuramoto-Sivashinsky checker of the module ks in Wasmtime against rigorous rational
 # arithmetic: the input check, and the residual, slope, initial, and solution-error bounds against
 # rational enclosures at sample points, with the known solutions and the growth of the bound in
 # time.  Needs uv and the Wasmtime host.
 ks: emit-ks
-	uv run tests/ks/check.py build/tools/leanexe-wasmtime-host build/verified/ks.wasm
+	uv run tests/ks/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/ks.wasm
 
 # The heat checker of the module heat in Wasmtime against exact rational arithmetic: the input
 # check, the residual, bottom, side, and solution-error bounds against the exact interval
 # evaluation and against sampled values, the statuses, and known solutions.  Needs uv and the
 # Wasmtime host.
 heat: emit-heat
-	uv run tests/heat/check.py build/tools/leanexe-wasmtime-host build/verified/heat.wasm
+	uv run tests/heat/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/heat.wasm
 
 # The polynomial module's Horner, derivative, Clenshaw, and interval results in Wasmtime against
 # exact rational values, the proved bounds, and the range of each polynomial on each interval.
@@ -255,9 +258,9 @@ spectral: emit-spectral
 # and then with five seeded faults, each of which the check must detect.  Needs uv and the Wasmtime
 # host.
 cells: emit-libcells
-	uv run tests/cells/check.py build/tools/leanexe-wasmtime-host build/verified/libcells.wasm
+	uv run tests/cells/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libcells.wasm
 	for f in wide drop status slope spread; do \
-	  uv run tests/cells/check.py build/tools/leanexe-wasmtime-host build/verified/libcells.wasm --fault $$f; \
+	  uv run tests/cells/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libcells.wasm --fault $$f; \
 	done
 
 # The Poisson checker's reports in Wasmtime against its specification, with the
@@ -266,9 +269,9 @@ cells: emit-libcells
 # problems, inputs near the thresholds of its acceptance theorem, and invalid input; then with seven
 # seeded faults, each of which the check must detect.  Needs uv and the Wasmtime host.
 poisson: emit-libpoisson
-	uv run tests/poisson/check.py build/tools/leanexe-wasmtime-host build/verified/libpoisson.wasm
+	uv run tests/poisson/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoisson.wasm
 	for f in bound residual status valid accept residual-ceiling boundary-ceiling; do \
-	  uv run tests/poisson/check.py build/tools/leanexe-wasmtime-host build/verified/libpoisson.wasm --fault $$f; \
+	  uv run tests/poisson/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoisson.wasm --fault $$f; \
 	done
 
 # The two-dimensional Poisson checker's reports in Wasmtime against its
@@ -278,9 +281,9 @@ poisson: emit-libpoisson
 # invalid input; then with eight seeded faults, each of which the check must detect.  Needs uv and
 # the Wasmtime host.
 poisson2: emit-libpoisson2
-	uv run tests/poisson2/check.py build/tools/leanexe-wasmtime-host build/verified/libpoisson2.wasm
+	uv run tests/poisson2/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoisson2.wasm
 	for f in bound residual boundary status valid accept residual-ceiling boundary-ceiling; do \
-	  uv run tests/poisson2/check.py build/tools/leanexe-wasmtime-host build/verified/libpoisson2.wasm --fault $$f; \
+	  uv run tests/poisson2/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoisson2.wasm --fault $$f; \
 	done
 
 # The network checker's reports in Wasmtime against its specification, in rational
@@ -290,9 +293,9 @@ poisson2: emit-libpoisson2
 # theorem, and invalid input; then with eight seeded faults, each of which the check must detect.
 # Needs uv and the Wasmtime host.
 poissonnet: emit-libpoissonnet
-	uv run tests/poissonnet/check.py build/tools/leanexe-wasmtime-host build/verified/libpoissonnet.wasm
+	uv run tests/poissonnet/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissonnet.wasm
 	for f in bound residual boundary status valid accept residual-ceiling boundary-ceiling; do \
-	  uv run tests/poissonnet/check.py build/tools/leanexe-wasmtime-host build/verified/libpoissonnet.wasm --fault $$f; \
+	  uv run tests/poissonnet/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissonnet.wasm --fault $$f; \
 	done
 
 # The Helmholtz checker's reports in Wasmtime against its specification, in rational
@@ -302,9 +305,9 @@ poissonnet: emit-libpoissonnet
 # jumps, random problems, the resonances themselves, and invalid input; then with seven seeded
 # faults, each of which the check must detect.  Needs uv and the Wasmtime host.
 helmholtz: emit-libhelmholtz
-	uv run tests/helmholtz/check.py build/tools/leanexe-wasmtime-host build/verified/libhelmholtz.wasm
+	uv run tests/helmholtz/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libhelmholtz.wasm
 	for f in bound residual jump0 jump1 gain status valid; do \
-	  uv run tests/helmholtz/check.py build/tools/leanexe-wasmtime-host build/verified/libhelmholtz.wasm --fault $$f; \
+	  uv run tests/helmholtz/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libhelmholtz.wasm --fault $$f; \
 	done
 
 # The jet module's sums, products, affine maps, tanh, and sharp tanh in Wasmtime against the clauses
@@ -313,9 +316,9 @@ helmholtz: emit-libhelmholtz
 # two tanh layers, then with six seeded faults, each of which the check must detect.  Needs uv and
 # the Wasmtime host.
 jets: emit-libjets
-	uv run tests/jets/check.py build/tools/leanexe-wasmtime-host build/verified/libjets.wasm
+	uv run tests/jets/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libjets.wasm
 	for f in widen accept sign vec sharp loose; do \
-	  uv run tests/jets/check.py build/tools/leanexe-wasmtime-host build/verified/libjets.wasm --fault $$f; \
+	  uv run tests/jets/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libjets.wasm --fault $$f; \
 	done
 
 # The affine forms of the module libforms in Wasmtime against the clauses of their specification
@@ -323,9 +326,9 @@ jets: emit-libjets
 # liblinalgaffine and the exact range, forms through tanh against the interval tanh of libjets, then
 # with three seeded faults, each of which the check must detect.  Needs uv and the Wasmtime host.
 forms: emit-libforms emit-liblinalgaffine emit-libjets
-	uv run tests/forms/check.py build/tools/leanexe-wasmtime-host build/verified/libforms.wasm build/verified/liblinalgaffine.wasm build/verified/libjets.wasm
+	uv run tests/forms/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libforms.wasm build/verified/liblinalgaffine.wasm build/verified/libjets.wasm
 	for f in residual range tanh; do \
-	  uv run tests/forms/check.py build/tools/leanexe-wasmtime-host build/verified/libforms.wasm build/verified/liblinalgaffine.wasm build/verified/libjets.wasm --fault $$f; \
+	  uv run tests/forms/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libforms.wasm build/verified/liblinalgaffine.wasm build/verified/libjets.wasm --fault $$f; \
 	done
 
 # The tanh relaxations of the module librelax in Wasmtime against the clauses of their
@@ -333,9 +336,9 @@ forms: emit-libforms emit-liblinalgaffine emit-libjets
 # and the slack that chord and tangent relaxations need on partitions, then with two seeded faults,
 # each of which the check must detect.  Needs uv and the Wasmtime host.
 relax: emit-librelax
-	uv run tests/relax/check.py build/tools/leanexe-wasmtime-host build/verified/librelax.wasm
+	uv run tests/relax/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/librelax.wasm
 	for f in accept slope; do \
-	  uv run tests/relax/check.py build/tools/leanexe-wasmtime-host build/verified/librelax.wasm --fault $$f; \
+	  uv run tests/relax/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/librelax.wasm --fault $$f; \
 	done
 
 # The panel integrator of the module libintegration in Wasmtime against exact rational arithmetic:
@@ -343,7 +346,7 @@ relax: emit-librelax
 # distance and acceptance clauses of integratePanels_master and integratePolynomial_master, the
 # enclosures' widths under refinement, and the midpoint rule.  Needs uv and the Wasmtime host.
 integration: emit-libintegration
-	uv run tests/integration/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/integration/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/libintegration.wasm
 
 # The Fourier coefficients of the module libfouriercoeff in Wasmtime against exact rational
@@ -352,7 +355,7 @@ integration: emit-libintegration
 # independent interval quadrature, and the widths and times as the mesh and the modes grow.  Needs uv
 # and the Wasmtime host.
 fouriercoeff: emit-libfouriercoeff
-	uv run tests/fouriercoeff/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/fouriercoeff/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/libfouriercoeff.wasm
 
 # The bridge from the transform's output to the Fourier coefficients, module fftbridge, in Wasmtime
@@ -362,10 +365,10 @@ fouriercoeff: emit-libfouriercoeff
 # times with the direct enclosures of libfouriercoeff; then with seeded faults, each of which the
 # check must detect.  Needs uv and the Wasmtime host.
 fftbridge: emit-fftbridge emit-libfouriercoeff
-	uv run tests/fftbridge/check.py build/tools/leanexe-wasmtime-host build/verified/fftbridge.wasm \
+	uv run tests/fftbridge/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/fftbridge.wasm \
 	  build/verified/libfouriercoeff.wasm
 	for f in radius alias slot status accept fft wide; do \
-	  uv run tests/fftbridge/check.py build/tools/leanexe-wasmtime-host build/verified/fftbridge.wasm \
+	  uv run tests/fftbridge/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/fftbridge.wasm \
 	    build/verified/libfouriercoeff.wasm --fault $$f; \
 	done
 
@@ -374,7 +377,7 @@ fftbridge: emit-fftbridge emit-libfouriercoeff
 # acceptance, and the total sound widths against the panel and midpoint rules of libintegration at
 # equal numbers of evaluations.  Needs uv and the Wasmtime host.
 gausslegendre: emit-libgausslegendre emit-libintegration
-	uv run tests/gausslegendre/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/gausslegendre/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/libgausslegendre.wasm build/verified/libintegration.wasm
 
 # Simpson's rule of the module libsimpson in Wasmtime against exact rational arithmetic: the
@@ -383,7 +386,7 @@ gausslegendre: emit-libgausslegendre emit-libintegration
 # result; the widths against the number of cells next to the panel rules of libintegration; and the
 # time of a call.  Needs uv and the Wasmtime host.
 simpson: emit-libsimpson emit-libintegration
-	uv run tests/simpson/check.py build/tools/leanexe-wasmtime-host build/verified/libsimpson.wasm \
+	uv run tests/simpson/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libsimpson.wasm \
 	  build/verified/libintegration.wasm
 
 # The adaptive cover of the module libadaptive in Wasmtime against exact rational arithmetic: the
@@ -391,14 +394,14 @@ simpson: emit-libsimpson emit-libintegration
 # 2, the width of each result with status 0 against the tolerance, and the cells and widths that
 # the march reaches for tolerances and budgets.  Needs uv and the Wasmtime host.
 integration-adaptive: emit-libadaptive
-	uv run tests/adaptive/check.py build/tools/leanexe-wasmtime-host build/verified/libadaptive.wasm
+	uv run tests/adaptive/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libadaptive.wasm
 
 # The certified weighted sums of the module liblinalgcontraction in Wasmtime against exact rational
 # arithmetic: the statuses, the inclusion of the widened exact ranges in each accepted result, the
 # distance and acceptance clauses of weightedSum_master and complexWeightedSum_master, binary64's
 # ordinary sums, and Gauss-Legendre sums with their remainders.  Needs uv and the Wasmtime host.
 linalgcontraction: emit-liblinalgcontraction
-	uv run tests/linalgcontraction/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/linalgcontraction/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalgcontraction.wasm
 
 # The CROWN bound of the module libcrown in Wasmtime against the clauses of its specification, with
@@ -409,9 +412,9 @@ linalgcontraction: emit-liblinalgcontraction
 # then with four seeded faults, each of which the check must detect.
 # Needs uv and the Wasmtime host.
 crown: emit-libcrown emit-libjets emit-librelax
-	uv run tests/crown/check.py build/tools/leanexe-wasmtime-host build/verified/libcrown.wasm build/verified/libjets.wasm build/verified/librelax.wasm
+	uv run tests/crown/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libcrown.wasm build/verified/libjets.wasm build/verified/librelax.wasm
 	for f in narrow widen accept reject; do \
-	  uv run tests/crown/check.py build/tools/leanexe-wasmtime-host build/verified/libcrown.wasm build/verified/libjets.wasm build/verified/librelax.wasm --fault $$f; \
+	  uv run tests/crown/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libcrown.wasm build/verified/libjets.wasm build/verified/librelax.wasm --fault $$f; \
 	done
 
 # The channel contractions of the module liblinalgchannel in Wasmtime against exact rational
@@ -419,7 +422,7 @@ crown: emit-libcrown emit-libjets emit-librelax
 # accepted result, and the distance and acceptance clauses of channelAffine_master and
 # channelMatVec_master.  Needs uv and the Wasmtime host.
 linalgchannel: emit-liblinalgchannel
-	uv run tests/linalgchannel/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/linalgchannel/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalgchannel.wasm
 
 # The binary32 channel contraction's PTX kernel on the NVIDIA GPU through leanexe-cuda-host: the
@@ -471,7 +474,7 @@ linalgchannel32host: emit-liblinalgchannel32host emit-liblinalgchannel32 build/t
 # the distance and acceptance clauses of intervalAffine_master and intervalMatVec_master, and
 # binary64's sign-split rows rounded to nearest.  Needs uv and the Wasmtime host.
 linalgaffine: emit-liblinalgaffine
-	uv run tests/linalgaffine/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/linalgaffine/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalgaffine.wasm
 
 # The interval dot product of the module liblinalginterval in Wasmtime against exact rational
@@ -479,7 +482,7 @@ linalgaffine: emit-liblinalgaffine
 # acceptance and the distance bound of intervalDot_master, the widths, and binary64's sign-split
 # sums rounded to nearest.  Needs uv and the Wasmtime host.
 linalginterval: emit-liblinalginterval
-	uv run tests/linalginterval/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/linalginterval/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalginterval.wasm
 
 # The trajectory module's certify in Wasmtime against enclosures in exact rationals of the analytic
@@ -501,7 +504,7 @@ positivity: emit-positivity
 # rejection of dotEnclosure_master, and the widths, error bounds, magnitude envelopes, and times of
 # the two programs.  Needs uv and the Wasmtime host.
 linalginflated: emit-liblinalginflated emit-liblinalginterval
-	uv run tests/linalginflated/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/linalginflated/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalginflated.wasm build/verified/liblinalginterval.wasm
 
 # The interval affine map by error inflation of the module liblinalginflatedaffine in Wasmtime
@@ -510,7 +513,7 @@ linalginflated: emit-liblinalginflated emit-liblinalginterval
 # acceptance, and rejection of intervalAffineInflated_master, and the widths, error bounds,
 # statuses, and times of the two maps.  Needs uv and the Wasmtime host.
 linalginflatedaffine: emit-liblinalginflatedaffine emit-liblinalgaffine
-	uv run tests/linalginflatedaffine/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/linalginflatedaffine/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalginflatedaffine.wasm build/verified/liblinalgaffine.wasm
 
 # The interval matrix product by error inflation of the module liblinalginflatedmatmul in
@@ -521,7 +524,7 @@ linalginflatedaffine: emit-liblinalginflatedaffine emit-liblinalgaffine
 # and the Wasmtime host.
 linalginflatedmatmul: emit-liblinalginflatedmatmul emit-liblinalgaffine emit-liblinalginflatedaffine \
   emit-liblinalg64
-	uv run tests/linalginflatedmatmul/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/linalginflatedmatmul/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalginflatedmatmul.wasm build/verified/liblinalgaffine.wasm \
 	  build/verified/liblinalginflatedaffine.wasm build/verified/liblinalg64.wasm
 
@@ -533,7 +536,7 @@ linalginflatedmatmul: emit-liblinalginflatedmatmul emit-liblinalgaffine emit-lib
 # products.  Needs uv and the Wasmtime host.
 linalginflatedmidrad: emit-liblinalginflatedmidrad emit-liblinalginflatedmatmul emit-liblinalgaffine \
   emit-liblinalginflatedaffine emit-liblinalg64
-	uv run tests/linalginflatedmidrad/check.py build/tools/leanexe-wasmtime-host \
+	uv run tests/linalginflatedmidrad/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalginflatedmidrad.wasm build/verified/liblinalginflatedmatmul.wasm \
 	  build/verified/liblinalgaffine.wasm build/verified/liblinalginflatedaffine.wasm \
 	  build/verified/liblinalg64.wasm

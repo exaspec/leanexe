@@ -26,9 +26,10 @@ acceptance of moderate forms, and the representation of tanh of the represented 
 sampled points of the box and residual with enclosures of tanh from the Taylor series of exp; then
 the widths of forms through tanh against interval propagation through the tanh of the module
 libjets on tanh(x) - tanh(x), tanh(x) - x, and a network of two tanh layers (fault tanh:
-the residual radii of formTanh halved).  Usage: uv run tests/forms/check.py HOST FORMS LINALG JETS
-[--fault NAME].  Fails on
+the residual radii of formTanh halved).  Usage: uv run tests/forms/check.py [--jobs N] HOST FORMS
+LINALG JETS [--fault NAME].  It runs N calls at a time with --jobs N and four without.  Fails on
 any violated clause."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -66,10 +67,11 @@ def parse(out: str, k: int):
 
 
 class Session:
-    """Calls of exports, four at a time, on modules that the host compiles once to .cwasm files."""
+    """Calls of exports, `jobs` at a time, on modules that the host compiles once to .cwasm
+    files."""
 
-    def __init__(self, host: str, fault: str | None):
-        self.host, self.fault = host, fault
+    def __init__(self, host: str, fault: str | None, jobs: int):
+        self.host, self.fault, self.jobs = host, fault, jobs
         self.modules: dict[str, str] = {}
         self.calls: list[tuple[str, list[str]]] = []
 
@@ -89,7 +91,7 @@ class Session:
             name, command = call
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return corrupt(self.fault, name, out) if self.fault else out
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             out = list(pool.map(one, self.calls))
         self.calls = []
         return out
@@ -393,10 +395,17 @@ def network_layers(rng: random.Random, sizes, scale: int):
 
 
 def main() -> int:
-    host, forms, linalg, jets = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-    fault = sys.argv[6] if len(sys.argv) > 6 and sys.argv[5] == "--fault" else None
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("forms")
+    parser.add_argument("linalg")
+    parser.add_argument("jets")
+    parser.add_argument("--fault")
+    args = parser.parse_args()
+    host, forms, linalg, jets, fault = args.host, args.forms, args.linalg, args.jets, args.fault
     rng = random.Random(17)
-    S = Session(host, fault)
+    S = Session(host, fault, args.jobs)
     acases = corpus(rng)
     ids = [S.add(forms, "formAffine", FORMS, [arr(W), arr(b), arr(c), arr(g), arr(r), arr(h),
                                               f"i64:{m}", f"i64:{n}", f"i64:{p}"])

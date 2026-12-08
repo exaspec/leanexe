@@ -32,8 +32,10 @@ derivative; each end of the second derivative at least as tight as jetTanh's whe
 accepted; and the widths of both on the tanh network and on a network with two tanh layers.
 jetLayer must equal jetAffine followed by jetTanhVec and by jetTanh on each coordinate, and contain
 tanh of the layer and its derivatives at sampled points; jetTanhVec must report the statuses of
-invalid and overflowing input.  Usage: uv run tests/jets/check.py HOST MODULE [--fault NAME].  Fails
-on any violated clause."""
+invalid and overflowing input.  Usage: uv run tests/jets/check.py [--jobs N] HOST MODULE
+[--fault NAME].  It runs N calls at a time with --jobs N and four without.  Fails on any violated
+clause."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -142,11 +144,12 @@ def check_status(operands, R, label: str) -> bool:
 
 
 class Session:
-    """Calls of the module's exports, four at a time, on the module that the host compiles once to
+    """Calls of the module's exports, `jobs` at a time, on the module that the host compiles once to
     MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str, fault: str | None):
+    def __init__(self, host: str, module: str, fault: str | None, jobs: int):
         self.host, self.module, self.fault = host, str(Path(module).with_suffix(".cwasm")), fault
+        self.jobs = jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[tuple[str, list[str]]] = []
 
@@ -159,7 +162,7 @@ class Session:
             name, command = call
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return corrupt(self.fault, name, out) if self.fault else out
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -337,9 +340,14 @@ def encloses(i, rng: tuple[Q, Q]) -> str:
 
 
 def main() -> int:
-    host, module = sys.argv[1], sys.argv[2]
-    fault = sys.argv[4] if len(sys.argv) > 4 and sys.argv[3] == "--fault" else None
-    session = Session(host, module, fault)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    parser.add_argument("--fault")
+    args = parser.parse_args()
+    host, module, fault = args.host, args.module, args.fault
+    session = Session(host, module, fault, args.jobs)
     jobs = []
     rng = random.Random(20261204)
 
@@ -467,7 +475,7 @@ def main() -> int:
                         fail(f"{name} of {f} and {g} at {t}: {peval(p, t)} outside {comp}")
 
     # Second session: the pointwise squares and the second layer of the network.
-    second = Session(host, module, fault)
+    second = Session(host, module, fault, args.jobs)
     net2 = []
     for a, h, z, k1 in net_jobs:
         w = outputs[k1].split("\n")
@@ -481,7 +489,7 @@ def main() -> int:
         ks = [second.add("jetMul", JET, jet_args(y) + jet_args(y)) for y in ys]
         net2.append((a, h, ks))
     out2 = second.run()
-    second2 = Session(host, module, fault)
+    second2 = Session(host, module, fault, args.jobs)
     net3 = []
     for a, h, ks in net2:
         sq = [parse_jet(out2[k]) for k in ks]
@@ -516,9 +524,9 @@ def main() -> int:
             rows.append((float(hi_ - lo_), float(u - l)))
         widths.append((h, rows))
 
-    tanh_widths = run_tanh_net(host, module, fault)
-    layer_calls = run_layers(host, module, fault)
-    sharp = run_sharp(host, module, fault)
+    tanh_widths = run_tanh_net(host, module, fault, args.jobs)
+    layer_calls = run_layers(host, module, fault, args.jobs)
+    sharp = run_sharp(host, module, fault, args.jobs)
     if fault:
         print(f"seeded fault {fault}: {len(failures)} failures" +
               (f"; first: {failures[0][:200]}" if failures else ""))
@@ -553,7 +561,7 @@ def parse_vec(out: str):
     return status, arrays
 
 
-def run_tanh_net(host: str, module: str, fault: str | None):
+def run_tanh_net(host: str, module: str, fault: str | None, jobs: int):
     """z(t) = t; y = W1 z + b1 (4 channels); u = tanh y; out = W2 u + b2, on cells [1/3, 1/3 + h],
     with W1 scaled by 1 and by 20 (saturated).  Each output jet must contain the values and
     derivatives at sampled points; returns the widths against the sampled spreads."""
@@ -565,7 +573,7 @@ def run_tanh_net(host: str, module: str, fault: str | None):
     for scale in (1, 20):
         for h in (Q(1), Q(1, 4), Q(1, 16), Q(1, 64)):
             a = Q(1, 3)
-            s1 = Session(host, module, fault)
+            s1 = Session(host, module, fault, jobs)
             a_f, b_f = down(a), up(a + h)
             k1 = s1.add("jetAffine", VEC, [arr([float(w * scale) for w in W1]),
                                           arr([float(b * scale) for b in b1]),
@@ -575,14 +583,14 @@ def run_tanh_net(host: str, module: str, fault: str | None):
             if st != 0:
                 fail(f"tanh network layer 1 at scale {scale}, h = {h}: status {st}")
                 continue
-            s2 = Session(host, module, fault)
+            s2 = Session(host, module, fault, jobs)
             ks = [s2.add("jetTanh", JET, jet_args(tuple(ival(ys[2 * c][i], ys[2 * c + 1][i])
                                                          for c in range(3)))) for i in range(4)]
             us = [parse_jet(o) for o in (lambda outs: [outs[k] for k in ks])(s2.run())]
             if not all(accepted(u) for u in us):
                 fail(f"tanh network tanh at scale {scale}, h = {h} rejected")
                 continue
-            s3 = Session(host, module, fault)
+            s3 = Session(host, module, fault, jobs)
             k3 = s3.add("jetAffine", VEC, [arr([float(w) for w in W2]), arr([float(b2)]),
                                           arr([u[0][1] for u in us]), arr([u[0][2] for u in us]),
                                           arr([u[1][1] for u in us]), arr([u[1][2] for u in us]),
@@ -704,11 +712,11 @@ def check_tight(R, T, label: str) -> None:
         fail(f"{label}: second derivative {R[2]} not within jetTanh's {T[2]}")
 
 
-def run_sharp(host: str, module: str, fault: str | None):
+def run_sharp(host: str, module: str, fault: str | None, jobs: int):
     """jetTanhSharp against JetTanhSharpSpec on special, random, and polynomial operands, beside
     jetTanh on the same operands, and the networks of run_tanh_net with both."""
     rng = random.Random(20261205)
-    S = Session(host, module, fault)
+    S = Session(host, module, fault, jobs)
 
     def dyadic(scale: int) -> float:
         return rng.randint(-1024, 1024) / 256.0 * 2.0 ** rng.randint(-scale, scale)
@@ -792,7 +800,7 @@ def run_sharp(host: str, module: str, fault: str | None):
             ratios.append(float(ws / wt))
         if R[1] != T[1]:
             fail(f"{label}: first derivative {R[1]} differs from jetTanh's {T[1]}")
-    nets = run_tanh_net2(host, module, fault)
+    nets = run_tanh_net2(host, module, fault, jobs)
     return {"calls": len(S.calls), "narrower": narrower, "wider": wider, "same": same,
             "ratios": sorted(ratios), "undecided": undecided, "nets": nets}
 
@@ -840,19 +848,19 @@ def exact_net(layers, t: Q):
     return xs[0]
 
 
-def jet_net(host: str, module: str, fault: str | None, layers, a: Q, h: Q, tanh_name: str):
+def jet_net(host: str, module: str, fault: str | None, jobs: int, layers, a: Q, h: Q, tanh_name: str):
     """The output jet of the network on the cell [a, a + h] with z(t) = t, the activation computed
     by the export tanh_name, or None if a step is rejected."""
     boxes = [[down(a)], [up(a + h)], [1.0], [1.0], [0.0], [0.0]]
     for W, b, m, n, act in layers:
-        s1 = Session(host, module, fault)
+        s1 = Session(host, module, fault, jobs)
         k = s1.add("jetAffine", VEC, [arr([float(w) for w in W]), arr([float(x) for x in b])] +
                    [arr(x) for x in boxes] + [f"i64:{m}", f"i64:{n}"])
         st, boxes = parse_vec(s1.run()[k])
         if st != 0:
             return None
         if act:
-            s2 = Session(host, module, fault)
+            s2 = Session(host, module, fault, jobs)
             ks = [s2.add(tanh_name, JET, jet_args(tuple(ival(boxes[2 * c][i], boxes[2 * c + 1][i])
                                                           for c in range(3)))) for i in range(m)]
             outs = s2.run()
@@ -863,7 +871,7 @@ def jet_net(host: str, module: str, fault: str | None, layers, a: Q, h: Q, tanh_
     return [ival(boxes[2 * c][0], boxes[2 * c + 1][0]) for c in range(3)]
 
 
-def run_tanh_net2(host: str, module: str, fault: str | None):
+def run_tanh_net2(host: str, module: str, fault: str | None, jobs: int):
     """The network of run_tanh_net, and a network with a second tanh layer, with jetTanh and with
     jetTanhSharp, against the spread of 17 sampled values."""
     W1 = [Q(3, 2), Q(-2), Q(3, 4), Q(3)]
@@ -887,8 +895,8 @@ def run_tanh_net2(host: str, module: str, fault: str | None):
     for name, scale, layers in nets:
         for h in (Q(1), Q(1, 4), Q(1, 16), Q(1, 64)):
             a = Q(1, 3)
-            old = jet_net(host, module, fault, layers, a, h, "jetTanh")
-            new = jet_net(host, module, fault, layers, a, h, "jetTanhSharp")
+            old = jet_net(host, module, fault, jobs, layers, a, h, "jetTanh")
+            new = jet_net(host, module, fault, jobs, layers, a, h, "jetTanhSharp")
             if old is None or new is None:
                 fail(f"{name} at scale {scale}, h = {h}: a step was rejected")
                 continue
@@ -915,7 +923,7 @@ def tanh_ranges(t: Q, p: Q, q: Q, scale: int = 1):
     return th, e1, e2
 
 
-def run_layers(host: str, module: str, fault: str | None) -> int:
+def run_layers(host: str, module: str, fault: str | None, jobs: int) -> int:
     """jetLayer on the first layer of the tanh network and on random layers, and jetTanhVec on
     vectors of jets of affine functions: the statuses of valid and invalid input, the value range,
     the inclusion of tanh and its two derivatives at 17 points of each cell, and equality with
@@ -935,7 +943,7 @@ def run_layers(host: str, module: str, fault: str | None) -> int:
         cases.append((Wq, bq, Q(rng.randint(-8, 8), 4), Q(1, 2 ** rng.randint(0, 6))))
     for Wq, bq, a, h in cases:
         m = len(Wq)
-        S = Session(host, module, fault)
+        S = Session(host, module, fault, jobs)
         a_f, b_f = down(a), up(a + h)
         args = [arr([float(w) for w in Wq]), arr([float(c) for c in bq]), arr([a_f]), arr([b_f]),
                 arr([1.0]), arr([1.0]), arr([0.0]), arr([0.0]), f"i64:{m}", "i64:1"]
@@ -949,7 +957,7 @@ def run_layers(host: str, module: str, fault: str | None) -> int:
             fail(f"jetLayer on {Wq}, {bq}, [{a}, {a + h}]: statuses {st}, {sa}")
             continue
         # jetTanhVec on the affine boxes, and jetTanh on each coordinate
-        S2 = Session(host, module, fault)
+        S2 = Session(host, module, fault, jobs)
         kv = S2.add("jetTanhVec", VEC, [arr(x) for x in ya] + [f"i64:{m}"])
         ks = [S2.add("jetTanh", JET, jet_args(tuple(ival(ya[2 * c][i], ya[2 * c + 1][i])
                                                    for c in range(3)))) for i in range(m)]
@@ -973,7 +981,7 @@ def run_layers(host: str, module: str, fault: str | None) -> int:
                     if encloses(comps[c], rng_) == "out":
                         fail(f"jetLayer {Wq}, {bq}, t = {t}: derivative {c} of output {i} outside")
     # statuses on invalid input and on input whose derivatives overflow
-    S3 = Session(host, module, fault)
+    S3 = Session(host, module, fault, jobs)
     bad = [
         ([0.0, 1.0], [0.5], [0.0, 0.0], [0.0, 0.0], [0.0], [0.0], 2, 3),
         ([1.0], [0.5], [0.0], [0.0], [0.0], [0.0], 1, 3),

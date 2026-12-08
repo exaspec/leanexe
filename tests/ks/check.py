@@ -15,8 +15,9 @@ estimate's rate lambda >= 1/4 forces; and status 0 exactly when bound <= tol.  F
 known solution that is a trigonometric polynomial it requires bound^2 >= the exact Parseval norm of
 v(t) - u(t) at sample times.  For the manufactured and the Galerkin cases it compares bound with
 an error estimate from binary64 arithmetic, which is no enclosure.  Prints each case's bounds and
-ratios.  Usage: uv run tests/ks/check.py HOST MODULE.  Fails on any violated claim or unexpected
-status."""
+ratios.  Usage: uv run tests/ks/check.py [--jobs N] HOST MODULE.  It runs N calls at a time with
+--jobs N and four without.  Fails on any violated claim or unexpected status."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -142,11 +143,11 @@ def exp_lower(x: Fr, terms: int = 60) -> Fr:
 # ---------------------------------------------------------------- the host
 
 class Session:
-    """Calls of ksCheck, run with the host's `call` mode, four at a time, on the module that the
+    """Calls of ksCheck, run with the host's `call` mode, `jobs` at a time, on the module that the
     host compiles once to MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str):
-        self.host, self.module = host, str(Path(module).with_suffix(".cwasm"))
+    def __init__(self, host: str, module: str, jobs: int):
+        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(".cwasm")), jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[list[str]] = []
 
@@ -161,7 +162,7 @@ class Session:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(w) for w in out.split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -472,9 +473,14 @@ def cases() -> list[Case]:
 
 
 def main() -> None:
-    host, module = sys.argv[1], sys.argv[2]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    args = parser.parse_args()
+    host, module = args.host, args.module
     all_cases = cases()
-    session = Session(host, module)
+    session = Session(host, module, args.jobs)
     for c in all_cases:
         session.call(c)
     results = session.run()

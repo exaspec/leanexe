@@ -27,8 +27,10 @@ with matMul of LINALG64 (the binary64 product of A and L rounded to nearest, wit
 certification): the widths of the entries accepted by all, the statuses, the times of a call on a
 sweep of square sizes, process start and module load included, and the allocation bounds of the
 master theorems.
-Usage: uv run tests/linalginflatedmatmul/check.py HOST MATMUL AFFINE INFLATED LINALG64.  Fails on
-any violated clause of intervalMatMul_master."""
+Usage: uv run tests/linalginflatedmatmul/check.py [--jobs N] HOST MATMUL AFFINE INFLATED LINALG64.
+It runs N calls at a time with --jobs N and four without.  Fails on any violated clause of
+intervalMatMul_master."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -60,10 +62,10 @@ def unbits(w: int) -> float:
 
 
 class Host:
-    """Calls with file arguments, run four at a time on modules that the host compiles once."""
+    """Calls with file arguments, run `jobs` at a time on modules that the host compiles once."""
 
-    def __init__(self, host: str, work: Path):
-        self.host, self.work = host, work
+    def __init__(self, host: str, work: Path, jobs: int):
+        self.host, self.work, self.jobs = host, work, jobs
         self.compile_seconds: dict[str, float] = {}
         self.calls: list[list[str]] = []
         self.files = 0
@@ -93,7 +95,7 @@ class Host:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(w) for w in out.replace("[", " ").replace("]", " ").replace(",", " ").split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -310,12 +312,20 @@ def timed(command, runs=3):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("matmul")
+    parser.add_argument("affine")
+    parser.add_argument("inflated")
+    parser.add_argument("linalg64")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as d:
-        host = Host(sys.argv[1], Path(d))
-        mm = host.load(sys.argv[2])
-        aff = host.load(sys.argv[3])
-        inf = host.load(sys.argv[4])
-        l64 = host.load(sys.argv[5])
+        host = Host(args.host, Path(d), args.jobs)
+        mm = host.load(args.matmul)
+        aff = host.load(args.affine)
+        inf = host.load(args.inflated)
+        l64 = host.load(args.linalg64)
         rng = random.Random(20261207)
         cases = corpus(rng)
         keys = []

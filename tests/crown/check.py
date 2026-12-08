@@ -28,8 +28,10 @@ networks on which each bound is the narrower, by number of maps for the random n
 margins where interval propagation is the narrower, and asserts neither order.  With --fault NAME the
 results of crownBound are corrupted before the checks (narrow: both ends moved to their midpoint;
 widen: both ends moved out by 2^-30; accept: status 2 replaced by 0; reject: status 0 replaced by
-1), and the run succeeds only when the checks detect the fault.  Usage: uv run tests/crown/check.py HOST CROWN JETS RELAX [--fault NAME].  Fails
-on any violated clause."""
+1), and the run succeeds only when the checks detect the fault.  Usage: uv run
+tests/crown/check.py [--jobs N] HOST CROWN JETS RELAX [--fault NAME].  It runs N calls at a time
+with --jobs N and four without.  Fails on any violated clause."""
+import argparse
 import concurrent.futures
 import itertools
 import math
@@ -64,11 +66,12 @@ def words(xs) -> str:
 
 
 class Session:
-    """Calls of a module's exports, four at a time, on the module that the host compiles once to
+    """Calls of a module's exports, `jobs` at a time, on the module that the host compiles once to
     MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str, fault: str | None):
+    def __init__(self, host: str, module: str, fault: str | None, jobs: int):
         self.host, self.module, self.fault = host, str(Path(module).with_suffix(".cwasm")), fault
+        self.jobs = jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[tuple[str, list[str]]] = []
 
@@ -81,7 +84,7 @@ class Session:
             name, command = call
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return corrupt(self.fault, name, out) if self.fault else out
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             out = list(pool.map(one, self.calls))
         self.calls = []
         return out
@@ -486,11 +489,18 @@ def networks() -> list[Net]:
 
 
 def main() -> None:
-    host, crown, jets, relax = sys.argv[1:5]
-    fault = sys.argv[6] if len(sys.argv) > 6 and sys.argv[5] == "--fault" else None
-    C = Session(host, crown, fault)
-    J = Session(host, jets, None)
-    Rx = Session(host, relax, None)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("crown")
+    parser.add_argument("jets")
+    parser.add_argument("relax")
+    parser.add_argument("--fault")
+    args = parser.parse_args()
+    host, crown, jets, relax, fault = args.host, args.crown, args.jets, args.relax, args.fault
+    C = Session(host, crown, fault, args.jobs)
+    J = Session(host, jets, None, args.jobs)
+    Rx = Session(host, relax, None, args.jobs)
     nets = networks()
     for N in nets:
         C.add("crownBound", IVL, N.args())

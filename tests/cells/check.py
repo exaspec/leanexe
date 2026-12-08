@@ -21,7 +21,9 @@ With --fault NAME the results are corrupted before the checks, by a region bound
 (wide), cell intervals without the slope term (drop), status 1 in place of 2 (status), the
 absolute value of slope (slope), or a spread halved (spread), and the run succeeds only when the
 checks detect the fault.
-Usage: uv run tests/cells/check.py HOST MODULE [--fault NAME].  Fails on any violated clause."""
+Usage: uv run tests/cells/check.py [--jobs N] HOST MODULE [--fault NAME].  It runs N calls at a
+time with --jobs N and four without.  Fails on any violated clause."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -145,11 +147,11 @@ def selected(x, n, i, a: Q, b: Q) -> bool:
 
 
 class Session:
-    """Calls of the module's exports with the host's `call` mode, four at a time, on the module
+    """Calls of the module's exports with the host's `call` mode, `jobs` at a time, on the module
     that the host compiles once to MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str):
-        self.host, self.module = host, str(Path(module).with_suffix(".cwasm"))
+    def __init__(self, host: str, module: str, jobs: int):
+        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(".cwasm")), jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[list[str]] = []
 
@@ -162,7 +164,7 @@ class Session:
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return corrupt(fault, command[3], command[5:], out) if fault else out
         start = time.monotonic()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             out = list(pool.map(one, self.calls))
         self.seconds = time.monotonic() - start
         return out
@@ -346,9 +348,14 @@ def sin_certificate(w: int, a: Q, b: Q, n: int):
 
 
 def main() -> int:
-    host, module = sys.argv[1], sys.argv[2]
-    fault = sys.argv[4] if len(sys.argv) > 4 and sys.argv[3] == "--fault" else None
-    session = Session(host, module)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    parser.add_argument("--fault")
+    args = parser.parse_args()
+    host, module, fault = args.host, args.module, args.fault
+    session = Session(host, module, args.jobs)
     jobs = []
 
     def cells(x, lo, hi, m, label, extra=None):

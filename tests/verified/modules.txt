@@ -181,6 +181,8 @@ Library.Numerics.Polynomial.Compiled:Library.Numerics.Polynomial.compiled.module
 Library.Numerics.Fourier.Fft.Compiled:Library.Numerics.Fourier.Fft.compiled.module:fft
 Library.Numerics.Fourier.Bridge.Compiled:Library.Numerics.Fourier.Bridge.compiled.module:fftbridge
 Library.Numerics.Fourier.Spectral.Compiled:Library.Numerics.Fourier.Spectral.compiled.module:spectral
+Library.Numerics.Trajectory.Compiled:Library.Numerics.Trajectory.compiled.module:trajectory
+Library.Numerics.Positivity.Compiled:Library.Numerics.Positivity.compiled.module:positivity
 Library.Numerics.Heat.Compiled:Library.Numerics.Heat.compiled.module:heat
 Library.Numerics.Burgers.Compiled:Library.Numerics.Burgers.compiled.module:burgers
 Library.Numerics.KuramotoSivashinsky.Compiled:Library.Numerics.KuramotoSivashinsky.compiled.module:ks
@@ -238,3 +240,4 @@ Demos.Screening.Verified:Demos.Screening.compiled.module:screening
 Demos.Events.Verified:Demos.Events.compiled.module:events
 Demos.Avoidance.Verified:Demos.Avoidance.compiled.module:avoidance
 Demos.LineRating.Verified:Demos.LineRating.Verified.compiled.module:linerating
+Demos.LineRatingForecast.Compiled:Demos.LineRatingForecast.compiled.module:lineratingforecast

@@ -44,6 +44,9 @@ librelax:verified-cases-relax
 libcrown:verified-cases-crown
 liblinalgaffine:verified-cases-linalgaffine
 liblinalginterval:verified-cases-linalginterval
+trajectory:verified-cases-trajectory
+positivity:verified-cases-positivity
+lineratingforecast:verified-cases-lineratingforecast
 heat:verified-cases-heat
 burgers:verified-cases-burgers
 ks:verified-cases-ks

@@ -53,6 +53,8 @@ public import Library.Numerics.Interval.AffineForms.Tanh
 public import Library.Numerics.Interval.Relaxation.Program
 public import Library.Numerics.Interval.Crown.Program
 public import Library.Numerics.Polynomial.Program
+public import Library.Numerics.Trajectory.Program
+public import Library.Numerics.Positivity.Program
 public import Library.Numerics.Heat.Program
 public import Library.Numerics.Burgers.Program
 public import Library.Numerics.KuramotoSivashinsky.Program

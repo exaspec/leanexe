@@ -33,7 +33,7 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 
 # The tests of make check, the longest first, since make -j starts them in this order.
 CHECK = clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks fft spectral cells \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \
   jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
@@ -185,6 +185,13 @@ linerating: emit-linerating
 	uv run tests/linerating/figure.py build/linerating.svg
 	cmp build/linerating.svg Demos/LineRating/rating.svg
 	node --test --test-concurrency=$(WORKERS) tests/linerating/console/*.test.mjs
+
+# The line rating forecast's gate in Wasmtime with the line rating module's rate: the composed
+# decisions of the representative cases, the gate's bounds against a reference solution of the
+# forecast model, and the gate's status conditions.  Needs uv and the Wasmtime host.
+lineratingforecast: emit-lineratingforecast emit-linerating
+	uv run tests/lineratingforecast/check.py build/tools/leanexe-wasmtime-host \
+	  build/verified/lineratingforecast.wasm build/verified/linerating.wasm
 
 # SGP4 and its enclosing form in native Lean against the reference states of
 # tests/sgp4/near-earth.out.  Needs uv.
@@ -474,6 +481,19 @@ linalgaffine: emit-liblinalgaffine
 linalginterval: emit-liblinalginterval
 	uv run tests/linalginterval/check.py build/tools/leanexe-wasmtime-host \
 	  build/verified/liblinalginterval.wasm
+
+# The trajectory module's certify in Wasmtime against enclosures in exact rationals of the analytic
+# solutions of its test equations, with its status conditions and its bounds as the horizon grows.
+# Needs uv and the Wasmtime host.
+trajectory: emit-trajectory
+	uv run tests/trajectory/check.py build/tools/leanexe-wasmtime-host build/verified/trajectory.wasm
+
+# The positivity module's check in Wasmtime against the exact rational values of its fields: each
+# witness of a refutation lies below the threshold, each certified bound lies at or below the
+# field's least value, a field positive at the nodes of a grid is refuted between them, and the
+# status conditions hold.  Needs uv and the Wasmtime host.
+positivity: emit-positivity
+	uv run tests/positivity/check.py build/tools/leanexe-wasmtime-host build/verified/positivity.wasm
 
 # The error-inflated interval dot product of the module liblinalginflated in Wasmtime against
 # exact rational arithmetic and against intervalDot of liblinalginterval: the status of each case,
@@ -1166,7 +1186,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 .PHONY: build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks fft spectral cells \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \
   jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
   slew-edges isla m7-isla $(ISLA:%=isla-%) \
   $(M7ISLA:%=m7-isla-%) \

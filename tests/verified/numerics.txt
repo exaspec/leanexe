@@ -186,6 +186,8 @@ polynomial:Library.Numerics.Polynomial.Compiled:Library/Numerics/Polynomial/File
 fft:Library.Numerics.Fourier.Fft.Compiled:Library/Numerics/Fourier/Fft/File.lean
 fftbridge:Library.Numerics.Fourier.Bridge.Compiled:Library/Numerics/Fourier/Bridge/File.lean
 spectral:Library.Numerics.Fourier.Spectral.Compiled:Library/Numerics/Fourier/Spectral/File.lean
+trajectory:Library.Numerics.Trajectory.Compiled:Library/Numerics/Trajectory/File.lean
+positivity:Library.Numerics.Positivity.Compiled:Library/Numerics/Positivity/File.lean
 heat:Library.Numerics.Heat.Compiled:Library/Numerics/Heat/File.lean
 burgers:Library.Numerics.Burgers.Compiled:Library/Numerics/Burgers/File.lean
 ks:Library.Numerics.KuramotoSivashinsky.Compiled:Library/Numerics/KuramotoSivashinsky/File.lean
@@ -237,3 +239,4 @@ signed:Verified.Examples.Signed:Verified/Examples/SignedFile.lean
 floor:Examples.Floor.Compiled:Examples/Floor/File.lean
 convert:Examples.Convert.Compiled:Examples/Convert/File.lean
 linerating:Demos.LineRating.Verified:Demos/LineRating/File.lean
+lineratingforecast:Demos.LineRatingForecast.Compiled:Demos/LineRatingForecast/File.lean

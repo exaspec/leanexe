@@ -416,6 +416,18 @@ lean_exe «verified-cases-linalginterval» where
   srcDir := "tests"
   root := `TestSupport.LinalgInterval.CasesMain
 
+lean_exe «verified-cases-trajectory» where
+  srcDir := "tests"
+  root := `TestSupport.Trajectory.CasesMain
+
+lean_exe «verified-cases-positivity» where
+  srcDir := "tests"
+  root := `TestSupport.Positivity.CasesMain
+
+lean_exe «verified-cases-lineratingforecast» where
+  srcDir := "tests"
+  root := `TestSupport.LineRatingForecast.CasesMain
+
 lean_exe «verified-cases-heat» where
   srcDir := "tests"
   root := `TestSupport.Heat.CasesMain

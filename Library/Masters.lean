@@ -106,10 +106,12 @@ public import Library.Numerics.LinearAlgebra.Interval.Channel32Host.Master
 public import Library.Numerics.LinearAlgebra.Interval.Master
 public import Library.Numerics.MultiPrecision.Master
 public import Library.Numerics.Polynomial.Master
+public import Library.Numerics.Positivity.Master
 public import Library.Numerics.Reductions.Float64.Master
 public import Library.Numerics.Reductions.Word.Master
 public import Library.Numerics.Statistics.Mean.Master
 public import Library.Numerics.Statistics.SumSquares.Master
+public import Library.Numerics.Trajectory.Master
 public import Library.Queues.BinaryHeap.Master
 public import Library.Random.Lcg.Master
 public import Library.Random.ParkMiller.Master
@@ -424,6 +426,7 @@ master_registry [
   Library.Numerics.Polynomial.centered_master,
   Library.Numerics.Polynomial.clenshaw_master,
   Library.Numerics.Polynomial.compHorner_master,
+  Library.Numerics.Positivity.check_master,
   Library.Numerics.Reductions.Float64.total_master,
   Library.Numerics.Reductions.Float64.select_master,
   Library.Numerics.Reductions.Float64.largest_master,
@@ -433,6 +436,7 @@ master_registry [
   Library.Numerics.Reductions.Word.xorArray_master,
   Library.Numerics.Statistics.Mean.mean_master,
   Library.Numerics.Statistics.SumSquares.sumSquares_master,
+  Library.Numerics.Trajectory.certify_master,
   Library.Queues.BinaryHeap.heapQueue_master,
   Library.Random.Lcg.step_master,
   Library.Random.Lcg.advance_master,

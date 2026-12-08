@@ -122,6 +122,8 @@ public import Demos.LineRating.NetworkRamp
 public import Demos.LineRating.NetworkRampExamples
 public import Demos.LineRating.NetworkTheorems
 public import Demos.LineRating.Theorems
+public import Demos.LineRatingForecast.Master
+public import Demos.LineRatingForecast.Theorems
 public import Demos.ManifestCheck.Budget
 public import Demos.ManifestCheck.CommandStart
 public import Demos.ManifestCheck.Compiled

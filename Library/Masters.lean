@@ -33,6 +33,7 @@ public import Library.Numerics.Arithmetic.PrimeFactors.Master
 public import Library.Numerics.Arithmetic.Sieve.Master
 public import Library.Numerics.Arithmetic.Uscale.Master
 public import Library.Numerics.Bounds.Master
+public import Library.Numerics.Burgers.Master
 public import Library.Numerics.Decimal.Int64Text.Master
 public import Library.Numerics.Decimal.ParseFloat.Master
 public import Library.Numerics.Decimal.PrintFloat.Master
@@ -74,9 +75,15 @@ public import Library.Numerics.Fourier.Bridge.Master
 public import Library.Numerics.Interval.Master
 public import Library.Numerics.Interval.Elementary.Master
 public import Library.Numerics.Interval.Cells.Master
+public import Library.Numerics.Poisson.Checker.Master
+public import Library.Numerics.Poisson.Rectangle.Checker.Master
+public import Library.Numerics.Helmholtz.Checker.Master
+public import Library.Numerics.Poisson.Network.Master
 public import Library.Numerics.Interval.Jets.Master
 public import Library.Numerics.Interval.AffineForms.Master
 public import Library.Numerics.Interval.Relaxation.Master
+public import Library.Numerics.Heat.Master
+public import Library.Numerics.KuramotoSivashinsky.Master
 public import Library.Numerics.Interval.Crown.Master
 public import Library.Numerics.Limiters.Minmod.Master
 public import Library.Numerics.LinearAlgebra.Binary32.Master
@@ -210,6 +217,7 @@ master_registry [
   Library.Numerics.Bounds.outMul_master,
   Library.Numerics.Bounds.outDiv_master,
   Library.Numerics.Bounds.outSqrt_master,
+  Library.Numerics.Burgers.burgersCheck_master,
   Library.Numerics.Decimal.Int64Text.printInt64_master,
   Library.Numerics.Decimal.Int64Text.readInt64_master,
   Library.Numerics.Decimal.ParseFloat.parse64_master,
@@ -293,6 +301,7 @@ master_registry [
   Library.Numerics.Fourier.Fft.ifftBatch_master,
   Library.Numerics.Fourier.Spectral.spectralJet_master,
   Library.Numerics.Fourier.Bridge.fftCoeffs_master,
+  Library.Numerics.Heat.heatCheck_master,
   Library.Numerics.Interval.fmin_master,
   Library.Numerics.Interval.fmax_master,
   Library.Numerics.Interval.make_master,
@@ -342,6 +351,10 @@ master_registry [
   Library.Numerics.Interval.Cells.cellBounds_master,
   Library.Numerics.Interval.Cells.regionBound_master,
   Library.Numerics.Interval.Cells.slope_master,
+  Library.Numerics.Poisson.Checker.poissonCheck_master,
+  Library.Numerics.Poisson.Rectangle.Checker.poissonCheck2_master,
+  Library.Numerics.Helmholtz.Checker.helmholtzCheck_master,
+  Library.Numerics.Poisson.Network.poissonNetCheck_master,
   Library.Numerics.Interval.Cells.spread_master,
   Library.Numerics.Interval.Jets.jetConst_master,
   Library.Numerics.Interval.Jets.jetAdd_master,
@@ -356,6 +369,7 @@ master_registry [
   Library.Numerics.Interval.AffineForms.formTanh_master,
   Library.Numerics.Interval.Relaxation.tanhRelax_master,
   Library.Numerics.Interval.Relaxation.tanhCheck_master,
+  Library.Numerics.KuramotoSivashinsky.ksCheck_master,
   Library.Numerics.Interval.Crown.crownBound_master,
   Library.Numerics.Limiters.Minmod.minmod_master,
   Library.Numerics.LinearAlgebra.Binary32.scale32_master,

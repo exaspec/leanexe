@@ -33,8 +33,8 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 
 # The tests of make check, the longest first, since make -j starts them in this order.
 CHECK = clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown fft spectral cells \
-  jets forms relax linalginterval conjunction talos script-host \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks fft spectral cells \
+  jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
@@ -195,6 +195,27 @@ sgp4:
 regex:
 	$(BIN)/regex-python-cases | uv run tests/regex/python_check.py
 
+# The Burgers checker of the module burgers in Wasmtime against rigorous rational arithmetic: the
+# input check, and the residual, slope, initial, and solution-error bounds against rational
+# enclosures at sample points with pi from Machin's formula and cos and sin from Taylor series.
+# Needs uv and the Wasmtime host.
+burgers: emit-burgers
+	uv run tests/burgers/check.py build/tools/leanexe-wasmtime-host build/verified/burgers.wasm
+
+# The Kuramoto-Sivashinsky checker of the module ks in Wasmtime against rigorous rational
+# arithmetic: the input check, and the residual, slope, initial, and solution-error bounds against
+# rational enclosures at sample points, with the known solutions and the growth of the bound in
+# time.  Needs uv and the Wasmtime host.
+ks: emit-ks
+	uv run tests/ks/check.py build/tools/leanexe-wasmtime-host build/verified/ks.wasm
+
+# The heat checker of the module heat in Wasmtime against exact rational arithmetic: the input
+# check, the residual, bottom, side, and solution-error bounds against the exact interval
+# evaluation and against sampled values, the statuses, and known solutions.  Needs uv and the
+# Wasmtime host.
+heat: emit-heat
+	uv run tests/heat/check.py build/tools/leanexe-wasmtime-host build/verified/heat.wasm
+
 # The polynomial module's Horner, derivative, Clenshaw, and interval results in Wasmtime against
 # exact rational values, the proved bounds, and the range of each polynomial on each interval.
 # Needs uv and the Wasmtime host.
@@ -230,6 +251,53 @@ cells: emit-libcells
 	uv run tests/cells/check.py build/tools/leanexe-wasmtime-host build/verified/libcells.wasm
 	for f in wide drop status slope spread; do \
 	  uv run tests/cells/check.py build/tools/leanexe-wasmtime-host build/verified/libcells.wasm --fault $$f; \
+	done
+
+# The Poisson checker's reports in Wasmtime against its specification, with the
+# exact solutions, residuals, and errors of polynomial problems in rational arithmetic: the examples
+# that its README cites, a residual that the nodes miss, candidates of a collocation solver, random
+# problems, inputs near the thresholds of its acceptance theorem, and invalid input; then with seven
+# seeded faults, each of which the check must detect.  Needs uv and the Wasmtime host.
+poisson: emit-libpoisson
+	uv run tests/poisson/check.py build/tools/leanexe-wasmtime-host build/verified/libpoisson.wasm
+	for f in bound residual status valid accept residual-ceiling boundary-ceiling; do \
+	  uv run tests/poisson/check.py build/tools/leanexe-wasmtime-host build/verified/libpoisson.wasm --fault $$f; \
+	done
+
+# The two-dimensional Poisson checker's reports in Wasmtime against its
+# specification, in rational arithmetic: a unit-square example with perturbed candidates on meshes
+# of 1 to 128 cells per side, constant shifts, an error at a corner, harmonic boundary data, random
+# problems with polynomial solutions, inputs near the thresholds of its acceptance theorem, and
+# invalid input; then with eight seeded faults, each of which the check must detect.  Needs uv and
+# the Wasmtime host.
+poisson2: emit-libpoisson2
+	uv run tests/poisson2/check.py build/tools/leanexe-wasmtime-host build/verified/libpoisson2.wasm
+	for f in bound residual boundary status valid accept residual-ceiling boundary-ceiling; do \
+	  uv run tests/poisson2/check.py build/tools/leanexe-wasmtime-host build/verified/libpoisson2.wasm --fault $$f; \
+	done
+
+# The network checker's reports in Wasmtime against its specification, in rational
+# arithmetic with tanh enclosed rigorously: a network fitted to the solution x (1 - x) on meshes of
+# 1 to 1024 cells, a cancelling pair of neurons, a steep neuron, random networks and problems,
+# overflowing, subnormal, and signed-zero parameters, inputs near the thresholds of its acceptance
+# theorem, and invalid input; then with eight seeded faults, each of which the check must detect.
+# Needs uv and the Wasmtime host.
+poissonnet: emit-libpoissonnet
+	uv run tests/poissonnet/check.py build/tools/leanexe-wasmtime-host build/verified/libpoissonnet.wasm
+	for f in bound residual boundary status valid accept residual-ceiling boundary-ceiling; do \
+	  uv run tests/poissonnet/check.py build/tools/leanexe-wasmtime-host build/verified/libpoissonnet.wasm --fault $$f; \
+	done
+
+# The Helmholtz checker's reports in Wasmtime against its specification, in rational
+# arithmetic with the exact periodic solution, whose sines and cosines the check bounds rigorously:
+# the example u = x^2 (1 - x)^2 with perturbed candidates, a sweep of the wave number toward the
+# resonances 2 pi and 8 pi, a trigonometric forcing at a wave number near 8 pi, candidates with
+# jumps, random problems, the resonances themselves, and invalid input; then with seven seeded
+# faults, each of which the check must detect.  Needs uv and the Wasmtime host.
+helmholtz: emit-libhelmholtz
+	uv run tests/helmholtz/check.py build/tools/leanexe-wasmtime-host build/verified/libhelmholtz.wasm
+	for f in bound residual jump0 jump1 gain status valid; do \
+	  uv run tests/helmholtz/check.py build/tools/leanexe-wasmtime-host build/verified/libhelmholtz.wasm --fault $$f; \
 	done
 
 # The jet module's sums, products, affine maps, tanh, and sharp tanh in Wasmtime against the clauses
@@ -1098,8 +1166,8 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 .PHONY: build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown fft spectral cells \
-  jets forms relax linalginterval conjunction talos script-host \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks fft spectral cells \
+  jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
   slew-edges isla m7-isla $(ISLA:%=isla-%) \
   $(M7ISLA:%=m7-isla-%) \
   rv32-isla $(RV32ISLA:%=rv32-isla-%) running-sum running-sumfp pump-build pump wasi-process orderbook native-verified \

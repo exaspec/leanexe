@@ -174,6 +174,10 @@ libbounds:Library.Numerics.Bounds.Compiled:Library/Numerics/Bounds/File.lean
 libinterval:Library.Numerics.Interval.Compiled:Library/Numerics/Interval/File.lean
 libelementary:Library.Numerics.Interval.Elementary.Compiled:Library/Numerics/Interval/Elementary/File.lean
 libcells:Library.Numerics.Interval.Cells.Compiled:Library/Numerics/Interval/Cells/File.lean
+libpoisson:Library.Numerics.Poisson.Checker.Compiled:Library/Numerics/Poisson/Checker/File.lean
+libpoisson2:Library.Numerics.Poisson.Rectangle.Checker.Compiled:Library/Numerics/Poisson/Rectangle/Checker/File.lean
+libhelmholtz:Library.Numerics.Helmholtz.Checker.Compiled:Library/Numerics/Helmholtz/Checker/File.lean
+libpoissonnet:Library.Numerics.Poisson.Network.Compiled:Library/Numerics/Poisson/Network/File.lean
 libjets:Library.Numerics.Interval.Jets.Compiled:Library/Numerics/Interval/Jets/File.lean
 libforms:Library.Numerics.Interval.AffineForms.Compiled:Library/Numerics/Interval/AffineForms/File.lean
 librelax:Library.Numerics.Interval.Relaxation.Compiled:Library/Numerics/Interval/Relaxation/File.lean
@@ -182,6 +186,9 @@ polynomial:Library.Numerics.Polynomial.Compiled:Library/Numerics/Polynomial/File
 fft:Library.Numerics.Fourier.Fft.Compiled:Library/Numerics/Fourier/Fft/File.lean
 fftbridge:Library.Numerics.Fourier.Bridge.Compiled:Library/Numerics/Fourier/Bridge/File.lean
 spectral:Library.Numerics.Fourier.Spectral.Compiled:Library/Numerics/Fourier/Spectral/File.lean
+heat:Library.Numerics.Heat.Compiled:Library/Numerics/Heat/File.lean
+burgers:Library.Numerics.Burgers.Compiled:Library/Numerics/Burgers/File.lean
+ks:Library.Numerics.KuramotoSivashinsky.Compiled:Library/Numerics/KuramotoSivashinsky/File.lean
 libminmod:Library.Numerics.Limiters.Minmod.Compiled:Library/Numerics/Limiters/Minmod/File.lean
 libtrees:Library.Trees.WordTree.Compiled:Library/Trees/WordTree/File.lean
 treeSearch:Library.Trees.Search.Compiled:Library/Trees/Search/File.lean

@@ -41,6 +41,10 @@ public import Library.Numerics.Bounds.Program
 public import Library.Numerics.Interval.Program
 public import Library.Numerics.Interval.Elementary.Program
 public import Library.Numerics.Interval.Cells.Program
+public import Library.Numerics.Poisson.Checker.Program
+public import Library.Numerics.Poisson.Rectangle.Checker.Program
+public import Library.Numerics.Helmholtz.Checker.Program
+public import Library.Numerics.Poisson.Network.Program
 public import Library.Numerics.Interval.Jets.Program
 public import Library.Numerics.Interval.Jets.Layer
 public import Library.Numerics.Interval.Jets.Sharp
@@ -49,6 +53,9 @@ public import Library.Numerics.Interval.AffineForms.Tanh
 public import Library.Numerics.Interval.Relaxation.Program
 public import Library.Numerics.Interval.Crown.Program
 public import Library.Numerics.Polynomial.Program
+public import Library.Numerics.Heat.Program
+public import Library.Numerics.Burgers.Program
+public import Library.Numerics.KuramotoSivashinsky.Program
 public import Library.Numerics.Decimal.ParseFloat.Program
 public import Library.Numerics.Decimal.PrintFloat.Program
 public import Library.Numerics.Decimal.Int64Text.Program

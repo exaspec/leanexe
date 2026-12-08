@@ -169,6 +169,10 @@ Library.Numerics.Bounds.Compiled:Library.Numerics.Bounds.compiled.module:libboun
 Library.Numerics.Interval.Compiled:Library.Numerics.Interval.compiled.module:libinterval
 Library.Numerics.Interval.Elementary.Compiled:Library.Numerics.Interval.Elementary.compiled.module:libelementary
 Library.Numerics.Interval.Cells.Compiled:Library.Numerics.Interval.Cells.compiled.module:libcells
+Library.Numerics.Poisson.Checker.Compiled:Library.Numerics.Poisson.Checker.compiled.module:libpoisson
+Library.Numerics.Poisson.Rectangle.Checker.Compiled:Library.Numerics.Poisson.Rectangle.Checker.compiled.module:libpoisson2
+Library.Numerics.Helmholtz.Checker.Compiled:Library.Numerics.Helmholtz.Checker.compiled.module:libhelmholtz
+Library.Numerics.Poisson.Network.Compiled:Library.Numerics.Poisson.Network.compiled.module:libpoissonnet
 Library.Numerics.Interval.Jets.Compiled:Library.Numerics.Interval.Jets.compiled.module:libjets
 Library.Numerics.Interval.AffineForms.Compiled:Library.Numerics.Interval.AffineForms.compiled.module:libforms
 Library.Numerics.Interval.Relaxation.Compiled:Library.Numerics.Interval.Relaxation.compiled.module:librelax
@@ -177,6 +181,9 @@ Library.Numerics.Polynomial.Compiled:Library.Numerics.Polynomial.compiled.module
 Library.Numerics.Fourier.Fft.Compiled:Library.Numerics.Fourier.Fft.compiled.module:fft
 Library.Numerics.Fourier.Bridge.Compiled:Library.Numerics.Fourier.Bridge.compiled.module:fftbridge
 Library.Numerics.Fourier.Spectral.Compiled:Library.Numerics.Fourier.Spectral.compiled.module:spectral
+Library.Numerics.Heat.Compiled:Library.Numerics.Heat.compiled.module:heat
+Library.Numerics.Burgers.Compiled:Library.Numerics.Burgers.compiled.module:burgers
+Library.Numerics.KuramotoSivashinsky.Compiled:Library.Numerics.KuramotoSivashinsky.compiled.module:ks
 Library.Numerics.Limiters.Minmod.Compiled:Library.Numerics.Limiters.Minmod.compiled.module:libminmod
 Library.Trees.WordTree.Compiled:Library.Trees.WordTree.compiled.module:libtrees
 Library.Trees.Search.Compiled:Library.Trees.Search.compiled.module:treeSearch

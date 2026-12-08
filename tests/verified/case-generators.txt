@@ -25,6 +25,10 @@ fft:verified-cases-fft
 fftbridge:verified-cases-fftbridge
 spectral:verified-cases-spectral
 libcells:verified-cases-cells
+libpoisson:verified-cases-poisson
+libpoisson2:verified-cases-poisson2
+libhelmholtz:verified-cases-helmholtz
+libpoissonnet:verified-cases-poissonnet
 libjets:verified-cases-jets
 libintegration:verified-cases-integration
 libfouriercoeff:verified-cases-fouriercoeff
@@ -40,6 +44,9 @@ librelax:verified-cases-relax
 libcrown:verified-cases-crown
 liblinalgaffine:verified-cases-linalgaffine
 liblinalginterval:verified-cases-linalginterval
+heat:verified-cases-heat
+burgers:verified-cases-burgers
+ks:verified-cases-ks
 liblinalginflated:verified-cases-linalginflated
 liblinalginflatedaffine:verified-cases-linalginflatedaffine
 liblinalginflatedmatmul:verified-cases-linalginflatedmatmul

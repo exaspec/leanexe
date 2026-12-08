@@ -336,6 +336,22 @@ lean_exe «verified-cases-cells» where
   srcDir := "tests"
   root := `TestSupport.Cells.CasesMain
 
+lean_exe «verified-cases-poisson» where
+  srcDir := "tests"
+  root := `TestSupport.Poisson.CasesMain
+
+lean_exe «verified-cases-poisson2» where
+  srcDir := "tests"
+  root := `TestSupport.Poisson2.CasesMain
+
+lean_exe «verified-cases-helmholtz» where
+  srcDir := "tests"
+  root := `TestSupport.Helmholtz.CasesMain
+
+lean_exe «verified-cases-poissonnet» where
+  srcDir := "tests"
+  root := `TestSupport.PoissonNet.CasesMain
+
 lean_exe «verified-cases-jets» where
   srcDir := "tests"
   root := `TestSupport.Jets.CasesMain
@@ -399,6 +415,18 @@ lean_exe «verified-cases-linalgaffine» where
 lean_exe «verified-cases-linalginterval» where
   srcDir := "tests"
   root := `TestSupport.LinalgInterval.CasesMain
+
+lean_exe «verified-cases-heat» where
+  srcDir := "tests"
+  root := `TestSupport.Heat.CasesMain
+
+lean_exe «verified-cases-burgers» where
+  srcDir := "tests"
+  root := `TestSupport.Burgers.CasesMain
+
+lean_exe «verified-cases-ks» where
+  srcDir := "tests"
+  root := `TestSupport.KuramotoSivashinsky.CasesMain
 
 lean_exe «verified-cases-linalginflated» where
   srcDir := "tests"

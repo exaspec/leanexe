@@ -8,7 +8,7 @@ public import LeanExe.Dialect.ArrayLemmas
 @[expose] public section
 
 /-!
-The error bound of Dot2, Proposition 5.5 of Ogita, Rump, and Oishi, for any TwoProduct whose high
+The error bound of Dot2, Proposition 5.5 of Ogita, Rump, and Oishi, for Dekker's product whose high
 part `h` is the nearest-even rounding of `a b` and whose sum `h + r` lies within `η` of `a b`
 (`TPGood η a b`).  With `n` pairs, `S = Σ |x_i y_i|`, `ν = 2 ^ -1075`, and `n u < 1`:
 `|res - xᵀy| ≤ u |xᵀy| + γ_n² S + (1 + u) n (η + γ_n ((γ_n + 1) ν + η))`.
@@ -630,7 +630,7 @@ theorem pairs_good (η : ℝ) (xs ys : Array Float)
   rw [← getElem!_pos xs i hi'] at h
   exact h
 
-/-- **Dot2 of Ogita, Rump, and Oishi, Proposition 5.5, for any TwoProduct within `η`.**  For
+/-- **Dot2 of Ogita, Rump, and Oishi, Proposition 5.5, for Dekker's product within `η`.**  For
 arrays `xs` and `ys` whose pairs `(x_i, y_i)`, `y_i = ys[i]!`, are good for TwoProduct with error
 `η` (`TPGood`), with `n u < 1` for `n = xs.size` and `(1 + u) ^ (2 n) (S + n (η + 1))` below the
 largest finite value, `S = Σ |x_i y_i|`, `dot2` returns a finite float within

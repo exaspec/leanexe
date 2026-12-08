@@ -297,7 +297,8 @@ A table is a Lean constant of type `Array UInt64`, which the module writes in a 
 | `unsupported term match w with …` | `match` with several alternatives on a `UInt64`, such as `match w with \| 0 => … \| _ => …`.  Lean's `UInt64` is a structure without a `Flat` instance, so the rule of [structure patterns](#structure-patterns) does not apply. | Test the word with `if`. |
 | `unsupported condition …`, `unsupported decision …` | `if` or `decide` on a proposition other than a comparison, an equation, and conjunctions and disjunctions of these, such as `¬ p` or `p → q` | Test `!decide p`, or state the comparison that `¬ p` negates. |
 | `Array.foldl requires start = 0`, `Array.foldl requires stop = xs.size` | Fold over part of an array | Use a word-counted `LeanExe.loop` for that range. |
-| ``the type … is not UInt64, Bool, Float, Float32, Bytes, a structure with a `Flat` instance, an array, or a pair`` | Parameter, result, or binding of a type outside the dialect, such as `Nat` | Use the dialect's types, and give a structure or an enumeration a `Flat` instance. |
+| `the result of a loop's body charges a credit at a form that the reflector does not support: …` | Body of a loop over a paid state, written in the loop's lambda, with an `if` on a comparison, such as `k < 5`, whose branch replaces an array of the state by a new array, such as a `LeanExe.build` | Move the body into a listed function and call it from the loop's lambda, or test the comparison as a `Bool`, as in `if (k < 5 : Bool) then`. |
+| ``the type … is not UInt64, Bool, Float, Float32, Bytes, a structure with a `Flat` instance, an array, or a pair`` | Parameter, result, or binding of a type outside the dialect, such as `Nat`, or a call of `Array.map`, whose definition runs `Array.mapM` in the monad `Id` | Use the dialect's types, give a structure or an enumeration a `Flat` instance, and write a map as `LeanExe.build xs.size.toUInt64 fun i => f xs[i.toNat]!`. |
 | `verified_compile: … is not among the listed definitions` | The option `(exports := [...])` names a definition that the list does not hold | List the definition, or remove it from the option. |
 | `verified_compile: … is a reserved module export` | Exported definition named `alloc`, `release`, `allocCount`, `freeCount`, or `memory`, which the runtime exports | Rename the definition, or leave it out of `(exports := [...])`. |
 | `verified_compile: cannot evaluate the table …` | Wrapper's table that the interpreter cannot evaluate, such as a table of another module imported without `public meta import` | Add `public meta import` of the table's module beside its `public import`. |
@@ -544,7 +545,11 @@ theorems for a retained function, a relocated tail loop, and a caller of both li
 
 [`Verified.WGSL.compile`](../Verified/WGSL/Compile.lean) translates a reflected function's typed
 body to a WGSL kernel.  The body must be an outer `LeanExe.build`, whose count is a word
-parameter or an input array's length.  Parameters and array elements are words, Booleans, or
+parameter or an input array's length.  An element can read the size of the array whose length is
+the count and of no other array, so under a count that is a word parameter it reads no size.  A
+read past an array's end yields the default element, as `xs[i]!` does in Lean, so a kernel cannot
+test the lengths of its other arrays, and a relation that needs them states them as a premise.
+Parameters and array elements are words, Booleans, or
 binary32 values.  The per-element subset includes borrowed reads, scalar bindings, conditional
 branches, and counted loops with word, Boolean, or binary32 state.  Helpers marked `@[inline]`
 can unfold into the element expression.  Source calls, heap operations inside an element,

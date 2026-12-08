@@ -2,15 +2,27 @@
   "id": "module-hidden-definitions",
   "goals": [
     "decide +kernel on a program that runs LeanExe.loop, in a module file",
-    "(kernel) application type mismatch id (Eq.refl true)"
+    "(kernel) application type mismatch id (Eq.refl true)",
+    "Tactic `decide` failed to reduce in a module file for a program with LeanExe.loop",
+    "decide +kernel of a program that reaches Float.toUInt64 in a module file"
   ],
   "modules": [
     "Demos.LineRating.Examples",
-    "Demos.LineRating.NetworkExamples"
+    "Demos.LineRating.NetworkExamples",
+    "LeanExe.Dialect.RepeatWhile",
+    "Library.Numerics.Interval.Functions"
   ],
   "declarations": [
     "LeanExe.loop",
-    "Nat.fold"
+    "Nat.fold",
+    "LeanExe.repeatWhile",
+    "Float.toUInt64",
+    "UInt64.ofNatClamp",
+    "BitVec.ofNatClamp",
+    "Library.Numerics.Float64.Trig.remMedium",
+    "Library.Numerics.Float64.Trig.remPio2",
+    "Library.Numerics.Interval.cosI",
+    "Library.Numerics.Interval.sinI"
   ],
   "examples": [
     "Demos.LineRating.Examples.example_summer",

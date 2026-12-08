@@ -40,6 +40,14 @@ CHECK = clightn references bignum axioms emit file-theorems cases accuracy float
 check: build
 	$(MAKE) $(CHECK)
 
+# The busy processes or threads that one test may use, 1 unless set, so that make -j N check keeps
+# about N busy: float64-check, errorfree, polynomial, and elementary run WORKERS calls of the
+# Wasmtime host at a time, linerating runs WORKERS of the console's test files at a time, and with
+# WORKERS at 1 the Wasmtime host compiles each module on one thread.  make errorfree WORKERS=6 runs
+# one test with six workers.
+WORKERS := 1
+export LEANEXE_HOST_PARALLEL_COMPILATION := $(if $(filter 1,$(WORKERS)),0,1)
+
 # Every declaration that the libraries reach, and that the modules below reach, which the libraries'
 # roots do not import, uses only propext, Classical.choice, and Quot.sound.
 AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.Soundness \
@@ -115,7 +123,7 @@ uscale:
 # the Wasmtime host against references computed exactly in Python, with integers, fractions, and
 # mpmath.  Needs uv and the Wasmtime host.
 float64-check: emit-rounding emit-remainder emit-hypot emit-cbrt emit-sincos emit-logsumexp
-	uv run tests/float64/check.py
+	uv run tests/float64/check.py --jobs $(WORKERS)
 
 # Compiler checks outside the libraries: the typed trees' theorems and their well-formedness, tree
 # fields under if, the order of array and buffer trees, and the checks before reflection.
@@ -157,7 +165,7 @@ chunks: emit-insert
 # hypotheses, and the bounds of Kahan's summation, Sum2, and Dot2 on random and ill-conditioned
 # inputs.  Needs uv and the Wasmtime host.
 errorfree: emit-errorfree
-	uv run tests/errorfree/check.py
+	uv run tests/errorfree/check.py --jobs $(WORKERS)
 
 # The binary64 key module against a model of IEEE 754-2019's totalOrder written from the clause.
 # Needs uv and the Wasmtime host.
@@ -171,7 +179,7 @@ linerating: emit-linerating
 	uv run tests/linerating/ieee738.py test
 	uv run tests/linerating/figure.py build/linerating.svg
 	cmp build/linerating.svg Demos/LineRating/rating.svg
-	node --test tests/linerating/console/*.test.mjs
+	node --test --test-concurrency=$(WORKERS) tests/linerating/console/*.test.mjs
 
 # SGP4 and its enclosing form in native Lean against the reference states of
 # tests/sgp4/near-earth.out.  Needs uv.
@@ -186,7 +194,7 @@ regex:
 # exact rational values, the proved bounds, and the range of each polynomial on each interval.
 # Needs uv and the Wasmtime host.
 polynomial: emit-polynomial
-	uv run tests/polynomial/check.py build/tools/leanexe-wasmtime-host build/verified/polynomial.wasm
+	uv run tests/polynomial/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/polynomial.wasm
 
 # The conjunction program's intervals in native Lean contain the probabilities that mpmath
 # computes at 50 digits.  Needs uv.
@@ -608,7 +616,7 @@ passivesafety:
 # Needs uv and the Wasmtime host.
 elementary: emit-libelementary
 	$(BIN)/verified-cases-elementary >build/elementary-cases.txt
-	uv run tests/elementary/oracle.py <build/elementary-cases.txt
+	uv run tests/elementary/oracle.py --jobs $(WORKERS) <build/elementary-cases.txt
 frames:
 	uv run tests/frames/oracle.py inputs >build/frames-inputs.txt
 	$(BIN)/verified-cases-frames --serve <build/frames-inputs.txt >build/frames-results.txt

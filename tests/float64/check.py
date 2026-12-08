@@ -12,10 +12,11 @@ of the exact value, the logistic function within five, and log1pexp within seven
 within (2 n + 8) / 2 ^ 53 + |L| / 2 ^ 53 of L and within two steps where |L| >= 2 n + 8, the bounds
 that the theorems state.  It prints the largest distance of each function and exits with an error
 at the first result outside its bound.
-Each call runs in a process of the host's call mode, four at a time, on the module that the host
-compiled once with its compile mode.
-Usage: uv run tests/float64/check.py.  Needs build/tools/leanexe-wasmtime-host and the modules
-build/verified/NAME.wasm that make emit-NAME writes."""
+Each call runs in a process of the host's call mode, N at a time with --jobs N and four without,
+on the module that the host compiled once with its compile mode.
+Usage: uv run tests/float64/check.py [--jobs N].  Needs build/tools/leanexe-wasmtime-host and the
+modules build/verified/NAME.wasm that make emit-NAME writes."""
+import argparse
 import functools
 import math
 import random
@@ -27,6 +28,9 @@ from fractions import Fraction
 
 import mpmath
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--jobs", type=int, default=4)
+JOBS = parser.parse_args().jobs
 mpmath.mp.dps = 60
 HOST = "build/tools/leanexe-wasmtime-host"
 NAN = 0x7FF8000000000000
@@ -119,7 +123,7 @@ def session(name, calls):
         if run.returncode != 0:
             sys.exit(f"{name} {export} {spec}: the host failed: {run.stderr.strip()}")
         return list(map(int, run.stdout.split()))
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=JOBS) as pool:
         return list(pool.map(one, calls))
 
 

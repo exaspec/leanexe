@@ -99,7 +99,8 @@ the regeneration of the Isla traces by `tests/isla/traces.sh`, `linux-traces.sh`
 `tests/baremetal/m7-board.sh`, which runs on the host with the board, or `make m7`, `make req`,
 `make m7-cosim`, `make a64-cosim`, `make a64-fpvectors`, `make a64-fpexhaust`, and `make usart3`,
 whose comments in the Makefile name their arguments.  The other tests of the table run only when a
-person runs them.
+person runs them.  In `make -j N check`, each test uses about `WORKERS` busy processes or threads, 1
+unless set, as [the full check](../docs/verified-manual.md#the-full-check) describes.
 
 ## Documentation tests
 

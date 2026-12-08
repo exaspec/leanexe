@@ -963,6 +963,8 @@ The full library includes the numerical proofs and can take several hours.  The 
 
 `make check` runs the full check on the machine where it runs: `make build`, then every test of the variable `CHECK` of `Makefile`.  The comment above each rule states what its test checks and what it needs.
 
+`make -j N check` runs up to N tests at a time, and the variable `WORKERS`, 1 unless set, is the number of busy processes or threads that one test may use, so that the run keeps about N busy.  `make float64-check`, `make errorfree`, `make polynomial`, and `make elementary` run `WORKERS` calls of the Wasmtime host at a time, and `make linerating` runs `WORKERS` of the console's test files at a time.  With `WORKERS` at 1, `make` sets `LEANEXE_HOST_PARALLEL_COMPILATION=0`, so that [the Wasmtime host](#the-wasmtime-host) compiles each module on one thread, and with a larger value it sets it to 1.  A run of one test can take more, as `make errorfree WORKERS=6` does.
+
 | Group | Tests |
 |---|---|
 | Verified compiler | `axioms`, which runs [the axiom walk](#axiom-checks), `emit`, `file-theorems`, `cases`, `accuracy`, and `verified-checks` |

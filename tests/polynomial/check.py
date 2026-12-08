@@ -13,8 +13,9 @@ critical points give, the critical points isolated by Sturm sequences to a width
 to the interval.  Each bound is checked when the result is finite, and finiteness is checked when
 the theorem's condition on the inputs holds.  Prints the largest ratio of an error to its bound
 for each kind of case and the median widths of the two interval forms relative to the range.
-Usage: uv run tests/polynomial/check.py HOST MODULE.  Fails on any violated bound, enclosure, or
-finiteness."""
+Usage: uv run tests/polynomial/check.py [--jobs N] HOST MODULE.  It runs N calls at a time with
+--jobs N and four without.  Fails on any violated bound, enclosure, or finiteness."""
+import argparse
 import concurrent.futures
 import math
 import random
@@ -46,11 +47,11 @@ def finite(x: float) -> bool:
 
 
 class Session:
-    """Calls of the module's exports, collected and run with the host's `call` mode, four at a
+    """Calls of the module's exports, collected and run with the host's `call` mode, `jobs` at a
     time, on the module that the host compiles once to MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str):
-        self.host, self.module = host, str(Path(module).with_suffix(".cwasm"))
+    def __init__(self, host: str, module: str, jobs: int):
+        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(".cwasm")), jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[list[str]] = []
 
@@ -64,7 +65,7 @@ class Session:
         def one(command):
             out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
             return [int(w) for w in out.split()]
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return list(pool.map(one, self.calls))
 
 
@@ -202,9 +203,13 @@ def random_float(rng: random.Random, spread: int) -> float:
 
 
 def main():
-    host, module = sys.argv[1], sys.argv[2]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("host")
+    parser.add_argument("module")
+    args = parser.parse_args()
     rng = random.Random(20261202)
-    session = Session(host, module)
+    session = Session(args.host, args.module, args.jobs)
     horner_cases, cheb_cases, interval_cases = [], [], []
 
     points = [0.0, -0.0, 1.0, -1.0, 0.5, 2.0, -3.25, 5e-324, 1e-310, -2.5e-320, 1e10, 1e100, 1e300]

@@ -23,9 +23,11 @@ export, the accepted cases and the widths of the results relative to the exact r
 largest distance of an end from the exact range in units in the last place of the exact end, and
 for exact ranges wider than `2^-1000` the largest ratio of the result's width to the exact width.
 
-Usage: uv run tests/elementary/oracle.py <CASES, as `make elementary` runs it.
-Needs build/tools/leanexe-wasmtime-host and build/verified/libelementary.wasm.
+Usage: uv run tests/elementary/oracle.py [--jobs N] <CASES, as `make elementary` runs it.  It
+checks N cases at a time with --jobs N and eight without.  Needs build/tools/leanexe-wasmtime-host
+and build/verified/libelementary.wasm.
 """
+import argparse
 import concurrent.futures
 import math
 import struct
@@ -305,9 +307,12 @@ def check(line):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jobs", type=int, default=8)
+    args = parser.parse_args()
     lines = [l for l in sys.stdin if l.startswith("libelementary|")]
     subprocess.run([HOST, "compile", MODULE, COMPILED], check=True)
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(check, lines))
     failures = 0
     stats = {}

@@ -13,11 +13,13 @@ candidate `M` for the fundamental matrix of the linearization along `p`.  The ch
   - the residual `M' - A M` for every `A` of that enclosure, and from it the distance of
     `x - p` from `M (x(0) - p(0))` on the segment, by a series in the bound of `|A|`,
 
-and carries the set of solutions from knot to knot as `p(0) + B (A₀ r + z)`, with `r` in the box
-of the initial parameters, `z` in a box of accumulated remainders, and `B` the product of the
-values of `M` at the ends of the segments, so that `z` is stated in the coordinates of the initial
-time.  The bounds are entry by entry, so that a row of zeros of the Jacobian, such as that of a
-conserved quantity carried as a state, receives no remainder from the other rows.
+and carries the set of solutions from knot to knot as `p(0) + L r + ζ`, with `r` in the box of the
+initial parameters and `|C ζ| ≤ δ` entry by entry.  `L` and `B` are the products of the values of
+`M` at the ends of the segments with the initial `L` and the identity, and `C` is the computed
+inverse of `B`, so that `C ζ` is the remainder in the coordinates of the initial time.  This is the
+form of `Library.Numerics.Flow.chain`, in which no matrix is inverted exactly.  The bounds are
+entry by entry, so that a row of zeros of the Jacobian, such as that of a conserved quantity
+carried as a state, receives no remainder from the other rows.
 
 Three fields state the same motion, a satellite under the point mass and J2 of the Earth:
 
@@ -333,14 +335,27 @@ class Rejected(Exception):
     pass
 
 
-def step(F, c, h, B, delta, A0, rho, W, Gam=None):
-    """One segment.  The solutions at its start are c + B (A0 r + z) with |r| ≤ rho the initial
-    parameters and |z| ≤ delta the accumulated remainder, in the coordinates of the initial
-    time, and every solution has x' - F(x) within ±W.  Returns the next center, B, delta, and the
-    bound on |x - p| over the segment.
+def box(B, C, delta):
+    """The bound of |ζ| from |C ζ| ≤ delta and the approximate inverse B of C, and the padded
+    entries of |I - B C|: ζ = B (C ζ) + (I - B C) ζ gives |ζ| ≤ |B| delta + η/(1 - η) max(|B| delta)
+    for a bound η < 1 of the row sums of |I - B C|."""
+    absB = np.abs(B)
+    resid = np.abs(np.eye(len(delta)) - B @ C) + UC * (absB @ np.abs(C))
+    eta = resid.sum(1).max()
+    if not eta < 0.5:
+        raise Rejected("the inverse of the basis is not accurate")
+    Bd = absB @ delta
+    return Bd + eta / (1 - eta) * Bd.max(), resid
+
+
+def step(F, c, h, L, C, B, delta, rho, W, Gam=None):
+    """One segment.  The solutions at its start are c + L r + ζ with |r| ≤ rho the initial
+    parameters and |C ζ| ≤ delta the accumulated remainder, in the coordinates of the initial
+    time, B is an approximate inverse of C, and every solution has x' - F(x) within ±W.  Returns
+    the next center, L, C, B, and delta, and the bound on |x - p| over the segment.
 
     With `Gam`, a matrix whose rows are generators, the solutions at the start are
-    c + B (A0 r + z) + Σ_j θ_j Gam[j] with |θ_j| ≤ 1.  The step maps each generator by M(h) with
+    c + L r + ζ + Σ_j θ_j Gam[j] with |θ_j| ≤ 1.  The step maps each generator by M(h) with
     its sign and adds one generator h W_i e_i for each component with W_i > 0, so that the effect
     of the disturbance of an earlier segment enters the bounds as the absolute value of its image
     and not as the sum of the absolute values of a remainder drawn back and of its image."""
@@ -359,11 +374,12 @@ def step(F, c, h, B, delta, A0, rho, W, Gam=None):
     Rp = np.array([(np.abs(dp[i] - Fp[i].m) + Fp[i].r + UA * np.abs(dp[i])).sum() + Fp[i].e
                    for i in range(n)])
 
-    absB = np.abs(B)
-    BA = B @ A0
+    absL = np.abs(L)
+    zb, resid = box(B, C, delta)
     gsum = np.zeros(n) if Gam is None else np.abs(Gam).sum(0)
-    spread = np.abs(BA) @ rho + absB @ delta + gsum
-    base = np.abs(Mc @ BA).sum(0) @ rho + np.abs(Mc @ B).sum(0) @ delta + absM.sum(0) @ gsum
+    spread = absL @ rho + zb + gsum
+    base = (np.abs(Mc @ L).sum(0) @ rho + np.abs(Mc @ B).sum(0) @ delta
+            + absM.sum(0) @ (resid @ zb) + absM.sum(0) @ gsum)
     dM = np.zeros_like(Mc)
     dM[:N] = Mc[1:] * (np.arange(1, M1)[:, None, None] / h)
     tot = Rp + W
@@ -412,19 +428,21 @@ def step(F, c, h, B, delta, A0, rho, W, Gam=None):
         raise Rejected("the bound did not fall below the tube radius")
 
     Mh = Mc.sum(0)
+    absMh = absM.sum(0)
+    L1 = Mh @ L
     B1 = Mh @ B
-    C = np.linalg.inv(B1)
-    E = np.abs(np.eye(n) - C @ B1).sum(1).max() + UC * (np.abs(C) @ np.abs(B1)).sum(1).max()
-    if not E < 0.5:
-        raise Rejected("the inverse of the basis is not accurate")
+    C1 = np.linalg.inv(B1)
+    absC1 = np.abs(C1)
     rc = UA * np.abs(cf).sum(1)
-    g = Dbar @ spread + dvec + rc + UC * (absM.sum(0) @ (absB @ (np.abs(A0) @ rho + delta)))
+    q = Dbar @ spread + dvec + rc
     if Gam is not None:
-        g = g + UC * (np.abs(Gam) @ absM.sum(0).T).sum(0)
+        q = q + UC * (np.abs(Gam) @ absMh.T).sum(0)
         Gam = np.vstack([Gam @ Mh.T, np.diag(h * W)[W > 0]])
-    cg = np.abs(C) @ g
-    delta1 = delta + cg + (E / (1 - E)) * cg.max()
-    return cf.sum(1), B1, delta1, bound, (K, RM.sum(1).max(), Rp.max()), Gam
+    # |C1 (M(h) L - L1)| rho and |C1 M(h) - C| zb, with padding for the products.
+    lin = absC1 @ ((np.abs(Mh @ L - L1) + UC * (absMh @ absL)) @ rho)
+    back = (np.abs(C1 @ Mh - C) + UC * (absC1 @ absMh)) @ zb
+    delta1 = delta + lin + back + absC1 @ q
+    return cf.sum(1), L1, C1, B1, delta1, bound, (K, RM.sum(1).max(), Rp.max()), Gam
 
 
 def corners(rho):
@@ -482,13 +500,13 @@ def formulation(name, j2):
 
 def run(name, x, v, rho, days, j2, wbar, generators=False):
     """Runs one formulation to the last checkpoint.  At each checkpoint yields a record with the
-    physical time `t`, the count of steps, the center `c`, the matrices `B` and `A0`, the
-    remainder `delta`, the segment's bound, the bound `K` of the Jacobian's row sums, `D`, and
-    `rem`: to first order, the position of a solution at the time `t` less the center's is
-    `D B A0 r` for its initial parameters `r` plus a vector within ±`rem`."""
+    physical time `t`, the count of steps, the center `c`, the matrix `L`, the bound `zb` of the
+    remainder, the segment's bound, the bound `K` of the Jacobian's row sums, `D`, and `rem`: to
+    first order, the position of a solution at the time `t` less the center's is `D L r` for its
+    initial parameters `r` plus a vector within ±`rem`."""
     F, f, h, n = formulation(name, j2)
-    c, A0, delta = initial(f, x, v, rho)
-    B = np.eye(n)
+    c, L, delta = initial(f, x, v, rho)
+    B, C = np.eye(n), np.eye(n)
     Gam = np.zeros((0, n)) if generators else None
     targets = [d * 86400.0 / TU_S for d in days]
     t, steps = 0.0, 0
@@ -496,7 +514,7 @@ def run(name, x, v, rho, days, j2, wbar, generators=False):
         W = disturbance(name, c, wbar)
         try:
             with np.errstate(all="ignore"):
-                c, B, delta, bound, diag, Gam = step(F, c, h, B, delta, A0, rho, W, Gam)
+                c, L, C, B, delta, bound, diag, Gam = step(F, c, h, L, C, B, delta, rho, W, Gam)
         except Rejected as err:
             raise Rejected(f"{err}, after {t * TU_S / 86400:.3f} days") from None
         steps += 1
@@ -508,17 +526,18 @@ def run(name, x, v, rho, days, j2, wbar, generators=False):
             else:
                 vel = c[3:6] / c[6] / (c[8] if name == "ea" else 1.0)
                 Dm = np.eye(14)[0:3] - np.outer(vel, np.eye(14)[12])
-            rem = np.abs(Dm @ B) @ delta
+            zb, resid = box(B, C, delta)
+            rem = np.abs(Dm @ B) @ delta + np.abs(Dm) @ (resid @ zb)
             if generators:
                 rem = rem + np.abs(Gam @ Dm.T).sum(0)
-            yield SimpleNamespace(t=t, steps=steps, c=c, B=B, A0=A0, delta=delta, bound=bound,
-                                  K=diag[0], D=Dm, rem=rem)
+            yield SimpleNamespace(t=t, steps=steps, c=c, L=L, zb=zb, bound=bound, K=diag[0],
+                                  D=Dm, rem=rem)
 
 
 def contained(name, x, v, rho, days, j2):
     """Tests the affine form on the solutions from the corners of the box, with no disturbance.
     Each is integrated by the proposer in the same field for the same count of steps, and its
-    state less `c + B A0 r` is compared with the remainder `|B| delta`, component by component.
+    state less `c + L r` is compared with the bound `zb` of the remainder, component by component.
     Returns, at each checkpoint, the largest ratio, at most 1 when the form holds on the samples,
     the index of its component, and the largest ratio among the other components."""
     F, f, h, _ = formulation(name, j2)
@@ -529,7 +548,7 @@ def contained(name, x, v, rho, days, j2):
         while done < rec.steps:
             y = np.stack([c.sum(-1) for c in taylor(F, y, h)])
             done += 1
-        ratio = (np.abs(y.T - rec.c - cs @ (rec.B @ rec.A0).T) / (np.abs(rec.B) @ rec.delta)).max(0)
+        ratio = (np.abs(y.T - rec.c - cs @ rec.L.T) / rec.zb).max(0)
         top = int(ratio.argmax())
         out.append((rec.t * TU_S / 86400, ratio[top], top, np.delete(ratio, top).max()))
     return out
@@ -614,7 +633,7 @@ def main():
             try:
                 for rec in run(name[:2] if name == "ea+g" else name, x, v, rho, days, J2, wbar,
                                name == "ea+g"):
-                    lin = np.linalg.norm(cs @ (rec.D @ rec.B @ rec.A0).T, axis=1).max()
+                    lin = np.linalg.norm(cs @ (rec.D @ rec.L).T, axis=1).max()
                     rows.append((rec.t, name, lin, np.linalg.norm(rec.rem),
                                  np.linalg.norm(rec.bound[0:3]), rec.K, time.time() - t0))
             except Rejected as err:

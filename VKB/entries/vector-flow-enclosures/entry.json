@@ -1,0 +1,50 @@
+{
+  "id": "vector-flow-enclosures",
+  "goals": [
+    "|D s i| ≤ bound A R u (J + 1) s i from |D' s i| ≤ (A *ᵥ fun k => |D s k|) i + R i",
+    "a solution of x' = F(x) stays in the tube |x s i - p s i| ≤ rad i on Icc 0 h",
+    "Icc 0 h ⊆ {T | ∀ τ, 0 ≤ τ → τ < T → τ ≤ h → InTube rad (p τ) (x τ)}",
+    "HasDerivWithinAt (fun t => (M t *ᵥ v) i) ((M' s *ᵥ v) i) (Ici s) s from the entries of M",
+    "|ζ i| ≤ ∑ k, |B i k| * δ k + η / (1 - η) * μ from |(C *ᵥ ζ) i| ≤ δ i without an inverse",
+    "|(C' *ᵥ (Mh *ᵥ e + q - L' *ᵥ r)) i| ≤ δ i + … for the next knot",
+    "Invalid field div_const: the environment does not contain HasFDerivAtFilter.div_const",
+    "simp leaves 1 ((fun i => i) ⟨0, ⋯⟩) 0 after fin_cases"
+  ],
+  "modules": [
+    "Library.Numerics.Flow.Example",
+    "Library.Numerics.Trajectory.Gronwall"
+  ],
+  "declarations": [
+    "Library.Numerics.Flow.bound",
+    "Library.Numerics.Flow.hasDerivAt_bound",
+    "Library.Numerics.Flow.Segment",
+    "Library.Numerics.Flow.Segment.deviation_of_inTube",
+    "Library.Numerics.Flow.hasDerivWithinAt_shift",
+    "Library.Numerics.Trajectory.segment_bound",
+    "image_norm_le_of_norm_deriv_right_le_deriv_boundary",
+    "IsClosed.Icc_subset_of_forall_mem_nhdsWithin",
+    "Set.Iic",
+    "isClosed_biInter",
+    "Filter.eventually_all",
+    "mem_nhdsWithin_iff_exists_mem_nhds_inter",
+    "mem_nhds_iff_exists_Ioo_subset",
+    "mem_nhdsGT_iff_exists_Ioo_subset",
+    "Matrix.mulVec",
+    "Matrix.mulVec_apply_eq_sum",
+    "HasDerivWithinAt.fun_sum",
+    "HasDerivAt.div_const",
+    "Finite.exists_max",
+    "Fin.forall_fin_two",
+    "Fin.sum_univ_two"
+  ],
+  "examples": [
+    "Library.Numerics.Flow.deviation_le",
+    "Library.Numerics.Flow.Segment.enclosure",
+    "Library.Numerics.Flow.abs_le_of_left_inverse",
+    "Library.Numerics.Flow.knot_step",
+    "Library.Numerics.Flow.Certificate.step",
+    "Library.Numerics.Flow.chain",
+    "Library.Numerics.Flow.Example.enclosed",
+    "Library.Numerics.Flow.Example.attained"
+  ]
+}

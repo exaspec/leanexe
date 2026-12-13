@@ -1,0 +1,11 @@
+{
+  "id": "word-cost-bounds",
+  "goals": [
+    "(cost k n nx nt).toNat = reserved k.toNat n.toNat nx.toNat nt.toNat",
+    "a bounded UInt64 product of dimensions and derivative row lengths",
+    "((n - 2 : UInt64).toNat = n.toNat - 2) under a lower bound"
+  ],
+  "modules": ["Library.Numerics.Burgers.Budget"],
+  "declarations": ["Library.Numerics.Burgers.budgetRows_exact", "Library.Numerics.Burgers.budgetCost_exact"],
+  "examples": ["Library.Numerics.Burgers.coefficient_bound", "Library.Numerics.Burgers.budget_decision"]
+}

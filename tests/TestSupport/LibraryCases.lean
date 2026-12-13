@@ -42,6 +42,7 @@ public import TestSupport.Modules.Avl
 public import TestSupport.Modules.AvlDelete
 public import TestSupport.Modules.NextPermutation
 public import TestSupport.Modules.Int64Text
+public import TestSupport.Modules.LibraryExports
 
 @[expose] public section
 
@@ -170,6 +171,8 @@ def mssInputs : List (List Int64) :=
       (List.range (5 * i + 1)).map fun k => (rw (13 * i + k) % 2001).toInt64 - 1000
 
 def cases : IO Unit := do
+  TestSupport.LibraryExports.matrices
+  TestSupport.LibraryExports.trees
   intervalCases
   for xs in mssInputs do
     line "libmss" "mss" "i64" [arrU (xs.map Int64.toUInt64)]

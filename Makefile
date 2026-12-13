@@ -115,6 +115,7 @@ module-case-lines:
 # Wasmtime host.
 cases: emit case-lines
 	uv run tests/verified/cases.py --complete --report build/verified/results.json <build/verified/cases.txt
+	node tests/verified/coverage.mjs
 cases-euler cases-sums: module-cases
 cases-gpt: gpt
 cases-linerating: linerating

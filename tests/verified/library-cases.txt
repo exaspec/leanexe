@@ -20,6 +20,8 @@ elements|dot|liblinalg64|dot
 elements|axpy|liblinalg64|axpy
 elements|grid|liblinalg64|grid
 wgsl|scale|liblinalg32|scale32
+binary32|axpyArray32|liblinalg32|axpyArray32
+binary32|matVec32|liblinalg32|matVec32
 gpt32|add32|liblinalg32|add32
 gpt32|linear32|liblinalg32|linear32
 drone|ceilSqrt|libceilsqrt|ceilSqrt

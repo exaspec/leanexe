@@ -57,8 +57,9 @@ WORD = 2**64
 
 def run(args, export, words, kinds):
     """The result words of an export called with one array argument."""
-    command = [str(args.host), "call", str(args.module), export, "list:" + ",".join(kinds),
-               "array-u64:" + ",".join(str(w) for w in words)]
+    command = ([str(args.native), "call"] if getattr(args, "native", None) else
+               [str(args.host), "call", str(args.module)])
+    command.extend([export, "list:" + ",".join(kinds), "array-u64:" + ",".join(str(w) for w in words)])
     out = subprocess.run(command, capture_output=True, text=True)
     if out.returncode != 0:
         raise SystemExit(f"host failed ({out.returncode}): {' '.join(command)}\n{out.stderr}")
@@ -407,6 +408,7 @@ def cases_command(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--native", type=Path, help="call the translated C executable directly")
     parser.add_argument("--module", type=Path, default=ROOT / "build/verified/linerating.wasm")
     parser.add_argument("--host", type=Path, default=ROOT / "build/tools/leanexe-wasmtime-host")
     sub = parser.add_subparsers(dest="command", required=True)

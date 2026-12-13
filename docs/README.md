@@ -7,6 +7,7 @@ These documents describe leanexe's design, its verified compiler and back ends, 
 | Document | Content |
 |---|---|
 | [Design](design.md) | The package's layout (`Verified`, `LeanExe`, `Library`, `Demos`, `Examples`), the components, what is proved and what is tested, the design decisions, floating point, GPU kernels, the scope of the theorems, open work, and the commands |
+| [Development plan](review2.md) | Work on test coverage, floating-point behavior and budgeted certificates |
 | [Trusted base](trusted-base.md) | For each kind of artifact (WebAssembly modules, emitted files, WASI modules, C, bare-metal images, AArch64 Images and Linux executables, Cortex-M7 images, WGSL and PTX kernels), what its theorem depends on without proof, how each item is checked, and where it is stated |
 
 ## Compiler

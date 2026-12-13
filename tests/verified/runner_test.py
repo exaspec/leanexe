@@ -1,0 +1,102 @@
+# /// script
+# requires-python = ">=3.12"
+# ///
+"""Regression tests of the actual build and case drivers with fake external tools. Run make runner-check."""
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+
+def executable(path, body):
+    path.write_text("#!/bin/bash\nset -eu\n" + body)
+    path.chmod(0o755)
+
+
+class Runner(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / "output"
+        self.out.mkdir()
+        self.report = self.out / "results.json"
+        self.host = self.out / "poly"
+        self.exports = self.out / "poly.exports"
+        self.case = "poly|f|i64|i64:3|9\n"
+        executable(self.root / "lake", """
+if [[ $STATUS != 0 ]]; then exit "$STATUS"; fi
+dir=${!#}
+name=${@: -2:1}
+touch "$dir/$name".{c,v,o,depth} "$dir/${name}_glue.c"
+echo f > "$dir/$name.exports"
+""")
+        executable(self.root / "ccomp", """
+while [[ $1 != -o ]]; do shift; done
+cp "$FAKE_HOST" "$2"
+exit "$LINK"
+""")
+        self.fake = self.root / "host"
+        executable(self.fake, 'echo 9\nif [[ $1 == call-stats ]]; then echo "stats 2 1"; fi\n')
+
+    def build(self, status, aligned=False, name="poly", link=0):
+        env = dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}", CCOMP="ccomp",
+                   STATUS=str(status), LINK=str(link), FAKE_HOST=str(self.fake))
+        return subprocess.run(["tests/native/verified.sh", self.out, *(["--aligned"] if aligned else [])],
+                              input=f"Module:Module.compiled.module:{name}\n", env=env,
+                              capture_output=True, text=True)
+
+    def cases(self, data, *flags):
+        return subprocess.run(["uv", "run", "tests/verified/cases.py", "--native", self.out,
+                               "--report", self.report, *flags], input=data, capture_output=True, text=True)
+
+    def test_refusals(self):
+        for code, aligned, name in [(3, False, "poly"), (4, True, "crc"), (4, False, "poly")]:
+            for stale in [False, True]:
+                with self.subTest(code=code, aligned=aligned, stale=stale):
+                    if stale:
+                        executable(self.out / name, "echo 9")
+                        (self.out / f"{name}.exports").write_text("f\n")
+                    self.assertNotEqual(self.build(code, aligned, name).returncode, 0)
+                    self.assertFalse((self.out / name).exists())
+                    self.assertFalse((self.out / f"{name}.exports").exists())
+                    self.assertNotEqual(self.cases(self.case.replace("poly", name)).returncode, 0)
+
+    def test_expected_refusal(self):
+        self.assertEqual(self.build(4, aligned=True).returncode, 0)
+        self.assertNotEqual(self.build(3, aligned=True).returncode, 0)
+        self.assertNotEqual(self.build(0, aligned=True).returncode, 0)
+        self.assertNotEqual(self.cases(self.case, "--aligned").returncode, 0)
+
+    def test_fresh_and_rebuilt(self):
+        for _ in range(2):
+            build = self.build(0)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            result = self.cases(self.case + "poly|f|i64|i64:3|9|1|2\n")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(self.report.read_text()),
+                             [dict(module="poly", export="f", cases=2, allocations=1)])
+        self.assertNotEqual(self.cases(self.case.replace("|9", "|8")).returncode, 0)
+        self.assertFalse(self.report.exists())
+        self.assertNotEqual(self.cases("poly|f|i64|i64:3|9|0|2\n").returncode, 0)
+        self.assertNotEqual(self.cases(self.case, "--complete").returncode, 0)
+        self.assertNotEqual(self.cases("").returncode, 0)
+        self.assertNotEqual(self.cases(self.case + self.case.replace("|f|", "|g|")).returncode, 0)
+        self.assertNotEqual(self.build(0, link=1).returncode, 0)
+        self.assertFalse(self.host.exists())
+        self.assertFalse(self.exports.exists())
+
+    def test_host_exit(self):
+        for status in [0, 1]:
+            executable(self.fake, f"echo 9\nexit {status}\n")
+            self.assertEqual(self.build(0).returncode, 0)
+            self.assertEqual(self.cases(self.case).returncode == 0, status == 0)
+            calls = subprocess.run(["tests/verified/calls.sh", self.fake],
+                                   input="f|i64|i64:3|9\n", text=True, capture_output=True)
+            self.assertEqual(calls.returncode == 0, status == 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

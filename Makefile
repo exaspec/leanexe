@@ -32,7 +32,7 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 	  $(AXIOM_MODULES)
 
 # The tests of make check, the longest first, since make -j starts them in this order.
-CHECK = clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
+CHECK = runner-check clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \
   jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
@@ -98,7 +98,7 @@ case-generators = $(sort $(foreach m,$1 $(shell awk -F'|' '$$3 == "$1" { print $
 # The case lines of the generators $1 in $2.txt, after a check that each is built.
 case-lines-of = for e in $1; do test -x $(BIN)/$$e || { echo "$(BIN)/$$e is not built" >&2; exit 1; }; done; \
   mkdir -p build/verified; \
-  for e in $1; do $(BIN)/$$e; done 2>$2.err | \
+  for e in $1; do $(BIN)/$$e || exit 1; done 2>$2.err | \
   awk -F'|' 'NR == FNR { k[NR] = $$1 FS $$2; v[NR] = $$3 FS $$4; next } { print; for (i in k) if (k[i] == $$1 FS $$2) { s = $$0; sub(/^[^|]*[|][^|]*/, v[i], s); print s } }' \
     tests/verified/library-cases.txt - >$2.txt; \
   ! grep -v -x $(PANICS) $2.err
@@ -114,8 +114,11 @@ module-case-lines:
 # tests/verified/no-cases.txt with cases; cases-NAME runs those of one module.  Need uv and the
 # Wasmtime host.
 cases: emit case-lines
-	uv run tests/verified/cases.py --complete <build/verified/cases.txt
-$(VERIFIED:%=cases-%): cases-%: emit-% case-lines-%
+	uv run tests/verified/cases.py --complete --report build/verified/results.json <build/verified/cases.txt
+cases-euler cases-sums: module-cases
+cases-gpt: gpt
+cases-linerating: linerating
+$(patsubst %,cases-%,$(filter-out gpt euler sums linerating,$(VERIFIED))): cases-%: emit-% case-lines-%
 	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py
 
 # The numerical functions' accuracy, and the limb arithmetic of the string conversions, in native
@@ -657,23 +660,38 @@ orderbook:
 	tests/orderbook/run.sh
 	tests/orderbook/process.sh
 
+# Exercise the build and case drivers without CompCert.
+runner-check:
+	uv run tests/verified/runner_test.py
+
 # The registered modules translated to C and compiled with CompCert, on the cases of `cases` and
 # `module-cases`; native-verified-NAME does it for one module on its cases, and
 # native-aligned-verified for every module with the translation that omits the alignment test of
 # load64 and store64.  Need uv, CCOMP, CLIGHTGEN, and CCOMP_STDLIB.
 native-verified: case-lines module-case-lines
+	rm -f build/native/verified/results.json
 	tests/native/verified.sh build/native/verified <tests/verified/modules.txt
-	uv run tests/verified/cases.py --native build/native/verified <build/verified/cases.txt
-	sed -n 's/^euler|//p' build/module-cases.txt | \
-	  awk -F'|' 'NR == FNR { e[$$0]; next } $$1 in e' build/native/verified/euler.exports - | \
-	  tests/verified/calls.sh build/native/verified/euler call
-	sed -n 's/^shapes|//p' build/module-cases.txt | \
-	  awk -F'|' 'NR == FNR { e[$$0]; next } $$1 in e' build/native/verified/sums.exports - | \
-	  tests/verified/calls.sh build/native/verified/sums call
-native-aligned-verified: case-lines
+	uv run tests/verified/cases.py --native build/native/verified --complete \
+	  --report build/native/verified/results.json <build/verified/cases.txt
+	sed -n 's/^euler|//p' build/module-cases.txt | tests/verified/calls.sh build/native/verified/euler call
+	sed -n 's/^shapes|//p' build/module-cases.txt | tests/verified/calls.sh build/native/verified/sums call
+native-aligned-verified: case-lines module-case-lines
+	rm -f build/native/aligned-verified/results.json
 	tests/native/verified.sh build/native/aligned-verified --aligned <tests/verified/modules.txt
-	uv run tests/verified/cases.py --native build/native/aligned-verified <build/verified/cases.txt
-$(VERIFIED:%=native-verified-%): native-verified-%: case-lines-%
+	uv run tests/verified/cases.py --native build/native/aligned-verified --aligned --complete \
+	  --report build/native/aligned-verified/results.json <build/verified/cases.txt
+	sed -n 's/^euler|//p' build/module-cases.txt | tests/verified/calls.sh build/native/aligned-verified/euler call
+native-verified-euler native-verified-sums: native-verified-%: module-case-lines
+	grep ':$*$$' tests/verified/modules.txt | tests/native/verified.sh build/native/verified
+	sed -n 's/^$(if $(filter sums,$*),shapes,euler)|//p' build/module-cases.txt | \
+	  tests/verified/calls.sh build/native/verified/$* call
+native-verified-gpt:
+	grep ':gpt$$' tests/verified/modules.txt | tests/native/verified.sh build/native/verified
+	$(LEAN) --run tests/gpt/Cases.lean | tests/verified/calls.sh build/native/verified/gpt call
+native-verified-linerating:
+	grep ':linerating$$' tests/verified/modules.txt | tests/native/verified.sh build/native/verified
+	uv run tests/linerating/linerating.py --native build/native/verified/linerating cases --random 500
+$(patsubst %,native-verified-%,$(filter-out euler sums gpt linerating,$(VERIFIED))): native-verified-%: case-lines-%
 	grep ':$*$$' tests/verified/modules.txt | tests/native/verified.sh build/native/verified
 	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py --native build/native/verified
 
@@ -1186,7 +1204,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

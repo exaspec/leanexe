@@ -1,53 +1,91 @@
 # /// script
 # requires-python = ">=3.12"
 # ///
-"""The cases of the registered modules.  Each line of standard input,
-NAME|EXPORT|RESULT|ARGS|EXPECTED|LIVE|MOST, calls EXPORT with ARGS: in the Wasmtime host on
-build/verified/NAME.wasm, or with --native DIR in the C program DIR/NAME that
-tests/native/verified.sh writes, unless DIR/NAME.exports does not list EXPORT.  EXPECTED is the
-result's words separated by spaces, or trap for a trap at unreachable.  When LIVE is given, the
-blocks allocated less those released must equal it, and when MOST is given, the allocations must
-not exceed it.  With --complete, every module of tests/verified/modules.txt but those of
-tests/verified/no-cases.txt must have cases.
-Usage: CASES | uv run tests/verified/cases.py [--native DIR] [--complete].  Needs
-build/tools/leanexe-wasmtime-host."""
+"""Run NAME|EXPORT|RESULT|ARGS|EXPECTED[|LIVE[|MOST]] lines on the Wasmtime or native host.
+
+Every requested export must run. --aligned selects the explicitly aligned native suite.
+--complete checks executed modules against the registry, apart from the separate suites in
+no-cases.txt. --report records per-export result and allocation check counts for a successful run.
+Usage: uv run tests/verified/cases.py [--native DIR [--aligned]] [--complete] [--report FILE]
+"""
 import argparse
-import os
+from collections import Counter
+import json
+from pathlib import Path
 import subprocess
 import sys
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--native")
+parser.add_argument("--native", type=Path)
+parser.add_argument("--aligned", action="store_true")
 parser.add_argument("--complete", action="store_true")
+parser.add_argument("--report", type=Path)
 args = parser.parse_args()
-cases = [(line.rstrip("\n").split("|") + ["", ""])[:7] for line in sys.stdin]
-names = {c[0] for c in cases}
-if args.native:
-    exports = {n: set(open(f"{args.native}/{n}.exports").read().split())
-               if os.path.exists(f"{args.native}/{n}.exports") else set() for n in names}
-    cases = [c for c in cases if c[1] in exports[c[0]]]
+if args.aligned and not args.native:
+    parser.error("--aligned requires --native")
+if args.report:
+    args.report.unlink(missing_ok=True)
+
+registry = Path("tests/verified")
+aligned = set(Path("tests/native/aligned-modules.txt").read_text().split()) if args.aligned else None
+exports = {}
+executed = Counter()
+allocation_checks = Counter()
 failed = False
-for name, export, result, arguments, expected, live, most in cases:
+for i, line in enumerate(sys.stdin, 1):
+    fields = line.rstrip("\n").split("|")
+    if not 5 <= len(fields) <= 7 or not all(fields[:3]):
+        sys.exit(f"invalid case on line {i}")
+    name, export, result, arguments, expected, live, most = (fields + ["", ""])[:7]
+    if aligned is not None and name not in aligned:
+        continue
     mode = "call-stats" if live else "call"
-    program = ([f"{args.native}/{name}", mode] if args.native else
-               ["build/tools/leanexe-wasmtime-host", mode, f"build/verified/{name}.wasm"])
+    if args.native:
+        if name not in exports:
+            path = args.native / f"{name}.exports"
+            if not path.is_file():
+                sys.exit(f"{name}: missing native export list {path}")
+            exports[name] = set(path.read_text().splitlines())
+        if export not in exports[name]:
+            sys.exit(f"{name}: missing native export {export}")
+        program = [args.native / name, mode]
+    else:
+        program = ["build/tools/leanexe-wasmtime-host", mode, f"build/verified/{name}.wasm"]
     run = subprocess.run(program + [export, result, *arguments.split()], capture_output=True, text=True)
+    executed[name, export] += 1
     lines = run.stdout.splitlines()
     if expected == "trap":
         ok = run.returncode != 0 and "wasm `unreachable` instruction executed" in run.stderr
     else:
-        allocs, frees = (int(w) for w in lines.pop().split()[1:]) if live else (0, 0)
-        ok = (run.returncode == 0 and " ".join(lines) == expected
-              and (not live or allocs - frees == int(live)) and (not most or allocs <= int(most)))
+        ok = run.returncode == 0
+        if live:
+            stats = lines.pop().split() if lines else []
+            ok = ok and len(stats) == 3 and stats[0] == "stats" and all(w.isdecimal() for w in stats[1:])
+            if ok:
+                allocs, frees = map(int, stats[1:])
+                allocation_checks[name, export] += 1
+                ok = allocs - frees == int(live) and (not most or allocs <= int(most))
+        ok = ok and " ".join(lines) == expected
     if not ok:
         failed = True
         print(f"{name} {export} {arguments}: expected {expected}, live {live}, at most {most}: "
-              f"{run.stdout!r} {run.stderr.strip()}")
+              f"exit {run.returncode}, {run.stdout!r} {run.stderr.strip()}", file=sys.stderr)
+if not executed:
+    sys.exit("no cases executed")
 if args.complete:
-    registered = {line.split(":")[2].strip() for line in open("tests/verified/modules.txt")}
-    exempt = {line.split()[0] for line in open("tests/verified/no-cases.txt")}
-    missing, unknown = registered - exempt - names, names - registered
+    registered = {line.split(":")[2] for line in (registry / "modules.txt").read_text().splitlines()}
+    exempt = {line.split()[0] for line in (registry / "no-cases.txt").read_text().splitlines()}
+    names = {name for name, _ in executed}
+    required = registered if aligned is None else aligned
+    missing, unknown = required - exempt - names, (names | required) - registered
     if missing or unknown:
         failed = True
-        print(f"without cases: {missing}; not registered: {unknown}")
-sys.exit(failed)
+        print(f"without cases: {sorted(missing)}; not registered: {sorted(unknown)}", file=sys.stderr)
+if failed:
+    sys.exit(1)
+print(f"{executed.total()} cases executed on {len(executed)} exports, "
+      f"{allocation_checks.total()} allocation checks")
+if args.report:
+    rows = [dict(module=m, export=f, cases=n, allocations=allocation_checks[m, f])
+            for (m, f), n in sorted(executed.items())]
+    args.report.write_text(json.dumps(rows, indent=2) + "\n")

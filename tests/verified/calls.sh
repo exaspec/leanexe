@@ -6,6 +6,9 @@
 # Usage: tests/verified/calls.sh COMMAND... <CASES
 set -euo pipefail
 cases=$(cat)
+[[ $cases ]] || { echo 'no calls requested' >&2; exit 1; }
 while IFS='|' read -r name result args _; do
-  echo "$name|$result|$args|$("$@" $name $result $args | tr -d '[] ' | paste -sd, -)"
-done <<<"$cases" | diff <(echo "$cases") -
+  # Preserve the host status even when it prints the expected result before failing.
+  actual=$("$@" "$name" "$result" $args | tr -d '[] ' | paste -sd, -) || exit $?
+  printf '%s|%s|%s|%s\n' "$name" "$result" "$args" "$actual"
+done <<<"$cases" | diff <(printf '%s\n' "$cases") -

@@ -1,13 +1,13 @@
 module
 
-public import Library.Numerics.Burgers.Program
+public import Library.Numerics.Burgers.Budget
 public import TestSupport.Host
 
 @[expose] public section
 
-/-! The cases of the module `burgers`: each line calls `burgersCheck` with `ν`, `L`, `T`, `tol`,
-the counts `K`, `n`, `nx`, `nt`, and the arrays `v`, `f`, `u0`, and the expected result is native
-Lean's `status resid init growth bound`.  The inputs hold the solution `1 + t/2` with a candidate
+/-! Original calls to `burgersCheck` and budgeted calls below, at and above the reservation.
+The inputs are `ν`, `L`, `T`, `tol`, the counts `K`, `n`, `nx`, `nt`, the optional budget and the
+arrays `v`, `f`, `u0`. Admitted calls must return native Lean's `status resid init growth bound`.  The inputs hold the solution `1 + t/2` with a candidate
 that drifts in time, the constant solution with a candidate perturbed by a sine on several meshes,
 a candidate with a cosine and a time-dependent amplitude, a source, a slope whose factor
 `exp (γ T)` is about `10^87` and one whose factor overflows, a subnormal viscosity with zeros of
@@ -92,8 +92,20 @@ def result (r : Result) : String :=
   s!"{r.status} {r.resid.toBits} {r.init.toBits} {r.growth.toBits} {r.bound.toBits}"
 
 /-- The case lines of the module `burgers`. -/
-def lines : IO Unit :=
+def lines : IO Unit := do
   for c in inputs do
     line "burgers" "burgersCheck" "list:i64,f64,f64,f64,f64" (args c) s!"{result (run c)}|3|3"
+    let budget := if budgetDimensions c.K c.n c.nx c.nt then budgetCost c.K c.n c.nx c.nt else 0
+    let a := args c
+    for b in [budget, budget + 1] do
+      line "burgers" "burgersCheckBudget" "list:i64,f64,f64,f64,f64"
+        (a.take 8 ++ [u b] ++ a.drop 8) s!"{result (run c)}|3|3"
+    if budget != 0 then
+      line "burgers" "burgersCheckBudget" "list:i64,f64,f64,f64,f64"
+        (a.take 8 ++ [u (budget - 1)] ++ a.drop 8) "4 0 0 0 0|3|3"
+  let largest := bump 0.0 1.0 65536 65536
+  let a := args largest
+  line "burgers" "burgersCheckBudget" "list:i64,f64,f64,f64,f64"
+    (a.take 8 ++ [u (budgetCost 2 1 65536 65536 - 1)] ++ a.drop 8) "4 0 0 0 0|3|3"
 
 end TestSupport.Burgers.Cases

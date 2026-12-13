@@ -32,7 +32,7 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 	  $(AXIOM_MODULES)
 
 # The tests of make check, the longest first, since make -j starts them in this order.
-CHECK = runner-check float-bits clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
+CHECK = runner-check float-bits burgers-benchmark clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \
   jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \

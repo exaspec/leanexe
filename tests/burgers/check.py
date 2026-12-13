@@ -146,8 +146,8 @@ class Session:
     """Calls of burgersCheck, run with the host's `call` mode, `jobs` at a time, on the module that
     the host compiles once to MODULE with the suffix .cwasm."""
 
-    def __init__(self, host: str, module: str, jobs: int):
-        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(".cwasm")), jobs
+    def __init__(self, host: str, module: str, jobs: int, suffix: str = ".cwasm"):
+        self.host, self.module, self.jobs = host, str(Path(module).with_suffix(suffix)), jobs
         subprocess.run([host, "compile", module, self.module], check=True)
         self.calls: list[list[str]] = []
 

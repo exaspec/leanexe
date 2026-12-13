@@ -23,10 +23,48 @@ With `ω = 2π/L`, [the specification](Spec.lean) defines the candidate `tpoly K
 
 [The program](Program.lean) divides one period into `nx` cells and `[0, T]` into `nt` slabs of width `Δ = T/nt`, each cell the hull of enclosures of its grid points, as in [the heat family](../Heat/README.md), whose cell functions it calls unchanged.  It evaluates every series that it needs, the derivative of order `p ≤ 3` in `x` and `q ≤ 2` in `t` of the candidate or the source, as `Σ_k (kω)ᵖ (A_k(T) cos(kωX + pπ/2) + B_k(T) sin(kωX + pπ/2))`, with the rows `A_k` and `B_k` by Horner's rule over the time interval and the shifted cosine and sine from the interval library's `cosI` and `sinI` of `kωX`.  On each cell it bounds the residual by the mean-value form `|r(c)| + |x - c_x| sup |r_x| + |t - c_t| sup |r_t|` at the cell's center `c`, where `r(c)` is evaluated at the center's point intervals and `r_x = v_tx + v_x² + v v_xx - ν v_xxx - f_x` and `r_t = v_tt + v_t v_x + v v_tx - ν v_txx - f_t` are enclosed over the cell, and it encloses `-v_x / 2` over the cell.  For slab `j` the largest cell bound `ε_j` gives `R_j = √L ε_j`, the largest of 0 and the slope's upper ends gives `γ_j`, and the error bound advances as `Q_{j+1} = E_j (Q_j + R_j Δ)`, the upper end of an interval product in which `E_j` is the interval library's enclosure `expIWith` of `exp(γ_j Δ)`, from `Q_0 = √L Σ_k (|c_k| + |s_k|)` for the coefficients `c_k` and `s_k` of `v(·, 0) - u0`.  The result reports the largest `R_j`, `Q_0`, the largest `γ_j`, and `Q_nt`, and the comparison of `Q_nt` with `tol` selects status 0 or 2.
 
+## Budgeted entry point
+
+`burgersCheckBudget` takes the same inputs with a `UInt64` budget after `nt` and before the
+three arrays. It returns status 1 for dimensions outside the permitted ranges and status 4
+with zeroed fields if the reservation exceeds the budget. It checks the reservation before
+reading coefficients, including before checking them for finiteness. With enough budget
+it returns the original result, including the original input validation. A bound above
+tolerance leaves the actual error undecided. The forecast gate uses code 3 for a bound above
+threshold and 2 for inconclusive, the reverse of the Burgers convention.
+
+[The cost model](Budget.lean) reserves one unit per potential coefficient read. Validation and
+initialization reserve `4Kn + 6K`. Each mode of each cell uses at most 11 pairs of full rows,
+6 pairs of first time derivatives and 1 pair of second derivatives. The total reservation is
+
+`4Kn + 6K + (22n + 12(n−1) + 2 max(n−2,0)) K nx nt`.
+
+`budgetCost_exact` proves that the word computation equals this natural number.
+`coefficient_bound` checks the arithmetic for the series counts above. The counts come from
+inspecting the calls in [the program](Program.lean). There is no instruction or wall-clock
+bound. Argument copying, fixed work per cell, trigonometry and host startup are outside this
+unit. `budget_decision` proves the admitted and refused branches, and `failed_suffix` proves
+that skipping slabs after a failed slab preserves the entire state.
+
+[The finite-certificate examples](BudgetFamily.lean) separate a successful run from its
+tolerance comparison. Given a successful run, changing the finite tolerance preserves the
+bound and returns 0 or 2. In particular, for the second example below, with a sinusoidal
+perturbation on one cell, `sine_family` proves the exact finite bound for every finite
+tolerance and every budget of at least 64. The solution premise of the error guarantee
+remains in force.
+
+Run `make burgers-benchmark` for the [frozen coefficient words](../../../tests/burgers/benchmark.json).
+The first three rows reproduce the published cases. The other four vary viscosity, horizon,
+mode count and degree. The [driver](../../../tests/burgers/benchmark.py) compares all five
+returned words with the original checker on admitted cases and checks the rejection record
+on the rest. It records per-case host elapsed time and counts for every outcome in
+`build/verified/burgers-benchmark.json`. A rejected call uses zero coefficient units.
+
 ## Theorems
 
 | Theorem | File | Statement |
 |---|---|---|
+| `burgersCheckBudget_master` | [`BudgetMaster.lean`](BudgetMaster.lean) | The budgeted export is trap-free and returns the result of the natural-number budget decision. |
 | `burgersCheck_master` | [`Master.lean`](Master.lean) | The export `burgersCheck`, a wrapper that passes the tables of `sin`, `cos`, and `exp` to `burgersCheckWith`, called from a ready store on any arguments, returns without a trap a result that meets `Certifies`; the room bound is 0 (`burgersCheck_bound`). |
 | `burgersCheck_example`, `burgersCheck_exampleB` | [`Example.lean`](Example.lean) | The export on the first example's arguments returns a result that meets `Certifies` with status 0 and the bound of `exampleA_check`; on the second example's at the tolerance `2^-7`, status 2 and the bound of `exampleB_tight`. |
 | `burgersCheck_sound` | [`Proof.lean`](Proof.lean) | `burgersCheck` meets `Certifies` for arrays of fewer than `2^64` elements. |
@@ -85,7 +123,7 @@ Fourier-Galerkin candidates that the check computes in binary64 show the limits.
 
 ## Limits and follow-on
 
-The theorems state soundness, and they state status 0 or 2 only on the examples' inputs (`burgersCheck_example`, `exampleB_check`, `burgersCheck_exampleB`): a checker that returned status 3 on other valid inputs would meet `Certifies`.  They bound no width, so only the tests show the overestimation above.  The growth rate drops the viscosity, which a Galerkin eigenvalue estimate keeps; the slab recursion uses `exp(γΔ) (Q + RΔ)`, which for `γ > 0` exceeds the closed form `exp(γΔ) Q + R (exp(γΔ) - 1)/γ` by at most the factor `γΔ exp(γΔ) / (exp(γΔ) - 1)`, and the interval exponential overflows when `γΔ` exceeds about 709.  The residual's `L²` norm is bounded by `√L` times its maximum, and the initial error by `√L` times the sum of the coefficients' magnitudes, where Parseval's identity would give the exact norm.  The candidates are trigonometric in `x` and polynomial in `t` over the whole horizon; a candidate given by pieces in time, a basis better conditioned than monomials in `t`, or a Taylor form of the cells' enclosures would address the Galerkin results.  The setting is one dimension with periodic data; the theorems quantify over classical solutions and prove no existence, which the examples supply for their data.  Since `ω = 2π/L` is transcendental, no source with binary64 coefficients makes a trigonometric polynomial that varies in `x` an exact solution, so the examples' solutions are constant in `x` and the manufactured case of the evidence uses a rounded source.  The first example's candidate has `v_x = 0`, so its run exercises neither the nonlinear term nor the growth factor; the second exercises both.
+The theorems state soundness, and the finite-certificate results cover the examples and finite changes of tolerance (`burgersCheck_example`, `exampleB_check`, `burgersCheck_exampleB`): a checker that returned status 3 on other valid inputs would meet `Certifies`.  They bound no width, so only the tests show the overestimation above.  The growth rate drops the viscosity, which a Galerkin eigenvalue estimate keeps; the slab recursion uses `exp(γΔ) (Q + RΔ)`, which for `γ > 0` exceeds the closed form `exp(γΔ) Q + R (exp(γΔ) - 1)/γ` by at most the factor `γΔ exp(γΔ) / (exp(γΔ) - 1)`, and the interval exponential overflows when `γΔ` exceeds about 709.  The residual's `L²` norm is bounded by `√L` times its maximum, and the initial error by `√L` times the sum of the coefficients' magnitudes, where Parseval's identity would give the exact norm.  The candidates are trigonometric in `x` and polynomial in `t` over the whole horizon; a candidate given by pieces in time, a basis better conditioned than monomials in `t`, or a Taylor form of the cells' enclosures would address the Galerkin results.  The setting is one dimension with periodic data; the theorems quantify over classical solutions and prove no existence, which the examples supply for their data.  Since `ω = 2π/L` is transcendental, no source with binary64 coefficients makes a trigonometric polynomial that varies in `x` an exact solution, so the examples' solutions are constant in `x` and the manufactured case of the evidence uses a rounded source.  The first example's candidate has `v_x = 0`, so its run exercises neither the nonlinear term nor the growth factor; the second exercises both.
 
 The family imports `Library.Numerics.Heat.Program`, `Library.Numerics.Heat.Cells`, and `Library.Numerics.Heat.Proof` of [the heat family](../Heat/README.md).
 

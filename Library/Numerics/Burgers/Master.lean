@@ -1,6 +1,6 @@
 module
 
-public import Library.Numerics.Burgers.Compiled
+public import Library.Numerics.Burgers.BudgetMaster
 public import Library.Numerics.Burgers.Proof
 public import Verified.Master
 
@@ -13,10 +13,6 @@ ready store on any arguments, returns without a trap a result that meets `Certif
 -/
 
 namespace Library.Numerics.Burgers
-
-theorem burgersCheck_export :
-    ({ name := "burgersCheck", funcIdx := 76 } : Wasm.Export) ∈ compiled.module.exports := by
-  decide +kernel
 
 /-- The call allocates nothing: the generated bound of the wrapper's room is 0. -/
 theorem burgersCheck_bound (x : Float × Float × Float × Float × UInt64 × UInt64 × UInt64 × UInt64 ×

@@ -325,6 +325,7 @@ public import Library.Numerics.Trajectory.Analytic
 public import Library.Numerics.Positivity.Compiled
 public import Library.Numerics.Heat.Compiled
 public import Library.Numerics.Heat.Example
+public import Library.Numerics.Burgers.BudgetFamily
 public import Library.Numerics.Burgers.Compiled
 public import Library.Numerics.Burgers.Example
 public import Library.Numerics.KuramotoSivashinsky.Compiled

@@ -26,7 +26,8 @@ def read_cases():
 
 
 def charge(c):
-    return 4 * c.K * c.n + 6 * c.K + 34 * c.K * c.n * c.nx * c.nt
+    rows = 22 * c.n + 12 * (c.n - 1) + 2 * max(0, c.n - 2)
+    return 4 * c.K * c.n + 6 * c.K + rows * c.K * c.nx * c.nt
 
 
 def run(cmd):
@@ -42,16 +43,18 @@ def run(cmd):
 def main():
     output = Path("build/verified/burgers-benchmark.json")
     output.unlink(missing_ok=True)
-    session = Session("build/tools/leanexe-wasmtime-host", "build/verified/burgers.wasm", 1)
+    session = Session("build/tools/leanexe-wasmtime-host", "build/verified/burgers.wasm", 1, ".benchmark.cwasm")
     rows = []
     for i, (split, budget, c) in enumerate(read_cases()):
         session.call(c)
         cmd = session.calls[-1]
         cost = charge(c)
-        if cost <= budget:
-            words, ms = run(cmd)
-        else:
-            words, ms = [4, 0, 0, 0, 0], 0.0
+        # Five command fields, then four scalars, four dimensions and the three arrays.
+        guarded = cmd[:3] + ["burgersCheckBudget"] + cmd[4:13] + [f"i64:{budget}"] + cmd[13:]
+        words, ms = run(guarded)
+        expected = run(cmd)[0] if cost <= budget else [4, 0, 0, 0, 0]
+        if words != expected:
+            raise ValueError(f"case {i}: got {words}, expected {expected}")
         status = BurgersStatus(words[0])
         if status == BurgersStatus.INVALID:
             raise ValueError(f"unexpected invalid input in case {i}")

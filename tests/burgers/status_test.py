@@ -29,7 +29,7 @@ class Codes(unittest.TestCase):
     def test_corpus(self):
         cases = list(read_cases())
         self.assertEqual([charge(c) for _, _, c in cases],
-                         [940284, 3760380, 940284, 609450, 975114, 417912, 5013840])
+                         [946428, 3784956, 946428, 604330, 975114, 409720, 5046608])
         self.assertEqual([split for split, limit, c in cases if charge(c) > limit], ["held-out"])
 
 

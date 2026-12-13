@@ -220,6 +220,7 @@ master_registry [
   Library.Numerics.Bounds.outDiv_master,
   Library.Numerics.Bounds.outSqrt_master,
   Library.Numerics.Burgers.burgersCheck_master,
+  Library.Numerics.Burgers.burgersCheckBudget_master,
   Library.Numerics.Decimal.Int64Text.printInt64_master,
   Library.Numerics.Decimal.Int64Text.readInt64_master,
   Library.Numerics.Decimal.ParseFloat.parse64_master,

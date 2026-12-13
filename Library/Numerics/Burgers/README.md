@@ -60,6 +60,38 @@ returned words with the original checker on admitted cases and checks the reject
 on the rest. It records per-case host elapsed time and counts for every outcome in
 `build/verified/burgers-benchmark.json`. A rejected call uses zero coefficient units.
 
+### Comparison on the frozen inputs
+
+Run `make burgers-compare` on a built tree. The [comparison program](../../../tests/TestSupport/Burgers/Compare.lean)
+checks its baseline against the actual Wasm output, then varies one calculation at a time.
+The spatial experiment uses the square root of the average squared cell bounds on the unit
+period. The [time experiment](../../../tests/burgers/compare.py) shifts each polynomial to
+each slab's left endpoint in rational arithmetic, then rounds the new coefficients to binary64.
+It adds the coefficient differences at each join and a uniform allowance for rounding within
+each slab. The join and aggregation calculations have no soundness theorem. Only the baseline
+column contains certified bounds.
+
+| Input in corpus order | Limit | Baseline charge | Shift charge | Baseline | Spatial experiment | Time experiment |
+|---|---:|---:|---:|---:|---:|---:|
+| Published 1 | 1,000,000 | 946,428 | 965,820 | 0.615309 | 0.542833 | 0.023453 |
+| Published 2 | 4,000,000 | 3,784,956 | 3,823,740 | 0.116299 | 0.104338 | 0.005720 |
+| Published 3 | 1,000,000 | 946,428 | 965,820 | 0.060265 | 0.048085 | 0.043261 |
+| Held-out 1 | 1,000,000 | 604,330 | 615,850 | 0.003278 | 0.002978 | 0.002633 |
+| Held-out 2 | 1,000,000 | 975,114 | 994,378 | 0.024986 | 0.021592 | 0.017383 |
+| Held-out 3 | 1,000,000 | 409,720 | 417,272 | 0.003042 | 0.002728 | 0.002495 |
+| Held-out 4 | 4,000,000 | 5,046,608 required | 5,098,320 required | Refused | Skipped | Skipped |
+
+The tolerance was 0.01 throughout. Neither experiment improved the held-out count of two out
+of four, so the verified export retains the baseline. Time shifting crossed tolerance on the
+second published case, where the separately sampled solution error was about 0.00000529.
+The spatial variant reserves the same coefficient reads as the baseline. The estimated
+additional charge for time shifting covers translation and joins. Neither estimate measures
+the cost of rational arithmetic or other fixed work.
+
+On Linux x86-64 with an AMD EPYC 9V74 and Wasmtime 44.0.0, one run of the budgeted baseline
+took 581, 2300, 557, 386, 604, 294 and 3 ms respectively, including process startup. The last
+input was refused with zero coefficient reads. These single-run timings do not set limits.
+
 ## Theorems
 
 | Theorem | File | Statement |

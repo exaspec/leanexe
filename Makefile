@@ -224,13 +224,17 @@ sgp4:
 regex:
 	$(BIN)/regex-python-cases | uv run tests/regex/python_check.py
 
+# Test-only comparison. Requires the burgers-compare Lean executable.
+burgers-compare: burgers-benchmark
+	uv run tests/burgers/compare.py
+
+burgers-benchmark: emit-burgers
+	uv run tests/burgers/benchmark.py
+
 # The Burgers checker of the module burgers in Wasmtime against rigorous rational arithmetic: the
 # input check, and the residual, slope, initial, and solution-error bounds against rational
 # enclosures at sample points with pi from Machin's formula and cos and sin from Taylor series.
 # Needs uv and the Wasmtime host.
-burgers-benchmark: emit-burgers
-	uv run tests/burgers/benchmark.py
-
 burgers: emit-burgers
 	uv run tests/burgers/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/burgers.wasm
 
@@ -1231,7 +1235,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

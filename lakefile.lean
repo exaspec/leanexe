@@ -436,6 +436,10 @@ lean_exe «verified-cases-burgers» where
   srcDir := "tests"
   root := `TestSupport.Burgers.CasesMain
 
+lean_exe «burgers-compare» where
+  srcDir := "tests"
+  root := `TestSupport.Burgers.Compare
+
 lean_exe «verified-cases-ks» where
   srcDir := "tests"
   root := `TestSupport.KuramotoSivashinsky.CasesMain

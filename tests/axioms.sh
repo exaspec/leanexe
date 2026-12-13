@@ -5,7 +5,7 @@
 # propext, Classical.choice, and Quot.sound.
 # Usage: tests/axioms.sh FILE [DIR]
 set -euo pipefail
-out=$(lake env sh -c 'cd "$1" && lean -j1 "$2"' sh ${2:-.} $(realpath $1)) || { echo "$out"; exit 1; }
+out=$(lake env tests/verified/checked-env.sh sh -c 'cd "$1" && lean -j1 "$2"' sh "${2:-.}" "$(realpath "$1")") || { echo "$out"; exit 1; }
 echo "$out"
 grep -q -E 'depends on axioms|does not depend on any axioms' <<<"$out"
 ! tr '\n' ' ' <<<"$out" | grep -o 'depends on axioms: \[[^]]*\]' |

@@ -6,8 +6,8 @@ public import TestSupport.RV32.Esp32c3
 
 /-!
 The kernel's check of the image of the echo of `esp32Tick` for the ESP32-C3's direct boot that
-`rv32-windows image echo-esp32c3` writes.  The run's script elaborates this file in the directory
-of the image, so that `file_nat%` and `file_size%` read it, and no build target includes it.  The
+`rv32-windows image echo-esp32c3` writes.  `make esp32-file-theorems` elaborates this file in the directory
+of the image, so that `file_nat%` and `file_size%` read it.  The
 kernel evaluates `bootProgram` on `esp32Tick`'s module and index and the initial state 3, with the
 image's layout, and checks that the file's bytes are the two words of the direct boot's magic
 followed by those of the instructions.

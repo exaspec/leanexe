@@ -9,8 +9,8 @@ public import TestSupport.RV32.SramParts
 The kernel's check of the sliding-window pump's image for the ESP32-C3, `pumpwin-esp32c3.bin`,
 which `rv32-windows image pumpwin-esp32c3` writes, in the room `winRoom` without an area, and the
 board theorem over that file.  The
-check elaborates in the directory of the image, so that `file_nat%` and `file_size%` read it, and
-no build target includes this file.
+check elaborates in the directory of the image, so that `file_nat%` and `file_size%` read it under
+`make esp32-file-theorems`.
 
 The kernel checks the file in parts, the declarations below, which `sramFileOk_parts` joins:
 `win_reached` and `win_biasOk` check once the literal facts that the other parts take, the

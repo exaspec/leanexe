@@ -8,8 +8,8 @@ public import TestSupport.RV32.SramParts
 /-!
 The kernel's check of the integer sum's image for the ESP32-C3, `int-sram-esp32c3.bin`, which
 `rv32-windows image int-sram-esp32c3` writes, and the board theorem over that file.  The check
-elaborates in the directory of the image, so that `file_nat%` and `file_size%` read it, and no
-build target includes this file.
+elaborates in the directory of the image, so that `file_nat%` and `file_size%` read it under
+`make esp32-file-theorems`.
 
 The kernel checks the file in parts, the declarations below, which `sramFileOk_parts` joins:
 `int_reached` and `int_biasOk` check once the literal facts that the other parts take, the

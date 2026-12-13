@@ -66,8 +66,18 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Demos.PassiveSafety.Call Demos.Screening.Call Demos.Sgp4.Verified Demos.Sgp4.BoxVerified \
   Demos.Sgp4.BoxMaster Demos.Sgp4.OmmVerified Demos.Sgp4.OmmMaster Verified.Examples.WasiSysNested \
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs
+verification-record:
+	uv run tests/verified/record.py
+
+checked-imports:
+	lake env tests/verified/checked-env.sh
 axioms:
-	$(LEAN) --run tests/verified/AllAxioms.lean $(AXIOM_MODULES)
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/verified/AllAxioms.lean $(AXIOM_MODULES)
+
+# A separate, same-kernel replay of the repository's built declarations.
+replay: build
+	LEAN_NUM_THREADS=$(WORKERS) lake env tests/verified/checked-env.sh leanchecker \
+	  LeanExe Verified Library Examples Demos TestSupport
 
 # The registered modules of tests/verified/modules.txt, written as WebAssembly by tools/Emit.lean,
 # which checks that the bytes decode to the module, and validated by wasm-tools.
@@ -82,7 +92,7 @@ $(VERIFIED:%=emit-%): emit-%:
 # holds its module's bytes, with only the three standard axioms.
 FILES := $(shell cut -d: -f1 tests/verified/numerics.txt)
 file-theorems: $(FILES:%=file-%)
-$(FILES:%=file-%): file-%: emit-%
+$(FILES:%=file-%): file-%: checked-imports emit-%
 	tests/axioms.sh $$(awk -F: '$$1 == "$*" { print $$3 }' tests/verified/numerics.txt)
 
 # The case lines of the registered modules, build/verified/cases.txt, from verified-cases and the
@@ -799,6 +809,11 @@ esp32-images:
 	  lake env $(BIN)/rv32-windows image $$n build/baremetal/rv32-esp32c3/$$n.bin && \
 	  (cd build/baremetal/rv32-esp32c3 && sha256sum $$n.bin > $$n.bin.sha256) || exit 1; \
 	done
+# Check the files in their image directory. No board or flashing tools are needed.
+esp32-file-theorems: checked-imports esp32-images
+	tests/axioms.sh tests/TestSupport/RV32/Esp32c3File.lean build/baremetal/rv32-esp32c3
+	tests/axioms.sh tests/TestSupport/RV32/IntFile.lean build/baremetal/rv32-esp32c3
+	tests/axioms.sh tests/TestSupport/RV32/PumpWinFile.lean build/baremetal/rv32-esp32c3
 esp32-board:
 	for t in $(ESP32BOARD); do $(MAKE) esp32-board-$$t || exit 1; done
 $(ESP32BOARD:%=esp32-board-%): esp32-board-%:
@@ -1205,7 +1220,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

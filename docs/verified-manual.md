@@ -1074,6 +1074,16 @@ Reusable implementations and their compilations are in [the library](../Library/
 
 ### Fast builds
 
+The standalone axiom and file checks run [a guard](../tests/verified/checked-env.sh) inside
+`lake env`. It refuses a search path containing the fast build. Run `make build` to restore
+the checked configuration. `make replay` builds and replays the six project namespaces with
+the pinned toolchain’s `leanchecker`. This uses the same kernel, independently of the axiom
+walk. It is a separate check from `make check`.
+`make verification-record` runs the full check in a clean checkout and writes
+`build/verified/verification.json` with the revision, checked toolchain, Wasm file digests,
+file proof modules where present, and shared corpus results. A separate suite named in the
+coverage inventory supplies its own evidence. The record describes this run only.
+
 A fast build serves development only.  `lake -R -K fast=true build TARGET` builds the modules of this package with the Lean option `debug.skipKernelTC`, which makes `addDecl` add each declaration without the kernel's type check, and writes their outputs to `.lake/build-fast` in place of `.lake/build`.  [The Lake configuration](../lakefile.lean) reads the option with `get_config? fast` and sets the package's `buildDir` and `leanOptions` from it.  Lake puts a module's options in its trace, so the fast and the checked build of a module differ in trace as well as in directory, neither replaces nor reuses the other's outputs, and a change of mode rebuilds nothing that the other mode built.  The dependencies keep their checked builds, since the `-K` options reach only the root package.
 
 Lake elaborates the configuration file once and keeps the result in `.lake/config` until `-R` elaborates it again, and it keeps the `-K` options of the last elaboration, `fast` and `leanThreads` among them, even after the file changes.  A `-K fast=true` without `-R` has no effect on a configured checkout, and after `lake -R -K fast=true` every `lake` command of the checkout, `lake env` included, uses the fast build until `-R` elaborates the configuration again without the option.  `make build` passes `-R`, so a checked build after a fast build is `make build` or `lake -R build TARGET`.  A change of mode costs one elaboration of the configurations of the package and its dependencies, about 5 s, and a command in the cached mode costs nothing more.

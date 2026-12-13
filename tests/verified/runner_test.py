@@ -2,12 +2,15 @@
 # requires-python = ">=3.12"
 # ///
 """Regression tests of the actual build and case drivers with fake external tools. Run make runner-check."""
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+
+from record import native_outcomes
 
 
 def executable(path, body):
@@ -66,7 +69,9 @@ exit "$LINK"
 
     def test_expected_refusal(self):
         self.assertEqual(self.build(4, aligned=True).returncode, 0)
+        self.assertEqual((self.out / "outcomes.tsv").read_text(), "poly\tskipped-no-alignment-proof\t4\t-\n")
         self.assertNotEqual(self.build(3, aligned=True).returncode, 0)
+        self.assertFalse((self.out / "outcomes.tsv").exists())
         self.assertNotEqual(self.build(0, aligned=True).returncode, 0)
         self.assertNotEqual(self.cases(self.case, "--aligned").returncode, 0)
 
@@ -74,6 +79,8 @@ exit "$LINK"
         for _ in range(2):
             build = self.build(0)
             self.assertEqual(build.returncode, 0, build.stderr)
+            digest = hashlib.sha256(self.host.read_bytes()).hexdigest()
+            self.assertEqual((self.out / "outcomes.tsv").read_text(), f"poly\tbuilt\t0\t{digest}\n")
             result = self.cases(self.case + "poly|f|i64|i64:3|9|1|2\n")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(self.report.read_text()),
@@ -87,6 +94,15 @@ exit "$LINK"
         self.assertNotEqual(self.build(0, link=1).returncode, 0)
         self.assertFalse(self.host.exists())
         self.assertFalse(self.exports.exists())
+
+    def test_executable_receipt(self):
+        self.assertEqual(self.build(0).returncode, 0)
+        self.assertEqual(native_outcomes(self.out, {"poly"})["poly"]["exports"], ["f"])
+        with self.assertRaises(SystemExit):
+            native_outcomes(self.out, {"poly", "other"})
+        executable(self.host, "echo changed")
+        with self.assertRaises(SystemExit):
+            native_outcomes(self.out, {"poly"})
 
     def test_host_exit(self):
         for status in [0, 1]:

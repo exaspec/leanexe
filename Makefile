@@ -76,8 +76,9 @@ axioms:
 
 # A separate, same-kernel replay of the repository's built declarations.
 replay: build
-	LEAN_NUM_THREADS=$(WORKERS) lake env tests/verified/checked-env.sh leanchecker \
-	  LeanExe Verified Library Examples Demos TestSupport
+	$(MAKE) replay-modules REPLAY_MODULES=
+replay-modules:
+	lake env tests/verified/checked-env.sh uv run tests/verified/replay.py $(WORKERS) $(REPLAY_MODULES)
 
 # The registered modules of tests/verified/modules.txt, written as WebAssembly by tools/Emit.lean,
 # which checks that the bytes decode to the module, and validated by wasm-tools.
@@ -699,6 +700,10 @@ native-verified: case-lines module-case-lines
 	  --report build/native/verified/results.json <build/verified/cases.txt
 	sed -n 's/^euler|//p' build/module-cases.txt | tests/verified/calls.sh build/native/verified/euler call
 	sed -n 's/^shapes|//p' build/module-cases.txt | tests/verified/calls.sh build/native/verified/sums call
+	$(LEAN) --run tests/gpt/Cases.lean 2>build/native/verified/gpt.err | \
+	  tests/verified/calls.sh build/native/verified/gpt call
+	! grep -v -x $(PANICS) build/native/verified/gpt.err
+	uv run tests/linerating/linerating.py --native build/native/verified/linerating cases --random 500
 native-aligned-verified: case-lines module-case-lines
 	rm -f build/native/aligned-verified/results.json
 	tests/native/verified.sh build/native/aligned-verified --aligned <tests/verified/modules.txt
@@ -1235,7 +1240,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

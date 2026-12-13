@@ -11,6 +11,8 @@ shift
 mkdir -p "$dir"
 stage=$(mktemp -d "$dir/.stage.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
+rm -f "$dir/outcomes.tsv"
+: > "$stage/outcomes.tsv"
 cat > "$stage/modules"
 [[ -s $stage/modules ]] || { echo 'no native modules requested' >&2; exit 1; }
 # Invalidate every requested pair before starting any translation, including on partial failure.
@@ -28,6 +30,7 @@ while IFS=: read -r module constant name; do
   fi
   if [[ $# == 1 ]] && ! grep -Fxq "$name" tests/native/aligned-modules.txt; then
     if [[ $status == 4 ]]; then
+      printf '%s\tskipped-no-alignment-proof\t4\t-\n' "$name" >> "$stage/outcomes.tsv"
       echo "$name: skipped (no aligned theorems, as expected)"
       continue
     fi
@@ -46,4 +49,7 @@ while IFS=: read -r module constant name; do
   mv "$stage/$name" "$stage/$name.c" "$stage/$name.v" "$stage/$name.o" \
     "$stage/${name}_glue.c" "$stage/$name.depth" "$dir/"
   mv "$stage/$name.exports" "$dir/"
+  digest=$(sha256sum < "$dir/$name")
+  printf '%s\tbuilt\t0\t%s\n' "$name" "${digest%% *}" >> "$stage/outcomes.tsv"
 done < "$stage/modules"
+mv "$stage/outcomes.tsv" "$dir/"

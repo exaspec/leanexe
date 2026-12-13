@@ -1077,12 +1077,19 @@ Reusable implementations and their compilations are in [the library](../Library/
 The standalone axiom and file checks run [a guard](../tests/verified/checked-env.sh) inside
 `lake env`. It refuses a search path containing the fast build. Run `make build` to restore
 the checked configuration. `make replay` builds and replays the six project namespaces with
-the pinned toolchain’s `leanchecker`. This uses the same kernel, independently of the axiom
-walk. It is a separate check from `make check`.
+the pinned toolchain's [LeanChecker replay function](../tests/verified/Replay.lean).
+[The driver](../tests/verified/replay.py) starts a new process for each built project module.
+Use `make replay-modules REPLAY_MODULES="Library.Numerics.Burgers.Budget"` for one built
+module. This uses the same kernel, independently of the axiom walk. The replay is separate
+from `make check`.
+
 `make verification-record` runs the full check in a clean checkout and writes
-`build/verified/verification.json` with the revision, checked toolchain, Wasm file digests,
-file proof modules where present, and shared corpus results. A separate suite named in the
-coverage inventory supplies its own evidence. The record describes this run only.
+`build/verified/verification.json` with the revision, toolchain, Wasm digests, proof modules,
+native executable digests, aligned refusals, engine comparison, Burgers benchmark and
+shared corpus results. The hand-written `byhand` module has no file proof. The native build
+writes `outcomes.tsv` only after every requested module has a known outcome. Each row gives
+the module, outcome, exit status and executable digest when built. The record checks the
+digests again. Separate suites named in the coverage inventory supply their own evidence.
 
 A fast build serves development only.  `lake -R -K fast=true build TARGET` builds the modules of this package with the Lean option `debug.skipKernelTC`, which makes `addDecl` add each declaration without the kernel's type check, and writes their outputs to `.lake/build-fast` in place of `.lake/build`.  [The Lake configuration](../lakefile.lean) reads the option with `get_config? fast` and sets the package's `buildDir` and `leanOptions` from it.  Lake puts a module's options in its trace, so the fast and the checked build of a module differ in trace as well as in directory, neither replaces nor reuses the other's outputs, and a change of mode rebuilds nothing that the other mode built.  The dependencies keep their checked builds, since the `-K` options reach only the root package.
 

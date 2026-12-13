@@ -389,7 +389,8 @@ The programs talk through UART0 and its PL2303 cable, with requests at index 0 (
 Use `make esp32-file-theorems` on the build host to generate the images and check the
 echo, integer sum and sliding-window pump files in the kernel before transferring them to
 the board host. The other two images receive checksums only in this target. Board tests
-remain separate.
+remain separate. Run `make esp32-file-negative` to flip one byte of a temporary echo image,
+recompute and validate its checksum, then require the kernel check to reject that copy.
 
 The board's tests are Make targets, after the NUCLEO-F767ZI's `tests/baremetal/m7-board.sh`.  On a host with Lean, `make esp32-images` writes with the built `rv32-windows` the images of the echo, the integer sum, the pump, the pump with its counts at the line bound, and the sliding-window pump to `build/baremetal/rv32-esp32c3`, each with its SHA-256 in `NAME.bin.sha256`.  The two files of each image go to the same directory of a checkout on the host with the board, which runs no Lean and needs `uv`.  The targets write the board's flash and back up nothing, so back up the flash once before the first run, for example with `uvx --from esptool==4.8.1 esptool.py --port PORT read_flash 0 0x400000 FILE` for a flash of 4 MB.
 

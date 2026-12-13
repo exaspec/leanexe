@@ -823,6 +823,8 @@ esp32-file-theorems: checked-imports esp32-images
 	tests/axioms.sh tests/TestSupport/RV32/Esp32c3File.lean build/baremetal/rv32-esp32c3
 	tests/axioms.sh tests/TestSupport/RV32/IntFile.lean build/baremetal/rv32-esp32c3
 	tests/axioms.sh tests/TestSupport/RV32/PumpWinFile.lean build/baremetal/rv32-esp32c3
+esp32-file-negative: esp32-file-theorems
+	uv run tests/baremetal/esp32-file-negative.py
 esp32-board:
 	for t in $(ESP32BOARD); do $(MAKE) esp32-board-$$t || exit 1; done
 $(ESP32BOARD:%=esp32-board-%): esp32-board-%:
@@ -1229,7 +1231,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: float-bits burgers-benchmark verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

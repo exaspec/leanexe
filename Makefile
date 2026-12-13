@@ -32,7 +32,7 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 	  $(AXIOM_MODULES)
 
 # The tests of make check, the longest first, since make -j starts them in this order.
-CHECK = runner-check clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
+CHECK = runner-check float-bits clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \
   jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
@@ -140,6 +140,11 @@ $(ACCURACY:%=accuracy-%): accuracy-%:
 	$(LEAN) --run tests/TestSupport/Numerics/$*.lean
 uscale:
 	$(LEAN) --run Library/Numerics/Arithmetic/Uscale/UscaleCheck.lean
+
+# Compare raw engine results under the deterministic profile. REQUIRE_V8=1 also enforces
+# canonical NaNs on the local V8 build. See docs/design.md.
+float-bits: emit-floats emit-floats32 build/tools/leanexe-wasmtime-host
+	node tests/verified/float-bits.mjs $(WASMTIME) $(if $(filter 1,$(REQUIRE_V8)),--require-v8)
 
 # The compiled modules of the rounding, remainder, hypot, cbrt, sincos, and logsumexp families in
 # the Wasmtime host against references computed exactly in Python, with integers, fractions, and
@@ -1224,7 +1229,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: burgers-benchmark verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: float-bits burgers-benchmark verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

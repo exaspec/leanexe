@@ -16,8 +16,8 @@ algorithm's threshold `2 ^ 27`, pairs whose squares overflow or underflow, pairs
 overflow threshold, where `hypotCore` overflows and the correctly rounded result may be the
 largest finite double, subnormal pairs, and the special values.  The pair
 `(0x7FEFFFFFFFFFFF72, 0x7E87CA6EE3299D81)` and its reverse, on which `hypot` returned `+∞` before
-the exact comparison `belowTop`, round to the largest finite double.  The check counts the
-results that are `+∞` where the reference is finite, and the pairs within a few binades on which
+the exact comparison `belowTop`, round to the largest finite double.  The check rejects spurious infinity, nonpositive results for positive references and inexact
+special cases. It also counts the pairs within a few binades on which
 the naive `√(x · x + y · y)` differs from the reference.  Run with `lake env lean --run`. -/
 
 namespace TestSupport.Numerics.HypotAccuracy
@@ -83,24 +83,41 @@ def pairs : Array (Float × Float) :=
   hashedPairs ++ close ++ ratios ++ edges ++ nearTop
 
 
+/-- A one-step difference alone allows both a spurious infinity and a spurious zero. -/
+def accepts (x y r ref : Float) : Bool :=
+  if !x.isFinite || !y.isFinite || x == 0.0 || y == 0.0 then r.toBits == ref.toBits
+  else (distance r ref).any (· ≤ 1) && (!ref.isFinite || r.isFinite) &&
+    (ref == 0.0 || decide (0.0 < r))
+
+def rejectsBadResults : Bool :=
+  let tiny := Float.ofBits 1
+  let x := Float.ofBits 0x7FEFFFFFFFFFFF72
+  let y := Float.ofBits 0x7E87CA6EE3299D81
+  let nan := Float.ofBits 0x7FF8000000000000
+  (reference x y).toBits == 0x7FEFFFFFFFFFFFFF && (reference tiny tiny).toBits == 1 &&
+    !(accepts x y inf (reference x y)) && !(accepts tiny tiny 0.0 tiny) &&
+    !(accepts 0.0 (-0.0) (-0.0) 0.0) && !(accepts inf nan (Float.ofBits 0x7FEFFFFFFFFFFFFF) inf) &&
+    !(accepts nan 1.0 inf nan)
+
 end TestSupport.Numerics.HypotAccuracy
 
 open TestSupport.Numerics TestSupport.Numerics.Reference TestSupport.Numerics.HypotAccuracy in
 def main : IO UInt32 := do
   let mut ours : Tally := {}
-  let mut spurious := 0
+  unless rejectsBadResults do
+    IO.eprintln "fail: hypot boundary checks"
+    return 1
   for (x, y) in pairs do
     let ref := reference x y
     let r := Library.Numerics.Float64.Hypot.hypot x y
-    unless (distance r ref).any (· ≤ 1) do
+    unless accepts x y r ref do
       IO.eprintln s!"fail: hypot at bits {x.toBits} {y.toBits}: {r.toBits}, the reference {ref.toBits}"
       return 1
-    if r.isInf && !ref.isInf then spurious := spurious + 1
     ours := ours.add r ref
   let naive := close.foldl (init := 0) fun n (x, y) =>
     if ((x * x + y * y).sqrt).toBits != (reference x y).toBits then n + 1 else n
   IO.println s!"hypot accuracy: {pairs.size} results lie within {units ours.worst} of the \
-    reference, {ours.unequal} of them unequal; {spurious} are +∞ where the reference is finite"
+    reference, {ours.unequal} of them unequal"
   IO.println s!"the naive √(x · x + y · y) differs from the reference on {naive} of the \
     {close.size} pairs within a few binades"
   return 0

@@ -90,6 +90,12 @@ def cases : IO Unit := do
     for x in [0.0, -0.0, 0.5, -2.0, 3.0, 50.0, 1e300, inf, nan] do
       line "bessel" "jn" "f64" [u n, fl x] s!"{(Bessel.jn n x).toBits}"
       line "bessel" "yn" "f64" [u n, fl x] s!"{(Bessel.yn n x).toBits}"
+  for n in [(171 : UInt64), 0xFFFFFF55] do
+    for w in [(0x3FFF324AE2682CFC : UInt64), 0x3FFF324AE2682CFD, 0x3FFF324AE2682CFE] do
+      let x := Float.ofBits w
+      line "bessel" "yn" "f64" [u n, fl x] s!"{(Bessel.yn n x).toBits}"
+  line "bessel" "jn" "f64" [u 10, fl 10.0] s!"{(Bessel.jn 10 10.0).toBits}"
+  line "bessel" "yn" "f64" [u 10, fl 10.0] s!"{(Bessel.yn 10 10.0).toBits}"
   unary "tgamma" "tgamma" Tgamma.tgamma (specials ++ [-2.5, -170.5, 171.6, 171.7, 3.0] ++
     sweep (-5.3) 0.6 30)
   unary "lgamma" "lgamma" Lgamma.lgamma (specials ++ [-2.5, 2.0, 3.0, 1e17, 2.5e305] ++

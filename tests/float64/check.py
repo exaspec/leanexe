@@ -14,7 +14,7 @@ that the theorems state.  It prints the largest distance of each function and ex
 at the first result outside its bound.
 Each call runs in a process of the host's call mode, N at a time with --jobs N and four without,
 on the module that the host compiled once with its compile mode.
-Usage: uv run tests/float64/check.py [--jobs N].  Needs build/tools/leanexe-wasmtime-host and the
+Usage: uv run tests/float64/check.py [--jobs N] [--hypot-only].  Needs build/tools/leanexe-wasmtime-host and the
 modules build/verified/NAME.wasm that make emit-NAME writes."""
 import argparse
 import functools
@@ -30,7 +30,9 @@ import mpmath
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--jobs", type=int, default=4)
-JOBS = parser.parse_args().jobs
+parser.add_argument("--hypot-only", action="store_true")
+args = parser.parse_args()
+JOBS = args.jobs
 mpmath.mp.dps = 60
 HOST = "build/tools/leanexe-wasmtime-host"
 NAN = 0x7FF8000000000000
@@ -294,7 +296,21 @@ def icbrt(n):
     return x
 
 
-def check_hypot_cbrt():
+def accepts_hypot(x, y, got, want):
+    if not finite(x) or not finite(y) or flt(x) == 0 or flt(y) == 0:
+        return got == want
+    d = steps(got, want)
+    return (d is not None and d <= 1 and (not finite(want) or finite(got))
+            and (want == 0 or flt(got) > 0))
+
+
+def check_hypot():
+    edge = (0x7FEFFFFFFFFFFF72, 0x7E87CA6EE3299D81)
+    inf = bits(math.inf)
+    for x, y, bad, ref in [(*edge, inf, TOP), (1, 1, 0, 1), (0, 0, bits(-0.0), 0),
+                           (inf, NAN, TOP, inf), (NAN, bits(1.0), NAN + 1, NAN)]:
+        if accepts_hypot(x, y, bad, ref):
+            sys.exit(f"fail: hypot accepted injected result {bad} for {x} {y}")
     pairs = list(zip(hashed(4000), hashed(4000))) + \
         list(zip(hashed(3000, 1000, 40), hashed(3000, 1000, 40))) + \
         [(x, y) for x in SPECIALS for y in SPECIALS]
@@ -306,8 +322,8 @@ def check_hypot_cbrt():
         d = m2 - int(frac(xb)) ** 2
         yb = bits(float(math.isqrt(d)))
         pairs += [(xb, yb - 1), (xb, yb), (xb, yb + 1)]
+    pairs += [edge, edge[::-1], (1, 1)]
     out = session("hypot", [("hypot", [("f", x), ("f", y)], "f64") for x, y in pairs])
-    spurious = 0
     for (x, y), (got,) in zip(pairs, out):
         fx, fy = flt(x), flt(y)
         if math.isinf(fx) or math.isinf(fy):
@@ -326,10 +342,12 @@ def check_hypot_cbrt():
                     s *= 4
                     j += 1
                 want = isqrt_nearest(int(s), -j)
+        if not accepts_hypot(x, y, got, want):
+            sys.exit(f"fail: hypot at bits {x} {y}: {got}, reference {want}")
         record("hypot", steps(got, want), 1)
-        if got == 0x7FF0000000000000 and want != 0x7FF0000000000000:
-            spurious += 1
-    worst["hypot results +inf where the reference is finite"] = spurious
+
+
+def check_cbrt():
     xs = SPECIALS + hashed(5000) + [bits(float(k ** 3)) for k in range(1, 1000)]
     out = session("cbrt", [("cbrt", [("f", x)], "f64") for x in xs])
     for x, (got,) in zip(xs, out):
@@ -414,10 +432,14 @@ def check_logsumexp():
     worst["logsumexp error / bound"] = ratio
 
 
-check_rounding()
-check_remainder()
-check_hypot_cbrt()
-check_sincos()
-check_logsumexp()
+if args.hypot_only:
+    check_hypot()
+else:
+    check_rounding()
+    check_remainder()
+    check_hypot()
+    check_cbrt()
+    check_sincos()
+    check_logsumexp()
 for name, d in worst.items():
     print(f"{name}: {d}")

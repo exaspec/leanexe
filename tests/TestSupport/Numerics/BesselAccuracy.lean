@@ -98,11 +98,43 @@ def argsN (n : Nat) (seed : UInt64) : Array Float :=
   evenly 150 0.01 (Float.ofNat (2 * n + 30)) ++ (hashed 30 seed 1032 51 ++
     hashed 10 (seed + 1) 1325 698 ++ hashed 10 (seed + 2) 900 92).map Float.abs ++ special
 
+/-- Experiment only. Halve both terms before the last subtraction to keep the product finite.
+Check the original function independently, allowing only its documented signed overflow here. -/
+def checkOverflow : IO Bool := do
+  let mut overflows := 0
+  let mut worst := 0
+  for w in [(0x3FFF324AE2682CFC : UInt64), 0x3FFF324AE2682CFD, 0x3FFF324AE2682CFE] do
+    let x := Float.ofBits w
+    let (j, y) := besselN 171 x
+    let q := precisionAt x
+    let a := Library.Numerics.Float64.Bessel.yn 169 x
+    let b := Library.Numerics.Float64.Bessel.yn 170 x
+    let scaled := ((340.0 / x) * (0.5 * b) - 0.5 * a) * 2.0
+    for neg in [false, true] do
+      let n := if neg then 0xFFFFFF55 else (171 : UInt64)
+      let actual := Library.Numerics.Float64.Bessel.yn n x
+      let ref := if neg then -y else y
+      let trial := if neg then -scaled else scaled
+      let err := modulusError trial ref j y q
+      worst := max worst err
+      unless trial.isFinite && (toFloat ref (-(q : Int))).isFinite && err ≤ 61000 do
+        IO.eprintln s!"fail: scaled yn {n} at {w}, error {err}"
+        return false
+      if actual.isInf && actual == (if neg then inf else -inf) then
+        overflows := overflows + 1
+      else unless actual.isFinite && modulusError actual ref j y q ≤ 61000 do
+        IO.eprintln s!"fail: yn {n} at {w}, got {actual.toBits}"
+        return false
+  IO.println s!"yn ±171: {overflows}/6 original overflows, scaled final step finite in all six, \
+    worst error {worst} thousandths of a modulus unit"
+  return true
+
 end TestSupport.Numerics.BesselAccuracy
 
 open TestSupport.Numerics TestSupport.Numerics.Reference TestSupport.Numerics.BesselReference
   TestSupport.Numerics.BesselAccuracy in
 def main (argv : List String) : IO UInt32 := do
+  unless ← checkOverflow do return 1
   let bound01 : Nat := 4
   let divisor : Nat := (argv.head? >>= String.toNat?).getD 3
   for (name, k, f) in [("j0", 0, Library.Numerics.Float64.Bessel.j0), ("j1", 1, Library.Numerics.Float64.Bessel.j1), ("y0", 2, Library.Numerics.Float64.Bessel.y0),
@@ -142,7 +174,7 @@ def main (argv : List String) : IO UInt32 := do
       let n32 := n &&& 0xFFFFFFFF
       let neg := n32 ≥ 0x80000000
       let an := (if neg then 0x100000000 - n32 else n32).toNat
-      for x in argsN an (97 + n) do
+      for x in argsN an (97 + n) ++ (if n == 10 then #[10.0] else #[]) do
         let y := if isJ then Library.Numerics.Float64.Bessel.jn n x else Library.Numerics.Float64.Bessel.yn n x
         count := count + 1
         let odd := an % 2 == 1

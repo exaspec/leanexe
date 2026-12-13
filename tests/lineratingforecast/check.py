@@ -33,10 +33,18 @@ import math
 import struct
 import subprocess
 import sys
+from enum import IntEnum
 from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class ForecastStatus(IntEnum):
+    CERTIFIED = 0
+    INVALID = 1
+    INCONCLUSIVE = 2
+    ABOVE_THRESHOLD = 3
 
 
 def load(name, path):
@@ -118,7 +126,7 @@ class Host:
                 "array-u64:" + ",".join(str(bits(x)) for x in c), f"i64:{n}"]
         args += [f"f64:{bits(x)}" for x in (h, lo, hi, rad)] + [f"i64:{th}"]
         status, b = self.run("forecast", "gate", "list:i64,f64", args)
-        return status, unbits(b)
+        return ForecastStatus(status), unbits(b)
 
     def rate(self, words):
         status, rating, expiry = self.run("rating", "rate", "list:i64,i64,i64",
@@ -174,16 +182,16 @@ def case(host, label, half, minutes, th, rad, want, origin=START, lo=None, hi=No
         fine = reference(Fraction(x0), minutes * 60, Fraction(15), 24)
         coarse = reference(Fraction(x0), minutes * 60, Fraction(30), 24)
         ends.append((fine, abs(fine - coarse)))
-    if status in (0, 3):
+    if status in (ForecastStatus.CERTIFIED, ForecastStatus.ABOVE_THRESHOLD):
         for fine, err in ends:
             if Fraction(b) < fine - err:
                 failures.append(f"{label}: bound {b} below the reference {float(fine)}")
     snapshot = SNAPSHOT[:2] + [th] + SNAPSHOT[3:]
     rate_status, rating = host.rate(snapshot)
-    accept = status == 0 and rate_status == "accepted"
+    accept = status == ForecastStatus.CERTIFIED and rate_status == "accepted"
     top = max(e[0] for e in ends)
     spread = (ends[1][0] - ends[0][0]) / 2
-    bound = f"{celsius(b):8.3f}" if status in (0, 3) else "       -"
+    bound = f"{celsius(b):8.3f}" if status in (ForecastStatus.CERTIFIED, ForecastStatus.ABOVE_THRESHOLD) else "       -"
     print(f"{label:<38} {half / 100:5.2f} {minutes:>4} {status:>3} {bound} "
           f"{celsius(top):8.3f} {float(spread) / 100:7.4f} {rate_status:>8} {rating:>5} "
           f"{'accept' if accept else 'reject'}")

@@ -223,6 +223,9 @@ regex:
 # input check, and the residual, slope, initial, and solution-error bounds against rational
 # enclosures at sample points with pi from Machin's formula and cos and sin from Taylor series.
 # Needs uv and the Wasmtime host.
+burgers-benchmark: emit-burgers
+	uv run tests/burgers/benchmark.py
+
 burgers: emit-burgers
 	uv run tests/burgers/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/burgers.wasm
 
@@ -673,6 +676,7 @@ orderbook:
 
 # Exercise the build and case drivers without CompCert.
 runner-check:
+	uv run tests/burgers/status_test.py
 	uv run tests/verified/runner_test.py
 
 # The registered modules translated to C and compiled with CompCert, on the cases of `cases` and
@@ -1220,7 +1224,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: burgers-benchmark verification-record checked-imports replay esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

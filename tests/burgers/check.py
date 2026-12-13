@@ -24,8 +24,17 @@ import random
 import struct
 import subprocess
 import sys
+from enum import IntEnum
 from fractions import Fraction as Fr
 from pathlib import Path
+
+
+class BurgersStatus(IntEnum):
+    CERTIFIED = 0
+    INVALID = 1
+    ABOVE_TOLERANCE = 2
+    INCONCLUSIVE = 3
+    OVER_BUDGET = 4
 
 
 def bits(x: float) -> int:
@@ -216,15 +225,15 @@ def parseval(c: Case, coef: list[tuple[Fr, Fr]]) -> Fr:
 
 
 def check_case(c: Case, words: list[int]) -> tuple[bool, str]:
-    status = words[0]
+    status = BurgersStatus(words[0])
     rho, init, growth, B = (unbits(w) for w in words[1:5])
     if not valid(c):
-        return status == 1, f"status {status}, expected 1"
+        return status == BurgersStatus.INVALID, f"status {status}, expected 1"
     if c.expect is not None:
         return status == c.expect, f"status {status}, expected {c.expect}"
-    if status == 3 and c.allow3:
+    if status == BurgersStatus.INCONCLUSIVE and c.allow3:
         return True, "status 3"
-    if status not in (0, 2):
+    if status not in (BurgersStatus.CERTIFIED, BurgersStatus.ABOVE_TOLERANCE):
         return False, f"status {status} on valid input"
     if not all(math.isfinite(x) for x in (rho, init, growth, B)):
         return False, "nonfinite bound"
@@ -252,7 +261,7 @@ def check_case(c: Case, words: list[int]) -> tuple[bool, str]:
         problems.append("initial bound")
     if BB < D0:
         problems.append("bound below init")
-    if (status == 0) != (BB <= Fr(c.tol)):
+    if (status == BurgersStatus.CERTIFIED) != (BB <= Fr(c.tol)):
         problems.append("tolerance")
     rsamp = float(rmax) * math.sqrt(c.L)
     note = f"resid {rho:.3e} ({rho / rsamp if rsamp else math.inf:.3g}x)  init {init:.3e}  " \

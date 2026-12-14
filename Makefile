@@ -142,9 +142,16 @@ $(ACCURACY:%=accuracy-%): accuracy-%:
 uscale:
 	$(LEAN) --run Library/Numerics/Arithmetic/Uscale/UscaleCheck.lean
 
-# Compare raw engine results under the deterministic profile. REQUIRE_V8=1 also enforces
-# canonical NaNs on the local V8 build. See docs/design.md.
-float-bits: emit-floats emit-floats32 build/tools/leanexe-wasmtime-host
+# Validate the word adapter independently before applying it to the V8 probe.
+float-words: checked-imports build/tools/leanexe-wasmtime-host
+	mkdir -p build/verified
+	tests/axioms.sh LeanExe/ProofKit/NaNWords.lean
+	wasm-tools parse hosts/float-words.wat -o build/verified/float-words.wasm
+	wasm-tools validate build/verified/float-words.wasm
+	node tests/verified/float-words.mjs
+
+# REQUIRE_V8=1 enforces canonical NaNs on raw V8 results too. See docs/design.md.
+float-bits: float-words emit-floats emit-floats32 build/tools/leanexe-wasmtime-host
 	node tests/verified/float-bits.mjs $(WASMTIME) $(if $(filter 1,$(REQUIRE_V8)),--require-v8)
 
 # The compiled modules of the rounding, remainder, hypot, cbrt, sincos, and logsumexp families in
@@ -1240,7 +1247,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: float-words burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

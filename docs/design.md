@@ -207,6 +207,21 @@ on Wasmtime fails. On V8 only differences between NaN encodings are diagnostic b
 `make float-bits REQUIRE_V8=1` also fails on those differences. The bit-exact claim is restricted
 to engines enforcing the deterministic profile. A passing probe covers only the sampled calls.
 
+For an output known to be an encoded float, the [word adapter](../hosts/float-words.wat)
+exports `normalize32` and `normalize64`. Both accept an i64 and return an i64. Binary32 uses
+only the low 32 bits and returns a zero-extended word. Pass float results through an integer
+reinterpretation in Wasm first. Never apply these functions to arbitrary integer data.
+The [word proofs](../LeanExe/ProofKit/NaNWords.lean) cover any sign and payload, assuming
+the engine agrees on all non-NaN results and the expected NaN is canonical. They establish
+the arithmetic test and selection. They do not verify the WAT translation or cover changes
+already made through an internal reinterpretation, branch or memory write.
+
+`make float-words` runs the proof checks and exercises the adapter on both engines. Its
+`build/verified/float-words.json` records V8 timings for a loop with and without the imported
+adapter call. Each sample includes the same generator and checksum. The difference includes
+the call overhead. `make float-bits` requires every normalized V8 result to match and records
+both raw and normalized words.
+
 `IEEE64` has the same functions as `IEEE32` and calls `IEEE32.roundShift`, `roundQuotient`, and `roundSqrtIntegral` directly, so the binary64 proofs import the lemmas about those helpers.  Binary64 comparisons follow from `F64Compare.compare_canonical`: decoding a non-NaN bit pattern gives a canonical unpacked float whose value is Talos's `scaledValue`, and Lean's comparison of canonical floats orders them by value.  Negation compiles to `-0.0 - x` (`F64Sign.sub_negZero`) and absolute value to `f64.abs`, which removes the first difference, and `min` and `max` compile to comparisons, `==`, the unsigned order of the bit patterns of two equal operands, and the canonical NaN, by the theorems of `FloatMinMax`.  For `Float.ofBits`, the compiler adds −0 after `f64.reinterpret_i64`, which gives the canonical NaN for a NaN pattern.  `F64Convert` proves the conversions between `UInt64` and `Float`, `Signed64Float` reduces the conversions between `Int64` and both float widths to the unsigned ones, and `F32Compare` and `F32Sign` give the binary32 comparison and sign theorems.  Conversions between `Float` and `Float32` have no theorems.
 
 ## GPU

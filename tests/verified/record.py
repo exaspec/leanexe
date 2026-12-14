@@ -73,6 +73,7 @@ def main():
             native[str(suite)] = native_outcomes(suite, registered)
     record = dict(revision=source, lean=output("lake", "env", "lean", "--version"),
                   mode="checked", command="make check", wasm=rows, sharedCases=results, native=native,
+                  floatWords=json.loads((directory / "float-words.json").read_text()),
                   floatBits=json.loads((directory / "float-bits.json").read_text()),
                   burgersBenchmark=json.loads((directory / "burgers-benchmark.json").read_text()),
                   coverage=json.loads((directory / "coverage.json").read_text()))

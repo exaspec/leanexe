@@ -13,9 +13,11 @@ const header = readFileSync(join(process.argv[2], 'include/wasmtime.h'), 'utf8')
 const version = header.match(/^#define WASMTIME_VERSION "([^"]+)"/m)[1];
 const strict = process.argv.includes('--require-v8');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const adapter = readFileSync(join(dir, "float-words.wasm"));
+const words = new WebAssembly.Instance(new WebAssembly.Module(adapter)).exports;
 const hex = x => '0x' + x.toString(16);
 const results = { node: process.version, v8: process.versions.v8, arch: process.arch,
-  wasmtime: version, hostSha256: hash(readFileSync(host)), modules: {}, cases: [] };
+  wasmtime: version, hostSha256: hash(readFileSync(host)), adapterSha256: hash(adapter), modules: {}, cases: [] };
 let failed = 0;
 let differences = 0;
 
@@ -48,11 +50,12 @@ for (const width of [32, 64]) {
   function check(fn, args, result, value, want) {
     const actual = BigInt(execFileSync(host, ['call', compiled, fn, result, ...args], { encoding: 'utf8' }).trim());
     const v8 = BigInt.asUintN(64, value);
-    const row = { name, fn, args, expected: hex(want), wasmtime: hex(actual), v8: hex(v8) };
+    const normalized = BigInt.asUintN(64, words["normalize" + width](v8));
+    const row = { name, fn, args, expected: hex(want), wasmtime: hex(actual), v8: hex(v8), normalized: hex(normalized) };
     results.cases.push(row);
-    if (actual !== want || v8 !== want) console.log(row);
+    if (normalized !== want || actual !== want || v8 !== want) console.log(row);
     if (v8 !== want) differences++;
-    if (actual !== want || (v8 !== want && (strict || want !== nan || !isNaNWord(v8)))) failed++;
+    if (normalized !== want || actual !== want || (v8 !== want && (strict || want !== nan || !isNaNWord(v8)))) failed++;
   }
   const inputs = [0n, sign, 1n, sign + 1n, inf - 1n, inf, inf + sign, inf + 1n,
     nan, nan + 1n, nan + sign, nan + sign + 1n, sign * 2n - 1n, 0xffffffffffffffffn,

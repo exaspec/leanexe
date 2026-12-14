@@ -444,6 +444,7 @@ public import LeanExe.ProofKit.Memory
 public import LeanExe.ProofKit.MemoryEnsure
 public import LeanExe.ProofKit.MemoryFrame
 public import LeanExe.ProofKit.MemoryGrowth
+public import LeanExe.ProofKit.NaNWords
 public import LeanExe.ProofKit.PolyBound
 public import LeanExe.ProofKit.PolyCalc
 public import LeanExe.ProofKit.PolyCalculus

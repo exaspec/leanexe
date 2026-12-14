@@ -16,6 +16,20 @@ IMAGES = (
 )
 
 
+def rejected(output, predicate):
+    """A closed false goal can fail in the tactic or in the kernel checking its proof."""
+    if output.count("error:") != 1:
+        return False
+    name = re.escape(predicate)
+    tactic = (rf"error: Tactic `decide` proved that the proposition\s+{name}\b"
+              r"[^\n]*(?:\n[ \t]+[^\n]*)*\nis false")
+    # On large files Lean may defer conversion until the kernel checks id (Eq.refl true).
+    kernel = (r"error: \(kernel\) application type mismatch\s+id \(Eq.refl true\)"
+              r"\s+argument has type\s+true = true\s+but function has type"
+              rf"\s+decide\s+\({name}\b[^\n]*(?:\n[ \t]+[^\n]*)*? = true\) = true →")
+    return bool(re.search(tactic, output) or re.search(kernel, output))
+
+
 def check(source, proof, predicate):
     """The last byte is in the tail segment of both SRAM images."""
     with TemporaryDirectory() as tmp:
@@ -29,9 +43,7 @@ def check(source, proof, predicate):
         test = subprocess.run(["tests/axioms.sh", proof, tmp], text=True, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT)
         # A missing import, timeout or a different failed decision is not evidence.
-        failed = re.findall(r"error: Tactic `decide` proved that the proposition\n"
-                            r"((?:[ \t]+[^\n]*\n)+)is false", test.stdout)
-        if test.returncode == 0 or len(failed) != 1 or not re.search(rf"\b{predicate}\b", failed[0]):
+        if test.returncode == 0 or not rejected(test.stdout, predicate):
             raise SystemExit(f"{source}: expected the {predicate} decision to fail\n{test.stdout}")
         print(f"{source.name}: checksum passes and {predicate} rejects the altered image.")
 

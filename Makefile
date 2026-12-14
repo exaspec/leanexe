@@ -709,6 +709,7 @@ native-placements:
 # Exercise the build, case and coverage drivers with uv, Node and wasm-tools.
 runner-check:
 	node --test tests/verified/coverage.test.mjs
+	uv run tests/baremetal/esp32_negative_test.py
 	uv run tests/native/placements_test.py
 	uv run tests/burgers/status_test.py
 	uv run tests/verified/runner_test.py

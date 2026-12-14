@@ -10,7 +10,7 @@ implementation. The merge checklist remains open.
 
 | Area | Evidence | Remaining work |
 |---|---|---|
-| Native runner | Eight runner tests, three placement tests, two image diagnostic tests, two status tests and the coverage test passed. Actual aligned translation of `poly` refused with exit 4 and removed stale outputs. | Repeat both full native suites on clean and populated directories. |
+| Native runner | Eight runner tests, three placement tests, two image diagnostic tests, two status tests and the coverage test passed. The aligned test ran 3,096 Euler calls in both clean and populated directories. `poly` refused with exit 4 both times and the stale binary and exports disappeared. | Repeat both full native suites on clean and populated directories. |
 | Export coverage | The focused run of 52 calls covered all 20 linear algebra and tree exports. The audit now pins 83 names, including both float modules, both Burgers exports, six original Bessel functions and `ynScaled`. | Inventory the full shared corpus. The legacy `bessel` module exports 34 additional helpers without direct cases. |
 | Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. The walk reached 105,208 constants. | Complete the full build, axiom walk, replay and release record. |
 | Float bits | Wasmtime matched all 75 raw results. V8 13.6.233.17-node.66 differed on 24 NaNs and failed strict mode. All 75 normalized V8 words matched. | Keep the [engine restriction](design.md). Output normalization leaves internal uses of noncanonical NaNs open. |
@@ -28,12 +28,12 @@ admitted held-out miss still measured 0.017383 against tolerance 0.01.
 The checked builds emitted five Wasm files. Each case compared a result or an expected
 trap. Allocation checks are a subset of the calls. The native column counts calls through
 CompCert on x86-64 after comparing the translation with the Clight program parsed by
-`clightgen`. Both native and Wasm checked all 127 allocation counts for Burgers.
+`clightgen`. Both paths passed all 4,418 calls with 2,902 allocation checks. All five native modules also passed on a second run in populated directories.
 
 | Module | Wasmtime calls | Exports exercised | Wasm allocation checks | Native calls | File theorem |
 |---|---:|---:|---:|---:|---|
-| `floats` | 1,141 | 18 | 0 | Pending | Passed |
-| `floats32` | 2,777 | 36 | 2,775 | Pending | Passed |
+| `floats` | 1,141 | 18 | 0 | 1,141 | Passed |
+| `floats32` | 2,777 | 36 | 2,775 | 2,777 | Passed |
 | `bessel` | 306 | 6 | 0 | 306 | Pending |
 | `besselscaled` | 67 | 1 | 0 | 67 | Passed |
 | `burgers` | 127 | 2 | 127 | 127 | Passed |
@@ -63,9 +63,30 @@ c9af3873f1b0b2ff040cbc3c826bb3e7d6703afdffb294e3e39d8245df8c8db7  burgers.wasm
 - **Float output.** `make float-words` matched all 48 raw inputs on both engines. [The proof](../LeanExe/ProofKit/NaNWords.lean) covers the integer predicate and selection on all float encodings. The microbenchmark includes the adapter call. It provides no cost estimate for changing the compiler.
 - **Bessel.** [Kernel checks](../tests/verified/BesselBoundary.lean) prove finiteness and a maximum distance of 23 representable steps from six reference words. The integer series reproduced those words. The largest measured error was 22.936 modulus units. The [guard](../Library/Numerics/Float64/Bessel/ScaledGuarantee.lean) proves that any change preserves the sign of an infinity and produces a value in the largest finite exponent range. Splitting the generator preserved the 306 original Bessel lines and the remaining 1,538 lines byte for byte.
 - **Burgers.** [Time translation](../Library/Numerics/Burgers/TimeShift.lean), [spatial error transfer](../Library/Numerics/Burgers/ShiftEnergy.lean) and [integration of cell bounds](../Library/Numerics/Burgers/CellEnergy.lean) passed separate kernel replays. The join charge enters before growth and the displacement charge after growth. All claims about a solution remain conditional on the solution hypotheses.
-- **RV32.** The kernel exceeded a 4 GiB limit checking `step_at`. The [two-bind proof](../VKB/entries/abstract-option-binds/README.md) checked under 1 GiB and passed replay. The [negative image driver](../tests/baremetal/esp32-file-negative.py) detected rehashed changes in three small fixtures and refused an unrelated failed decision. Those fixtures do not establish the contents of the board images.
+- The RV32 kernel check exceeded 4 GiB on `step_at`. The [two-bind proof](../VKB/entries/abstract-option-binds/README.md) checked under 1 GiB and passed replay. The pump window now imports only the loop definition. Its mathematical proof imports the exact model directly.
 - **Build scope.** The [tangent proof](../Library/Numerics/Float64/Tan/TanComp.lean) used the only full Mathlib import in the project. Replacing it with real arithmetic and four tactic imports passed checked compilation and replay. A source import scan estimated a reduction from 8,713 to 3,668 Mathlib modules. Actual build time remains unmeasured.
 - **Performance.** `make native-placements` runs paired sweeps on AArch64 and refuses the x86-64 host used here. No new timing claim or change to the alignment default follows from testing the comparison code.
+
+### ESP32-C3 image checks
+
+I emitted these files with the image definitions and writer from
+[WindowsMain](../tests/TestSupport/RV32/WindowsMain.lean) using the Lean interpreter.
+I flipped the final byte of a temporary copy of each file, then recomputed and
+verified its checksum. Lean rejected each change at the intended decision.
+
+| Image | Bytes | Checked on the original and the rehashed copy |
+|---|---:|---|
+| Echo | 3,504 | Full `directFileOk` |
+| Integer sum | 110,648 | Final 240 bytes with `tailPartOk` |
+| Sliding window | 133,936 | Final 240 bytes with `tailPartOk` |
+
+The full integer file check exhausted the 9.7 GiB host even in isolation.
+The full sliding-window file and board proofs remain pending. The suffix
+checks ran separately from those proofs. On existing images, run
+`make esp32-tail-negative` for a [small check](../tests/baremetal/Esp32Tail.lean)
+of the same final bytes. It uses the end of the file as the reference point.
+The equivalence to `tailPartOk` assumes the length equation of the full proof.
+Use `make esp32-file-negative` on a larger host for all three full checks.
 
 ### Focused verification during development
 
@@ -81,6 +102,9 @@ An empty list or an external root fails. The release command `make axioms` still
 all six roots. The second target requires a built `clight-diff` and a CompCert tree
 matching the selected architecture. The default remains `aarch64` for cross builds.
 The Lean Clight model distinguishes NaN propagation on x86-64 and AArch64.
+The real aligned runner check is `make native-aligned-smoke`. It uses the
+same CompCert tools as `make native-aligned-verified` and keeps its temporary
+files separate from the full suite.
 
 ### Proof and test notes
 

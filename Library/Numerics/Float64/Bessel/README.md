@@ -278,6 +278,22 @@ The modulus bound is weaker than a relative bound: next to a zero of `J` or `Y` 
 
 `yn` forms the product `((2i)/x) · b` before the difference, so it overflows on part of the band below the overflow threshold.  When `|Y_N(x)|` lies just below the threshold `2^1024 - 2^970`, `λ_(N-1) |Y_(N-1)| = |Y_N| + |Y_(N-2)|` can exceed it, and the result is `-∞` while `Y_N(x)` rounds to a finite double.  For `N = 171` and `x = 0x1.f324ae2682cfdp+0`, about 1.9498, `Y_171(x) = -0.999985 · 2^1024` and `λ_170 |Y_170| = 1.000018 · 2^1024`, and the result `-∞` lies about `1.3 · 10^11` steps and `1.5 · 10^-5 · 2^1024` from `Y_171(x)`.  The band is `|Y_N(x)| ∈ [2^1024 (1 - r), 2^1024)` with `r = |Y_(N-2)/Y_N| ≈ x²/(4 N (N - 1))`.  For `N = 171` near `x = 1.95`, the band contains about `1.7 · 10^9` doubles.  fdlibm and glibc compute the same product, so the port has this deviation from the decided bound and agrees with fdlibm.  The specification states it exactly: for `|Y_N(x)| ≤ 2^1023` the result is finite within the bound, from `2^1025` on it is the infinity of the sign of `Y_N(x)`, and in between it is that infinity or finite within the bound.  `BesselYnSmall.yn_small` and `yn_small_inf` prove this statement for `0 < x < 2`, and on the range `2 |N| ≤ x` the loop's values are finite (`BesselOrderLoops.yn_forward`).  A script found the example with 200-digit values of `Y_k` and a binary64 simulation of the loop.
 
+### Opt-in scaled final step
+
+[ynScaled](Scaled.lean) retries a final overflow for positive finite arguments and orders
+of magnitude at least two. It recomputes the two preceding values, halves both before
+the final product and subtraction, and doubles the result. Only a value in the top
+finite binade with the original sign can replace an infinity. A retry can cost two
+additional recurrences. The original `yn` and its accuracy theorem are unchanged.
+
+`make bessel-boundary` runs the [kernel checks](../../../../tests/verified/BesselBoundary.lean).
+They prove finiteness and a distance of at most 23 representable steps from each of six
+fixed reference words at orders ±171 and the three adjacent inputs centered on
+`0x1.f324ae2682cfdp+0`. `make accuracy-BesselAccuracy` checks the reference words
+against the integer series and requires less than 23 modulus units of error there.
+The word checks do not establish the error of the series against the real function.
+No general accuracy bound for a recovered value follows from the legacy theorem.
+
 ## References
 
 1. FreeBSD, [`lib/msun/src/e_j0.c`](https://github.com/freebsd/freebsd-src/blob/20381bce4b63975494a2f4bc84257f6932e6d379/lib/msun/src/e_j0.c).

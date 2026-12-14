@@ -1,9 +1,9 @@
 module
 
-public import Library.Numerics.Float64.Bessel.Program
+public import Library.Numerics.Float64.Bessel.Scaled
 public import TestSupport.Numerics.WorstCases
 public import TestSupport.Numerics.BesselReference
-public meta import Library.Numerics.Float64.Bessel.Program
+public meta import Library.Numerics.Float64.Bessel.Scaled
 public meta import TestSupport.Numerics.WorstCases
 public meta import TestSupport.Numerics.BesselReference
 
@@ -98,26 +98,27 @@ def argsN (n : Nat) (seed : UInt64) : Array Float :=
   evenly 150 0.01 (Float.ofNat (2 * n + 30)) ++ (hashed 30 seed 1032 51 ++
     hashed 10 (seed + 1) 1325 698 ++ hashed 10 (seed + 2) 900 92).map Float.abs ++ special
 
-/-- Experiment only. Halve both terms before the last subtraction to keep the product finite.
+/-- Check the rounded reference words used by the kernel and the scaled library function.
 Check the original function independently, allowing only its documented signed overflow here. -/
 def checkOverflow : IO Bool := do
   let mut overflows := 0
   let mut worst := 0
-  for w in [(0x3FFF324AE2682CFC : UInt64), 0x3FFF324AE2682CFD, 0x3FFF324AE2682CFE] do
+  for (w, expected) in [((0x3FFF324AE2682CFC : UInt64), (18442240338974192392 : UInt64)),
+      (0x3FFF324AE2682CFD, 18442240338974192216), (0x3FFF324AE2682CFE, 18442240338974192041)] do
     let x := Float.ofBits w
     let (j, y) := besselN 171 x
     let q := precisionAt x
-    let a := Library.Numerics.Float64.Bessel.yn 169 x
-    let b := Library.Numerics.Float64.Bessel.yn 170 x
-    let scaled := ((340.0 / x) * (0.5 * b) - 0.5 * a) * 2.0
+    unless (toFloat y (-(q : Int))).toBits == expected do
+      IO.eprintln s!"fail: reference word changed at {w}"
+      return false
     for neg in [false, true] do
       let n := if neg then 0xFFFFFF55 else (171 : UInt64)
       let actual := Library.Numerics.Float64.Bessel.yn n x
       let ref := if neg then -y else y
-      let trial := if neg then -scaled else scaled
+      let trial := Library.Numerics.Float64.Bessel.ynScaled n x
       let err := modulusError trial ref j y q
       worst := max worst err
-      unless trial.isFinite && (toFloat ref (-(q : Int))).isFinite && err ≤ 61000 do
+      unless trial.isFinite && (toFloat ref (-(q : Int))).isFinite && err < 23000 do
         IO.eprintln s!"fail: scaled yn {n} at {w}, error {err}"
         return false
       if actual.isInf && actual == (if neg then inf else -inf) then

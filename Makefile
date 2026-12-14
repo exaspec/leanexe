@@ -137,6 +137,9 @@ $(patsubst %,cases-%,$(filter-out gpt euler sums linerating,$(VERIFIED))): cases
 # Lean against references computed with Lean's integers.
 ACCURACY := $(basename $(notdir $(wildcard tests/TestSupport/Numerics/*Accuracy.lean)))
 accuracy: $(ACCURACY:%=accuracy-%) uscale
+accuracy-BesselAccuracy: bessel-boundary
+bessel-boundary: checked-imports
+	tests/axioms.sh tests/verified/BesselBoundary.lean
 $(ACCURACY:%=accuracy-%): accuracy-%:
 	$(LEAN) --run tests/TestSupport/Numerics/$*.lean
 uscale:
@@ -1247,7 +1250,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: float-words burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: bessel-boundary float-words burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

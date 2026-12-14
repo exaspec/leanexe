@@ -11,6 +11,15 @@ const audited = {
   liblinalg32: ['scale32', 'axpyArray32', 'matVec32', 'add32', 'linear32'],
   libtrees: ['size', 'incr', 'setKey', 'leftChild', 'splitRoot', 'sum', 'height', 'insert'],
   burgers: ['burgersCheck', 'burgersCheckBudget'],
+  besselscaled: ['ynScaled'],
+  floats: ['piecewise', 'hypot', 'inBand', 'clamp', 'negate', 'least', 'most', 'minSum',
+    'harmonic', 'mixed', 'combined', 'mean', 'truncate', 'bits', 'ofBits', 'roundTrip',
+    'scaleByPower', 'literals'],
+  floats32: ['identity', 'mixed', 'read', 'same', 'replace', 'push', 'borrowedPush', 'duplicate',
+    'collect', 'build', 'paired', 'literal', 'count', 'arithmetic', 'piecewise', 'hypot',
+    'inBand', 'clamp', 'negate', 'absolute', 'nearest', 'least', 'most', 'convert', 'ofBits',
+    'bits', 'truncate', 'signedConvert', 'signedTruncate', 'roundTrip', 'affine', 'total',
+    'indexSum', 'guarded', 'tailSign', 'deep'],
 };
 const required = new Set(Object.keys(audited));
 const delegated = new Map(readLines('tests/verified/no-cases.txt').map(line => {
@@ -22,6 +31,9 @@ const mapped = new Set(readLines('tests/verified/library-cases.txt').map(line =>
 for (const [name, exports] of Object.entries(audited)) {
   for (const fn of exports) mapped.add(name + "." + fn);
 }
+// The legacy module also exports its helper functions. Inventory all of them, and
+// require direct calls to the six public Bessel functions in the library manual.
+for (const fn of ['j0', 'j1', 'y0', 'y1', 'jn', 'yn']) mapped.add('bessel.' + fn);
 const report = join(dir, 'coverage.json');
 rmSync(report, { force: true });
 const runs = JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8'));

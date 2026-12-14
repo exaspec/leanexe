@@ -11,6 +11,14 @@ const modules = {
   liblinalg32: 'scale32 axpyArray32 matVec32 add32 linear32',
   libtrees: 'size incr setKey leftChild splitRoot sum height insert',
   burgers: 'burgersCheck burgersCheckBudget',
+  bessel: 'j0 j1 y0 y1 jn yn',
+  besselscaled: 'ynScaled',
+  floats: 'piecewise hypot inBand clamp negate least most minSum harmonic mixed combined mean ' +
+    'truncate bits ofBits roundTrip scaleByPower literals',
+  floats32: 'identity mixed read same replace push borrowedPush duplicate collect build paired ' +
+    'literal count arithmetic piecewise hypot inBand clamp negate absolute nearest least most ' +
+    'convert ofBits bits truncate signedConvert signedTruncate roundTrip affine total indexSum ' +
+    'guarded tailSign deep',
 };
 
 test('coverage requires actual exports and positive unambiguous execution counts', t => {
@@ -38,7 +46,13 @@ test('coverage requires actual exports and positive unambiguous execution counts
     assert.equal(run.status, diagnostic ? 1 : 0, run.stderr);
     if (diagnostic) assert.match(run.stderr, diagnostic);
   }
+  writeModule('bessel', modules.bessel + ' ynWith');
   check(runs);
+  for (const [name, fn] of [['bessel', 'yn'], ['besselscaled', 'ynScaled'],
+      ['floats', 'roundTrip'], ['floats32', 'roundTrip']]) {
+    check(runs.filter(r => r.module !== name || r.export !== fn),
+          new RegExp(name + '\\.' + fn + ': no cases'));
+  }
   check([...runs, runs[0]], /liblinalg64\.add: duplicate result/);
   for (const bad of [{ cases: null }, { cases: 0 }, { allocations: 3 }, { allocations: -1 }]) {
     check([{ ...runs[0], ...bad }, ...runs.slice(1)], /liblinalg64\.add: invalid counts/);

@@ -328,6 +328,7 @@ public import Library.Numerics.Heat.Example
 public import Library.Numerics.Burgers.BudgetFamily
 public import Library.Numerics.Burgers.Compiled
 public import Library.Numerics.Burgers.Example
+public import Library.Numerics.Burgers.TimeShift
 public import Library.Numerics.KuramotoSivashinsky.Compiled
 public import Library.Numerics.KuramotoSivashinsky.Example
 public import Library.Numerics.Limiters.Minmod.Compiled

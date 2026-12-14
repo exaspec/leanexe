@@ -68,8 +68,10 @@ The spatial experiment uses the square root of the average squared cell bounds o
 period. The [time experiment](../../../tests/burgers/compare.py) shifts each polynomial to
 each slab's left endpoint in rational arithmetic, then rounds the new coefficients to binary64.
 It adds the coefficient differences at each join and a uniform allowance for rounding within
-each slab. The join and aggregation calculations have no soundness theorem. Only the baseline
-column contains certified bounds.
+each slab. [TimeShift.lean](TimeShift.lean) proves the binomial translation and the two
+pointwise bounds for arbitrary rounded rows and bases bounded by one. The conversion
+to binary64, the propagation through the energy estimate and the spatial aggregation
+remain outside these proofs. Only the baseline column contains certified bounds.
 
 | Input in corpus order | Limit | Baseline charge | Shift charge | Baseline | Spatial experiment | Time experiment |
 |---|---:|---:|---:|---:|---:|---:|

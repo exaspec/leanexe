@@ -1,0 +1,17 @@
+{
+  "id": "time-polynomial-shift",
+  "goals": [
+    "eval n (shift n c a) s = eval n c (a + s)",
+    "bound a change of polynomial coefficients on a closed time interval",
+    "bound a jump between adjacent rounded polynomial segments"
+  ],
+  "modules": ["Library.Numerics.Burgers.TimeShift"],
+  "declarations": [
+    "Library.Numerics.Burgers.TimeShift.eval_shift",
+    "Library.Numerics.Burgers.TimeShift.field_bound"
+  ],
+  "examples": [
+    "Library.Numerics.Burgers.TimeShift.slab_bound",
+    "Library.Numerics.Burgers.TimeShift.join_bound"
+  ]
+}

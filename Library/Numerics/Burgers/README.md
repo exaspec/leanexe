@@ -69,8 +69,11 @@ period. The [time experiment](../../../tests/burgers/compare.py) shifts each pol
 each slab's left endpoint in rational arithmetic, then rounds the new coefficients to binary64.
 It adds the coefficient differences at each join and a uniform allowance for rounding within
 each slab. [TimeShift.lean](TimeShift.lean) proves the binomial translation and the two
-pointwise bounds for arbitrary rounded rows and bases bounded by one. The conversion
-to binary64 and the propagation across shifted slabs remain outside these proofs.
+pointwise bounds for arbitrary rounded rows and bases bounded by one.
+[ShiftEnergy.lean](ShiftEnergy.lean) transfers the pointwise allowances to the
+spatial L² norm. Given a local stability bound, `corrected_step` applies the
+join allowance before the growth factor and the displacement after it. The conversion
+to binary64 and the loop that chains the slabs remain outside these proofs.
 [CellEnergy.lean](CellEnergy.lean) bounds the integral of the squared residual
 by the average squared cell bound on the unit period and applies it in `burgers_slab`
 for every time in the slab. This result assumes continuous residuals, pointwise

@@ -330,6 +330,7 @@ public import Library.Numerics.Burgers.CellEnergy
 public import Library.Numerics.Burgers.Compiled
 public import Library.Numerics.Burgers.Example
 public import Library.Numerics.Burgers.TimeShift
+public import Library.Numerics.Burgers.ShiftEnergy
 public import Library.Numerics.KuramotoSivashinsky.Compiled
 public import Library.Numerics.KuramotoSivashinsky.Example
 public import Library.Numerics.Limiters.Minmod.Compiled

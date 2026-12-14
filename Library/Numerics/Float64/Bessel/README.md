@@ -283,7 +283,8 @@ The modulus bound is weaker than a relative bound: next to a zero of `J` or `Y` 
 [ynScaled](Scaled.lean) retries a final overflow for positive finite arguments and orders
 of magnitude at least two. It recomputes the two preceding values, halves both before
 the final product and subtraction, and doubles the result. Only a value in the top
-finite binade with the original sign can replace an infinity. A retry can cost two
+finite binade with the original sign can replace an infinity. This [guard theorem](ScaledGuarantee.lean)
+holds for all orders and all binary64 arguments. A retry can cost two
 additional recurrences. The original `yn` and its accuracy theorem are unchanged.
 
 `make bessel-boundary` runs the [kernel checks](../../../../tests/verified/BesselBoundary.lean).

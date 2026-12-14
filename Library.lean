@@ -59,6 +59,7 @@ public import Library.Numerics.Float64.Tgamma.TgammaApprox
 public import Library.Numerics.Float64.Tgamma.Compiled
 public import Library.Numerics.Float64.Lgamma.Compiled
 public import Library.Numerics.Float64.Bessel.Compiled
+public import Library.Numerics.Float64.Bessel.ScaledGuarantee
 public import Library.Numerics.Float64.Erfc.Compiled
 public import Library.Numerics.Arithmetic.Fma.FmaSpec
 public import Library.Numerics.Float64.Bessel.BesselJ0Theorem

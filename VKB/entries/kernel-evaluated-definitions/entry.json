@@ -121,7 +121,7 @@
       "ClightN.Proof.Trie.fresh",
       "ClightN.Proof.RenameOk"
     ],
-    "clightn/lean/Euler.lean": [
+    "clightn/lean/EulerSteps.lean": [
       "ClightN.Proof.Euler.solve_four"
     ]
   }

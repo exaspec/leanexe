@@ -122,6 +122,12 @@ rocq("rocq", False, [], specs, proofs)
 # so a machine that runs out of memory on Euler still gets the other diagnostics.
 for n in sorted(names, key=lambda name: name == "euler"):
     c = caps[n]
+    if n == "euler":
+        # The error planted in euler_terminates does not change solve_four.
+        # Check the loop once per run, before loading the large generated instance.
+        steps = f"{work}/lean/ClightNEuler/EulerSteps"
+        shutil.copy("clightn/lean/EulerSteps.lean", f"{steps}.lean")
+        sh("lake", "env", "lean", "-j1", "-R", f"{work}/lean", "-o", f"{steps}.olean", f"{steps}.lean")
     sh("lake", "env", "lean", "-j1", "-R", f"{work}/lean", "-o", f"{work}/lean/ClightN{c}/{c}Spec.olean",
        f"{work}/lean/ClightN{c}/{c}Spec.lean")
     lean(f"clightn/lean/{c}.lean", f"{work}/lean-{n}.out")

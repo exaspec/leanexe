@@ -297,6 +297,14 @@ The floating-point operations of the copy and of CompCert rest on N's equations 
 
 ## Benchmark method
 
+Run `make native-placements` from a clean checkout on an idle AArch64 host with
+CompCert 3.18. It runs the normal and aligned placement sweeps in order. Before
+comparing the two means it checks the revision, CPU settings, tool versions, input
+and Wasm hashes, result digests, and all 16 offsets of all seven workloads.
+The aligned run's `comparison.json` includes both sets of timing samples and the
+percentage change relative to normal translation. A negative change means fewer
+nanoseconds per call. The timing loop and the default translation are unchanged.
+
 `uv run tests/native/bench.py` times native code from `ccomp` and WebAssembly under Wasmtime, in pairs on one pinned core of an idle machine, and reports the median and interquartile range of the time per call.  The placement of the code adds an error that these statistics do not show.  CompCert aligns an AArch64 function to 4 bytes by default, so the offsets of a function's loops depend on the size of every function before it in the object, and a change of a few instructions anywhere earlier moves them.  On AArch64, moving the code of `sort` by 4 to 60 bytes changes its cycles per call between about 66 M and 99 M with the alignment test, more than most changes under study.
 
 A comparison of two builds therefore averages over placements or fixes placement by an option.  Averaging links each build's object after a padding object of K bytes, for K = 4, 8, ..., 60, which moves the program's code by K bytes, takes the unpadded program as K = 0, and compares the means over the sixteen binaries.  Fixing compiles both builds with `-falign-functions 64`, which starts every function at a multiple of 64 bytes and removes the variation across the sweep, although the placement it fixes is one of those the sweep covers and can be a slow one.  The option acts in the assembly printer (`backend/PrintAsm.ml`), which the trusted base already contains, and it changes no Clight or Asm program.  CompCert 3.18's `-falign-branch-targets` and `-falign-cond-branches` act only in its PowerPC printer and change nothing on AArch64.  `bench.py --placements` averages in this way, runs each of the sixteen binaries `BENCH_ROUNDS` times, 2 by default, and reports the mean, the fastest placement, and the slowest placement together with the median of the pairs, and the script has no option that fixes placement.

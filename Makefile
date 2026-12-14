@@ -694,8 +694,13 @@ orderbook:
 	tests/orderbook/run.sh
 	tests/orderbook/process.sh
 
+# Pair the two placement sweeps on the same AArch64 host and revision.
+native-placements:
+	uv run tests/native/placements.py
+
 # Exercise the build and case drivers without CompCert.
 runner-check:
+	uv run tests/native/placements_test.py
 	uv run tests/burgers/status_test.py
 	uv run tests/verified/runner_test.py
 
@@ -1250,7 +1255,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: bessel-boundary float-words burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: native-placements bessel-boundary float-words burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

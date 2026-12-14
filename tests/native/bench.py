@@ -29,6 +29,9 @@ Usage: uv run tests/native/bench.py [--placements] [--aligned]
 Needs CCOMP, CLIGHTGEN, and CCOMP_STDLIB of CompCert 3.18.
 """
 import glob
+import hashlib
+import json
+from pathlib import Path
 import os
 import statistics
 import subprocess
@@ -173,3 +176,13 @@ with open(f"{run}/summary.txt", "w") as f:
             f.write(f"{name}\t{statistics.mean(means):.0f}\t{min(means):.0f}\t{max(means):.0f}\t"
                     f"{statistics.median(times[name, 'native']):.0f}\n")
 print(open(f"{run}/environment.txt").read() + open(f"{run}/summary.txt").read(), end="")
+if placements and (report := os.environ.get("BENCH_PLACEMENT_REPORT")):
+    artifacts = [*Path(OUT, "inputs").glob("*.bin"), Path(HOST),
+                 *(Path(OUT, "wasm", p + ".wasm") for p in {w[1] for w in WORKLOADS})]
+    settings = dict(arch=os.uname().machine, core=core, pairs=pairs, rounds=rounds, seconds=seconds,
+                    environment=[s for s in Path(run, "environment.txt").read_text().splitlines()
+                                 if not s.startswith("translation:")],
+                    sha256={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts})
+    results = {k: hashlib.sha256(json.dumps(v).encode()).hexdigest() for k, v in reference.items()}
+    Path(report).write_text(json.dumps(dict(run=run, aligned="--aligned" in sys.argv, settings=settings,
+                                            results=results, nsPerCall=sweep), allow_nan=False))

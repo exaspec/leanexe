@@ -5,19 +5,38 @@ import { join } from 'node:path';
 
 const dir = process.argv[2] ?? 'build/verified';
 const readLines = path => readFileSync(path, 'utf8').trim().split('\n');
-const required = new Set(['liblinalg64', 'liblinalg32', 'libtrees']);
+// Keep a separate inventory so deleting an export, its mapping and its calls together still fails.
+const audited = {
+  liblinalg64: ['add', 'axpy', 'dot', 'grid', 'matMul', 'matMulT', 'matVec'],
+  liblinalg32: ['scale32', 'axpyArray32', 'matVec32', 'add32', 'linear32'],
+  libtrees: ['size', 'incr', 'setKey', 'leftChild', 'splitRoot', 'sum', 'height', 'insert'],
+  burgers: ['burgersCheck', 'burgersCheckBudget'],
+};
+const required = new Set(Object.keys(audited));
 const delegated = new Map(readLines('tests/verified/no-cases.txt').map(line => {
   const [name, ...reason] = line.split(' ');
   return [name, reason.join(' ')];
 }));
 const mapped = new Set(readLines('tests/verified/library-cases.txt').map(line =>
   line.split('|').slice(2).join('.')));
+for (const [name, exports] of Object.entries(audited)) {
+  for (const fn of exports) mapped.add(name + "." + fn);
+}
 const report = join(dir, 'coverage.json');
 rmSync(report, { force: true });
 const runs = JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8'));
-const counts = new Map(runs.map(row => [row.module + '.' + row.export, row]));
+const counts = new Map();
 const rows = [];
 const errors = [];
+for (const row of runs) {
+  const key = row.module + "." + row.export;
+  if (counts.has(key)) errors.push(key + ": duplicate result");
+  if (!Number.isSafeInteger(row.cases) || row.cases < 1 ||
+      !Number.isSafeInteger(row.allocations) || row.allocations < 0 || row.allocations > row.cases) {
+    errors.push(key + ": invalid counts");
+  }
+  counts.set(key, row);
+}
 for (const line of readLines('tests/verified/modules.txt')) {
   const name = line.split(':')[2];
   const wasm = new WebAssembly.Module(readFileSync(join(dir, name + '.wasm')));

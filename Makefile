@@ -148,6 +148,7 @@ accuracy: $(ACCURACY:%=accuracy-%) uscale
 accuracy-BesselAccuracy: bessel-boundary
 bessel-boundary: checked-imports
 	tests/axioms.sh tests/verified/BesselBoundary.lean
+	tests/axioms.sh tests/verified/BesselReal.lean
 $(ACCURACY:%=accuracy-%): accuracy-%:
 	$(LEAN) --run tests/TestSupport/Numerics/$*.lean
 uscale:

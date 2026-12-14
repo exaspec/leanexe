@@ -300,8 +300,28 @@ They prove finiteness and a distance of at most 23 representable steps from each
 fixed reference words at orders ±171 and the three adjacent inputs centered on
 `0x1.f324ae2682cfdp+0`. `make accuracy-BesselAccuracy` checks the reference words
 against the integer series and requires less than 23 modulus units of error there.
-The word checks do not establish the error of the series against the real function.
-No general accuracy bound for a recovered value follows from the legacy theorem.
+
+The same target also [checks the answers against the real functions](../../../../tests/verified/BesselReal.lean).
+Each entry below proves finiteness and bounds the absolute error by the stated
+multiple of `2⁻⁵³` times the magnitude of the **real function** at that input.
+
+| Function | Order | Input | Multiple |
+|---|---:|---|---:|
+| `jn` | 10 | 10 | 6 |
+| `yn` and `ynScaled` | 10 | 10 | 2 |
+| `ynScaled` | ±171 | predecessor of `0x1.f324ae2682cfdp+0` | 17 |
+| `ynScaled` | ±171 | `0x1.f324ae2682cfdp+0` | 3 |
+| `ynScaled` | ±171 | successor of `0x1.f324ae2682cfdp+0` | 23 |
+
+[SeriesBounds](SeriesBounds.lean) bounds the four defining series at orders zero
+and one. For `|x| ≤ 10`, the common majorant decreases by at least a factor of two
+from term 10 onward. [OrderBounds](OrderBounds.lean) encloses the initial values
+with rational centers and radii, then propagates them through the recurrence for
+any natural order at `0 < x ≤ 10`. [OrderAccuracy](OrderAccuracy.lean) checks
+that the computed word meets the relative bound even at the smallest magnitude
+allowed by the enclosure. This proof is independent of the fixed reference words.
+It certifies individual inputs. A uniform accuracy bound for the recovery path
+and the full region omitted by `jn_master` remains open.
 
 ## References
 

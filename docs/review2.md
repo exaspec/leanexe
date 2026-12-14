@@ -82,6 +82,26 @@ target, byte order and Rocq load path before deleting earlier results.
 [Five regression cases](../clightn/target_test.py) cover invalid configurations
 and an unknown instance.
 
+With the matching AArch64 tree, **all eleven Clight N instances passed**.
+For each instance the two readers agreed on 29 relations, 210 constructors
+and 109 statements. Lean proves all 109. Rocq proves 108 and takes the
+remaining program statement as a premise of the corresponding assembly theorem.
+The bridge still assumes the 23 floating-point equations.
+
+The mutation tests reported exactly **107 planted differences in 48 groups**.
+Four groups covered the shared semantics. Each program added four groups,
+one each for changes to the Lean and Rocq renderings and their proofs.
+The tests caught both a substituted `sorry` in Lean and an `Admitted` proof
+in Rocq for every program.
+
+I resumed the comparison in stages after an interruption, retaining the
+generated programs and Rocq output and rechecking the saved Lean results.
+The [Euler solver proof](../clightn/lean/EulerSteps.lean) now builds once
+per run. Its `solve_four` theorem used only `propext`, `Classical.choice`
+and `Quot.sound`. The [program proof](../clightn/lean/Euler.lean) exhausted
+memory alongside a Rocq mutation test and passed in isolation. Repeat
+`make clightn` from a clean tree for a single uninterrupted release run.
+
 ### Other checks on 14 December
 
 - The focused axiom walk started from 45,456 project declarations and reached 105,208 constants. It found only `propext`, `Classical.choice` and `Quot.sound`. Empty inputs and an extra test axiom failed separately. The scaled Bessel and budgeted Burgers call theorems also passed isolated kernel replay.
@@ -153,9 +173,17 @@ run the following command from the repository root.
 make replay-modules REPLAY_MODULES="Library.Numerics.Burgers.Budget Library.Numerics.Burgers.BudgetFamily Library.Numerics.Burgers.BudgetMaster"
 ```
 
-`tools/affected` reports 4,552 modules and 244 registered programs because the Lake configuration changed. I stopped the full build with 4.6 GB free on a 20 GB volume. The first 918 project modules had used about 2.5 GB excluding executables.
-A release still needs the full build, all case and file checks, and the ESP32 image checks. The AArch64 measurements
-require an AArch64 host. No board tests, release record, pull request or merge were performed.
+`tools/affected` reports 34 changed modules. The Lake configuration change
+affects all 4,552 modules and 244 registered programs. I stopped the full
+build with 4.6 GB free on a 20 GB volume. The first 918 project modules had
+used about 2.5 GB excluding executables. `make vkb` stopped at the missing
+`Library.Numerics.Filters.Cic.Proof` object. I checked the three updated
+Euler paths and ran the focused check of the entry on measuring Lean checks.
+
+A release still needs the full build, axiom audit, replay, knowledge base,
+case, file and ESP32 image checks. The AArch64 measurements require an
+AArch64 host. No board tests, release record, pull request or merge were
+performed.
 
 ## Delivery order
 

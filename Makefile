@@ -118,8 +118,13 @@ case-lines-of = for e in $1; do test -x $(BIN)/$$e || { echo "$(BIN)/$$e is not 
   ! grep -v -x $(PANICS) $2.err
 case-lines:
 	$(call case-lines-of,$(CASES),build/verified/cases)
-$(VERIFIED:%=case-lines-%): case-lines-%:
+$(patsubst %,case-lines-%,$(filter-out floats floats32,$(VERIFIED))): case-lines-%:
 	$(call case-lines-of,$(call case-generators,$*),build/verified/cases-$*)
+# Run the same generator that verified-cases calls without building unrelated examples.
+case-lines-floats case-lines-floats32: case-lines-%:
+	mkdir -p build/verified
+	$(LEAN) --run tests/verified/FloatCases.lean >build/verified/cases-$*.txt 2>build/verified/cases-$*.err
+	! grep -v -x $(PANICS) build/verified/cases-$*.err
 module-case-lines:
 	$(LEAN) --run tests/TestSupport/Native/ModuleCases.lean >build/module-cases.txt 2>build/module-cases.err
 	! grep -v -x $(PANICS) build/module-cases.err

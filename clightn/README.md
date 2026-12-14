@@ -110,7 +110,9 @@ The check needs `coqc`, a CompCert 3.18 tree configured for `aarch64-linux` with
 make clightn COMPCERT_TREE=/path/to/CompCert
 ```
 
-The proofs need `Archi.ptr64 = true`: on AArch64 a cast between two `long` types passes a pointer unchanged, as the constructors of `cast_ok` say, so the Rocq proofs fail against the ARMv7-M tree.  The x86-64 path has no CompCert tree with built proofs, so AArch64 is the only target that the check covers.  [The full check](../docs/verified-manual.md#the-full-check) runs it as `make clightn` on a machine whose CompCert tree with built proofs is configured for AArch64.
+The proofs need `Archi.ptr64 = true`. A 64-bit pointer alone leaves the floating-point target undetermined. N's Lean equations use `LClight.Archi.aarch64`, and the reader compares constants and sorts without evaluating the NaN results. For example, on a built x86-64 tree the GCD comparison passed even though the two targets select different NaN encodings. The driver now checks the architecture and byte order in `compcert.ini` and the AArch64 mapping in `_CoqProject` before it clears earlier results. For a direct interpreter and evaluator comparison on x86-64 use `make clight-rocq CLIGHT_ARCH=x86_64` with matching tools.
+
+For a focused run, use `uv run clightn/check.py --mutations --instance gcd /path/to/CompCert`. This writes to `build/clightn-gcd` separately from the full run. The full driver compares each instance when its Lean proof finishes and leaves the largest proof, Euler, until last.
 
 ## References
 

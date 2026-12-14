@@ -709,6 +709,7 @@ native-placements:
 # Exercise the build, case and coverage drivers with uv, Node and wasm-tools.
 runner-check:
 	node --test tests/verified/coverage.test.mjs
+	uv run clightn/target_test.py
 	uv run tests/baremetal/esp32_negative_test.py
 	uv run tests/native/placements_test.py
 	uv run tests/burgers/status_test.py
@@ -1199,7 +1200,8 @@ m7-image:
 	tests/axioms.sh tests/TestSupport/M7/ShaImageFile.lean build/baremetal/m7-image
 
 # The Rocq files of rocq/ and the reference semantics N of clightn/, with its planted errors,
-# against the CompCert 3.18 tree COMPCERT_TREE, whose proofs are built.  Need coqc and uv.
+# against the CompCert 3.18 tree COMPCERT_TREE, whose proofs are built. N fixes the AArch64
+# floating-point equations, so clightn requires an AArch64 tree. Need coqc and uv.
 rocq:
 	rocq/check.sh $(COMPCERT_TREE)
 clightn:

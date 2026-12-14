@@ -13,11 +13,13 @@ lists the floating-point equations that the step between the provers assumes.  W
 the errors that nsx.py mutate plants in copies of the renderings and proofs, of N and of each
 instance, must be the errors that the comparison reports.
 
-Usage: uv run clightn/check.py [--mutations] COMPCERT_TREE
+Usage: uv run clightn/check.py [--mutations] [--instance NAME] COMPCERT_TREE
 Needs coqc and the tree's clightgen.
 """
+import argparse
 import glob
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -29,10 +31,27 @@ INSTANCES = [("gcd", "terminates", ["0"]), ("crc32", "terminates", ["0", "1"]), 
              ("ctl", "reacts", []), ("echo", "reacts", []), ("deadline", "reacts", []), ("records", "reacts", []),
              ("gateway", "reacts", [])]
 SPEC = "clightn/N.nsx"
-tree = os.path.abspath(sys.argv[-1])
-mutations = "--mutations" in sys.argv[1:-1]
-work = os.path.abspath("build/clightn")
-words = open(f"{tree}/_CoqProject").read().split()
+parser = argparse.ArgumentParser()
+parser.add_argument("--mutations", action="store_true")
+parser.add_argument("--instance", choices=[n for n, _, _ in INSTANCES])
+parser.add_argument("tree", metavar="COMPCERT_TREE")
+args = parser.parse_args()
+tree = os.path.abspath(args.tree)
+mutations = args.mutations
+work = os.path.abspath("build/clightn" if not args.instance else f"build/clightn-{args.instance}")
+if args.instance:
+    INSTANCES = [entry for entry in INSTANCES if entry[0] == args.instance]
+    print(f"clightn: focused check of {args.instance} only", flush=True)
+words = (Path(tree) / "_CoqProject").read_text().split()
+# N.nsx names Archi.aarch64 explicitly. The reader compares the sorts and constants
+# of the floating-point equations, not their effects on NaN payloads on another target.
+# Check both the compiler configuration and Rocq imports before resetting work.
+settings = dict(line.split("=", 1) for line in (Path(tree) / "compcert.ini").read_text().splitlines()
+                if "=" in line)
+if (settings.get("arch") != "aarch64" or settings.get("endianness") != "little"
+        or not any(words[i:i + 3] == ["-R", "aarch64", "compcert.aarch64"] for i in range(len(words)))):
+    sys.exit("clightn: N requires a little-endian AArch64 CompCert tree and matching Rocq imports. "
+             "For x86-64, use make clight-rocq CLIGHT_ARCH=x86_64 with matching tools.")
 flags = []
 while words:
     flags += ["-R", f"{tree}/{words[1]}", words[2]] if words[0] == "-R" else [words[0]]
@@ -58,7 +77,8 @@ def rocq(out, base, reader, specs, files):
     d = f"{work}/{out}"
     os.makedirs(d, exist_ok=True)
     for f in glob.glob("clightn/rocq/*.v") + ["rocq/Clight2Asm.v"] + generated:
-        shutil.copy(f, d)
+        if os.path.basename(f) in files:
+            shutil.copy(f, d)
     for f in glob.glob(f"{work}/rocq/*.vo") if base else []:
         shutil.copy(f, d)
     for f in glob.glob(f"{work}/planted/{out}/*.v"):
@@ -89,21 +109,22 @@ for n in names:
     os.makedirs(f"{work}/lean/ClightN{caps[n]}")
 specs = ",".join([SPEC] + [f"{work}/{n}/{caps[n]}.nsx" for n in names])
 sh("lake", "env", "lean", "-j1", "--run", "clightn/emit.lean", work, *names)
-for n, form, args in INSTANCES:
+for n, form, extra_args in INSTANCES:
     c = caps[n]
     sh(f"{tree}/clightgen", f"{n}.c", cwd=f"{work}/{n}")
-    extra = [form, open(f"{work}/{n}/{n}.bytes").read(), *args] if form == "terminates" else [form]
+    extra = [form, open(f"{work}/{n}/{n}.bytes").read(), *extra_args] if form == "terminates" else [form]
     sh("uv", "run", "clightn/clightgen.py", f"{work}/{n}/{n}.v", f"{work}/{n}/{c}.nsx", n, f"N{c}Spec", f"N{c}.{n}_asm",
        *extra)
 nsx("render", specs, ",".join([f"{work}/render/NSpec.v"] + [f"{work}/{n}/N{caps[n]}Spec.v" for n in names]),
     ",".join([f"{work}/render/Spec.lean"] + [f"{work}/lean/ClightN{caps[n]}/{caps[n]}Spec.lean" for n in names]))
 rocq("rocq", False, [], specs, proofs)
-for n in names:
+# Compare each instance as soon as it is ready. Leave the largest proof to the end
+# so a machine that runs out of memory on Euler still gets the other diagnostics.
+for n in sorted(names, key=lambda name: name == "euler"):
     c = caps[n]
     sh("lake", "env", "lean", "-j1", "-R", f"{work}/lean", "-o", f"{work}/lean/ClightN{c}/{c}Spec.olean",
        f"{work}/lean/ClightN{c}/{c}Spec.lean")
     lean(f"clightn/lean/{c}.lean", f"{work}/lean-{n}.out")
-for n in names:
     nsx("check", f"{SPEC},{work}/{n}/{caps[n]}.nsx", f"{work}/rocq", f"{work}/lean-{n}.out")
 nsx("equations", SPEC)
 

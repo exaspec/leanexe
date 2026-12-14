@@ -10,11 +10,11 @@ implementation. The merge checklist remains open.
 
 | Area | Evidence | Remaining work |
 |---|---|---|
-| Native runner | Six runner tests, three placement comparison tests and two status tests passed. An actual aligned translation of `poly` refused with exit 4 in both fresh and stale directories. The stale binary and export list disappeared. | The runner tests use stand-ins for translation and linking. Repeat both full native suites on fresh and populated directories. |
-| Export coverage | 52 focused Wasmtime calls passed across 20 of 20 application exports of the two linear algebra modules and the tree module. Two calls included allocation checks. Removing each of `matVec32`, `matMulT` and `height` from the focused report in turn failed the audit by name. | The audit now pins these 20 names and the two Burgers exports, rejecting missing exports even if the tests disappear too. Run the full shared corpus. |
-| Checked imports | After a real fast build in a separate checkout, both `make axioms` and `make file-floats` stopped. A checked rebuild restored the guard and a focused axiom test. | Run the full axiom walk, replay and release record. |
-| Float bits | The two file proofs passed. Wasmtime matched all 75 raw bit checks on the emitted files. V8 13.6.233.17-node.66 disagreed on 24 NaN encodings. Strict mode failed on all 24. | The [engine restriction](design.md) remains. Word normalization has a proof and a benchmark. Internal uses of a noncanonical NaN remain open. |
-| Numerical tests | `make accuracy-HypotAccuracy` matched 123,014 integer references. `make float64-check`, `make accuracy-BesselAccuracy` and `make lineratingforecast` passed. The emitted Bessel module matched Lean on 306 focused cases. | The original export returns six spurious infinities around order ±171. The opt-in [scaled function](../Library/Numerics/Float64/Bessel/Scaled.lean) passed all six native checks. A general error bound for recovered outputs remains open. Order 10 at 10 now has regression inputs but no expanded theorem. |
+| Native runner | Eight runner tests, three placement tests, two image diagnostic tests, two status tests and the coverage test passed. Actual aligned translation of `poly` refused with exit 4 and removed stale outputs. | Repeat both full native suites on clean and populated directories. |
+| Export coverage | The focused run of 52 calls covered all 20 linear algebra and tree exports. The audit now pins 83 names, including both float modules, both Burgers exports, six original Bessel functions and `ynScaled`. | Inventory the full shared corpus. The legacy `bessel` module exports 34 additional helpers without direct cases. |
+| Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. The walk reached 105,208 constants. | Complete the full build, axiom walk, replay and release record. |
+| Float bits | Wasmtime matched all 75 raw results. V8 13.6.233.17-node.66 differed on 24 NaNs and failed strict mode. All 75 normalized V8 words matched. | Keep the [engine restriction](design.md). Output normalization leaves internal uses of noncanonical NaNs open. |
+| Numerical tests | `make accuracy-HypotAccuracy` matched all 123,014 integer references. `make accuracy-BesselAccuracy` confirmed the six original overflows. The opt-in [scaled export](../Library/Numerics/Float64/Bessel/ScaledMaster.lean) recovered all six in Lean, Wasm and native C. | Prove a general error bound for recovered outputs. Order 10 at 10 has regression inputs and still needs a wider theorem. |
 | Burgers | The new [master theorem](../Library/Numerics/Burgers/BudgetMaster.lean), file proof, 127 Wasm cases with allocation checks, 75 rational reference checks and frozen benchmark passed. Three new proof modules passed separate kernel replay. | Neither [tightening experiment](../Library/Numerics/Burgers/README.md#comparison-on-the-frozen-inputs) raised the held-out count above two of four. Keep the budgeted baseline. The real estimates now have proofs. The numerical implementation still needs an end-to-end theorem. |
 
 The bound of 0.116299 on the published 64 × 32 grid and the sampled error estimate of
@@ -23,10 +23,43 @@ hypotheses. The second measures the difference from a finer numerical reference.
 shifting reduced the experimental number on this case to 0.005720, while the remaining
 admitted held-out miss still measured 0.017383 against tolerance 0.01.
 
+### Focused executable checks on 14 December
+
+The checked builds emitted five Wasm files. Each case compared a result or an expected
+trap. Allocation checks are a subset of the calls. The native column counts calls through
+CompCert on x86-64 after comparing the translation with the Clight program parsed by
+`clightgen`. Both native and Wasm checked all 127 allocation counts for Burgers.
+
+| Module | Wasmtime calls | Exports exercised | Wasm allocation checks | Native calls | File theorem |
+|---|---:|---:|---:|---:|---|
+| `floats` | 1,141 | 18 | 0 | Pending | Passed |
+| `floats32` | 2,777 | 36 | 2,775 | Pending | Passed |
+| `bessel` | 306 | 6 | 0 | 306 | Pending |
+| `besselscaled` | 67 | 1 | 0 | 67 | Passed |
+| `burgers` | 127 | 2 | 127 | 127 | Passed |
+
+The [focused float generator](../Verified/Examples/FloatCases.lean) reproduced all 3,918
+original lines byte for byte. The Wasmtime runner precompiles each module in a private
+directory for one invocation. Each case still starts a fresh process and store. The
+trap check requires exit 2 and the expected trap message.
+
+<details>
+<summary>SHA-256 digests of the five Wasm files</summary>
+
+```text
+2b1cf8b777f889cca4041fc1ce9725df2adda12eeaa192f5441a751b39b2204b  floats.wasm
+dd4ce894e6c83fb9802f8bf332d7726b38ac0a2c1a26220dd1ca910eb792cf9a  floats32.wasm
+77bcad31aa7fe344903c103912afac4779b88b48e1a848ab4d7e95da2db04d57  bessel.wasm
+7937b7d5033e0806b293a58499b47809c140948b03b8c4b58e0b4a55dd2814a5  besselscaled.wasm
+c9af3873f1b0b2ff040cbc3c826bb3e7d6703afdffb294e3e39d8245df8c8db7  burgers.wasm
+```
+
+</details>
+
 ### Checks on 14 December
 
 - **CompCert.** I built [tag v3.18](https://github.com/AbsInt/CompCert/tree/14d616046360a0b2611ebdfc2f98368af402e1f7) for x86-64 with Coq 8.20.1 and OCaml 5.3.0. The tag's changelog says 3.18 while its `VERSION` file and both binaries report 3.17. `make rocq` passed the assumptions comparison. `make clight-rocq CLIGHT_ARCH=x86_64` passed 921 programs through the CompCert interpreter and 37 batches through the Rocq evaluator. No program exhausted its fuel. Selecting AArch64 would change 10 of the 21 NaN cases and one of the 300 random cases.
-- **Kernel audit.** The focused command below traversed 4,873 project declarations and 58,199 constants. It found only the three permitted axioms. It refused an empty list and separately rejected a test module declaring an extra axiom. The full walk requires the root modules.
+- The focused axiom walk started from 45,456 project declarations and reached 105,208 constants. It found only `propext`, `Classical.choice` and `Quot.sound`. Empty inputs and an extra test axiom failed separately. The scaled Bessel and budgeted Burgers call theorems also passed isolated kernel replay.
 - **Float output.** `make float-words` matched all 48 raw inputs on both engines. [The proof](../LeanExe/ProofKit/NaNWords.lean) covers the integer predicate and selection on all float encodings. The microbenchmark includes the adapter call. It provides no cost estimate for changing the compiler.
 - **Bessel.** [Kernel checks](../tests/verified/BesselBoundary.lean) prove finiteness and a maximum distance of 23 representable steps from six reference words. The integer series reproduced those words. The largest measured error was 22.936 modulus units. The [guard](../Library/Numerics/Float64/Bessel/ScaledGuarantee.lean) proves that any change preserves the sign of an infinity and produces a value in the largest finite exponent range. Splitting the generator preserved the 306 original Bessel lines and the remaining 1,538 lines byte for byte.
 - **Burgers.** [Time translation](../Library/Numerics/Burgers/TimeShift.lean), [spatial error transfer](../Library/Numerics/Burgers/ShiftEnergy.lean) and [integration of cell bounds](../Library/Numerics/Burgers/CellEnergy.lean) passed separate kernel replays. The join charge enters before growth and the displacement charge after growth. All claims about a solution remain conditional on the solution hypotheses.
@@ -39,7 +72,7 @@ admitted held-out miss still measured 0.017383 against tolerance 0.01.
 Run the following after a checked build of the selected modules.
 
 ```sh
-make axioms-modules AUDIT_MODULES="Library.Numerics.Burgers.ShiftEnergy Library.Numerics.Burgers.CellEnergy Library.Numerics.Float64.Bessel.Scaled LeanExe.ProofKit.NaNWords LeanExe.RV32.Proof.Step"
+make axioms-modules AUDIT_MODULES="Verified.Examples.FloatCases Library.Numerics.Float64.Bessel.ScaledMaster Library.Numerics.Float64.Bessel.Compiled Library.Numerics.Float64.Tan.TanComp Library.Numerics.Burgers.ShiftEnergy Library.Numerics.Burgers.CellEnergy Library.Numerics.Burgers.BudgetMaster Library.Numerics.Burgers.BudgetFamily LeanExe.ProofKit.NaNWords TestSupport.RV32.IntSum TestSupport.RV32.PumpWin TestSupport.RV32.SramParts TestSupport.RV32.IntBoard"
 make clight-rocq CLIGHT_ARCH=x86_64
 ```
 
@@ -71,7 +104,7 @@ run the following command from the repository root.
 make replay-modules REPLAY_MODULES="Library.Numerics.Burgers.Budget Library.Numerics.Burgers.BudgetFamily Library.Numerics.Burgers.BudgetMaster"
 ```
 
-The Lake executable change affects the entire project according to `tools/affected`.
+`tools/affected` reports 4,552 modules and 244 registered programs because the Lake configuration changed. I stopped the full build with 4.6 GB free on a 20 GB volume. The first 918 project modules had used about 2.5 GB excluding executables.
 A release still needs the full build, all case and file checks, and the ESP32 image checks. The AArch64 measurements
 require an AArch64 host. No board tests, release record, pull request or merge were performed.
 
@@ -131,7 +164,7 @@ Start in [the native driver](https://github.com/exaspec/leanexe/blob/00dccfafce0
 
 The review found nine mismatches in 23 minimal V8 probes of [the conversion instructions](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/Verified/Compile.lean#L123-L151). The first task is to establish the result on real emitted files.
 
-- [ ] After `make build`, run `make file-floats cases-floats file-floats32 cases-floats32`, then `make float-bits` on `build/verified`. Compare the same inputs on V8 and the [configured Wasmtime host](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/hosts/wasmtime-host.c#L393-L405).
+- [x] After the checked float build, run `make file-floats cases-floats file-floats32 cases-floats32` and `make float-bits` on `build/verified`. Compare the same inputs on V8 and the [configured Wasmtime host](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/hosts/wasmtime-host.c#L393-L405).
 - [x] Add arithmetic-generated NaNs, both signs of zero, subnormals, infinities, memory round trips and returned values. Keep integer inputs that encode NaNs.
 - [ ] Document which engines support bit-exact behavior today. For portable output, prove that NaN normalization covers every observable bit pattern and benchmark the extra instructions.
 

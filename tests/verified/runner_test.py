@@ -44,16 +44,27 @@ exit "$LINK"
         self.fake = self.root / "host"
         executable(self.fake, 'echo 9\nif [[ $1 == call-stats ]]; then echo "stats 2 1"; fi\n')
 
-    def build(self, status, aligned=False, name="poly", link=0):
+    def build(self, status, aligned=False, name="poly", link=0, ending="\n"):
         env = dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}", CCOMP="ccomp",
                    STATUS=str(status), LINK=str(link), FAKE_HOST=str(self.fake))
         return subprocess.run(["tests/native/verified.sh", self.out, *(["--aligned"] if aligned else [])],
-                              input=f"Module:Module.compiled.module:{name}\n", env=env,
+                              input=f"Module:Module.compiled.module:{name}{ending}", env=env,
                               capture_output=True, text=True)
 
     def cases(self, data, *flags):
         return subprocess.run(["uv", "run", "tests/verified/cases.py", "--native", self.out,
                                "--report", self.report, *flags], input=data, capture_output=True, text=True)
+
+    def test_final_row_without_newline(self):
+        executable(self.host, "echo stale")
+        self.exports.write_text("stale\n")
+        self.assertEqual(self.build(3, ending="").returncode, 3)
+        self.assertFalse(self.host.exists())
+        self.assertFalse(self.exports.exists())
+        self.assertFalse((self.out / "outcomes.tsv").exists())
+        result = self.build(0, ending="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(native_outcomes(self.out, {"poly"})["poly"]["exports"], ["f"])
 
     def test_refusals(self):
         for code, aligned, name in [(3, False, "poly"), (4, True, "crc"), (4, False, "poly")]:

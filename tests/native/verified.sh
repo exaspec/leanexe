@@ -13,14 +13,16 @@ stage=$(mktemp -d "$dir/.stage.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 rm -f "$dir/outcomes.tsv"
 : > "$stage/outcomes.tsv"
-cat > "$stage/modules"
-[[ -s $stage/modules ]] || { echo 'no native modules requested' >&2; exit 1; }
+mapfile -t modules
+(( ${#modules[@]} )) || { echo 'no native modules requested' >&2; exit 1; }
 # Invalidate every requested pair before starting any translation, including on partial failure.
-while IFS=: read -r module constant name; do
+for row in "${modules[@]}"; do
+  IFS=: read -r module constant name <<< "$row"
   [[ $module && $constant && $name =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
   rm -f -- "$dir/$name" "$dir/$name.exports"
-done < "$stage/modules"
-while IFS=: read -r module constant name; do
+done
+for row in "${modules[@]}"; do
+  IFS=: read -r module constant name <<< "$row"
   status=0
   lake env .lake/build/bin/native-verified build "$@" "$module" "$constant" "$name" "$stage" \
     </dev/null || status=$?
@@ -51,5 +53,5 @@ while IFS=: read -r module constant name; do
   mv "$stage/$name.exports" "$dir/"
   digest=$(sha256sum < "$dir/$name")
   printf '%s\tbuilt\t0\t%s\n' "$name" "${digest%% *}" >> "$stage/outcomes.tsv"
-done < "$stage/modules"
+done
 mv "$stage/outcomes.tsv" "$dir/"

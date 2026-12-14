@@ -43,6 +43,7 @@ public import Library.Numerics.Float64.Asin.Master
 public import Library.Numerics.Float64.Asinh.Master
 public import Library.Numerics.Float64.Atan.Master
 public import Library.Numerics.Float64.Bessel.Master
+public import Library.Numerics.Float64.Bessel.ScaledMaster
 public import Library.Numerics.Float64.Cbrt.Master
 public import Library.Numerics.Float64.Erf.Master
 public import Library.Numerics.Float64.Erfc.Master
@@ -251,6 +252,7 @@ master_registry [
   Library.Numerics.Float64.Bessel.y1_master,
   Library.Numerics.Float64.Bessel.jn_master,
   Library.Numerics.Float64.Bessel.yn_master,
+  Library.Numerics.Float64.Bessel.ynScaled_master,
   Library.Numerics.Float64.Cbrt.cbrt_master,
   Library.Numerics.Float64.Erf.erf_master,
   Library.Numerics.Float64.Erfc.erfc_master,

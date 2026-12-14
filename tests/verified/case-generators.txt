@@ -63,3 +63,4 @@ cbrt:verified-cases-float64
 sincos:verified-cases-float64
 logsumexp:verified-cases-float64
 bessel:verified-cases-bessel
+besselscaled:verified-cases-bessel

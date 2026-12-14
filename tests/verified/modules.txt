@@ -106,6 +106,7 @@ Library.Random.Lcg.Verified:Library.Random.Lcg.compiled.module:lcg
 Library.Random.ParkMiller.Verified:Library.Random.ParkMiller.compiled.module:parkmiller
 Library.Random.Xorshift.Verified:Library.Random.Xorshift.compiled.module:xorshift
 Library.Numerics.Float64.Bessel.Compiled:Library.Numerics.Float64.Bessel.compiled.module:bessel
+Library.Numerics.Float64.Bessel.ScaledCompiled:Library.Numerics.Float64.Bessel.scaledCompiled.module:besselscaled
 Library.Numerics.Float64.Tgamma.Compiled:Library.Numerics.Float64.Tgamma.compiled.module:tgamma
 Library.Numerics.Float64.Lgamma.Compiled:Library.Numerics.Float64.Lgamma.compiled.module:lgamma
 Library.Numerics.Float64.Erfc.Compiled:Library.Numerics.Float64.Erfc.compiled.module:erfc

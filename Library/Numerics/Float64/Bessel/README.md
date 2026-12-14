@@ -287,6 +287,14 @@ finite binade with the original sign can replace an infinity. This [guard theore
 holds for all orders and all binary64 arguments. A retry can cost two
 additional recurrences. The original `yn` and its accuracy theorem are unchanged.
 
+To use the opt-in version, run `make file-besselscaled cases-besselscaled` after
+the checked build. Call `ynScaled` in `build/verified/besselscaled.wasm` with the
+same arguments as `yn`. The [file proof](ScaledFile.lean) checks the emitted bytes
+and their decoding. The [call theorem](ScaledMaster.lean) transfers the Lean
+result and the guard to the export under the ready-store and space hypotheses.
+The 67 Wasmtime cases include the boundary inputs, earlier overflows, signed
+orders, orders with high bits set and special floating-point values.
+
 `make bessel-boundary` runs the [kernel checks](../../../../tests/verified/BesselBoundary.lean).
 They prove finiteness and a distance of at most 23 representable steps from each of six
 fixed reference words at orders ±171 and the three adjacent inputs centered on

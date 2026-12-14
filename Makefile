@@ -735,6 +735,25 @@ native-aligned-verified: case-lines module-case-lines
 	uv run tests/verified/cases.py --native build/native/aligned-verified --aligned --complete \
 	  --report build/native/aligned-verified/results.json <build/verified/cases.txt
 	sed -n 's/^euler|//p' build/module-cases.txt | tests/verified/calls.sh build/native/aligned-verified/euler call
+
+# A real aligned build and an expected refusal in the same manifest. The second pass starts
+# with an executable and export list under the refused name. Keep the suite's results intact.
+.PHONY: native-aligned-smoke
+native-aligned-smoke: module-case-lines
+	d=$$(mktemp -d build/aligned-smoke.XXXXXXXX); trap 'rm -rf -- "$$d"' EXIT; \
+	grep -E ':(euler|poly)$$' tests/verified/modules.txt >"$$d/modules"; \
+	sed -n 's/^euler|//p' build/module-cases.txt >"$$d/cases"; \
+	for pass in fresh populated; do \
+	  if [[ $$pass == populated ]]; then \
+	    cp "$$d/euler" "$$d/poly"; cp "$$d/euler.exports" "$$d/poly.exports"; \
+	  fi; \
+	  tests/native/verified.sh "$$d" --aligned <"$$d/modules"; \
+	  grep -Fxq $$'poly\tskipped-no-alignment-proof\t4\t-' "$$d/outcomes.tsv"; \
+	  grep -Fxq $$'euler\tbuilt\t0\t'"$$(sha256sum <"$$d/euler" | cut -d' ' -f1)" "$$d/outcomes.tsv"; \
+	  test ! -e "$$d/poly" && test ! -e "$$d/poly.exports" || exit 1; \
+	  tests/verified/calls.sh "$$d/euler" call <"$$d/cases"; \
+	  echo "$$pass: $$(wc -l <"$$d/cases") Euler calls passed and poly refused"; \
+	done
 native-verified-euler native-verified-sums: native-verified-%: module-case-lines
 	grep ':$*$$' tests/verified/modules.txt | tests/native/verified.sh build/native/verified
 	sed -n 's/^$(if $(filter sums,$*),shapes,euler)|//p' build/module-cases.txt | \

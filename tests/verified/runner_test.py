@@ -10,7 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
-from record import native_outcomes
+from record import case_manifest, check_results, native_outcomes
 
 
 def executable(path, body):
@@ -92,10 +92,12 @@ exit "$LINK"
             self.assertEqual(build.returncode, 0, build.stderr)
             digest = hashlib.sha256(self.host.read_bytes()).hexdigest()
             self.assertEqual((self.out / "outcomes.tsv").read_text(), f"poly\tbuilt\t0\t{digest}\n")
-            result = self.cases(self.case + "poly|f|i64|i64:3|9|1|2\n")
+            lines = self.case + "poly|f|i64|i64:3|9|1|2\n"
+            result = self.cases(lines)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(self.report.read_text()),
-                             [dict(module="poly", export="f", cases=2, allocations=1)])
+                             [dict(module="poly", export="f", cases=2, allocations=1,
+                                   sha256=digest, casesSha256=hashlib.sha256(lines.encode()).hexdigest())])
         self.assertNotEqual(self.cases(self.case.replace("|9", "|8")).returncode, 0)
         self.assertFalse(self.report.exists())
         self.assertNotEqual(self.cases("poly|f|i64|i64:3|9|0|2\n").returncode, 0)
@@ -130,6 +132,13 @@ exit "$LINK"
             self.assertEqual(self.build(0).returncode, 0)
             result = self.cases(self.case.replace("|9", "|trap"))
             self.assertEqual(result.returncode == 0, status == 2)
+
+    def test_uncheckable_allocations(self):
+        self.assertEqual(self.build(0).returncode, 0)
+        for fields in ["9||2", "trap|0", "trap|1|2"]:
+            result = self.cases(f"poly|f|i64|i64:3|{fields}\n")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("uncheckable allocation", result.stderr)
 
     def test_private_wasm_images(self):
         tools = self.root / "build/tools"
@@ -166,6 +175,46 @@ cat "$2"
         (files / "other.wasm").unlink()
         self.assertNotEqual(run().returncode, 0)
         self.assertFalse(self.report.exists())
+
+    def test_record_matches_each_export_its_inputs_and_binary(self):
+        self.assertEqual(self.build(0).returncode, 0)
+        path = self.root / "cases.txt"
+        path.write_text(self.case + "crc|g|i64|i64:1|0\n" + self.case.rstrip() + "|1|2")
+        manifest = case_manifest(path)
+        self.assertEqual(self.cases(self.case + self.case.rstrip() + "|1|2").returncode, 0)
+        rows = json.loads(self.report.read_text())
+        artifacts = {"poly": hashlib.sha256(self.host.read_bytes()).hexdigest()}
+        check_results(self.out, rows, manifest, artifacts)
+        for bad in [[], rows + rows, [dict(rows[0], export="other")],
+                    [dict(rows[0], cases=1)], [dict(rows[0], allocations=True)],
+                    [dict(rows[0], allocations=0)], [dict(rows[0], sha256="old")]]:
+            with self.assertRaises(SystemExit):
+                check_results(self.out, bad, manifest, artifacts)
+        path.write_text(path.read_text().replace("i64:3", "i64:4"))
+        with self.assertRaisesRegex(SystemExit, "casesSha256 mismatch"):
+            check_results(self.out, rows, case_manifest(path), artifacts)
+
+    def test_record_validates_aligned_refusals(self):
+        suite = self.root / "aligned-verified"
+        suite.mkdir()
+        required = set(Path("tests/native/aligned-modules.txt").read_text().split())
+        lines = []
+        for name in sorted(required):
+            (suite / name).write_bytes(b"example")
+            (suite / (name + ".exports")).write_text("f\n")
+            lines.append(f"{name}\tbuilt\t0\t{hashlib.sha256(b'example').hexdigest()}\n")
+        statuses = suite / "outcomes.tsv"
+        skip = "poly\tskipped-no-alignment-proof\t4\t-\n"
+        registered = required | {"poly"}
+        statuses.write_text("".join(lines) + skip)
+        self.assertEqual(native_outcomes(suite, registered)["poly"]["exit"], 4)
+        (suite / "poly.exports").touch()
+        with self.assertRaisesRegex(SystemExit, "stale output"):
+            native_outcomes(suite, registered)
+        (suite / "poly.exports").unlink()
+        statuses.write_text(skip + "".join(skip.replace("poly", name) for name in required))
+        with self.assertRaisesRegex(SystemExit, "unexpected outcome"):
+            native_outcomes(suite, registered)
 
 
 if __name__ == "__main__":

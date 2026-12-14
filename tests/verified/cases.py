@@ -12,6 +12,7 @@ Usage: uv run tests/verified/cases.py [--native DIR [--aligned] | --precompile] 
 import argparse
 from collections import Counter
 from contextlib import nullcontext
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -36,6 +37,8 @@ aligned = set(Path("tests/native/aligned-modules.txt").read_text().split()) if a
 exports = {}
 executed = Counter()
 allocation_checks = Counter()
+artifacts = {}
+inputs = {}
 failed = False
 wasmtime = "build/tools/leanexe-wasmtime-host"
 images = {}
@@ -47,6 +50,16 @@ with TemporaryDirectory(dir="build/verified") if args.precompile else nullcontex
         name, export, result, arguments, expected, live, most = (fields + ["", ""])[:7]
         if aligned is not None and name not in aligned:
             continue
+        if most and not live or expected == "trap" and live:
+            sys.exit(f"uncheckable allocation expectation on line {i}")
+        if args.report:
+            if name not in artifacts:
+                path = args.native / name if args.native else Path(f"build/verified/{name}.wasm")
+                with path.open("rb") as file:
+                    artifacts[name] = hashlib.file_digest(file, "sha256").hexdigest()
+            if (name, export) not in inputs:
+                inputs[name, export] = hashlib.sha256()
+            inputs[name, export].update((line.rstrip("\n") + "\n").encode())
         mode = "call-stats" if live else "call"
         if args.native:
             if name not in exports:
@@ -102,6 +115,7 @@ if failed:
 print(f"{executed.total()} cases executed on {len(executed)} exports, "
       f"{allocation_checks.total()} allocation checks")
 if args.report:
-    rows = [dict(module=m, export=f, cases=n, allocations=allocation_checks[m, f])
+    rows = [dict(module=m, export=f, cases=n, allocations=allocation_checks[m, f],
+                 sha256=artifacts[m], casesSha256=inputs[m, f].hexdigest())
             for (m, f), n in sorted(executed.items())]
     args.report.write_text(json.dumps(rows, indent=2) + "\n")

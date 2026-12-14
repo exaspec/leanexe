@@ -1089,7 +1089,15 @@ native executable digests, aligned refusals, engine comparison, Burgers benchmar
 shared corpus results. The hand-written `byhand` module has no file proof. The native build
 writes `outcomes.tsv` only after every requested module has a known outcome. Each row gives
 the module, outcome, exit status and executable digest when built. The record checks the
-digests again. Separate suites named in the coverage inventory supply their own evidence.
+digests again and compares refusals with the aligned module list. A refusal with a
+leftover executable or export list fails the check.
+
+For each shared export the case runner records the SHA-256 of its Wasm file or
+native executable and the SHA-256 of the case lines in execution order, with one
+newline per case. The record reconstructs these input digests, result counts and
+allocation counts from `cases.txt` and checks all three suites against them.
+Changing an input while keeping the same number of cases therefore fails.
+Separate suites named in the coverage inventory supply their own evidence.
 
 A fast build serves development only.  `lake -R -K fast=true build TARGET` builds the modules of this package with the Lean option `debug.skipKernelTC`, which makes `addDecl` add each declaration without the kernel's type check, and writes their outputs to `.lake/build-fast` in place of `.lake/build`.  [The Lake configuration](../lakefile.lean) reads the option with `get_config? fast` and sets the package's `buildDir` and `leanOptions` from it.  Lake puts a module's options in its trace, so the fast and the checked build of a module differ in trace as well as in directory, neither replaces nor reuses the other's outputs, and a change of mode rebuilds nothing that the other mode built.  The dependencies keep their checked builds, since the `-K` options reach only the root package.
 

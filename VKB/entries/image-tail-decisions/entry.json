@@ -1,0 +1,16 @@
+{
+  "id": "image-tail-decisions",
+  "goals": [
+    "LeanExe.RV32.tailPartOk s0 2048 ns LeanExe.RV32.udivmod64 n off 240 = true",
+    "reject a rehashed mutation of the last byte when the full image proof exhausts memory"
+  ],
+  "modules": ["LeanExe.RV32.Parts"],
+  "declarations": ["LeanExe.RV32.tailPartOk", "LeanExe.RV32.sliceOk", "LeanExe.RV32.udivmod64"],
+  "examples": [],
+  "unimported": {
+    "tests/baremetal/Esp32Tail.lean": [
+      "TestSupport.RV32.Esp32Tail.suffix_eq",
+      "TestSupport.RV32.Esp32Tail.suffix_checked"
+    ]
+  }
+}

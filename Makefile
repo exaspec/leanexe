@@ -860,6 +860,10 @@ esp32-file-theorems: checked-imports esp32-images
 	tests/axioms.sh tests/TestSupport/RV32/PumpWinFile.lean build/baremetal/rv32-esp32c3
 esp32-file-negative: esp32-file-theorems
 	uv run tests/baremetal/esp32-file-negative.py
+# Focused diagnosis on existing images. This does not discharge the file or board theorems.
+.PHONY: esp32-tail-negative
+esp32-tail-negative: checked-imports
+	uv run tests/baremetal/esp32-file-negative.py --tails
 esp32-board:
 	for t in $(ESP32BOARD); do $(MAKE) esp32-board-$$t || exit 1; done
 $(ESP32BOARD:%=esp32-board-%): esp32-board-%:

@@ -2,6 +2,7 @@
 # requires-python = ">=3.12"
 # ///
 """Run make esp32-file-negative after building the RV32 images and theorem imports."""
+import argparse
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -49,9 +50,22 @@ def check(source, proof, predicate):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tails", action="store_true",
+                        help="check only the last 240 bytes of each existing SRAM image")
+    args = parser.parse_args()
     for image, module, predicate in IMAGES:
-        check(Path(f"build/baremetal/rv32-esp32c3/{image}.bin"),
-              Path(f"tests/TestSupport/RV32/{module}.lean"), predicate)
+        source = Path(f"build/baremetal/rv32-esp32c3/{image}.bin")
+        if not args.tails:
+            check(source, Path(f"tests/TestSupport/RV32/{module}.lean"), predicate)
+        elif predicate == "tailPartOk":
+            proof = Path("tests/baremetal/Esp32Tail.lean")
+            with TemporaryDirectory() as tmp:
+                copy = Path(tmp) / "sram.bin"
+                copy.write_bytes(source.read_bytes())
+                print(f"{source.name}: checking only the final 240 bytes", flush=True)
+                subprocess.run(["tests/axioms.sh", proof, tmp], check=True)
+                check(copy, proof, "suffixOk")
 
 
 if __name__ == "__main__":

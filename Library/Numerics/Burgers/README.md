@@ -70,8 +70,13 @@ each slab's left endpoint in rational arithmetic, then rounds the new coefficien
 It adds the coefficient differences at each join and a uniform allowance for rounding within
 each slab. [TimeShift.lean](TimeShift.lean) proves the binomial translation and the two
 pointwise bounds for arbitrary rounded rows and bases bounded by one. The conversion
-to binary64, the propagation through the energy estimate and the spatial aggregation
-remain outside these proofs. Only the baseline column contains certified bounds.
+to binary64 and the propagation across shifted slabs remain outside these proofs.
+[CellEnergy.lean](CellEnergy.lean) bounds the integral of the squared residual
+by the average squared cell bound on the unit period and applies it in `burgers_slab`
+for every time in the slab. This result assumes continuous residuals, pointwise
+cell enclosures, the slope bound and a classical solution. The experimental code
+that constructs the enclosures has no end-to-end theorem. Only the baseline column
+contains certified bounds.
 
 | Input in corpus order | Limit | Baseline charge | Shift charge | Baseline | Spatial experiment | Time experiment |
 |---|---:|---:|---:|---:|---:|---:|

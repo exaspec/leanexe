@@ -1,0 +1,24 @@
+{
+  "id": "bessel-order-certificates",
+  "goals": [
+    "Accurate (jn n x) (Jn (value x.toBits) n) k",
+    "Accurate (ynScaled n (Float.ofBits w)) (Yn (value w) n) k",
+    "a relative error for a computed word against the real value of a recurrence"
+  ],
+  "modules": ["Library.Numerics.Float64.Bessel.OrderAccuracy"],
+  "declarations": [
+    "Library.Numerics.Float64.Bessel.SeriesBounds.series",
+    "Library.Numerics.Float64.Bessel.OrderBounds.advance_ok",
+    "Library.Numerics.Float64.Bessel.OrderBounds.jn_ok",
+    "Library.Numerics.Float64.Bessel.OrderBounds.yn_ok",
+    "Library.Numerics.Float64.Bessel.OrderAccuracy.sound",
+    "Library.Numerics.Float64.Bessel.OrderAccuracy.opposite"
+  ],
+  "examples": ["Library.Numerics.Float64.Bessel.OrderAccuracy.yn_certificate"],
+  "unimported": {
+    "tests/verified/BesselReal.lean": [
+      "Library.Numerics.Float64.Bessel.OrderAccuracy.j10",
+      "Library.Numerics.Float64.Bessel.OrderAccuracy.center"
+    ]
+  }
+}

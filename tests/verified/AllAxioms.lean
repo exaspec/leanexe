@@ -9,7 +9,9 @@ reaches an axiom other than `propext`, `Classical.choice`, and `Quot.sound`, suc
 `Lean.ofReduceBool`, or an axiom that a file declares.  For each such axiom it prints a chain of
 uses from a declaration of the repository to the axiom.  It covers the declarations that no
 `#print axioms` names, which the build's audit of the reports does not.
-Usage: lake env lean --run tests/verified/AllAxioms.lean [MODULE...]
+Usage: lake env lean --run tests/verified/AllAxioms.lean [--full] [MODULE...]
+For a focused walk of only the named imports and their dependencies use
+make axioms-modules AUDIT_MODULES="...". The release audit always includes all roots.
 -/
 
 open Lean
@@ -23,7 +25,13 @@ def ours (m : Name) : Bool := roots.any (·.isPrefixOf m)
 
 def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
-  let modules := roots ++ args.toArray.map String.toName
+  let focused := args.head? == some "--only"
+  let names := (if focused || args.head? == some "--full" then args.drop 1 else args).toArray.map String.toName
+  if focused && (names.isEmpty || !names.all ours) then
+    IO.eprintln "axioms: supply at least one module of this repository"
+    return 1
+  let modules := if focused then names else roots ++ names
+  if focused then IO.println s!"focused axiom walk of {names} and their imports"
   let env ← importModules (modules.map ({ module := · })) {} (trustLevel := 1024)
   let mut parent : Std.HashMap Name Name := {}
   let mut stack : Array Name := #[]
@@ -50,6 +58,9 @@ def main (args : List String) : IO UInt32 := do
           parent := parent.insert d n
           stack := stack.push d
   IO.println s!"axioms: {starts} declarations of the repository, {visited} constants reached"
+  if starts == 0 then
+    IO.eprintln "axioms: found no declarations of this repository"
+    return 1
   if bad.isEmpty then
     IO.println "axioms: every declaration uses only propext, Classical.choice, and Quot.sound"
     return 0

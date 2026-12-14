@@ -72,7 +72,10 @@ verification-record:
 checked-imports:
 	lake env tests/verified/checked-env.sh
 axioms:
-	lake env tests/verified/checked-env.sh lean -j1 --run tests/verified/AllAxioms.lean $(AXIOM_MODULES)
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/verified/AllAxioms.lean --full $(AXIOM_MODULES)
+
+axioms-modules:
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/verified/AllAxioms.lean --only $(AUDIT_MODULES)
 
 # A separate, same-kernel replay of the repository's built declarations.
 replay: build
@@ -753,10 +756,11 @@ native-bytes:
 	tests/wasi/bytecases.sh build/native/bytes/literals <tests/wasi/literals.tsv
 
 # Random C programs: the Lean copy of Clight against CompCert's interpreter, then against the Rocq
-# evaluator proved sound for CompCert's semantics.  Need CCOMP for AArch64, coqc, and COMPCERT_TREE,
-# a CompCert 3.18 tree with built proofs.
+# evaluator proved sound for CompCert's semantics.  Match CLIGHT_ARCH (aarch64, x86_64 or arm) to
+# CCOMP and COMPCERT_TREE.  Need coqc and a CompCert 3.18 tree with built proofs.
+CLIGHT_ARCH ?= aarch64
 native-clight:
-	tests/native/clight.sh 7 300 aarch64
+	tests/native/clight.sh 7 300 $(CLIGHT_ARCH)
 clight-rocq: native-clight
 	tests/native/clight-rocq.sh build/native/clight/7 "$$COMPCERT_TREE"
 
@@ -1255,7 +1259,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 	mkdir -p build/tools
 	cc -std=c11 -O2 -Wall -Wextra -Werror -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
 
-.PHONY: native-placements bessel-boundary float-words burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
+.PHONY: axioms-modules native-placements bessel-boundary float-words burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \

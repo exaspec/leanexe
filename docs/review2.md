@@ -23,6 +23,21 @@ hypotheses. The second measures the difference from a finer numerical reference.
 shifting reduced the experimental number on this case to 0.005720, while the remaining
 admitted held-out miss still measured 0.017383 against tolerance 0.01.
 
+### Focused verification during development
+
+Run the following after a checked build of the selected modules.
+
+```sh
+make axioms-modules AUDIT_MODULES="Library.Numerics.Burgers.ShiftEnergy Library.Numerics.Burgers.CellEnergy Library.Numerics.Float64.Bessel.Scaled LeanExe.ProofKit.NaNWords LeanExe.RV32.Proof.Step"
+make clight-rocq CLIGHT_ARCH=x86_64
+```
+
+The first target follows all declarations from these modules and their project imports.
+An empty list or an external root fails. The release command `make axioms` still imports
+all six roots. The second target requires a built `clight-diff` and a CompCert tree
+matching the selected architecture. The default remains `aarch64` for cross builds.
+The Lean Clight model distinguishes NaN propagation on x86-64 and AArch64.
+
 ### Proof and test notes
 
 The first word-cost calculation counted six series in the time derivative. Expanding the

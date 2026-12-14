@@ -1,6 +1,7 @@
 module
 
 public import Demos.Pump.Window
+public import Demos.Pump.Exact
 public import LeanExe.Dialect.Lemmas
 
 @[expose] public section

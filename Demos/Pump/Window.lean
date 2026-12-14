@@ -1,6 +1,6 @@
 module
 
-public import Demos.Pump.Exact
+public import LeanExe.Dialect.Loop
 
 @[expose] public section
 

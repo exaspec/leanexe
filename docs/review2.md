@@ -34,7 +34,7 @@ CompCert on x86-64 after comparing the translation with the Clight program parse
 |---|---:|---:|---:|---:|---|
 | `floats` | 1,141 | 18 | 0 | 1,141 | Passed |
 | `floats32` | 2,777 | 36 | 2,775 | 2,777 | Passed |
-| `bessel` | 306 | 6 | 0 | 306 | Pending |
+| `bessel` | 306 | 6 | 0 | 306 | Encoding and decoding only |
 | `besselscaled` | 67 | 1 | 0 | 67 | Passed |
 | `burgers` | 127 | 2 | 127 | 127 | Passed |
 
@@ -42,6 +42,11 @@ The [focused float generator](../Verified/Examples/FloatCases.lean) reproduced a
 original lines byte for byte. The Wasmtime runner precompiles each module in a private
 directory for one invocation. Each case still starts a fresh process and store. The
 trap check requires exit 2 and the expected trap message.
+
+For the original Bessel file, I ran the kernel's `file_theorems` check against
+`Bessel.compiled.bytes`. It verified that the file encodes and decodes to the
+compiled module. The [full check](../Library/Numerics/Float64/Bessel/BesselFile.lean)
+using `BesselBytes.bessel_module_accuracy` still needs the numerical proof build.
 
 <details>
 <summary>SHA-256 digests of the five Wasm files</summary>
@@ -56,9 +61,29 @@ c9af3873f1b0b2ff040cbc3c826bb3e7d6703afdffb294e3e39d8245df8c8db7  burgers.wasm
 
 </details>
 
-### Checks on 14 December
+### CompCert and Clight
 
-- **CompCert.** I built [tag v3.18](https://github.com/AbsInt/CompCert/tree/14d616046360a0b2611ebdfc2f98368af402e1f7) for x86-64 with Coq 8.20.1 and OCaml 5.3.0. The tag's changelog says 3.18 while its `VERSION` file and both binaries report 3.17. `make rocq` passed the assumptions comparison. `make clight-rocq CLIGHT_ARCH=x86_64` passed 921 programs through the CompCert interpreter and 37 batches through the Rocq evaluator. No program exhausted its fuel. Selecting AArch64 would change 10 of the 21 NaN cases and one of the 300 random cases.
+I built [CompCert tag v3.18](https://github.com/AbsInt/CompCert/tree/14d616046360a0b2611ebdfc2f98368af402e1f7)
+with Coq 8.20.1 and OCaml 5.3.0 for x86-64 and little-endian AArch64. The tag's
+changelog says 3.18 while its `VERSION` file, `ccomp` and `clightgen` report 3.17.
+The AArch64 build used `-no-runtime-lib` for cross-checking on the x86-64 host.
+
+For **each target**, `make rocq` passed the assumptions comparison and
+`make clight-rocq` checked 921 programs with the CompCert interpreter and 37
+batches with the Rocq evaluator. No program exhausted its fuel. The two target
+models gave different results on 10 of 21 NaN programs and one of 300 random
+programs. All 300 trace and 300 input programs agreed between these two models.
+
+The original Clight N comparison accepted the GCD instance with an x86-64
+tree even though [N](../clightn/N.nsx) uses AArch64 floating-point semantics.
+Comparing the constants and sorts of the 23 assumed equations cannot detect
+different NaN choices. The [driver](../clightn/check.py) now checks the compiler
+target, byte order and Rocq load path before deleting earlier results.
+[Five regression cases](../clightn/target_test.py) cover invalid configurations
+and an unknown instance.
+
+### Other checks on 14 December
+
 - The focused axiom walk started from 45,456 project declarations and reached 105,208 constants. It found only `propext`, `Classical.choice` and `Quot.sound`. Empty inputs and an extra test axiom failed separately. The scaled Bessel and budgeted Burgers call theorems also passed isolated kernel replay.
 - **Float output.** `make float-words` matched all 48 raw inputs on both engines. [The proof](../LeanExe/ProofKit/NaNWords.lean) covers the integer predicate and selection on all float encodings. The microbenchmark includes the adapter call. It provides no cost estimate for changing the compiler.
 - **Bessel.** [Kernel checks](../tests/verified/BesselBoundary.lean) prove finiteness and a maximum distance of 23 representable steps from six reference words. The integer series reproduced those words. The largest measured error was 22.936 modulus units. The [guard](../Library/Numerics/Float64/Bessel/ScaledGuarantee.lean) proves that any change preserves the sign of an infinity and produces a value in the largest finite exponent range. Splitting the generator preserved the 306 original Bessel lines and the remaining 1,538 lines byte for byte.

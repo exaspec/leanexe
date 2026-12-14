@@ -6,17 +6,22 @@
 Every requested export must run. --aligned selects the explicitly aligned native suite.
 --complete checks executed modules against the registry, apart from the separate suites in
 no-cases.txt. --report records per-export result and allocation check counts for a successful run.
-Usage: uv run tests/verified/cases.py [--native DIR [--aligned]] [--complete] [--report FILE]
+--precompile compiles each Wasm file once per run. Each call still uses a new process and store.
+Usage: uv run tests/verified/cases.py [--native DIR [--aligned] | --precompile] [--complete] [--report FILE]
 """
 import argparse
 from collections import Counter
+from contextlib import nullcontext
 import json
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--native", type=Path)
+host = parser.add_mutually_exclusive_group()
+host.add_argument("--native", type=Path)
+host.add_argument("--precompile", action="store_true")
 parser.add_argument("--aligned", action="store_true")
 parser.add_argument("--complete", action="store_true")
 parser.add_argument("--report", type=Path)
@@ -32,44 +37,55 @@ exports = {}
 executed = Counter()
 allocation_checks = Counter()
 failed = False
-for i, line in enumerate(sys.stdin, 1):
-    fields = line.rstrip("\n").split("|")
-    if not 5 <= len(fields) <= 7 or not all(fields[:3]):
-        sys.exit(f"invalid case on line {i}")
-    name, export, result, arguments, expected, live, most = (fields + ["", ""])[:7]
-    if aligned is not None and name not in aligned:
-        continue
-    mode = "call-stats" if live else "call"
-    if args.native:
-        if name not in exports:
-            path = args.native / f"{name}.exports"
-            if not path.is_file():
-                sys.exit(f"{name}: missing native export list {path}")
-            exports[name] = set(path.read_text().splitlines())
-        if export not in exports[name]:
-            sys.exit(f"{name}: missing native export {export}")
-        program = [args.native / name, mode]
-    else:
-        program = ["build/tools/leanexe-wasmtime-host", mode, f"build/verified/{name}.wasm"]
-    run = subprocess.run(program + [export, result, *arguments.split()], capture_output=True, text=True)
-    executed[name, export] += 1
-    lines = run.stdout.splitlines()
-    if expected == "trap":
-        ok = run.returncode != 0 and "wasm `unreachable` instruction executed" in run.stderr
-    else:
-        ok = run.returncode == 0
-        if live:
-            stats = lines.pop().split() if lines else []
-            ok = ok and len(stats) == 3 and stats[0] == "stats" and all(w.isdecimal() for w in stats[1:])
-            if ok:
-                allocs, frees = map(int, stats[1:])
-                allocation_checks[name, export] += 1
-                ok = allocs - frees == int(live) and (not most or allocs <= int(most))
-        ok = ok and " ".join(lines) == expected
-    if not ok:
-        failed = True
-        print(f"{name} {export} {arguments}: expected {expected}, live {live}, at most {most}: "
-              f"exit {run.returncode}, {run.stdout!r} {run.stderr.strip()}", file=sys.stderr)
+wasmtime = "build/tools/leanexe-wasmtime-host"
+images = {}
+with TemporaryDirectory(dir="build/verified") if args.precompile else nullcontext() as directory:
+    for i, line in enumerate(sys.stdin, 1):
+        fields = line.rstrip("\n").split("|")
+        if not 5 <= len(fields) <= 7 or not all(fields[:3]):
+            sys.exit(f"invalid case on line {i}")
+        name, export, result, arguments, expected, live, most = (fields + ["", ""])[:7]
+        if aligned is not None and name not in aligned:
+            continue
+        mode = "call-stats" if live else "call"
+        if args.native:
+            if name not in exports:
+                path = args.native / f"{name}.exports"
+                if not path.is_file():
+                    sys.exit(f"{name}: missing native export list {path}")
+                exports[name] = set(path.read_text().splitlines())
+            if export not in exports[name]:
+                sys.exit(f"{name}: missing native export {export}")
+            program = [args.native / name, mode]
+        else:
+            wasm = Path(f"build/verified/{name}.wasm")
+            if directory is not None:
+                if name not in images:
+                    # Only deserialize files created by this invocation of the host.
+                    image = Path(directory) / f"{len(images)}.cwasm"
+                    subprocess.run([wasmtime, "compile", wasm, image], check=True)
+                    images[name] = image
+                wasm = images[name]
+            program = [wasmtime, mode, wasm]
+        run = subprocess.run(program + [export, result, *arguments.split()], capture_output=True, text=True)
+        executed[name, export] += 1
+        lines = run.stdout.splitlines()
+        if expected == "trap":
+            ok = run.returncode == 2 and "wasm `unreachable` instruction executed" in run.stderr
+        else:
+            ok = run.returncode == 0
+            if live:
+                stats = lines.pop().split() if lines else []
+                ok = ok and len(stats) == 3 and stats[0] == "stats" and all(w.isdecimal() for w in stats[1:])
+                if ok:
+                    allocs, frees = map(int, stats[1:])
+                    allocation_checks[name, export] += 1
+                    ok = allocs - frees == int(live) and (not most or allocs <= int(most))
+            ok = ok and " ".join(lines) == expected
+        if not ok:
+            failed = True
+            print(f"{name} {export} {arguments}: expected {expected}, live {live}, at most {most}: "
+                  f"exit {run.returncode}, {run.stdout!r} {run.stderr.strip()}", file=sys.stderr)
 if not executed:
     sys.exit("no cases executed")
 if args.complete:

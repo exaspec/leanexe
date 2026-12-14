@@ -128,13 +128,13 @@ module-case-lines:
 # tests/verified/no-cases.txt with cases; cases-NAME runs those of one module.  Need uv and the
 # Wasmtime host.
 cases: emit case-lines
-	uv run tests/verified/cases.py --complete --report build/verified/results.json <build/verified/cases.txt
+	uv run tests/verified/cases.py --precompile --complete --report build/verified/results.json <build/verified/cases.txt
 	node tests/verified/coverage.mjs
 cases-euler cases-sums: module-cases
 cases-gpt: gpt
 cases-linerating: linerating
 $(patsubst %,cases-%,$(filter-out gpt euler sums linerating,$(VERIFIED))): cases-%: emit-% case-lines-%
-	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py
+	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py --precompile
 
 # The numerical functions' accuracy, and the limb arithmetic of the string conversions, in native
 # Lean against references computed with Lean's integers.

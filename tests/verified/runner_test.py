@@ -124,6 +124,49 @@ exit "$LINK"
                                    input="f|i64|i64:3|9\n", text=True, capture_output=True)
             self.assertEqual(calls.returncode == 0, status == 0)
 
+    def test_trap_requires_host_trap_exit(self):
+        for status in [0, 1, 2]:
+            executable(self.fake, f"echo 'wasm `unreachable` instruction executed' >&2\nexit {status}\n")
+            self.assertEqual(self.build(0).returncode, 0)
+            result = self.cases(self.case.replace("|9", "|trap"))
+            self.assertEqual(result.returncode == 0, status == 2)
+
+    def test_private_wasm_images(self):
+        tools = self.root / "build/tools"
+        tools.mkdir(parents=True)
+        files = self.root / "build/verified"
+        files.mkdir()
+        executable(tools / "leanexe-wasmtime-host", """
+if [[ $1 == compile ]]; then
+  echo "$3" >> compiled
+  cp "$2" "$3"
+  exit 0
+fi
+cat "$2"
+""")
+        runner = Path("tests/verified/cases.py").resolve()
+
+        def run():
+            return subprocess.run(["uv", "run", runner, "--precompile", "--report", self.report],
+                                  input=self.case + self.case.replace("poly", "other") + self.case,
+                                  cwd=self.root, text=True, capture_output=True)
+
+        (files / "poly.wasm").write_text("9\n")
+        (files / "other.wasm").write_text("9\n")
+        result = run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        images = (self.root / "compiled").read_text().splitlines()
+        self.assertEqual(len(images), 2)
+        self.assertEqual(len(set(images)), 2)
+        self.assertFalse(any((self.root / path).exists() for path in images))
+        (files / "poly.wasm").write_text("8\n")
+        self.assertNotEqual(run().returncode, 0)
+        self.assertFalse(self.report.exists())
+        (files / "poly.wasm").write_text("9\n")
+        (files / "other.wasm").unlink()
+        self.assertNotEqual(run().returncode, 0)
+        self.assertFalse(self.report.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

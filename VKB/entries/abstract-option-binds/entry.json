@@ -1,0 +1,11 @@
+{
+  "id": "abstract-option-binds",
+  "goals": [
+    "step P σ code s = exec P σ i s",
+    "rewrite a pair of successful Option binds without reducing a symbolic decoder",
+    "a kernel memory limit after simp only with a round-trip theorem"
+  ],
+  "modules": ["LeanExe.RV32.Proof.Machine"],
+  "declarations": ["LeanExe.RV32.step_at", "LeanExe.RV32.decode_encode"],
+  "examples": ["LeanExe.RV32.reach_exec", "LeanExe.RV32.steps_exec"]
+}

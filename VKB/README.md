@@ -111,6 +111,7 @@ An entry names existing declarations instead of restating them.  When several pr
 | [Runs on boards and emulators](entries/run-evidence/README.md) | States what a run on a board, under an emulator, or on a Linux host shows and the conditions under which it supports a theorem, and runs stubs at requests that compiled programs never make. |
 | [Hardware facts and trusted assumptions](entries/hardware-facts/README.md) | Cites a primary source for each fact about the hardware, an engine, or the Linux kernel and keeps a trusted item's claim apart from its evidence. |
 | [Kernel evaluation costs](entries/kernel-evaluation-costs/README.md) | Finds the comparison that makes the kernel evaluate a large literal or a projected term. |
+| [Two successful Option binds](entries/abstract-option-binds/README.md) | Avoids kernel evaluation of a decoder at a symbolic encoding. |
 | [Definitions that the kernel evaluates](entries/kernel-evaluated-definitions/README.md) | Gives an evaluated definition a form that computes each value once, or evaluates it natively and has the kernel check the literal. |
 | [Generator orbits](entries/generator-orbits/README.md) | Proves periods, equidistribution, and jump-ahead of word generators. |
 | [Sorting and selection](entries/sorted-permutation/README.md) | Proves a sort or a selection through the unique sorted permutation. |

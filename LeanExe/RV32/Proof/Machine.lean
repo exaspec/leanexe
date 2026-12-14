@@ -132,13 +132,23 @@ theorem CodeAt.cons {a : UInt32} {i : Instr} {l : List Instr} :
   rw [show i :: l = [i] ++ l from rfl, CodeAt.append]
   simp
 
+/-- Keep both functions abstract when checking the two successful binds. In particular
+the kernel need not reduce a decoder on a symbolic encoding during conversion. -/
+private theorem bind_decoded {α β γ : Type} {input : Option α} {w : α} {i : β}
+    (read : α → Option β) (run : β → Option γ) (hw : input = some w) (hi : read w = some i) :
+    (input >>= fun v => read v >>= run) = run i := by
+  rw [hw]
+  change (read w >>= run) = run i
+  rw [hi]
+  rfl
+
 /-- At a placed instruction, a step executes it. -/
 theorem step_at {s : State} {i : Instr} (h : CodeAt code s.pc [i]) :
     step P σ code s = exec P σ i s := by
   have h0 := h 0 (by simp)
   rw [show (4 : UInt32) * UInt32.ofNat 0 = 0 from rfl, UInt32.add_zero,
     List.getElem_cons_zero] at h0
-  simp only [step, h0, Option.bind_eq_bind, Option.bind_some, decode_encode]
+  exact bind_decoded decode (fun j => exec P σ j s) h0 (decode_encode i)
 
 /-- A step at a placed instruction that executes, followed by more steps. -/
 theorem reach_exec {s t u : State} {i : Instr} (hc : CodeAt code s.pc [i])

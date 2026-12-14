@@ -566,3 +566,7 @@ lean_exe «native-verified» where
 lean_exe «native-module-cases» where
   srcDir := "tests"
   root := `TestSupport.Native.ModuleCases
+
+lean_exe «verified-cases-bessel» where
+  srcDir := "tests"
+  root := `TestSupport.Numerics.BesselCasesMain

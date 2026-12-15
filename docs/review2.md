@@ -195,10 +195,13 @@ before running Lean.
 | Integer sum | 110,648 | Full `int_file` and `int_board` | Rejected by `tailPartOk` in `IntFile.lean` |
 | Sliding window | 133,936 | Full `win_file` and `pumpwin_board` | Rejected by `tailPartOk` in `PumpWinFile.lean` |
 
-The checks above completed across several invocations after interruptions.
-The [mutation driver](../tests/baremetal/esp32-file-negative.py) now prints
-each verified row as it finishes. A focused retry uses the same proof and
-predicate. Only a complete three-image run publishes `mutations.json`.
+The positive proofs completed across separate invocations after interruptions.
+The [mutation driver](../tests/baremetal/esp32-file-negative.py) then checked
+all three altered copies in one uninterrupted run at [`87a4a7c`](https://github.com/exaspec/leanexe/commit/87a4a7c6867e2f173e67999d7beef1b15ec5e0a4).
+It wrote `build/baremetal/rv32-esp32c3/mutations.json` with SHA-256
+`8745c6ce5f08ebc77d97c20b2ad63cadf55b891dda9a22824aabbe2741ebed6a`.
+I independently recomputed the six digests and checked the offsets, masks,
+proof files and failed decisions against the report and run log.
 
 <details>
 <summary>SHA-256 before and after flipping the low bit of the last byte</summary>
@@ -291,7 +294,8 @@ whose dependencies were available passed the knowledge-base checker,
 including the RV32 step and image-tail entries.
 
 A release still needs the full build, axiom audit, replay, knowledge base,
-case, file and ESP32 image checks. The AArch64 measurements require an
+case and file checks. Repeat `make esp32-file-negative` in a single
+invocation on the release revision. The AArch64 measurements require an
 AArch64 host. No board tests, release record, pull request or merge were
 performed.
 

@@ -10,11 +10,11 @@ implementation. The merge checklist remains open.
 
 | Area | Evidence | Remaining work |
 |---|---|---|
-| Native runner | Eight runner tests, three placement tests, two image diagnostic tests, two status tests and the coverage test passed. The aligned test ran 3,096 Euler calls in both clean and populated directories. `poly` refused with exit 4 both times and the stale binary and exports disappeared. | Repeat both full native suites on clean and populated directories. |
-| Export coverage | The focused run of 52 calls covered all 20 linear algebra and tree exports. The audit now pins 83 names, including both float modules, both Burgers exports, six original Bessel functions and `ynScaled`. | Inventory the full shared corpus. The legacy `bessel` module exports 34 additional helpers without direct cases. |
-| Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. The walk reached 105,208 constants. | Complete the full build, axiom walk, replay and release record. |
+| Native runner | Twelve runner tests, three placement tests, two image diagnostic tests, two status tests and the coverage test passed. The aligned test ran 3,096 Euler calls in both clean and populated directories. `poly` refused with exit 4 both times and the stale binary and exports disappeared. | Repeat both full native suites on clean and populated directories. |
+| Export coverage | The focused run of 52 calls covered all 20 linear algebra and tree exports. The audit now pins 136 names. A second focused run exercised every export of the Bessel, scaled Bessel, trig and log modules. | Inventory the full shared corpus, including helper exports of the remaining modules. |
+| Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. The walk reached 105,208 constants. The release driver now checks artifact and input digests and requires a separate full kernel replay. | Complete the full build, axiom walk, replay and release record. |
 | Float bits | Wasmtime matched all 75 raw results. V8 13.6.233.17-node.66 differed on 24 NaNs and failed strict mode. All 75 normalized V8 words matched. | Keep the [engine restriction](design.md). Output normalization leaves internal uses of noncanonical NaNs open. |
-| Numerical tests | `make accuracy-HypotAccuracy` matched all 123,014 integer references. `make accuracy-BesselAccuracy` confirmed the six original overflows. The opt-in [scaled export](../Library/Numerics/Float64/Bessel/ScaledMaster.lean) recovered all six in Lean, Wasm and native C. | Prove a general error bound for recovered outputs. Order 10 at 10 has regression inputs and still needs a wider theorem. |
+| Numerical tests | `make accuracy-HypotAccuracy` matched all 123,014 integer references. `make accuracy-BesselAccuracy` confirmed the six original overflows. The opt-in [scaled export](../Library/Numerics/Float64/Bessel/ScaledMaster.lean) recovered all six in Lean, Wasm and native C. | Extend the new pointwise proofs to a uniform bound for recovered outputs and the remaining general-order region. |
 | Burgers | The new [master theorem](../Library/Numerics/Burgers/BudgetMaster.lean), file proof, 127 Wasm cases with allocation checks, 75 rational reference checks and frozen benchmark passed. Three new proof modules passed separate kernel replay. | Neither [tightening experiment](../Library/Numerics/Burgers/README.md#comparison-on-the-frozen-inputs) raised the held-out count above two of four. Keep the budgeted baseline. The real estimates now have proofs. The numerical implementation still needs an end-to-end theorem. |
 
 The bound of 0.116299 on the published 64 × 32 grid and the sampled error estimate of
@@ -25,7 +25,7 @@ admitted held-out miss still measured 0.017383 against tolerance 0.01.
 
 ### Focused executable checks on 14 December
 
-The checked builds emitted five Wasm files. Each case compared a result or an expected
+The first focused run used five Wasm files. Each case compared a result or an expected
 trap. Allocation checks are a subset of the calls. The native column counts calls through
 CompCert on x86-64 after comparing the translation with the Clight program parsed by
 `clightgen`. Both paths passed all 4,418 calls with 2,902 allocation checks. All five native modules also passed on a second run in populated directories.
@@ -43,13 +43,53 @@ original lines byte for byte. The Wasmtime runner precompiles each module in a p
 directory for one invocation. Each case still starts a fresh process and store. The
 trap check requires exit 2 and the expected trap message.
 
+The six-module `make float64-check WORKERS=3` run passed. The largest
+distances from the references were zero steps for `hypot` and `cbrt`, and
+one step for `sincos`, `logistic` and `log1pexp`. The largest observed
+`logsumexp` error was 0.676 of its bound, rounded up. The exact rounding,
+exponent and remainder tests agreed bit for bit.
+
+### Bessel accuracy and additional Wasm coverage
+
+[Three call theorems](../tests/verified/BesselReal.lean) now bound the error
+against the real functions under the usual store and space hypotheses. The
+bounds below are multiples of `2⁻⁵³` times the magnitude of the real value.
+
+| Argument | Export | Bound |
+|---|---|---:|
+| Order 10 at 10 | `jn` | 6 |
+| Order 10 at 10 | `yn`, `ynScaled` | 2 |
+| Orders ±171 at the predecessor of `0x1.f324ae2682cfdp+0` | `ynScaled` | 17 |
+| Orders ±171 at that input | `ynScaled` | 3 |
+| Orders ±171 at its successor | `ynScaled` | 23 |
+
+The [enclosure proof](../VKB/entries/bessel-order-certificates/README.md)
+uses exact rationals for the defining series and the recurrence. The series,
+recurrence and accuracy modules each passed axiom checks and separate kernel
+replay. The six recovered answers and three order-ten answers require no
+assumption about the precision of the offline reference computation.
+
+The second Wasmtime run covered all 60 exports of the following four modules.
+The two Bessel rows include the original cases above. The new 110 calls
+directly exercise all 34 helpers. Of those, 52 are also applicable to
+`trig` and six to `log`. I used the argument lists and calls from the shared
+generator for the three public trig and log functions in a focused run.
+No call in this table checked allocations.
+
+| Module | Calls | Exports |
+|---|---:|---:|
+| `bessel` | 416 | 40 |
+| `besselscaled` | 67 | 1 |
+| `trig` | 1,592 | 15 |
+| `log` | 236 | 4 |
+
 For the original Bessel file, I ran the kernel's `file_theorems` check against
 `Bessel.compiled.bytes`. It verified that the file encodes and decodes to the
 compiled module. The [full check](../Library/Numerics/Float64/Bessel/BesselFile.lean)
 using `BesselBytes.bessel_module_accuracy` still needs the numerical proof build.
 
 <details>
-<summary>SHA-256 digests of the five Wasm files</summary>
+<summary>SHA-256 digests of the Wasm files in these two runs</summary>
 
 ```text
 2b1cf8b777f889cca4041fc1ce9725df2adda12eeaa192f5441a751b39b2204b  floats.wasm
@@ -57,6 +97,8 @@ dd4ce894e6c83fb9802f8bf332d7726b38ac0a2c1a26220dd1ca910eb792cf9a  floats32.wasm
 77bcad31aa7fe344903c103912afac4779b88b48e1a848ab4d7e95da2db04d57  bessel.wasm
 7937b7d5033e0806b293a58499b47809c140948b03b8c4b58e0b4a55dd2814a5  besselscaled.wasm
 c9af3873f1b0b2ff040cbc3c826bb3e7d6703afdffb294e3e39d8245df8c8db7  burgers.wasm
+9009d8f5a1abf127339013784abc1225b1be6a5cafb5be56d959fb94899bd8ca  log.wasm
+4e1471e81cf5c6d731beec23a6d666f3f42c0532e3c4b64ed8ae0b304dd2247b  trig.wasm
 ```
 
 </details>
@@ -173,8 +215,8 @@ run the following command from the repository root.
 make replay-modules REPLAY_MODULES="Library.Numerics.Burgers.Budget Library.Numerics.Burgers.BudgetFamily Library.Numerics.Burgers.BudgetMaster"
 ```
 
-`tools/affected` reports 34 changed modules. The Lake configuration change
-affects all 4,552 modules and 244 registered programs. I stopped the full
+`tools/affected` reports 37 changed modules. The Lake configuration change
+affects all 4,555 modules and 244 registered programs. I stopped the full
 build with 4.6 GB free on a 20 GB volume. The first 918 project modules had
 used about 2.5 GB excluding executables. `make vkb` stopped at the missing
 `Library.Numerics.Filters.Cic.Proof` object. I checked the three updated
@@ -250,7 +292,8 @@ The review found nine mismatches in 23 minimal V8 probes of [the conversion inst
 ### 2.2 Strengthen numerical tests and Bessel guarantees
 
 - [x] Make both `hypot` accuracy drivers enforce [finiteness, positivity and exact special cases](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/Library/Numerics/Float64/Hypot/Spec.lean#L28-L46). Inject infinity for a largest-finite reference and zero for a smallest-positive reference. Both must fail even though each differs by one representable step.
-- [ ] Reproduce [the order-171 Bessel case](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/Library/Numerics/Float64/Bessel/README.md#L279) on Lean and Wasm at `x = 0x1.f324ae2682cfdp+0`. Add adjacent input words and negative-order variants. Prototype scaling before the overflowing product, then prove the revised error and finiteness bounds.
+- [x] Reproduce [the order-171 Bessel case](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/Library/Numerics/Float64/Bessel/README.md#L279) on Lean and Wasm at `x = 0x1.f324ae2682cfdp+0`. Add adjacent input words and negative-order variants. Prototype scaling before the overflowing product, then prove the revised error and finiteness bounds for these six inputs.
+- [ ] Prove a general bound for other inputs admitted by the recovery guard.
 - [x] Track the [general-order accuracy gap](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/Library/Numerics/Float64/Bessel/Master.lean#L122-L135) separately. Use order 10 at `x = 10` as a concrete target for expanding the theorem’s domain.
 
 **Acceptance.** Run `make accuracy-HypotAccuracy float64-check` and `make accuracy-BesselAccuracy file-bessel cases-bessel`. For the order-171 fix, require a finite answer within the strengthened bound on both paths. The current theorem permits infinity here.

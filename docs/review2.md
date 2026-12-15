@@ -158,19 +158,34 @@ The LineRatingForecast gate passed `make lineratingforecast` on the emitted
 forecast and line-rating modules. This covered all four gate statuses, the
 exact bound of `2^53`, a larger bound, nonfinite data and inconsistent intervals.
 
+### Checked rebuild on 15 December
+
+The focused axiom walk covered 44,362 project declarations and reached 106,644
+constants, including the dependencies of `Verified.Master`, the RV32 step
+lemmas and the Bessel order estimates. Only `propext`, `Classical.choice` and
+`Quot.sound` were reachable. CodeLib's separate `arithmetic_examples` reports
+a `native_decide` axiom in the dependency build log. The walk found no path
+to that axiom from these project declarations.
+
+The trig, log, Burgers and forecast file proofs passed. All 416 Bessel calls,
+127 Burgers calls and 19 forecast calls passed. Every Burgers and forecast
+call checked allocations. The 75 rational-reference cases and the frozen
+Burgers benchmark reproduced the previous outcomes.
+
 ### ESP32-C3 image checks
 
-I emitted these files with the image definitions and writer from
-[WindowsMain](../tests/TestSupport/RV32/WindowsMain.lean) using the Lean interpreter.
-The positive checks now cover every byte in all three files. For each negative
-check I flipped the final byte of a temporary copy, then recomputed and verified
-its checksum before running Lean.
+On 15 December the [interpreter option](rv32-bare-metal.md#running-the-boards-tests)
+ran the same [writer](../tests/TestSupport/RV32/WindowsMain.lean) on all five
+images. The kernel checked every byte in the three files below. The ordinary
+and line-bound pump images received checksums only. Each mutation flips the
+low bit of the final byte of a temporary copy and verifies its new checksum
+before running Lean.
 
 | Image | Bytes | Original | Rehashed copy |
 |---|---:|---|---|
-| Echo | 3,504 | Full `directFileOk` | Rejected by `directFileOk` |
+| Echo | 3,504 | `echo_file` | Rejected by `directFileOk` |
 | Integer sum | 110,648 | Full `int_file` and `int_board` | Rejected by the isolated suffix check |
-| Sliding window | 133,936 | Full `win_file` in isolation | Rejected by the isolated suffix check |
+| Sliding window | 133,936 | Full `win_file` and `pumpwin_board` | Rejected by the isolated suffix check |
 
 The original integer proof exceeded this host’s 9.7 GiB of memory on a single
 function. The [new proof](../VKB/entries/rv32-step-slices/README.md) checks the
@@ -178,10 +193,10 @@ frame and body size once and compares successive pieces. The joining lemma
 passed the axiom audit and an independent replay. Checking the integer file
 and board theorem took about six minutes. The image bytes are unchanged.
 
-The sliding-window check used the image declarations through `win_file` with
-the program and image lemmas imported directly. This avoided the additional
-proofs about the pump model. Its kernel type checking took 342 seconds.
-The complete `PumpWinFile.lean` check with the board theorem remains open.
+The complete [sliding-window proof](../tests/TestSupport/RV32/PumpWinFile.lean)
+passed in one run. It applies the board theorem to this file under the model's
+flash, code placement and reset assumptions, for any prefix of fewer than
+2⁶⁴ windows. All five reported theorems used only the three permitted axioms.
 
 On existing images, `make esp32-tail-negative` checks the final 240 bytes
 of the SRAM files. The [suffix proof](../tests/baremetal/Esp32Tail.lean)

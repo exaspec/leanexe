@@ -868,11 +868,16 @@ rv32-pumpwin:
 # ESP32_UART, and the script's comment names the options and the tools.
 ESP32IMG := echo-esp32c3 int-sram-esp32c3 pump-esp32c3 pump-bound-esp32c3 pumpwin-esp32c3
 ESP32BOARD := echo int pump-run pump-burst pump-invalid pump-bound pumpwin
+ifeq ($(ESP32_INTERPRET),1)
+ESP32_WRITER := lean -j1 --run tests/baremetal/RunWindows.lean
+else
+ESP32_WRITER := $(BIN)/rv32-windows
+endif
 esp32-images:
 	mkdir -p build/baremetal/rv32-esp32c3
 	rm -f build/baremetal/rv32-esp32c3/mutations.json
 	for n in $(ESP32IMG); do \
-	  lake env $(BIN)/rv32-windows image $$n build/baremetal/rv32-esp32c3/$$n.bin && \
+	  lake env $(ESP32_WRITER) image $$n build/baremetal/rv32-esp32c3/$$n.bin && \
 	  (cd build/baremetal/rv32-esp32c3 && sha256sum $$n.bin > $$n.bin.sha256) || exit 1; \
 	done
 # Check the files in their image directory. No board or flashing tools are needed.

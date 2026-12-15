@@ -1081,9 +1081,12 @@ the pinned toolchain's [LeanChecker replay function](../tests/verified/Replay.le
 [The driver](../tests/verified/replay.py) starts a new process for each built project module.
 Use `make replay-modules REPLAY_MODULES="Library.Numerics.Burgers.Budget"` for one built
 module. This uses the same kernel, independently of the axiom walk. The replay is separate
-from `make check`.
+from `make check`. A full replay writes `build/verified/replay.json` only after every
+module succeeds. A focused replay leaves that report untouched.
 
-`make verification-record` runs the full check in a clean checkout and writes
+`make verification-record` runs the full check in a clean checkout, replays the checked
+build in a separate step and compares the list of replayed modules with the built
+project modules. It records that list under `kernelReplay` in
 `build/verified/verification.json` with the revision, toolchain, Wasm digests, proof modules,
 native executable digests, aligned refusals, engine comparison, Burgers benchmark and
 shared corpus results. The hand-written `byhand` module has no file proof. The native build

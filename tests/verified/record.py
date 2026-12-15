@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import replay
+
 
 def output(*cmd):
     return subprocess.check_output(cmd, text=True).strip()
@@ -87,6 +89,16 @@ def native_outcomes(suite, registered):
     return outcomes
 
 
+def full_replay():
+    """Replay the checked build separately. A focused invocation cannot supply this report."""
+    replay.REPORT.unlink(missing_ok=True)
+    subprocess.run(["make", "replay-modules", "REPLAY_MODULES="], check=True)
+    report = json.loads(replay.REPORT.read_text())
+    if report["modules"] != list(replay.modules()):
+        sys.exit("kernel replay does not match the complete checked build")
+    return report
+
+
 def main():
     directory = Path("build/verified")
     target = directory / "verification.json"
@@ -94,6 +106,7 @@ def main():
     source = revision()
     subprocess.run(["make", "check"], check=True)
     subprocess.run(["make", "checked-imports"], check=True)
+    kernel_replay = full_replay()
     registry = Path("tests/verified")
     checked = dict()
     for line in (registry / "numerics.txt").read_text().splitlines():
@@ -126,7 +139,8 @@ def main():
             artifacts = {m: row["sha256"] for m, row in native[str(suite)].items() if row["status"] == "built"}
         check_results(suite, results[str(suite)], manifest, artifacts)
     record = dict(revision=source, lean=output("lake", "env", "lean", "--version"),
-                  mode="checked", command="make check", wasm=rows, sharedCases=results, native=native,
+                  mode="checked", command="make check", kernelReplay=kernel_replay,
+                  wasm=rows, sharedCases=results, native=native,
                   floatWords=json.loads((directory / "float-words.json").read_text()),
                   floatBits=json.loads((directory / "float-bits.json").read_text()),
                   burgersBenchmark=json.loads((directory / "burgers-benchmark.json").read_text()),

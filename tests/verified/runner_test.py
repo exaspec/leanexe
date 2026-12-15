@@ -2,6 +2,7 @@
 # requires-python = ">=3.12"
 # ///
 """Regression tests of the actual build and case drivers with fake external tools. Run make runner-check."""
+from contextlib import chdir
 import hashlib
 import json
 import os
@@ -9,8 +10,10 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from record import case_manifest, check_results, native_outcomes
+import replay
+from record import case_manifest, check_results, full_replay, native_outcomes
 
 
 def executable(path, body):
@@ -54,6 +57,35 @@ exit "$LINK"
     def cases(self, data, *flags):
         return subprocess.run(["uv", "run", "tests/verified/cases.py", "--native", self.out,
                                "--report", self.report, *flags], input=data, capture_output=True, text=True)
+
+    def test_full_replay_report(self):
+        driver = Path(replay.__file__).resolve()
+        executable(self.root / "lean", """
+echo "$REPLAY_MODULE" >>seen
+[[ $REPLAY_MODULE != "${FAIL:-}" ]]
+""")
+        with chdir(self.root), patch.dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}",
+                                         REPLAY_MODULES="Library.Only", FAIL=""):
+            Path("Makefile").write_text(
+                f'replay-modules:\n\tuv run "{driver}" 1 $(REPLAY_MODULES)\n')
+            (replay.BUILD / "TestSupport").mkdir(parents=True)
+            for name in replay.ROOTS:
+                (replay.BUILD / f"{name}.olean").touch()
+            (replay.BUILD / "TestSupport/Extra.olean").touch()
+            (replay.BUILD / "TestSupport/Removed.olean").touch()
+            Path("tests/TestSupport").mkdir(parents=True)
+            Path("tests/TestSupport/Extra.lean").touch()
+            subprocess.run(["make", "replay-modules"], check=True)
+            self.assertFalse(replay.REPORT.exists())
+            self.assertEqual(Path("seen").read_text(), "Library.Only\n")
+            Path("seen").unlink()
+            expected = [*replay.ROOTS, "TestSupport.Extra"]
+            self.assertEqual(full_replay()["modules"], expected)
+            self.assertEqual(Path("seen").read_text().splitlines(), expected)
+            os.environ["FAIL"] = "TestSupport.Extra"
+            with self.assertRaises(subprocess.CalledProcessError):
+                full_replay()
+            self.assertFalse(replay.REPORT.exists())
 
     def test_final_row_without_newline(self):
         executable(self.host, "echo stale")

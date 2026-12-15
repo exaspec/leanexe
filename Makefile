@@ -870,6 +870,7 @@ ESP32IMG := echo-esp32c3 int-sram-esp32c3 pump-esp32c3 pump-bound-esp32c3 pumpwi
 ESP32BOARD := echo int pump-run pump-burst pump-invalid pump-bound pumpwin
 esp32-images:
 	mkdir -p build/baremetal/rv32-esp32c3
+	rm -f build/baremetal/rv32-esp32c3/mutations.json
 	for n in $(ESP32IMG); do \
 	  lake env $(BIN)/rv32-windows image $$n build/baremetal/rv32-esp32c3/$$n.bin && \
 	  (cd build/baremetal/rv32-esp32c3 && sha256sum $$n.bin > $$n.bin.sha256) || exit 1; \

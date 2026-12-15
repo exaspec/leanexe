@@ -20,6 +20,9 @@
     "tests/TestSupport/RV32/IntFile.lean": [
       "TestSupport.RV32.IntFile.Step.checked",
       "TestSupport.RV32.IntFile.int_step"
+    ],
+    "tests/TestSupport/RV32/PumpWinFile.lean": [
+      "TestSupport.RV32.PumpWinFile.Step.checked"
     ]
   }
 }

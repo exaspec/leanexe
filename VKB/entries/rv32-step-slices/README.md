@@ -26,3 +26,11 @@ with `TestSupport.RV32.StepParts.finish` and use
 In `tests/TestSupport/RV32/IntFile.lean`, see
 `TestSupport.RV32.IntFile.Step.checked` for all 14,141 instructions and
 `TestSupport.RV32.IntFile.int_step` for the first function of the program.
+
+Check the last pieces as well as the first when choosing lengths. Later
+decisions must drop more instructions before comparing bytes. In the
+sliding-window step, four pieces of nearly equal length produced increasing
+memory peaks. Splitting subsequent groups of callees left those peaks
+unchanged. See `TestSupport.RV32.PumpWinFile.Step.checked` for a partition
+with shorter pieces toward the end. Keep the last comparison on the whole
+suffix, so a longer generated function still fails.

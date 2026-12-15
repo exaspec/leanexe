@@ -94,23 +94,28 @@ theorem part0 : sliceOk (piece code 0 3072) winBytes (start + 4 * 0) (4 * 3072) 
   simp only [piece, code, genFunction, frame, body]
   decide +kernel
 
-theorem part1 : sliceOk (piece code 3072 3072) winBytes (start + 4 * 3072) (4 * 3072) = true := by
+theorem part1 : sliceOk (piece code 3072 2816) winBytes (start + 4 * 3072) (4 * 2816) = true := by
   simp only [piece, code, genFunction, frame, body]
   decide +kernel
 
-theorem part2 : sliceOk (piece code 6144 3072) winBytes (start + 4 * 6144) (4 * 3072) = true := by
+theorem part2 : sliceOk (piece code 5888 2304) winBytes (start + 4 * 5888) (4 * 2304) = true := by
   simp only [piece, code, genFunction, frame, body]
   decide +kernel
 
-theorem part3 : sliceOk (suffix code 9216) winBytes (start + 4 * 9216) (4 * 2888) = true := by
+theorem part3 : sliceOk (piece code 8192 2048) winBytes (start + 4 * 8192) (4 * 2048) = true := by
+  simp only [piece, code, genFunction, frame, body]
+  decide +kernel
+
+theorem part4 : sliceOk (suffix code 10240) winBytes (start + 4 * 10240) (4 * 1864) = true := by
   simp only [suffix, code, genFunction, frame, body]
   decide +kernel
 
 theorem checked : sliceOk code winBytes start (4 * 12104) = true :=
   finish (StepParts.join (a := 0) (k := 3072) (r := 9032) part0
-    (StepParts.join (a := 3072) (k := 3072) (r := 5960) part1
-    (StepParts.join (a := 6144) (k := 3072) (r := 2888) part2
-    part3)))
+    (StepParts.join (a := 3072) (k := 2816) (r := 6216) part1
+    (StepParts.join (a := 5888) (k := 2304) (r := 3912) part2
+    (StepParts.join (a := 8192) (k := 2048) (r := 1864) part3
+    part4))))
 
 end Step
 

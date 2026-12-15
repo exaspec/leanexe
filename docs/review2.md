@@ -10,9 +10,9 @@ implementation. The merge checklist remains open.
 
 | Area | Evidence | Remaining work |
 |---|---|---|
-| Native runner | Twelve runner tests, three placement tests, two image diagnostic tests, two status tests and the coverage test passed. The aligned test ran 3,096 Euler calls in both clean and populated directories. `poly` refused with exit 4 both times and the stale binary and exports disappeared. | Repeat both full native suites on clean and populated directories. |
+| Native runner | Thirteen runner tests, three placement tests, two image diagnostic tests, two status tests and the coverage test passed. The aligned test ran 3,096 Euler calls in both clean and populated directories. `poly` refused with exit 4 both times and the stale binary and exports disappeared. | Repeat both full native suites on clean and populated directories. |
 | Export coverage | The focused run of 52 calls covered all 20 linear algebra and tree exports. The audit now pins 136 names. A second focused run exercised every export of the Bessel, scaled Bessel, trig and log modules. | Inventory the full shared corpus, including helper exports of the remaining modules. |
-| Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. The walk reached 105,208 constants. The release driver now checks artifact and input digests and requires a separate full kernel replay. | Complete the full build, axiom walk, replay and release record. |
+| Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. Symlinks to fast imports are rejected too. The walk reached 105,208 constants. The release driver checks artifact and input digests and requires a separate full kernel replay. | Complete the full build, axiom walk, replay and release record. |
 | Float bits | Wasmtime matched all 75 raw results. V8 13.6.233.17-node.66 differed on 24 NaNs and failed strict mode. All 75 normalized V8 words matched. | Keep the [engine restriction](design.md). Output normalization leaves internal uses of noncanonical NaNs open. |
 | Numerical tests | `make accuracy-HypotAccuracy` matched all 123,014 integer references. `make accuracy-BesselAccuracy` confirmed the six original overflows. The opt-in [scaled export](../Library/Numerics/Float64/Bessel/ScaledMaster.lean) recovered all six in Lean, Wasm and native C. | Extend the new pointwise proofs to a uniform bound for recovered outputs and the remaining general-order region. |
 | Burgers | The new [master theorem](../Library/Numerics/Burgers/BudgetMaster.lean), file proof, 127 Wasm cases with allocation checks, 75 rational reference checks and frozen benchmark passed. Three new proof modules passed separate kernel replay. | Neither [tightening experiment](../Library/Numerics/Burgers/README.md#comparison-on-the-frozen-inputs) raised the held-out count above two of four. Keep the budgeted baseline. The real estimates now have proofs. The numerical implementation still needs an end-to-end theorem. |
@@ -154,26 +154,40 @@ memory alongside a Rocq mutation test and passed in isolation. Repeat
 - **Build scope.** The [tangent proof](../Library/Numerics/Float64/Tan/TanComp.lean) used the only full Mathlib import in the project. Replacing it with real arithmetic and four tactic imports passed checked compilation and replay. A source import scan estimated a reduction from 8,713 to 3,668 Mathlib modules. Actual build time remains unmeasured.
 - **Performance.** `make native-placements` runs paired sweeps on AArch64 and refuses the x86-64 host used here. No new timing claim or change to the alignment default follows from testing the comparison code.
 
+The LineRatingForecast gate passed `make lineratingforecast` on the emitted
+forecast and line-rating modules. This covered all four gate statuses, the
+exact bound of `2^53`, a larger bound, nonfinite data and inconsistent intervals.
+
 ### ESP32-C3 image checks
 
 I emitted these files with the image definitions and writer from
 [WindowsMain](../tests/TestSupport/RV32/WindowsMain.lean) using the Lean interpreter.
-I flipped the final byte of a temporary copy of each file, then recomputed and
-verified its checksum. Lean rejected each change at the intended decision.
+The positive checks now cover every byte in all three files. For each negative
+check I flipped the final byte of a temporary copy, then recomputed and verified
+its checksum before running Lean.
 
-| Image | Bytes | Checked on the original and the rehashed copy |
-|---|---:|---|
-| Echo | 3,504 | Full `directFileOk` |
-| Integer sum | 110,648 | Final 240 bytes with `tailPartOk` |
-| Sliding window | 133,936 | Final 240 bytes with `tailPartOk` |
+| Image | Bytes | Original | Rehashed copy |
+|---|---:|---|---|
+| Echo | 3,504 | Full `directFileOk` | Rejected by `directFileOk` |
+| Integer sum | 110,648 | Full `int_file` and `int_board` | Rejected by the isolated suffix check |
+| Sliding window | 133,936 | Full `win_file` in isolation | Rejected by the isolated suffix check |
 
-The full integer file check exhausted the 9.7 GiB host even in isolation.
-The full sliding-window file and board proofs remain pending. The suffix
-checks ran separately from those proofs. On existing images, run
-`make esp32-tail-negative` for a [small check](../tests/baremetal/Esp32Tail.lean)
-of the same final bytes. It uses the end of the file as the reference point.
-The equivalence to `tailPartOk` assumes the length equation of the full proof.
-Use `make esp32-file-negative` on a larger host for all three full checks.
+The original integer proof exceeded this host’s 9.7 GiB of memory on a single
+function. The [new proof](../VKB/entries/rv32-step-slices/README.md) checks the
+frame and body size once and compares successive pieces. The joining lemma
+passed the axiom audit and an independent replay. Checking the integer file
+and board theorem took about six minutes. The image bytes are unchanged.
+
+The sliding-window check used the image declarations through `win_file` with
+the program and image lemmas imported directly. This avoided the additional
+proofs about the pump model. Its kernel type checking took 342 seconds.
+The complete `PumpWinFile.lean` check with the board theorem remains open.
+
+On existing images, `make esp32-tail-negative` checks the final 240 bytes
+of the SRAM files. The [suffix proof](../tests/baremetal/Esp32Tail.lean)
+assumes the length equation for its equivalence to `tailPartOk`.
+`make esp32-file-negative` runs the full checks and tests the altered copies.
+No physical board was used.
 
 ### Focused verification during development
 
@@ -215,8 +229,8 @@ run the following command from the repository root.
 make replay-modules REPLAY_MODULES="Library.Numerics.Burgers.Budget Library.Numerics.Burgers.BudgetFamily Library.Numerics.Burgers.BudgetMaster"
 ```
 
-`tools/affected` reports 37 changed modules. The Lake configuration change
-affects all 4,555 modules and 244 registered programs. I stopped the full
+`tools/affected` reports 38 changed modules. The Lake configuration change
+affects all 4,556 modules and 244 registered programs. I stopped the full
 build with 4.6 GB free on a 20 GB volume. The first 918 project modules had
 used about 2.5 GB excluding executables. `make vkb` stopped at the missing
 `Library.Numerics.Filters.Cic.Proof` object. I checked the three updated

@@ -522,7 +522,7 @@ theorem pumpwin_board (σ : Nat → UInt32) (N : Nat) (hN : N < 2 ^ 64) :
               rest <:+ lines.getLastD []
 ```
 
-`win_file` checks the image in parts, as `int_file` does, with the 29 reached functions, the 96 call targets, the functions' sizes, and the bias as literal values.  The file elaborates in 139 s at a peak of 12.2 GB under the cap of 14 GiB on an 8-core x86-64 host.  With the byte at offset 30,000, in the step function's code, changed from `0x83` to `0x82`, the kernel rejected `win_step` with an application type mismatch.  `win_lines`, `win_board_prefix`, `win_file`, and `pumpwin_board` depend only on `propext`, `Classical.choice`, and `Quot.sound`.
+`win_file` checks the image in parts, as `int_file` does, with the 29 reached functions, the 96 call targets, the functions' sizes, and the bias as literal values.  Before splitting the step into four instruction slices, the file elaborated in 139 s at a peak of 12.2 GB under the cap of 14 GiB on an 8-core x86-64 host.  With the byte at offset 30,000, in the step function's code, changed from `0x83` to `0x82`, the kernel rejected `win_step` with an application type mismatch.  `win_lines`, `win_board_prefix`, `win_file`, and `pumpwin_board` depend only on `propext`, `Classical.choice`, and `Quot.sound`.
 
 | Part | Checks | Kernel's time |
 |---|---|---|

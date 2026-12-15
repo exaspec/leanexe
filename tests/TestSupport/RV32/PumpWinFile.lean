@@ -1,9 +1,12 @@
 module
 
 public import TestSupport.RV32.PumpWinBoard
-public import TestSupport.RV32.SramParts
+public import TestSupport.RV32.StepParts
 
 @[expose] public section
+
+-- Each closed decision can consume several GiB. Finish it before starting the next one.
+set_option Elab.async false
 
 /-!
 The kernel's check of the sliding-window pump's image for the ESP32-C3, `pumpwin-esp32c3.bin`,
@@ -68,10 +71,57 @@ theorem win_main :
       winSizes udivmod64 winBytes sramProgOffset = true := by
   decide +kernel
 
+/- Separate the frame and body-size calculations from each encoding decision. -/
+namespace Step
+
+open TestSupport.RV32.StepParts
+
+noncomputable def fs := fnsOf winCompiled.moduleStated winFns
+noncomputable def stepFn : Wasm.Function := (fs[0]?.map Prod.snd).getD {body := []}
+noncomputable def first := after sramCode (mainSize (winWords winInit) 2048)
+noncomputable def callee := tableOf winTargets (entriesOfSizes first fs winSizes)
+noncomputable def shared := progShared (after first winSizes.sum) 0 0 (sramEnd winRoom) 2048 none
+noncomputable def code := genFunction callee shared first stepFn
+noncomputable def start := sramProgOffset + 4 * mainSize (winWords winInit) 2048
+
+theorem frame : frameOf (sigOf callee) stepFn = ⟨27, 5, List.range' 27 335, 28⟩ := by
+  exact frame_eq _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+theorem body : (listSize (sigOf callee) [stepFn.results.length] 0 stepFn.body).1 = 11313 := by
+  decide +kernel
+
+theorem part0 : sliceOk (piece code 0 3072) winBytes (start + 4 * 0) (4 * 3072) = true := by
+  simp only [piece, code, genFunction, frame, body]
+  decide +kernel
+
+theorem part1 : sliceOk (piece code 3072 3072) winBytes (start + 4 * 3072) (4 * 3072) = true := by
+  simp only [piece, code, genFunction, frame, body]
+  decide +kernel
+
+theorem part2 : sliceOk (piece code 6144 3072) winBytes (start + 4 * 6144) (4 * 3072) = true := by
+  simp only [piece, code, genFunction, frame, body]
+  decide +kernel
+
+theorem part3 : sliceOk (suffix code 9216) winBytes (start + 4 * 9216) (4 * 2888) = true := by
+  simp only [suffix, code, genFunction, frame, body]
+  decide +kernel
+
+theorem checked : sliceOk code winBytes start (4 * 12104) = true :=
+  finish (StepParts.join (a := 0) (k := 3072) (r := 9032) part0
+    (StepParts.join (a := 3072) (k := 3072) (r := 5960) part1
+    (StepParts.join (a := 6144) (k := 3072) (r := 2888) part2
+    part3)))
+
+end Step
+
 theorem win_step :
     functionsPartOk winCompiled.moduleStated (winWords winInit) sramCode (sramEnd winRoom) 0 0
       2048 winFns winTargets winSizes winBytes sramProgOffset 0 1 = true := by
-  decide +kernel
+  refine StepParts.step (j := 30) (f := Step.stepFn) (len := 12104) ?_ rfl ?_ Step.checked
+  · rfl
+  · change functionSize (sigOf Step.callee) Step.stepFn = 12104
+    simp only [functionSize, Step.frame, Step.body]
+    decide +kernel
 
 theorem win_fns :
     functionsPartOk winCompiled.moduleStated (winWords winInit) sramCode (sramEnd winRoom) 0 0

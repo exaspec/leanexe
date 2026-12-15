@@ -3,6 +3,7 @@
 # ///
 """Check the Lean diagnostics and publication of ESP32 image mutation results."""
 from hashlib import sha256
+import io
 import json
 from pathlib import Path
 import runpy
@@ -79,6 +80,17 @@ class ImageReport(unittest.TestCase):
         self.sources["PumpWinFile"][0].unlink()
         with self.assertRaises(FileNotFoundError):
             driver["full_check"](self.directory)
+        self.assertFalse(self.report.exists())
+
+    def test_one_image_prints_only_its_result(self):
+        self.report.unlink()
+        self.sources["IntFile"][0].unlink()
+        with patch("sys.argv", ["driver", "--image", "pumpwin-esp32c3"]), \
+                patch("sys.stdout", new_callable=io.StringIO) as output:
+            driver["main"](self.directory)
+        rows = [json.loads(line) for line in output.getvalue().splitlines() if line.startswith("{")]
+        self.assertEqual([row["image"] for row in rows], ["pumpwin-esp32c3.bin"])
+        self.assertEqual(rows[0]["rejectedBy"], "tailPartOk")
         self.assertFalse(self.report.exists())
 
     def test_changed_checksum_leaves_no_report(self):

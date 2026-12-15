@@ -56,32 +56,48 @@ def check(source, proof, predicate):
                     xor=1, alteredSha256=altered, proof=str(proof), rejectedBy=predicate)
 
 
+def check_original(directory, row):
+    source = directory / row["image"]
+    expected = f"{row['sha256']}  {source.name}\n"
+    if (source.with_suffix(".bin.sha256").read_text() != expected
+            or sha256(source.read_bytes()).hexdigest() != row["sha256"]):
+        raise SystemExit(f"{source}: original image or checksum changed")
+
+
+def check_image(directory, image, module, predicate):
+    source = directory / f"{image}.bin"
+    proof = Path(f"tests/TestSupport/RV32/{module}.lean")
+    row = check(source, proof, predicate)
+    check_original(directory, row)
+    print(json.dumps(row), flush=True)
+    return row
+
+
 def full_check(directory):
     """Publish a report only for a complete run on the images from esp32-images."""
     report = directory / "mutations.json"
     report.unlink(missing_ok=True)
-    rows = []
-    for image, module, predicate in IMAGES:
-        source = directory / f"{image}.bin"
-        proof = Path(f"tests/TestSupport/RV32/{module}.lean")
-        rows.append(check(source, proof, predicate))
+    rows = [check_image(directory, *entry) for entry in IMAGES]
+    # Recheck earlier originals after the last proof, which may take several minutes.
     for row in rows:
-        source = directory / row["image"]
-        expected = f"{row['sha256']}  {source.name}\n"
-        if (source.with_suffix(".bin.sha256").read_text() != expected
-                or sha256(source.read_bytes()).hexdigest() != row["sha256"]):
-            raise SystemExit(f"{source}: original image or checksum changed")
+        check_original(directory, row)
     temporary = report.with_suffix(".tmp")
     temporary.write_text(json.dumps(rows, indent=2) + "\n")
     temporary.replace(report)
 
 
-def main():
+def main(directory=Path("build/baremetal/rv32-esp32c3")):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tails", action="store_true",
-                        help="check only the last 240 bytes of each existing SRAM image")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--tails", action="store_true",
+                      help="check only the last 240 bytes of each existing SRAM image")
+    mode.add_argument("--image", choices=[entry[0] for entry in IMAGES],
+                      help="repeat one full-file mutation on an existing image without publishing a suite report")
     args = parser.parse_args()
-    directory = Path("build/baremetal/rv32-esp32c3")
+    if args.image:
+        entry = next(entry for entry in IMAGES if entry[0] == args.image)
+        check_image(directory, *entry)
+        return
     if not args.tails:
         full_check(directory)
         return

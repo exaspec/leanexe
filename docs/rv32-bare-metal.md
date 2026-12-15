@@ -407,6 +407,12 @@ the two SHA-256 digests, image length, byte offset, XOR mask, proof file and fai
 decision for each pair. Regenerating the images or starting a full mutation run
 removes the previous report.
 
+The driver also prints each verified row as it finishes. To repeat just the
+negative check for an existing image after an interruption, run
+`uv run tests/baremetal/esp32-file-negative.py --image pumpwin-esp32c3`.
+This uses the full file proof on a rehashed copy. It leaves the suite report
+untouched. Run the positive proof on the original separately.
+
 To skip native compilation of the image writer, build the checked Lean modules
 and use the same writer through Lean's interpreter. This still generates all five
 images and checks the same three proofs. The commands run on the build host.

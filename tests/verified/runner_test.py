@@ -58,6 +58,34 @@ exit "$LINK"
         return subprocess.run(["uv", "run", "tests/verified/cases.py", "--native", self.out,
                                "--report", self.report, *flags], input=data, capture_output=True, text=True)
 
+    def test_checked_search_path(self):
+        guard = Path("tests/verified/checked-env.sh").resolve()
+        checked = self.root / ".lake/build/lib/lean"
+        fast = self.root / ".lake/build-fast/lib/lean"
+        alias = self.root / "alias"
+        fast.mkdir(parents=True)
+        alias.symlink_to(fast, target_is_directory=True)
+        marker = self.root / "ran"
+
+        def check(*paths, allowed=False):
+            marker.unlink(missing_ok=True)
+            env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, paths)))
+            proc = subprocess.run([guard, "touch", marker], cwd=self.root, env=env,
+                                  text=True, capture_output=True)
+            self.assertEqual(proc.returncode, 0 if allowed else 1, proc.stderr)
+            self.assertEqual(marker.exists(), allowed)
+
+        check(checked)
+        checked.mkdir(parents=True)
+        check(checked, allowed=True)
+        check(fast, checked)
+        check(checked, alias)
+        check(checked, "unused\nentry", alias)
+        check("alias", checked)
+        checked.rmdir()
+        checked.symlink_to(fast, target_is_directory=True)
+        check(checked)
+
     def test_full_replay_report(self):
         driver = Path(replay.__file__).resolve()
         executable(self.root / "lean", """

@@ -19,6 +19,7 @@ const audited = {
   liblinalg32: ['scale32', 'axpyArray32', 'matVec32', 'add32', 'linear32'],
   libtrees: ['size', 'incr', 'setKey', 'leftChild', 'splitRoot', 'sum', 'height', 'insert'],
   burgers: ['burgersCheck', 'burgersCheckBudget'],
+  lineratingforecast: ['gate'],
   besselscaled: ['ynScaled'],
   floats: ['piecewise', 'hypot', 'inBand', 'clamp', 'negate', 'least', 'most', 'minSum',
     'harmonic', 'mixed', 'combined', 'mean', 'truncate', 'bits', 'ofBits', 'roundTrip',
@@ -30,6 +31,10 @@ const audited = {
     'indexSum', 'guarded', 'tailSign', 'deep'],
 };
 const required = new Set(Object.keys(audited));
+// These generators check the live array count on every return, including rejected inputs.
+// A deleted expectation must fail even if the result and the case count still agree.
+const allocationRequired = new Set(['burgers.burgersCheck', 'burgers.burgersCheckBudget',
+  'lineratingforecast.gate']);
 const delegated = new Map(readLines('tests/verified/no-cases.txt').map(line => {
   const [name, ...reason] = line.split(' ');
   return [name, reason.join(' ')];
@@ -51,6 +56,8 @@ for (const row of runs) {
   if (!Number.isSafeInteger(row.cases) || row.cases < 1 ||
       !Number.isSafeInteger(row.allocations) || row.allocations < 0 || row.allocations > row.cases) {
     errors.push(key + ": invalid counts");
+  } else if (allocationRequired.has(key) && row.allocations !== row.cases) {
+    errors.push(key + ": missing allocation check");
   }
   counts.set(key, row);
 }

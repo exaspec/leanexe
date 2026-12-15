@@ -1,6 +1,6 @@
 # LeanExe development plan
 
-Updated 14 December 2026 · [Branch review2](https://github.com/exaspec/leanexe/tree/review2)
+Updated 15 December 2026 · [Branch review2](https://github.com/exaspec/leanexe/tree/review2)
 
 ## Results on review2
 
@@ -11,7 +11,7 @@ implementation. The merge checklist remains open.
 | Area | Evidence | Remaining work |
 |---|---|---|
 | Native runner | Thirteen runner tests, three placement tests, two image diagnostic tests, two status tests and the coverage test passed. The aligned test ran 3,096 Euler calls in both clean and populated directories. `poly` refused with exit 4 both times and the stale binary and exports disappeared. | Repeat both full native suites on clean and populated directories. |
-| Export coverage | The focused run of 52 calls covered all 20 linear algebra and tree exports. The audit now pins 136 names. A second focused run exercised every export of the Bessel, scaled Bessel, trig and log modules. | Inventory the full shared corpus, including helper exports of the remaining modules. |
+| Export coverage | The focused run of 52 calls covered all 20 linear algebra and tree exports. The audit now pins 137 names and requires allocation checks on every call to both Burgers exports and the forecast gate. A second focused run exercised every export of the Bessel, scaled Bessel, trig and log modules. | Inventory the full shared corpus, including helper exports of the remaining modules. |
 | Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. Symlinks to fast imports are rejected too. The walk reached 105,208 constants. The release driver checks artifact and input digests and requires a separate full kernel replay. | Complete the full build, axiom walk, replay and release record. |
 | Float bits | Wasmtime matched all 75 raw results. V8 13.6.233.17-node.66 differed on 24 NaNs and failed strict mode. All 75 normalized V8 words matched. | Keep the [engine restriction](design.md). Output normalization leaves internal uses of noncanonical NaNs open. |
 | Numerical tests | `make accuracy-HypotAccuracy` matched all 123,014 integer references. `make accuracy-BesselAccuracy` confirmed the six original overflows. The opt-in [scaled export](../Library/Numerics/Float64/Bessel/ScaledMaster.lean) recovered all six in Lean, Wasm and native C. | Extend the new pointwise proofs to a uniform bound for recovered outputs and the remaining general-order region. |

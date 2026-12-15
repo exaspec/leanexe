@@ -16,6 +16,7 @@ const modules = {
   liblinalg32: 'scale32 axpyArray32 matVec32 add32 linear32',
   libtrees: 'size incr setKey leftChild splitRoot sum height insert',
   burgers: 'burgersCheck burgersCheckBudget',
+  lineratingforecast: 'gate',
   bessel: trigHelpers + ' ' + logHelpers + ' entry rangeOf pAsym qRatio invsqrtpi tpi asym0 ' +
     'j0With y0With asym1 j1With y1With order phaseCos phaseSin jnBackward jnWith ynWith j0 j1 y0 y1 jn yn',
   besselscaled: 'ynScaled',
@@ -43,7 +44,8 @@ test('coverage requires actual exports and positive unambiguous execution counts
   const runs = [];
   for (const [module, names] of Object.entries(modules)) {
     writeModule(module, names);
-    for (const fn of names.split(' ')) runs.push({ module, export: fn, cases: 2, allocations: 1 });
+    const allocations = ['burgers', 'lineratingforecast'].includes(module) ? 2 : 1;
+    for (const fn of names.split(' ')) runs.push({ module, export: fn, cases: 2, allocations });
   }
   function check(rows, diagnostic) {
     writeFileSync(join(cwd, 'results.json'), JSON.stringify(rows));
@@ -53,11 +55,15 @@ test('coverage requires actual exports and positive unambiguous execution counts
     if (diagnostic) assert.match(run.stderr, diagnostic);
   }
   check(runs);
+  for (const fn of ['burgersCheck', 'burgersCheckBudget', 'gate']) {
+    check(runs.map(r => r.export === fn ? { ...r, allocations: 1 } : r),
+          new RegExp(fn + ': missing allocation check'));
+  }
   writeModule('bessel', modules.bessel + ' extraHelper');
   check(runs, /bessel\.extraHelper: no cases/);
   writeModule('bessel', modules.bessel);
   for (const [name, fn] of [['bessel', 'yn'], ['bessel', 'ynWith'], ['besselscaled', 'ynScaled'],
-      ['trig', 'remPio2'], ['log', 'logNear1'],
+      ['trig', 'remPio2'], ['log', 'logNear1'], ['lineratingforecast', 'gate'],
       ['floats', 'roundTrip'], ['floats32', 'roundTrip']]) {
     check(runs.filter(r => r.module !== name || r.export !== fn),
           new RegExp(name + '\\.' + fn + ': no cases'));

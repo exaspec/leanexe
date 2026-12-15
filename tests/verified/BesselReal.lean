@@ -1,4 +1,6 @@
 import Library.Numerics.Float64.Bessel.OrderAccuracy
+import Library.Numerics.Float64.Bessel.Compiled
+import Library.Numerics.Float64.Bessel.ScaledMaster
 
 /-!
 Check the computed answers against the real Bessel functions. The rational decisions
@@ -68,5 +70,64 @@ theorem above : Boundary 4611459840658124030 23 := by
 #print axioms below
 #print axioms center
 #print axioms above
+
+/-- The three input words at the old overflow boundary, indexed by the error budget. -/
+inductive NearOverflow : UInt64 → ℕ → Prop where
+  | pred : NearOverflow 4611459840658124028 17
+  | exactInput : NearOverflow 4611459840658124029 3
+  | succ : NearOverflow 4611459840658124030 23
+
+theorem NearOverflow.accurate {w : UInt64} {k : ℕ} (h : NearOverflow w k) : Boundary w k := by
+  cases h
+  · exact below
+  · exact center
+  · exact above
+
+/-- The seven checked arguments of the scaled export and their real specifications. -/
+inductive Point : UInt64 × Float → ℝ → ℕ → Prop where
+  | ten : Point (10, Float.ofBits 4621819117588971520) (Yn 10 10) 2
+  | pos {w k} : NearOverflow w k → Point (171, Float.ofBits w) (Yn (value w) 171) k
+  | neg {w k} : NearOverflow w k → Point (0xffffff55, Float.ofBits w) (YZ (-171) (value w)) k
+
+/-- Real relative error of the scaled Wasm call on the checked domain. -/
+theorem scaled_call :
+    Verified.Master scaledCompiled.module scaledCompiled.tables "ynScaled"
+      scaledCompiled.ynScaled.bound (fun p => ∃ v k, Point p v k)
+      (fun p (r : Float) => ∀ v k, Point p v k → Accurate r v k) := by
+  refine ynScaled_master.mono (fun _ _ => trivial) ?_
+  intro p _ r hr v k hp
+  rw [hr.1]
+  cases hp with
+  | ten => exact scaled10
+  | pos h => exact h.accurate.1
+  | neg h => exact h.accurate.2
+
+def atTen (p : UInt64 × Float) : Prop := p = (10, Float.ofBits 4621819117588971520)
+
+set_option maxRecDepth 100000 in
+theorem j10_call :
+    Verified.Master compiled.module compiled.tables "jn" compiled.jn.bound atTen
+      (fun _ (r : Float) => Accurate r (Jn 10 10) 6) := by
+  refine .of_trapFree compiled.jn.trapFree (Verified.tables_at [0, 1, 4, 5, 2, 3] (by decide) rfl)
+    (by decide +kernel) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ _ h => h) ?_
+  intro _ _ _ p _ hp
+  unfold atTen at hp
+  subst p
+  exact j10
+
+set_option maxRecDepth 100000 in
+theorem y10_call :
+    Verified.Master compiled.module compiled.tables "yn" compiled.yn.bound atTen
+      (fun _ (r : Float) => Accurate r (Yn 10 10) 2) := by
+  refine .of_trapFree compiled.yn.trapFree (Verified.tables_at [0, 1, 4, 5, 2, 3] (by decide) rfl)
+    (by decide +kernel) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ _ h => h) ?_
+  intro _ _ _ p _ hp
+  unfold atTen at hp
+  subst p
+  exact y10
+
+#print axioms j10_call
+#print axioms y10_call
+#print axioms scaled_call
 
 end Library.Numerics.Float64.Bessel.OrderAccuracy

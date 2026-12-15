@@ -320,8 +320,10 @@ with rational centers and radii, then propagates them through the recurrence for
 any natural order at `0 < x ≤ 10`. [OrderAccuracy](OrderAccuracy.lean) checks
 that the computed word meets the relative bound even at the smallest magnitude
 allowed by the enclosure. This proof is independent of the fixed reference words.
-It certifies individual inputs. A uniform accuracy bound for the recovery path
-and the full region omitted by `jn_master` remains open.
+The same check proves the Wasm call theorems `j10_call`, `y10_call` and
+`scaled_call` for the table above, with the ready-store and space hypotheses
+of `Verified.Master`. These certify individual inputs. A uniform accuracy bound
+for the recovery path and the full region omitted by `jn_master` remains open.
 
 ## References
 

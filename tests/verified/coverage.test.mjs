@@ -1,6 +1,7 @@
 // A separate, tiny registry exercises the real audit, including the export table of a Wasm file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,19 +34,23 @@ test('coverage requires actual exports and positive unambiguous execution counts
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const registry = join(cwd, 'tests/verified');
   mkdirSync(registry, { recursive: true });
-  writeFileSync(join(registry, 'modules.txt'), Object.keys(modules).map(m => 'M:C:' + m).join('\n'));
-  writeFileSync(join(registry, 'no-cases.txt'), '');
+  const names = [...Object.keys(modules), 'other'];
+  writeFileSync(join(registry, 'modules.txt'), names.map(m => 'M:C:' + m).join('\n'));
+  const separate = join(registry, 'no-cases.txt');
+  writeFileSync(separate, 'other make other runs its own suite\n');
   writeFileSync(join(registry, 'library-cases.txt'), 'a|f|liblinalg32|matVec32\n');
   const writeModule = (m, names) => {
     const input = '(module ' + names.split(' ').map(f => '(func (export "' + f + '"))').join(' ') + ')';
     const bytes = execFileSync('wasm-tools', ['parse', '-'], { input });
     writeFileSync(join(cwd, m + '.wasm'), bytes);
+    return createHash('sha256').update(bytes).digest('hex');
   };
+  writeModule('other', 'test');
   const runs = [];
   for (const [module, names] of Object.entries(modules)) {
-    writeModule(module, names);
+    const sha256 = writeModule(module, names);
     const allocations = ['burgers', 'lineratingforecast'].includes(module) ? 2 : 1;
-    for (const fn of names.split(' ')) runs.push({ module, export: fn, cases: 2, allocations });
+    for (const fn of names.split(' ')) runs.push({ module, export: fn, cases: 2, allocations, sha256 });
   }
   function check(rows, diagnostic) {
     writeFileSync(join(cwd, 'results.json'), JSON.stringify(rows));
@@ -55,6 +60,14 @@ test('coverage requires actual exports and positive unambiguous execution counts
     if (diagnostic) assert.match(run.stderr, diagnostic);
   }
   check(runs);
+  check([{ ...runs[0], sha256: '0'.repeat(64) }, ...runs.slice(1)], /trig\.kernelSin: Wasm digest mismatch/);
+  writeFileSync(separate, '');
+  check(runs, /other: no cases or separate suite/);
+  writeFileSync(separate, 'other\n');
+  check(runs, /other: invalid separate suite/);
+  writeFileSync(separate, 'other make other\ngone make gone\n');
+  check(runs, /gone: unknown module in separate suites/);
+  writeFileSync(separate, 'other make other\n');
   for (const fn of ['burgersCheck', 'burgersCheckBudget', 'gate']) {
     check(runs.map(r => r.export === fn ? { ...r, allocations: 1 } : r),
           new RegExp(fn + ': missing allocation check'));

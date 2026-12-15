@@ -138,6 +138,8 @@ def main():
             native[str(suite)] = native_outcomes(suite, registered)
             artifacts = {m: row["sha256"] for m, row in native[str(suite)].items() if row["status"] == "built"}
         check_results(suite, results[str(suite)], manifest, artifacts)
+    # Regenerate the inventory against the binaries and execution reports just checked.
+    subprocess.run(["node", "tests/verified/coverage.mjs"], check=True)
     record = dict(revision=source, lean=output("lake", "env", "lean", "--version"),
                   mode="checked", command="make check", kernelReplay=kernel_replay,
                   wasm=rows, sharedCases=results, native=native,

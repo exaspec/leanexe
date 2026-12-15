@@ -1100,7 +1100,10 @@ native executable and the SHA-256 of the case lines in execution order, with one
 newline per case. The record reconstructs these input digests, result counts and
 allocation counts from `cases.txt` and checks all three suites against them.
 Changing an input while keeping the same number of cases therefore fails.
-Separate suites named in the coverage inventory supply their own evidence.
+The export audit compares each Wasm digest with the file whose exports it
+enumerates. Each module needs a direct call or a named separate suite in
+[no-cases.txt](../tests/verified/no-cases.txt). The record regenerates this
+inventory after checking all three suites. Separate suites supply their own evidence.
 
 A fast build serves development only.  `lake -R -K fast=true build TARGET` builds the modules of this package with the Lean option `debug.skipKernelTC`, which makes `addDecl` add each declaration without the kernel's type check, and writes their outputs to `.lake/build-fast` in place of `.lake/build`.  [The Lake configuration](../lakefile.lean) reads the option with `get_config? fast` and sets the package's `buildDir` and `leanOptions` from it.  Lake puts a module's options in its trace, so the fast and the checked build of a module differ in trace as well as in directory, neither replaces nor reuses the other's outputs, and a change of mode rebuilds nothing that the other mode built.  The dependencies keep their checked builds, since the `-K` options reach only the root package.
 

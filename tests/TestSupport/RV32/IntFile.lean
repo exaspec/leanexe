@@ -1,9 +1,12 @@
 module
 
 public import TestSupport.RV32.IntBoard
-public import TestSupport.RV32.SramParts
+public import TestSupport.RV32.StepParts
 
 @[expose] public section
+
+-- Each closed decision can consume several GiB. Finish it before starting the next one.
+set_option Elab.async false
 
 /-!
 The kernel's check of the integer sum's image for the ESP32-C3, `int-sram-esp32c3.bin`, which
@@ -64,10 +67,62 @@ theorem int_main :
       intSizes udivmod64 intBytes sramProgOffset = true := by
   decide +kernel
 
+/- Separate the frame and body-size calculations from each encoding decision. -/
+namespace Step
+
+open TestSupport.RV32.StepParts
+
+noncomputable def fs := fnsOf intCompiled.moduleStated intFns
+noncomputable def stepFn : Wasm.Function := (fs[0]?.map Prod.snd).getD {body := []}
+noncomputable def first := after sramCode (mainSize (intWords intInit) 2048)
+noncomputable def callee := tableOf intTargets (entriesOfSizes first fs intSizes)
+noncomputable def shared := progShared (after first intSizes.sum) 0 0 sramLimit 2048 none
+noncomputable def code := genFunction callee shared first stepFn
+noncomputable def start := sramProgOffset + 4 * mainSize (intWords intInit) 2048
+
+theorem frame : frameOf (sigOf callee) stepFn = ⟨24, 5, List.range' 24 236, 25⟩ := by
+  exact frame_eq _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+theorem body : (listSize (sigOf callee) [stepFn.results.length] 0 stepFn.body).1 = 13560 := by
+  decide +kernel
+
+theorem part0 : sliceOk (piece code 0 3584) intBytes (start + 4 * 0) (4 * 3584) = true := by
+  simp only [piece, code, genFunction, frame, body]
+  decide +kernel
+
+theorem part1 : sliceOk (piece code 3584 3072) intBytes (start + 4 * 3584) (4 * 3072) = true := by
+  simp only [piece, code, genFunction, frame, body]
+  decide +kernel
+
+theorem part2 : sliceOk (piece code 6656 2560) intBytes (start + 4 * 6656) (4 * 2560) = true := by
+  simp only [piece, code, genFunction, frame, body]
+  decide +kernel
+
+theorem part3 : sliceOk (piece code 9216 2560) intBytes (start + 4 * 9216) (4 * 2560) = true := by
+  simp only [piece, code, genFunction, frame, body]
+  decide +kernel
+
+theorem part4 : sliceOk (suffix code 11776) intBytes (start + 4 * 11776) (4 * 2365) = true := by
+  simp only [suffix, code, genFunction, frame, body]
+  decide +kernel
+
+theorem checked : sliceOk code intBytes start (4 * 14141) = true :=
+  finish (StepParts.join (a := 0) (k := 3584) (r := 10557) part0
+    (StepParts.join (a := 3584) (k := 3072) (r := 7485) part1
+    (StepParts.join (a := 6656) (k := 2560) (r := 4925) part2
+    (StepParts.join (a := 9216) (k := 2560) (r := 2365) part3
+    part4))))
+
+end Step
+
 theorem int_step :
     functionsPartOk intCompiled.moduleStated (intWords intInit) sramCode sramLimit 0 0 2048 intFns
       intTargets intSizes intBytes sramProgOffset 0 1 = true := by
-  decide +kernel
+  refine StepParts.step (j := 15) (f := Step.stepFn) (len := 14141) ?_ rfl ?_ Step.checked
+  · rfl
+  · change functionSize (sigOf Step.callee) Step.stepFn = 14141
+    simp only [functionSize, Step.frame, Step.body]
+    decide +kernel
 
 theorem int_fns :
     functionsPartOk intCompiled.moduleStated (intWords intInit) sramCode sramLimit 0 0 2048 intFns

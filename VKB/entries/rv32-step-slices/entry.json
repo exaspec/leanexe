@@ -1,0 +1,25 @@
+{
+  "id": "rv32-step-slices",
+  "goals": [
+    "functionsPartOk m s0 base limit 0 0 b idx targets ns n o 0 1 = true",
+    "sliceOk (genFunction callee shared first f) bytes start (4 * len) = true",
+    "kernel memory for checking one large RV32 step function"
+  ],
+  "modules": ["TestSupport.RV32.StepParts"],
+  "declarations": [
+    "LeanExe.RV32.genFunction",
+    "TestSupport.RV32.StepParts.frame_eq",
+    "TestSupport.RV32.StepParts.piece",
+    "TestSupport.RV32.StepParts.suffix",
+    "TestSupport.RV32.StepParts.join",
+    "TestSupport.RV32.StepParts.finish",
+    "TestSupport.RV32.StepParts.step"
+  ],
+  "examples": [],
+  "unimported": {
+    "tests/TestSupport/RV32/IntFile.lean": [
+      "TestSupport.RV32.IntFile.Step.checked",
+      "TestSupport.RV32.IntFile.int_step"
+    ]
+  }
+}

@@ -34,7 +34,7 @@ CompCert on x86-64 after comparing the translation with the Clight program parse
 |---|---:|---:|---:|---:|---|
 | `floats` | 1,141 | 18 | 0 | 1,141 | Passed |
 | `floats32` | 2,777 | 36 | 2,775 | 2,777 | Passed |
-| `bessel` | 306 | 6 | 0 | 306 | Encoding and decoding only |
+| `bessel` | 306 | 6 | 0 | 306 | Encoding and decoding on 14 December, full check on 15 December |
 | `besselscaled` | 67 | 1 | 0 | 67 | Passed |
 | `burgers` | 127 | 2 | 127 | 127 | Passed |
 
@@ -83,10 +83,17 @@ No call in this table checked allocations.
 | `trig` | 1,592 | 15 |
 | `log` | 236 | 4 |
 
-For the original Bessel file, I ran the kernel's `file_theorems` check against
-`Bessel.compiled.bytes`. It verified that the file encodes and decodes to the
-compiled module. The [full check](../Library/Numerics/Float64/Bessel/BesselFile.lean)
-using `BesselBytes.bessel_module_accuracy` still needs the numerical proof build.
+On 15 December `make file-bessel cases-bessel` passed the
+[full file check](../Library/Numerics/Float64/Bessel/BesselFile.lean) using
+`BesselBytes.bessel_module_accuracy` and all 416 Wasm calls. The file decodes
+to the module covered by the [six accuracy theorems](../Library/Numerics/Float64/Bessel/BesselBytes.lean).
+These guarantees retain their input and store conditions. The kernel replay
+of `BesselBytes` passed separately. The SHA-256 below was unchanged.
+
+`make accuracy-BesselAccuracy file-besselscaled cases-besselscaled` also
+passed. It reproduced all six original overflows and all six finite scaled
+answers. The pointwise guarantees above leave a general bound on other
+recovered inputs open.
 
 <details>
 <summary>SHA-256 digests of the Wasm files in these two runs</summary>
@@ -160,9 +167,10 @@ exact bound of `2^53`, a larger bound, nonfinite data and inconsistent intervals
 
 ### Checked rebuild on 15 December
 
-The focused axiom walk covered 44,362 project declarations and reached 106,644
-constants, including the dependencies of `Verified.Master`, the RV32 step
-lemmas and the Bessel order estimates. Only `propext`, `Classical.choice` and
+The expanded focused axiom walk covered 69,762 project declarations and reached
+132,921 constants, including the dependencies of `Verified.Master`, both RV32
+board modules, the Burgers budget proofs and the Bessel accuracy theorems.
+Only `propext`, `Classical.choice` and
 `Quot.sound` were reachable. CodeLib's separate `arithmetic_examples` reports
 a `native_decide` axiom in the dependency build log. The walk found no path
 to that axiom from these project declarations.

@@ -12,7 +12,7 @@ implementation. The merge checklist remains open.
 |---|---|---|
 | Native runner | Thirteen runner tests, three placement tests, six image tests, two status tests and the coverage test passed. The aligned test ran 3,096 Euler calls in both clean and populated directories. `poly` refused with exit 4 both times and the stale binary and exports disappeared. | Repeat both full native suites on clean and populated directories. |
 | Export coverage | The focused run of 52 calls covered all 20 linear algebra and tree exports. The audit now pins 137 names and requires allocation checks on every call to both Burgers exports and the forecast gate. A second focused run exercised every export of the Bessel, scaled Bessel, trig and log modules. | Inventory the full shared corpus, including helper exports of the remaining modules. |
-| Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. Symlinks to fast imports are rejected too. The walk reached 105,208 constants. The release driver checks artifact and input digests and requires a separate full kernel replay. | Complete the full build, axiom walk, replay and release record. |
+| Checked imports | Both `make axioms` and `make file-floats` stopped after a fast build. The checked rebuild restored the focused checks. Symlinks to fast imports are rejected too. The expanded walk reached 132,921 constants. The release driver checks artifact and input digests and requires a separate full kernel replay. | Complete the full build, axiom walk, replay and release record. |
 | Float bits | Wasmtime matched all 75 raw results. V8 13.6.233.17-node.66 differed on 24 NaNs and failed strict mode. All 75 normalized V8 words matched. | Keep the [engine restriction](design.md). Output normalization leaves internal uses of noncanonical NaNs open. |
 | Numerical tests | `make accuracy-HypotAccuracy` matched all 123,014 integer references. `make accuracy-BesselAccuracy` confirmed the six original overflows. The opt-in [scaled export](../Library/Numerics/Float64/Bessel/ScaledMaster.lean) recovered all six in Lean, Wasm and native C. | Extend the new pointwise proofs to a uniform bound for recovered outputs and the remaining general-order region. |
 | Burgers | The new [master theorem](../Library/Numerics/Burgers/BudgetMaster.lean), file proof, 127 Wasm cases with allocation checks, 75 rational reference checks and frozen benchmark passed. Three new proof modules passed separate kernel replay. | Neither [tightening experiment](../Library/Numerics/Burgers/README.md#comparison-on-the-frozen-inputs) raised the held-out count above two of four. Keep the budgeted baseline. The real estimates now have proofs. The numerical implementation still needs an end-to-end theorem. |
@@ -192,8 +192,29 @@ before running Lean.
 | Image | Bytes | Original | Rehashed copy |
 |---|---:|---|---|
 | Echo | 3,504 | `echo_file` | Rejected by `directFileOk` |
-| Integer sum | 110,648 | Full `int_file` and `int_board` | Rejected by the isolated suffix check |
-| Sliding window | 133,936 | Full `win_file` and `pumpwin_board` | Rejected by the isolated suffix check |
+| Integer sum | 110,648 | Full `int_file` and `int_board` | Rejected by `tailPartOk` in `IntFile.lean` |
+| Sliding window | 133,936 | Full `win_file` and `pumpwin_board` | Rejected by `tailPartOk` in `PumpWinFile.lean` |
+
+The checks above completed across several invocations after interruptions.
+The [mutation driver](../tests/baremetal/esp32-file-negative.py) now prints
+each verified row as it finishes. A focused retry uses the same proof and
+predicate. Only a complete three-image run publishes `mutations.json`.
+
+<details>
+<summary>SHA-256 before and after flipping the low bit of the last byte</summary>
+
+The offsets below start at zero. Each altered copy passed its new checksum.
+
+```text
+693b42f8f6bacff55e3cce461ddb4059d5ef6821a3a9f8058f2030fe114e0731  echo-esp32c3.bin
+fd7f603e4d98071da8eddec0d0b1fbfb57110f70b1f4f103d00d8ae939033e91  echo-esp32c3.bin at 3503
+9d36c150e941f14b71d9b01ded76a7149f5f1605483c7d9c6d79e2978b349beb  int-sram-esp32c3.bin
+97204cf01e6759c059cb02579f852327399d805c9ad32bec69a492e390c7ee61  int-sram-esp32c3.bin at 110647
+bb50bf5e9c375b49f0aef604550076d7eaefd16c5b7261bcf4958c0ed22c43d5  pumpwin-esp32c3.bin
+76ae5b7d941d7a950cbf5990612df8a0e9910bb0411153900463f817ef89414b  pumpwin-esp32c3.bin at 133935
+```
+
+</details>
 
 The original integer proof exceeded this host’s 9.7 GiB of memory on a single
 function. The [new proof](../VKB/entries/rv32-step-slices/README.md) checks the
@@ -205,6 +226,13 @@ The complete [sliding-window proof](../tests/TestSupport/RV32/PumpWinFile.lean)
 passed in one run. It applies the board theorem to this file under the model's
 flash, code placement and reset assumptions, for any prefix of fewer than
 2⁶⁴ windows. All five reported theorems used only the three permitted axioms.
+Independent kernel replay of `TestSupport.RV32.PumpWinBoard` also passed.
+
+Two attempts ran out of memory with four pieces in the 12,104-instruction
+step. One failed on an altered image and the other on the original. Splitting
+the later groups of callees did not help. The checked proof now uses 3,072,
+2,816, 2,304, 2,048 and 1,864 instructions in order. The last comparison covers
+the entire remaining sequence. The generated image hash stayed the same.
 
 On existing images, `make esp32-tail-negative` checks the final 240 bytes
 of the SRAM files. The [suffix proof](../tests/baremetal/Esp32Tail.lean)
@@ -255,9 +283,12 @@ make replay-modules REPLAY_MODULES="Library.Numerics.Burgers.Budget Library.Nume
 `tools/affected` reports 38 changed modules. The Lake configuration change
 affects all 4,556 modules and 244 registered programs. I stopped the full
 build with 4.6 GB free on a 20 GB volume. The first 918 project modules had
-used about 2.5 GB excluding executables. `make vkb` stopped at the missing
-`Library.Numerics.Filters.Cic.Proof` object. I checked the three updated
-Euler paths and ran the focused check of the entry on measuring Lean checks.
+used about 2.5 GB excluding executables. The focused 15 December rebuild
+left 5.7 GiB free with 952 project modules built. The full `make axioms`
+stopped at the missing `LeanExe.olean` root. The full `make vkb` needed
+the unbuilt `LeanExe.A64.Proof.ProgramRuns` module. Eight entries
+whose dependencies were available passed the knowledge-base checker,
+including the RV32 step and image-tail entries.
 
 A release still needs the full build, axiom audit, replay, knowledge base,
 case, file and ESP32 image checks. The AArch64 measurements require an
@@ -359,7 +390,7 @@ The review found nine mismatches in 23 minimal V8 probes of [the conversion inst
 
 ## Independent follow-ups
 
-- [ ] **ESP32-C3 releases.** Add an `esp32-file-theorems` target after [image generation](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/Makefile#L767-L786) for echo, integer sum and sliding-window images. Flip a byte and recompute its checksum. The theorem check must still fail. Keep physical board results separate.
+- [x] **ESP32-C3 images.** Check the echo, integer sum and sliding-window files after generation. The [three rehashed mutations](#esp32-c3-image-checks) each failed at the expected kernel decision. Physical board runs remain separate.
 - [ ] **Native performance.** Repeat [the AArch64 placement benchmarks](https://github.com/exaspec/leanexe/blob/00dccfafce09843126f990971f08e3f9bc159433/README.md#L193-L205). If the reported gains persist, extend whole-program proofs to aligned translation before changing defaults. Revisit [nested argument copies](https://github.com/exaspec/leanexe/issues/76) when a measured workload justifies it.
 
 ## Merge checklist

@@ -6,7 +6,15 @@ import { join } from 'node:path';
 const dir = process.argv[2] ?? 'build/verified';
 const readLines = path => readFileSync(path, 'utf8').trim().split('\n');
 // Keep a separate inventory so deleting an export, its mapping and its calls together still fails.
+const trigHelpers = ['kernelSin', 'kernelCos', 'remSmall', 'remMedium', 'mul64', 'clz64',
+  'window', 'mulTop', 'shiftTop', 'remLarge', 'remPio2', 'sinWith', 'cosWith'];
+const logHelpers = ['logNear1', 'logCore', 'logWith'];
 const audited = {
+  trig: [...trigHelpers, 'sin', 'cos'],
+  log: [...logHelpers, 'log'],
+  bessel: [...trigHelpers, ...logHelpers, 'entry', 'rangeOf', 'pAsym', 'qRatio', 'invsqrtpi',
+    'tpi', 'asym0', 'j0With', 'y0With', 'asym1', 'j1With', 'y1With', 'order', 'phaseCos',
+    'phaseSin', 'jnBackward', 'jnWith', 'ynWith', 'j0', 'j1', 'y0', 'y1', 'jn', 'yn'],
   liblinalg64: ['add', 'axpy', 'dot', 'grid', 'matMul', 'matMulT', 'matVec'],
   liblinalg32: ['scale32', 'axpyArray32', 'matVec32', 'add32', 'linear32'],
   libtrees: ['size', 'incr', 'setKey', 'leftChild', 'splitRoot', 'sum', 'height', 'insert'],
@@ -31,9 +39,6 @@ const mapped = new Set(readLines('tests/verified/library-cases.txt').map(line =>
 for (const [name, exports] of Object.entries(audited)) {
   for (const fn of exports) mapped.add(name + "." + fn);
 }
-// The legacy module also exports its helper functions. Inventory all of them, and
-// require direct calls to the six public Bessel functions in the library manual.
-for (const fn of ['j0', 'j1', 'y0', 'y1', 'jn', 'yn']) mapped.add('bessel.' + fn);
 const report = join(dir, 'coverage.json');
 rmSync(report, { force: true });
 const runs = JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8'));

@@ -3,9 +3,10 @@
 # importing the proofs, including overrides inherited from the calling shell.
 set -euo pipefail
 reject_fast() {
-  case "/$1/" in
-    *'/.lake/build-fast/'*) echo 'Unchecked fast imports in LEAN_PATH. Run make build first.' >&2; exit 1 ;;
-  esac
+  if [[ /$1/ == */.lake/build-fast/* || $1 -ef .lake/build-fast/lib/lean ]]; then
+    echo 'Unchecked fast imports in LEAN_PATH. Run make build first.' >&2
+    exit 1
+  fi
 }
 checked=false
 remaining="${LEAN_PATH:-}:"

@@ -1075,8 +1075,9 @@ Reusable implementations and their compilations are in [the library](../Library/
 ### Fast builds
 
 The standalone axiom and file checks run [a guard](../tests/verified/checked-env.sh) inside
-`lake env`. It refuses a search path containing the fast build. Run `make build` to restore
-the checked configuration. `make replay` builds and replays the six project namespaces with
+`lake env`.  It rejects the fast build on the search path, including aliases of the fast
+import directory when `.lake/build-fast` points to an external cache.  `make build` restores
+the checked configuration.  `make replay` builds and replays the six project namespaces with
 the pinned toolchain's [LeanChecker replay function](../tests/verified/Replay.lean).
 [The driver](../tests/verified/replay.py) starts a new process for each built project module.
 Use `make replay-modules REPLAY_MODULES="Library.Numerics.Burgers.Budget"` for one built
@@ -1084,9 +1085,12 @@ module. This uses the same kernel, independently of the axiom walk. The replay i
 from `make check`. A full replay writes `build/verified/replay.json` only after every
 module succeeds. A focused replay leaves that report untouched.
 
-`make verification-record` runs the full check in a clean checkout, replays the checked
-build in a separate step and compares the list of replayed modules with the built
-project modules. It records that list under `kernelReplay` in
+`make verification-record WORKERS=N` runs `make -jN check` in a clean checkout, then
+replays the checked build with up to N processes.  The default is one worker.  The
+[record driver](../tests/verified/record.py) clears Make's inherited options and removes
+previous result reports before running the checks.  A selection such as `CHECK=layout`
+cannot restrict the release run.  The driver compares the replay list with the built
+project modules and records it under `kernelReplay` in
 `build/verified/verification.json` with the revision, toolchain, Wasm digests, proof modules,
 native executable digests, aligned refusals, engine comparison, Burgers benchmark and
 shared corpus results. The hand-written `byhand` module has no file proof. The native build

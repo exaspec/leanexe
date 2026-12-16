@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 
 import replay
-from record import case_manifest, check_results, full_replay, native_outcomes
+from record import case_manifest, check_results, full_check, full_replay, make, native_outcomes
 
 
 def executable(path, body):
@@ -61,7 +61,8 @@ exit "$LINK"
     def test_checked_search_path(self):
         guard = Path("tests/verified/checked-env.sh").resolve()
         checked = self.root / ".lake/build/lib/lean"
-        fast = self.root / ".lake/build-fast/lib/lean"
+        fast_build = self.root / ".lake/build-fast"
+        fast = fast_build / "lib/lean"
         alias = self.root / "alias"
         fast.mkdir(parents=True)
         alias.symlink_to(fast, target_is_directory=True)
@@ -82,9 +83,28 @@ exit "$LINK"
         check(checked, alias)
         check(checked, "unused\nentry", alias)
         check("alias", checked)
+        cache = fast_build.rename(self.root / "cache")
+        fast_build.symlink_to(cache, target_is_directory=True)
+        check(checked, allowed=True)
+        check(checked, alias)
+        check(cache / "lib/lean", checked)
         checked.rmdir()
         checked.symlink_to(fast, target_is_directory=True)
         check(checked)
+
+    def test_complete_check_ignores_parent_overrides(self):
+        with chdir(self.root), patch.dict(os.environ, MAKEFLAGS=" -- CHECK=layout", CHECK="layout"):
+            Path("Makefile").write_text(
+                "CHECK = layout cases\ncheck:\n\t$(MAKE) $(CHECK)\n"
+                "layout checked-imports:\n\t@true\ncases:\n\t@echo new >build/verified/results.json\n")
+            report = Path("build/verified/results.json")
+            report.parent.mkdir(parents=True)
+            report.write_text("old")
+            stale = report.with_name("burgers-benchmark.json")
+            stale.write_text("old")
+            full_check(1)
+            self.assertEqual(report.read_text(), "new\n")
+            self.assertFalse(stale.exists())
 
     def test_full_replay_report(self):
         driver = Path(replay.__file__).resolve()
@@ -93,6 +113,7 @@ echo "$REPLAY_MODULE" >>seen
 [[ $REPLAY_MODULE != "${FAIL:-}" ]]
 """)
         with chdir(self.root), patch.dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}",
+                                         MAKEFLAGS=" -- PATH=/missing REPLAY_MODULES=Wrong",
                                          REPLAY_MODULES="Library.Only", FAIL=""):
             Path("Makefile").write_text(
                 f'replay-modules:\n\tuv run "{driver}" 1 $(REPLAY_MODULES)\n')
@@ -103,7 +124,7 @@ echo "$REPLAY_MODULE" >>seen
             (replay.BUILD / "TestSupport/Removed.olean").touch()
             Path("tests/TestSupport").mkdir(parents=True)
             Path("tests/TestSupport/Extra.lean").touch()
-            subprocess.run(["make", "replay-modules"], check=True)
+            make("replay-modules")
             self.assertFalse(replay.REPORT.exists())
             self.assertEqual(Path("seen").read_text(), "Library.Only\n")
             Path("seen").unlink()

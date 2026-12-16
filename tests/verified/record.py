@@ -4,6 +4,7 @@
 """Record the artifacts of a successful make check on a clean checkout. Run make verification-record."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -89,14 +90,31 @@ def native_outcomes(suite, registered):
     return outcomes
 
 
-def full_replay():
+def make(*args):
+    """Start a fresh Make invocation. Inherited command-line variables override the Makefile."""
+    env = os.environ.copy()
+    for key in ("MAKEFLAGS", "GNUMAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKEFILES", "MAKE"):
+        env.pop(key, None)
+    subprocess.run(["make", *args], env=env, check=True)
+
+
+def full_replay(workers=1):
     """Replay the checked build separately. A focused invocation cannot supply this report."""
     replay.REPORT.unlink(missing_ok=True)
-    subprocess.run(["make", "replay-modules", "REPLAY_MODULES="], check=True)
+    make("replay-modules", "REPLAY_MODULES=", f"WORKERS={workers}")
     report = json.loads(replay.REPORT.read_text())
     if report["modules"] != list(replay.modules()):
         sys.exit("kernel replay does not match the complete checked build")
     return report
+
+
+def full_check(workers):
+    for suite in ("verified", "native/verified", "native/aligned-verified"):
+        (Path("build") / suite / "results.json").unlink(missing_ok=True)
+    for report in ("float-words", "float-bits", "burgers-benchmark"):
+        Path(f"build/verified/{report}.json").unlink(missing_ok=True)
+    make(f"-j{workers}", "check")
+    make("checked-imports")
 
 
 def main():
@@ -104,9 +122,11 @@ def main():
     target = directory / "verification.json"
     target.unlink(missing_ok=True)
     source = revision()
-    subprocess.run(["make", "check"], check=True)
-    subprocess.run(["make", "checked-imports"], check=True)
-    kernel_replay = full_replay()
+    workers = int(os.environ.get("WORKERS", "1"))
+    if workers < 1:
+        sys.exit("WORKERS must be positive")
+    full_check(workers)
+    kernel_replay = full_replay(workers)
     registry = Path("tests/verified")
     checked = dict()
     for line in (registry / "numerics.txt").read_text().splitlines():

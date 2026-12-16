@@ -6,6 +6,7 @@ public import Library.Numerics.Float64.Erfc.ErfcExpBits
 public import Library.Numerics.Float64.Tanh.Expm1ReduceConst
 public import LeanExe.ProofKit.F64Sterbenz
 public import Library.Numerics.Float64.Erfc.ErfcCast
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 @[expose] public section
 

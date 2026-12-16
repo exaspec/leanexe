@@ -21,8 +21,7 @@ def spatial (nu : Float) (K n nx : UInt64) (v f : Array Float) (W T : Interval) 
   let mut growth := 0.0
   for a in [:nx.toNat] do
     let X := Heat.cellI 1.0 nx a.toUInt64
-    let B := cellBound invPi halfPi nu K n v f W X T
-    let G := slopeI invPi halfPi K n v W X T
+    let (B, G) := cellBounds invPi halfPi nu K n v f W X T
     if B.status != 0 || G.status != 0 then return (rejected, 0.0)
     sum := add sum (mul (point B.hi) (point B.hi))
     growth := fmax growth G.hi

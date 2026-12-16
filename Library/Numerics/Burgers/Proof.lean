@@ -45,12 +45,12 @@ theorem encloses_between {X : Interval} (hX : X.status = 0) (hlo : Finite X.lo.t
 /-- **The cell bound.**  An accepted `cellBound` bounds `|r|` at every point of the cell. -/
 theorem cellBound_sound (nu : Float) (K n : UInt64) (v f : Array Float) {W X T : Interval}
     {ω : ℝ} (hW : Encloses W ω) (hs : Sizes K n)
-    (hB : (cellBound Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T).status = 0)
+    (hB : (cellBounds Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T).1.status = 0)
     {x t : ℝ} (hx : Encloses X x) (ht : Encloses T t) :
-    Finite (cellBound Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T).hi.toBits ∧
+    Finite (cellBounds Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T).1.hi.toBits ∧
       |rser (value nu.toBits) ω K.toNat n.toNat v f x t| ≤
-        value (cellBound Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T).hi.toBits := by
-  unfold cellBound at hB ⊢
+        value (cellBounds Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T).1.hi.toBits := by
+  simp only [cellBounds, cellBound] at hB ⊢
   by_cases hc : (X.status == 0 && T.status == 0 && finite (Polynomial.center X) &&
       finite (Polynomial.center T) && (reach X (Polynomial.center X)).status == 0 &&
       (reach T (Polynomial.center T)).status == 0) = true
@@ -131,7 +131,7 @@ theorem slabScan_good (nu len : Float) (K n nx : UInt64) (v f : Array Float) {W 
   have inv := loop_induction (n := nx) (init := ((true, 0.0, 0.0) : Bool × Float × Float))
     (f := fun a s =>
       let X := Heat.cellI len nx a
-      let B := cellBound Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T
+      let B := (cellBounds Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T).1
       let G := slopeI Float64.Trig.invPi Float64.Trig.halfPi K n v W X T
       if s.1 && B.status == 0 && G.status == 0 then (true, fmax s.2.1 B.hi, fmax s.2.2 G.hi)
       else (false, s.2.1, s.2.2))
@@ -143,8 +143,8 @@ theorem slabScan_good (nu len : Float) (K n nx : UInt64) (v f : Array Float) {W 
       fun a' ha' => absurd ha' (Nat.not_lt_zero _)⟩)
     (fun a s ha hs' => by
       dsimp only
-      by_cases hc : (s.1 && (cellBound Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W
-          (Heat.cellI len nx (UInt64.ofNat a)) T).status == 0 &&
+      by_cases hc : (s.1 && (cellBounds Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W
+          (Heat.cellI len nx (UInt64.ofNat a)) T).1.status == 0 &&
           (slopeI Float64.Trig.invPi Float64.Trig.halfPi K n v W
             (Heat.cellI len nx (UInt64.ofNat a)) T).status == 0) = true
       · rw [ite_eq_left hc]
@@ -550,7 +550,7 @@ theorem valid_iff (nu len horizon tol : Float) (K n nx nt : UInt64) (v f u0 : Ar
     valid nu len horizon tol K n nx nt v f u0 = true ↔
       Valid nu len horizon tol K n nx nt v f u0 := by
   unfold valid Valid
-  simp only [Bool.and_eq_true, and_assoc]
+  simp only [Bool.ite_eq_true_distrib, Bool.false_eq_true, ite_false_right, Bool.and_eq_true, and_assoc]
   simp only [word_le_iff, one_toNat, limit_toNat, limit12_toNat]
   constructor
   · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,

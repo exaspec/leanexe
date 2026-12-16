@@ -44,8 +44,13 @@ def main():
     output = Path("build/verified/burgers-benchmark.json")
     output.unlink(missing_ok=True)
     session = Session("build/tools/leanexe-wasmtime-host", "build/verified/burgers.wasm", 1, ".benchmark.cwasm")
+    cases = list(read_cases())
+    inputs = [dict(scalars=[c.nu, c.L, c.T, c.tol], dimensions=[c.K, c.n, c.nx, c.nt, budget],
+                   arrays=[c.v, c.f, c.u0]) for _, budget, c in cases]
+    measured = json.loads(subprocess.check_output(
+        ["node", "tests/burgers/reads.mjs"], input=json.dumps(inputs), text=True, timeout=180))
     rows = []
-    for i, (split, budget, c) in enumerate(read_cases()):
+    for i, ((split, budget, c), counts) in enumerate(zip(cases, measured, strict=True)):
         session.call(c)
         cmd = session.calls[-1]
         cost = charge(c)
@@ -56,6 +61,9 @@ def main():
         if words != expected:
             raise ValueError(f"case {i}: got {words}, expected {expected}")
         status = BurgersStatus(words[0])
+        charged = cost if cost <= budget else 0
+        if counts["status"] != status or not 0 <= counts["reads"] <= charged:
+            raise ValueError(f"case {i}: expected {status.name} within {charged} reads, got {counts}")
         if status == BurgersStatus.INVALID:
             raise ValueError(f"unexpected invalid input in case {i}")
         bound = None
@@ -64,7 +72,7 @@ def main():
             if (bound <= c.tol) != (status == BurgersStatus.CERTIFIED):
                 raise ValueError(f"inconsistent tolerance in case {i}")
         row = dict(index=i, split=split, status=status.name, tolerance=c.tol, bound=bound,
-                   limit=budget, required=cost, charged=cost if cost <= budget else 0, elapsedMs=ms)
+                   limit=budget, required=cost, charged=charged, reads=counts["reads"], elapsedMs=ms)
         print(row)
         rows.append(row)
     counts = {}

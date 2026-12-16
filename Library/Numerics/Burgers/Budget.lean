@@ -10,14 +10,15 @@ namespace Library.Numerics.Burgers
 def budgetDimensions (K n nx nt : UInt64) : Bool :=
   1 ≤ K && K ≤ 4096 && 1 ≤ n && n ≤ 4096 && 1 ≤ nx && nx ≤ 65536 && 1 ≤ nt && nt ≤ 65536
 
-/-- The 18 series per cell use 11 undifferentiated, 6 first derivative and 1 second
-derivative pairs of rows in time. An empty derivative costs no coefficient reads. -/
+/-- The published reservation allows 11 full row pairs, 6 first time derivatives and
+1 second time derivative per mode and cell.  Sharing `v_x` leaves one full pair unused. -/
 def budgetRows (n : UInt64) : UInt64 :=
   if n ≤ 1 then 22 * n else 22 * n + 12 * (n - 1) + 2 * (n - 2)
 
 /-- Charge one unit per reserved coefficient access. Validate two arrays of size 2Kn and
 one of size 2K, read four initial coefficients per mode, then reserve two derivative rows
-per mode for each series. The cell uses 5 series for r, 5 for r_x, 7 for r_t and 1 for the slope.
+per mode for each series.  Each cell evaluates 5 series at its center, 5 more for `r_x`,
+6 more for `r_t`, and one `v_x` shared by both derivatives and the slope.
 This meters coefficient work only. It excludes argument marshalling and fixed-cost operations. -/
 def budgetCost (K n nx nt : UInt64) : UInt64 :=
   4 * (K * n) + 6 * K + budgetRows n * K * (nx * nt)
@@ -69,11 +70,11 @@ theorem budgetCost_exact {K n nx nt : UInt64} (h : budgetDimensions K n nx nt = 
   exact Nat.mod_eq_of_lt (by omega)
 
 /-- Count shorter derivative rows separately. Each time derivative drops one coefficient
-until the row is empty. Even evaluating all 18 series in every cell fits the reservation. -/
+until the row is empty.  All 17 series in every cell fit the reservation. -/
 theorem coefficient_bound (K n nx nt : Nat) :
     (4 * (K * n) + 2 * K) + 4 * K +
       ((4 * n + (n - 1)) + (4 * n + (n - 1)) +
-        (2 * n + 4 * (n - 1) + (n - 2)) + n) * 2 * K * (nx * nt) ≤ reserved K n nx nt := by
+        (n + 4 * (n - 1) + (n - 2)) + n) * 2 * K * (nx * nt) ≤ reserved K n nx nt := by
   unfold reserved
   exact Nat.add_le_add (by omega)
     (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by omega)))

@@ -315,7 +315,8 @@ theorem residualI_encloses (nu : Float) (K n : UInt64) (v f : Array Float) {W X 
 
 theorem residualXI_encloses (nu : Float) (K n : UInt64) (v f : Array Float) {W X T : Interval}
     {ω x t : ℝ} (hW : Encloses W ω) (hX : Encloses X x) (hT : Encloses T t) (hs : Sizes K n) :
-    Encloses (residualXI Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T)
+    Encloses (residualXI Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T
+      (seriesI Float64.Trig.invPi Float64.Trig.halfPi K n v W X T 1 0))
       (rxser (value nu.toBits) ω K.toNat n.toNat v f x t) := by
   have s := fun (c : Array Float) (p q : UInt64) (hp : p.toNat < 4) (hq : q.toNat ≤ 2) =>
     seriesI_encloses K n c hW hX hT hp hq hs
@@ -328,7 +329,8 @@ theorem residualXI_encloses (nu : Float) (K n : UInt64) (v f : Array Float) {W X
 
 theorem residualTI_encloses (nu : Float) (K n : UInt64) (v f : Array Float) {W X T : Interval}
     {ω x t : ℝ} (hW : Encloses W ω) (hX : Encloses X x) (hT : Encloses T t) (hs : Sizes K n) :
-    Encloses (residualTI Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T)
+    Encloses (residualTI Float64.Trig.invPi Float64.Trig.halfPi nu K n v f W X T
+      (seriesI Float64.Trig.invPi Float64.Trig.halfPi K n v W X T 1 0))
       (rtser (value nu.toBits) ω K.toNat n.toNat v f x t) := by
   have s := fun (c : Array Float) (p q : UInt64) (hp : p.toNat < 4) (hq : q.toNat ≤ 2) =>
     seriesI_encloses K n c hW hX hT hp hq hs

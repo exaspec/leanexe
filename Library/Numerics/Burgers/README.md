@@ -25,25 +25,29 @@ With `ω = 2π/L`, [the specification](Spec.lean) defines the candidate `tpoly K
 
 ## Budgeted entry point
 
-`burgersCheckBudget` takes the same inputs with a `UInt64` budget after `nt` and before the
-three arrays. It returns status 1 for dimensions outside the permitted ranges and status 4
-with zeroed fields if the reservation exceeds the budget. It checks the reservation before
-reading coefficients, including before checking them for finiteness. With enough budget
-it returns the original result, including the original input validation. A bound above
-tolerance leaves the actual error undecided. The forecast gate uses code 3 for a bound above
-threshold and 2 for inconclusive, the reverse of the Burgers convention.
+`burgersCheckBudget` takes a `UInt64` budget after `nt` and before the three arrays.
+It returns status 1 for dimensions outside the permitted ranges and status 4 with zeroed
+fields if the reservation exceeds the budget.  With enough budget it returns the original
+result.  The checker tests all three array lengths before it reads any coefficients, even
+for the finiteness checks.  A bound above tolerance leaves the error undecided.  The
+forecast gate uses code 3 for a bound above threshold and 2 for inconclusive, the reverse
+of the Burgers convention.
 
-[The cost model](Budget.lean) reserves one unit per potential coefficient read. Validation and
-initialization reserve `4Kn + 6K`. Each mode of each cell uses at most 11 pairs of full rows,
-6 pairs of first time derivatives and 1 pair of second derivatives. The total reservation is
+[The cost model](Budget.lean) reserves one unit per coefficient read.  Validation and
+initialization reserve `4Kn + 6K`.  On each cell, [the program](Program.lean) evaluates
+five series at the center and shares one enclosure of `v_x` across both residual derivatives
+and the slope.  The spatial derivative needs five more series and the time derivative six.
+Per mode, these 17 series use ten full row pairs, six first time derivative pairs, and one
+second time derivative pair.  The published reservation includes one extra full pair per
+mode and cell.  It totals
 
 `4Kn + 6K + (22n + 12(n−1) + 2 max(n−2,0)) K nx nt`.
 
 `budgetCost_exact` proves that the word computation equals this natural number.
-`coefficient_bound` checks the arithmetic for the series counts above. The counts come from
-inspecting the calls in [the program](Program.lean). There is no instruction or wall-clock
-bound. Argument copying, fixed work per cell, trigonometry and host startup are outside this
-unit. `budget_decision` proves the admitted and refused branches, and `failed_suffix` proves
+`coefficient_bound` proves the inequality for the counts above, which come from inspecting
+the series calls.  The proof does not count instructions in the emitted module.  Argument
+copying, fixed work per cell, trigonometry, and host startup fall outside the budget.
+`budget_decision` proves the admitted and refused branches, and `failed_suffix` proves
 that skipping slabs after a failed slab preserves the entire state.
 
 [The finite-certificate examples](BudgetFamily.lean) separate a successful run from its
@@ -53,12 +57,14 @@ perturbation on one cell, `sine_family` proves the exact finite bound for every 
 tolerance and every budget of at least 64. The solution premise of the error guarantee
 remains in force.
 
-Run `make burgers-benchmark` for the [frozen coefficient words](../../../tests/burgers/benchmark.json).
-The first three rows reproduce the published cases. The other four vary viscosity, horizon,
-mode count and degree. The [driver](../../../tests/burgers/benchmark.py) compares all five
+`make burgers-benchmark` runs the [frozen inputs](../../../tests/burgers/benchmark.json).
+The first three rows reproduce the published cases.  The other four vary viscosity, horizon,
+mode count, and degree.  The [driver](../../../tests/burgers/benchmark.py) compares all five
 returned words with the original checker on admitted cases and checks the rejection record
-on the rest. It records per-case host elapsed time and counts for every outcome in
-`build/verified/burgers-benchmark.json`. A rejected call uses zero coefficient units.
+on the rest.  A [separate copy of the Wasm module](../../../tests/burgers/reads.mjs) counts
+loads from the coefficient arrays.  The test checks those counts against the reservation
+and requires zero reads on refusal or a length mismatch.  The driver records the reads,
+the unmodified module's elapsed time, and the outcomes in `build/verified/burgers-benchmark.json`.
 
 ### Comparison on the frozen inputs
 
@@ -81,15 +87,15 @@ cell enclosures, the slope bound and a classical solution. The experimental code
 that constructs the enclosures has no end-to-end theorem. Only the baseline column
 contains certified bounds.
 
-| Input in corpus order | Limit | Baseline charge | Shift charge | Baseline | Spatial experiment | Time experiment |
-|---|---:|---:|---:|---:|---:|---:|
-| Published 1 | 1,000,000 | 946,428 | 965,820 | 0.615309 | 0.542833 | 0.023453 |
-| Published 2 | 4,000,000 | 3,784,956 | 3,823,740 | 0.116299 | 0.104338 | 0.005720 |
-| Published 3 | 1,000,000 | 946,428 | 965,820 | 0.060265 | 0.048085 | 0.043261 |
-| Held-out 1 | 1,000,000 | 604,330 | 615,850 | 0.003278 | 0.002978 | 0.002633 |
-| Held-out 2 | 1,000,000 | 975,114 | 994,378 | 0.024986 | 0.021592 | 0.017383 |
-| Held-out 3 | 1,000,000 | 409,720 | 417,272 | 0.003042 | 0.002728 | 0.002495 |
-| Held-out 4 | 4,000,000 | 5,046,608 required | 5,098,320 required | Refused | Skipped | Skipped |
+| Input in corpus order | Limit | Measured reads | Baseline reservation | Shift reservation | Baseline | Spatial experiment | Time experiment |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Published 1 | 1,000,000 | 891,132 | 946,428 | 965,820 | 0.615309 | 0.542833 | 0.023453 |
+| Published 2 | 4,000,000 | 3,563,772 | 3,784,956 | 3,823,740 | 0.116299 | 0.104338 | 0.005720 |
+| Published 3 | 1,000,000 | 891,132 | 946,428 | 965,820 | 0.060265 | 0.048085 | 0.043261 |
+| Held-out 1 | 1,000,000 | 568,490 | 604,330 | 615,850 | 0.003278 | 0.002978 | 0.002633 |
+| Held-out 2 | 1,000,000 | 917,770 | 975,114 | 994,378 | 0.024986 | 0.021592 | 0.017383 |
+| Held-out 3 | 1,000,000 | 385,144 | 409,720 | 417,272 | 0.003042 | 0.002728 | 0.002495 |
+| Held-out 4 | 4,000,000 | 0 | 5,046,608 | 5,098,320 | Refused | Skipped | Skipped |
 
 The tolerance was 0.01 throughout. Neither experiment improved the held-out count of two out
 of four, so the verified export retains the baseline. Time shifting crossed tolerance on the
@@ -98,9 +104,9 @@ The spatial variant reserves the same coefficient reads as the baseline. The est
 additional charge for time shifting covers translation and joins. Neither estimate measures
 the cost of rational arithmetic or other fixed work.
 
-On Linux x86-64 with an AMD EPYC 9V74 and Wasmtime 44.0.0, one run of the budgeted baseline
-took 581, 2300, 557, 386, 604, 294 and 3 ms respectively, including process startup. The last
-input was refused with zero coefficient reads. These single-run timings do not set limits.
+On Linux AArch64 with Wasmtime 44.0.0, one run of the budgeted baseline took
+258, 988, 249, 166, 262, 117, and 1 ms respectively, including process startup.
+These single-run timings do not set limits.
 
 ## Theorems
 

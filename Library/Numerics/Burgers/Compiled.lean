@@ -21,7 +21,7 @@ verified_compile (exports := [burgersCheck, burgersCheckBudget])
     Library.Numerics.Polynomial.center, Library.Numerics.Heat.allFinite,
     Library.Numerics.Heat.gridI, Library.Numerics.Heat.hull, Library.Numerics.Heat.cellI, valid,
     dfac, tcoef, rowT, phase, ipow, termI, seriesI, residualI, residualXI, residualTI, cellBound,
-    slopeI, slabScan, initialSum, slabStep, slabLoop, burgersCheckWith, burgersCheck,
+    cellBounds, slabScan, initialSum, slabStep, slabLoop, burgersCheckWith, burgersCheck,
     budgetDimensions, budgetRows, budgetCost, burgersCheckBudgetWith, burgersCheckBudget]
 
 end Library.Numerics.Burgers

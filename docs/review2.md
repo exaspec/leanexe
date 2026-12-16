@@ -1,12 +1,12 @@
 # LeanExe development plan
 
-Updated 15 December 2026 · [Branch review2](https://github.com/exaspec/leanexe/tree/review2)
+Updated 16 December 2026 · [Branch review2](https://github.com/exaspec/leanexe/tree/review2)
 
 ## Results on review2
 
 The branch starts at [`00dccfa`](https://github.com/exaspec/leanexe/tree/00dccfafce09843126f990971f08e3f9bc159433).
-The checks below ran on Linux x86-64 with Lean 4.36.0 and Wasmtime 44.0.0. Checked boxes track
-implementation. The merge checklist remains open.
+The following table records the Linux x86-64 checks through 15 December with Lean 4.36.0
+and Wasmtime 44.0.0.  Checked boxes track implementation.  The merge checklist remains open.
 
 | Area | Evidence | Remaining work |
 |---|---|---|
@@ -22,6 +22,22 @@ The bound of 0.116299 on the published 64 × 32 grid and the sampled error estim
 hypotheses. The second measures the difference from a finer numerical reference. Time
 shifting reduced the experimental number on this case to 0.005720, while the remaining
 admitted held-out miss still measured 0.017383 against tolerance 0.01.
+
+### Pre-merge tests on 16 December UTC
+
+On Linux AArch64 with Lean 4.36.0, the full build of `bec99b5c3` failed at two bounds
+on `log 2`.  After the change to the tangent proof's imports, the [erfc reduction](../Library/Numerics/Float64/Erfc/ErfcExp1Red.lean)
+needed a direct import of `Mathlib.Analysis.Complex.ExponentialBounds`.  The checked
+rebuild of that module passed.  The runner tests now include a fast build root linked to
+an external cache and an inherited `CHECK=layout` assignment.
+
+Four [Burgers inputs](../Library/Numerics/Burgers/README.md#comparison-on-the-frozen-inputs)
+exceeded their limits in the original Wasm.  All six admitted cases now fit their reservations.
+The second held-out case used 917,770 reads.  Each test with a 1,000-element array in place
+of two elements dropped from 1,004 reads to zero.  Both exports returned the same five
+words before and after the change on all seven frozen inputs and five boundary cases.
+The 127 generated case lines matched byte for byte.  All 127 Wasmtime calls passed their
+allocation checks, and all 75 rational reference cases passed.
 
 ### Focused executable checks on 14 December
 
@@ -263,12 +279,14 @@ files separate from the full suite.
 
 ### Proof and test notes
 
-The first word-cost calculation counted six series in the time derivative. Expanding the
-two product terms gave seven. Counting the shorter derivative rows then reduced the
-reservation for the second held-out case from 1,032,458 to 975,114. That admitted the
-case at its frozen limit of one million. The [word arithmetic example](../VKB/entries/word-cost-bounds/README.md)
-explains the proof and what still depends on source inspection. The charge covers coefficient
-accesses. It does not limit elapsed time or host memory.
+The original tally omitted one evaluation of `v_x` in the spatial derivative.  The
+checker evaluated 19 series per cell and reserved 18.  For the second held-out case,
+1,032,458 reads exceeded both the reservation of 975,114 and the limit of one million.
+The checker now shares the cell enclosure of `v_x` across the two residual derivatives
+and the slope.  This leaves 17 series per cell and preserves the published budgets.
+The [word arithmetic example](../VKB/entries/word-cost-bounds/README.md) distinguishes
+the proved arithmetic from the tally of calls.  The [benchmark](../tests/burgers/benchmark.py)
+checks coefficient loads in the emitted module.
 
 The reflector rejected calling the table wrapper from the budget guard. Passing the same
 tables to `burgersCheckWith` solved that problem. The exported functions are at indices 80

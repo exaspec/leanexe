@@ -7,5 +7,10 @@
   ],
   "modules": ["Library.Numerics.Burgers.Budget"],
   "declarations": ["Library.Numerics.Burgers.budgetRows_exact", "Library.Numerics.Burgers.budgetCost_exact"],
-  "examples": ["Library.Numerics.Burgers.coefficient_bound", "Library.Numerics.Burgers.budget_decision"]
+  "examples": [
+    "Library.Numerics.Burgers.coefficient_bound",
+    "Library.Numerics.Burgers.budget_decision",
+    "Library.Numerics.Burgers.cellBounds",
+    "Library.Numerics.Burgers.valid"
+  ]
 }

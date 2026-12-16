@@ -38,10 +38,12 @@ structure Result where
 between 1 and `2^12`; `nx` and `nt` between 1 and `2^16`; arrays of `2 K n`, `2 K n`, and `2 K`
 finite words. -/
 def valid (nu len horizon tol : Float) (K n nx nt : UInt64) (v f u0 : Array Float) : Bool :=
-  finite nu && finite len && finite horizon && finite tol && 0.0 < nu && 0.0 < len &&
-    0.0 < horizon && 1 ≤ K && K ≤ 4096 && 1 ≤ n && n ≤ 4096 && 1 ≤ nx && nx ≤ 65536 &&
-    1 ≤ nt && nt ≤ 65536 && v.size.toUInt64 == 2 * K * n && f.size.toUInt64 == 2 * K * n &&
-    u0.size.toUInt64 == 2 * K && Heat.allFinite v && Heat.allFinite f && Heat.allFinite u0
+  if finite nu && finite len && finite horizon && finite tol && 0.0 < nu && 0.0 < len &&
+      0.0 < horizon && 1 ≤ K && K ≤ 4096 && 1 ≤ n && n ≤ 4096 && 1 ≤ nx && nx ≤ 65536 &&
+      1 ≤ nt && nt ≤ 65536 && v.size.toUInt64 == 2 * K * n && f.size.toUInt64 == 2 * K * n &&
+      u0.size.toUInt64 == 2 * K then
+    Heat.allFinite v && Heat.allFinite f && Heat.allFinite u0
+  else false
 
 /-- `j (j - 1) ⋯ (j - q + 1)` for `q ≤ 2`. -/
 def dfac (j q : UInt64) : UInt64 := if q == 0 then 1 else if q == 1 then j else j * (j - 1)
@@ -94,17 +96,16 @@ def residualI (inv half : Array UInt64) (nu : Float) (K n : UInt64) (v f : Array
 
 /-- An interval of `r_x = v_tx + v_x² + v v_xx - ν v_xxx - f_x` on `X × T`. -/
 def residualXI (inv half : Array UInt64) (nu : Float) (K n : UInt64) (v f : Array Float)
-    (W X T : Interval) : Interval :=
-  let vx := seriesI inv half K n v W X T 1 0
+    (W X T vx : Interval) : Interval :=
   sub (sub (add (add (seriesI inv half K n v W X T 1 1) (mul vx vx))
     (mul (seriesI inv half K n v W X T 0 0) (seriesI inv half K n v W X T 2 0)))
     (mul (point nu) (seriesI inv half K n v W X T 3 0))) (seriesI inv half K n f W X T 1 0)
 
 /-- An interval of `r_t = v_tt + v_t v_x + v v_tx - ν v_txx - f_t` on `X × T`. -/
 def residualTI (inv half : Array UInt64) (nu : Float) (K n : UInt64) (v f : Array Float)
-    (W X T : Interval) : Interval :=
+    (W X T vx : Interval) : Interval :=
   sub (sub (add (add (seriesI inv half K n v W X T 0 2)
-    (mul (seriesI inv half K n v W X T 0 1) (seriesI inv half K n v W X T 1 0)))
+    (mul (seriesI inv half K n v W X T 0 1) vx))
     (mul (seriesI inv half K n v W X T 0 0) (seriesI inv half K n v W X T 1 1)))
     (mul (point nu) (seriesI inv half K n v W X T 2 1))) (seriesI inv half K n f W X T 0 1)
 
@@ -112,7 +113,7 @@ def residualTI (inv half : Array UInt64) (nu : Float) (K n : UInt64) (v f : Arra
 `|r(c)| + |x - c_x| sup |r_x| + |t - c_t| sup |r_t|` at the center `c` of the cell, as an
 interval whose upper end is the bound. -/
 def cellBound (inv half : Array UInt64) (nu : Float) (K n : UInt64) (v f : Array Float)
-    (W X T : Interval) : Interval :=
+    (W X T vx : Interval) : Interval :=
   let xc := Polynomial.center X
   let tc := Polynomial.center T
   let r0 := residualI inv half nu K n v f W (point xc) (point tc)
@@ -120,8 +121,8 @@ def cellBound (inv half : Array UInt64) (nu : Float) (K n : UInt64) (v f : Array
   let rt := reach T tc
   if X.status == 0 && T.status == 0 && finite xc && finite tc && rx.status == 0 &&
       rt.status == 0 then
-    add (abs r0) (add (mul (point rx.value) (abs (residualXI inv half nu K n v f W X T)))
-      (mul (point rt.value) (abs (residualTI inv half nu K n v f W X T))))
+    add (abs r0) (add (mul (point rx.value) (abs (residualXI inv half nu K n v f W X T vx)))
+      (mul (point rt.value) (abs (residualTI inv half nu K n v f W X T vx))))
   else rejected
 
 /-- An interval of `-v_x / 2` on `X × T`. -/
@@ -129,14 +130,19 @@ def slopeI (inv half : Array UInt64) (K n : UInt64) (v : Array Float) (W X T : I
     Interval :=
   mul (neg (seriesI inv half K n v W X T 1 0)) (point 0.5)
 
+/-- Both residual derivatives and the slope use the same enclosure of `v_x` on the cell. -/
+def cellBounds (inv half : Array UInt64) (nu : Float) (K n : UInt64) (v f : Array Float)
+    (W X T : Interval) : Interval × Interval :=
+  let vx := seriesI inv half K n v W X T 1 0
+  (cellBound inv half nu K n v f W X T vx, mul (neg vx) (point 0.5))
+
 /-- The scan of slab `T` over the `nx` cells of one period: a flag, the largest residual bound of
 the cells, and the largest of 0 and the upper ends of `-v_x / 2`. -/
 def slabScan (inv half : Array UInt64) (nu len : Float) (K n nx : UInt64) (v f : Array Float)
     (W T : Interval) : Bool × Float × Float :=
   LeanExe.loop nx (true, 0.0, 0.0) fun a s =>
     let X := Heat.cellI len nx a
-    let B := cellBound inv half nu K n v f W X T
-    let G := slopeI inv half K n v W X T
+    let (B, G) := cellBounds inv half nu K n v f W X T
     if s.1 && B.status == 0 && G.status == 0 then (true, fmax s.2.1 B.hi, fmax s.2.2 G.hi)
     else (false, s.2.1, s.2.2)
 

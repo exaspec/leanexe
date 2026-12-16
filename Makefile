@@ -248,6 +248,7 @@ regex:
 burgers-compare: burgers-benchmark
 	uv run tests/burgers/compare.py
 
+# Check the budget in Wasmtime and count coefficient loads with Node and wasm-tools.
 burgers-benchmark: emit-burgers
 	uv run tests/burgers/benchmark.py
 

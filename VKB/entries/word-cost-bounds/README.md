@@ -18,4 +18,13 @@ Asking `omega` to infer the product bounds from the individual dimension bounds 
 Keep the tally of reads separate from the word proof.
 `Library.Numerics.Burgers.coefficient_bound` compares a sum of derivative lengths to the
 reservation. `Library.Numerics.Burgers.budget_decision` transfers the decision to natural
-numbers. A change to the number of series evaluations still needs a review of the tally.
+numbers.  Count calls on each execution path, including repeated uses of the same expression.
+In `Library.Numerics.Burgers.cellBounds`, one `let` shares a derivative across three uses.
+The [load counter](../../../tests/burgers/reads.mjs) checks the tally on a copy of the
+emitted module by counting loads whose addresses fall inside the coefficient arrays.
+
+Guard a scan with an `if` when its cost assumes a checked array length.  The compiler
+[evaluates both operands of `&&`](../verified-source-costs/README.md), so a length
+comparison in a conjunction cannot prevent the scan.  `Library.Numerics.Burgers.valid`
+checks every length before the branch that reads the arrays.  An oversized array with a
+small declared dimension tests that boundary.

@@ -1331,7 +1331,8 @@ x86-lower:
 
 x86-rattle:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86 DirectX86.Check
+	lake -d x86 -R -K leanThreads=1 build DirectX86 DirectX86.Check \
+	  DirectX86.BranchCheck DirectX86.InlineCheck DirectX86.RuntimeCheck
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86
 
 # Requires Linux on x86-64 with permission to execute files in build/x86.

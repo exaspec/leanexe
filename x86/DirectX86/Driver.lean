@@ -2,6 +2,7 @@ module
 
 public import DirectX86.Emit
 public import DirectX86.Branch
+public import DirectX86.Inline
 public import LeanExe.Encoding.Decode
 
 @[expose] public section
@@ -15,7 +16,10 @@ def writeELF (path : System.FilePath) (bytes : List (BitVec 8)) : IO Unit := do
 def translate {n : Nat} (m : Wasm.Module) (index : Nat) (args : Fin n → UInt64) :=
   match emit m index args with
   | some bytes => some bytes
-  | none => emitBranch m index args
+  | none =>
+    match emitBranch m index args with
+    | some bytes => some bytes
+    | none => emitCalls m index args
 
 /-- Read a module in the subset supported by LeanExe's Wasm decoder.
 Only the selected function is checked. Other functions can use instructions
@@ -37,7 +41,8 @@ the Linux proof from a successful invocation of the Wasm translator. -/
 theorem fromWasm_emit {src name args bytes} (h : fromWasm src name args = .ok bytes) :
     ∃ m index, Wasm.Encoding.decode src = .ok m ∧ m.findExport name = some index ∧
       (emit m index (fun i : Fin args.size => args[i]) = some bytes ∨
-       emitBranch m index (fun i : Fin args.size => args[i]) = some bytes) := by
+       emitBranch m index (fun i : Fin args.size => args[i]) = some bytes ∨
+       emitCalls m index (fun i : Fin args.size => args[i]) = some bytes) := by
   unfold fromWasm at h
   split at h <;> try contradiction
   rename_i m hm
@@ -51,7 +56,11 @@ theorem fromWasm_emit {src name args bytes} (h : fromWasm src name args = .ok by
   split at hb
   · cases hb
     exact .inl (by assumption)
-  · exact .inr hb
+  · right
+    split at hb
+    · cases hb
+      exact .inl (by assumption)
+    · exact .inr hb
 
 #print axioms fromWasm_emit
 

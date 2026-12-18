@@ -139,14 +139,6 @@ def letsCases : List (UInt64 × UInt64) :=
       let k := UInt64.ofNat i
       (k * 0xc2b2ae3d27d4eb4f, (k + 5) * 0x165667b19e3779f9)
 
-/-- Each pair of words with a third chosen from the pair's positions, and every order of four
-triples, three of them with equal words. -/
-def selectCases : List (UInt64 × UInt64 × UInt64) :=
-  ((words.zipIdx.flatMap fun (a, i) => words.zipIdx.map fun (b, j) =>
-      (a, b, words.getD ((5 * i + 7 * j) % words.length) 0))) ++
-    ([(1, 2, 3), (5, 5, 1), (5, 1, 5), (0, 0, 0)].flatMap fun (a, b, c) =>
-      [(a, b, c), (a, c, b), (b, a, c), (b, c, a), (c, a, b), (c, b, a)])
-
 /-- Loop counts: none, one, a few, and enough to wrap the Fibonacci numbers and the powers.
 `sumPowers` takes time quadratic in its count and runs only on the counts up to 100. -/
 def counts : List UInt64 := [0, 1, 2, 3, 7, 8, 64, 65, 100, 1000, 65537]

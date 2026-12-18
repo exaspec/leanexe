@@ -18,4 +18,12 @@ def polyCases : List (UInt64 × UInt64 × UInt64) :=
       let k := UInt64.ofNat i
       (k * 0x9e3779b97f4a7c15, (k + 1) * 0xbf58476d1ce4e5b9, (k + 2) * 0x94d049bb133111eb)
 
+/-- Each pair of words with a third chosen from the pair's positions, and every order of four
+triples, three of them with equal words. -/
+def selectCases : List (UInt64 × UInt64 × UInt64) :=
+  ((words.zipIdx.flatMap fun (a, i) => words.zipIdx.map fun (b, j) =>
+      (a, b, words.getD ((5 * i + 7 * j) % words.length) 0))) ++
+    ([(1, 2, 3), (5, 5, 1), (5, 1, 5), (0, 0, 0)].flatMap fun (a, b, c) =>
+      [(a, b, c), (a, c, b), (b, a, c), (b, c, a), (c, a, b), (c, b, a)])
+
 end Verified.Examples

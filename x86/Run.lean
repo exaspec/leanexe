@@ -1,4 +1,4 @@
-import DirectX86.Driver
+import DirectX86.NativeCheck
 import LeanExe.Encoding
 import DirectX86.Poly
 import Verified.Examples.WordCases
@@ -8,17 +8,8 @@ the signed decimal on stdout to the word computed by native Lean. -/
 
 open Verified.Examples LeanExe.X86.Poly
 
-def checkCase (path : System.FilePath) (a b c : UInt64) : IO Unit := do
-  let some bytes := elf a b c
-    | throw <| IO.userError s!"could not compile poly {a} {b} {c}"
-  LeanExe.X86.writeELF path bytes
-  let child ← IO.Process.output { cmd := path.toString }
-  let expected := Poly.poly a b c
-  let some value := child.stdout.trimAscii.toString.toInt?
-    | throw <| IO.userError s!"invalid output for poly {a} {b} {c}, exit {child.exitCode}"
-  unless child.exitCode == 0 && child.stderr.isEmpty && child.stdout == s!"{value}\n" &&
-      -(2 ^ 63) ≤ value && value < 2 ^ 63 && (Int64.ofInt value).toUInt64 == expected do
-    throw <| IO.userError s!"poly {a} {b} {c} expected word {expected}, got {repr child.stdout}, exit {child.exitCode}"
+def checkCase (path : System.FilePath) (a b c : UInt64) : IO Unit :=
+  LeanExe.X86.checkELF path s!"poly {a} {b} {c}" (Poly.poly a b c) (elf a b c)
 
 def main (argv : List String) : IO Unit := do
   let [dir] := argv | throw <| IO.userError "expected an output directory"

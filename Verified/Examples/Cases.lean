@@ -87,6 +87,7 @@ public import Examples.TreeLookup.Spec
 public import Examples.Lookup.Spec
 public import Examples.RunningMax.Spec
 public import Examples.RunningMax.Samples
+public import Examples.ExactBounds.Cases
 public import Demos.RandomHistogram.Spec
 public import Demos.RandomHistogram.Samples
 public import Demos.ManifestCheck.Spec
@@ -556,6 +557,13 @@ def portCases : IO Unit := do
   for xs in _root_.Examples.RunningMax.samples do
     IO.println s!"runningMax|compute|array-u64|{arrayArg xs}|\
       {arrayOut (_root_.Examples.RunningMax.expected xs)}|2"
+  for (l, u, a, b, c, d) in _root_.Examples.ExactBounds.reluSamples do
+    IO.println s!"exactBounds|reluBounds|i64|i64:{l} i64:{u} i64:{a} i64:{b} i64:{c} i64:{d}|\
+      {_root_.Examples.ExactBounds.reluBounds l u a b c d}|0|0"
+  for (a, b, h, m) in _root_.Examples.ExactBounds.rangeSamples do
+    let (s, lo, hi) := _root_.Examples.ExactBounds.lipschitzRange a b h m
+    IO.println s!"exactBounds|lipschitzRange|list:i64,i64,i64|i64:{a} i64:{b} i64:{h} i64:{m}|\
+      {s} {lo} {hi}|0|0"
   for b in _root_.Demos.RandomHistogram.parseSamples do
     IO.println s!"randomHistogram|parseN|i64|bytes:{HeapSums.hex b}|\
       {_root_.Demos.RandomHistogram.parseSpec b}"

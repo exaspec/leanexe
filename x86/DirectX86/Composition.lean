@@ -19,10 +19,10 @@ theorem result_of_runs {m : Module} {index : Nat} {vs : List Value} {x y : UInt6
     {aborts : Bool} {st : Store Unit} {env : HostEnv Unit}
     (source : Runs aborts env m index st vs fun final values =>
       final = st ∧ values.reverse = [.i64 y])
-    (sim : ∀ fuel, Wasm.run (fuel + 1) m index st vs env = .Success [.i64 x] st) :
+    (extra : Nat) (sim : ∀ fuel, Wasm.run (fuel + extra + 1) m index st vs env = .Success [.i64 x] st) :
     x = y := by
   obtain ⟨n, hn⟩ := source
-  specialize hn (n + 1) (Nat.le_succ n)
+  specialize hn (n + extra + 1) (by omega)
   rw [sim] at hn
   rcases hn with ⟨_, _, h, _, hv⟩ | trap
   · cases h
@@ -41,7 +41,7 @@ theorem emit_of_pure {n : Nat} {m : Module} {index : Nat} {args : Fin n → UInt
       Wasm.run (fuel + 1) m index st (params args).reverse env = .Success [.i64 y] st) ∧
       PrintsWhenRun (File.ofList bytes) (output y) := by
   obtain ⟨t, _, run, prints⟩ := emit_correct h
-  have eq := result_of_runs (source .empty m.initialStore) (fun fuel => run fuel _ _)
+  have eq := result_of_runs (source .empty m.initialStore) 0 (fun fuel => run fuel _ _)
   rw [← eq]
   exact ⟨fun fuel st env => run fuel st env, prints⟩
 

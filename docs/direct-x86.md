@@ -59,7 +59,7 @@ decoder result, export index and successful emission required by
 [`emit_correct`](../x86/DirectX86/Linux.lean).
 
 The process theorem uses Rattle's
-[`Ready` and `PrintsWhenRun`](https://github.com/jsmorph/rattle/blob/aef4853cb4d0c8f4a665911cc50f1ba336f5dff6/x86-model/x86-demo/X86Demo/Compiler.lean).
+[`Ready` and `PrintsWhenRun`](https://github.com/jsmorph/rattle/blob/5d183d901ed6d3ff197fd88c2165311472d484e1/x86-model/x86-demo/X86Demo/Compiler.lean).
 It requires valid host settings and launch parameters, permission for
 `write` and `exit_group`, an open descriptor 1, reliable writes and a world
 that takes no other actions. In the model the file can load, and every fair
@@ -67,10 +67,15 @@ run from a permitted start writes exactly the specified bytes to stdout and
 exits with status zero. Applicability to a physical processor and a running
 Linux kernel depends on the accuracy of those models.
 
-The workspace pins a [one-parameter rename](https://github.com/jsmorph/rattle/commit/aef4853cb4d0c8f4a665911cc50f1ba336f5dff6)
+The fork includes a [one-parameter rename](https://github.com/jsmorph/rattle/commit/aef4853cb4d0c8f4a665911cc50f1ba336f5dff6)
 on the `leanexe` branch of the fork of
 [Anthropic's Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/x86-model).
 Lean 4.36 reserves the old parameter name `given` in that position.
+The pinned [selection proof](https://github.com/jsmorph/rattle/commit/5d183d901ed6d3ff197fd88c2165311472d484e1)
+uses a test and a conditional jump to select a register value. Both candidates
+are evaluated, so the rule is restricted to total expressions without effects.
+[Unsigned comparison](../x86/DirectX86/Select.lean) uses the borrow bit
+to handle operands on opposite sides of 2⁶³.
 
 ## Iteration plan
 

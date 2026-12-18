@@ -9,7 +9,7 @@ path = ".."
 [[require]]
 name = "x86-demo"
 git = "https://github.com/jsmorph/rattle"
-rev = "aef4853cb4d0c8f4a665911cc50f1ba336f5dff6"
+rev = "5d183d901ed6d3ff197fd88c2165311472d484e1"
 subDir = "x86-model/x86-demo"
 
 [[lean_lib]]

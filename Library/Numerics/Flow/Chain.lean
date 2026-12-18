@@ -7,9 +7,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 
 /-!
 The steps of the flow enclosure joined over a horizon, over the reals.  A `Piece` holds the data
-of one segment and of the knot at its start: the candidate, the matrix function `M`, the set `K`
-with its bound, the radii, the bounds `m`, `g`, `d`, and `w`, and the matrices `L`, `C`, and `B`
-with `δ`, `η`, and `μ`.  `Piece.Certified` states the `Certificate` of a piece and the test of its
+of one segment and of the knot at its start: the candidate, the matrix function `M`, the sets `K s`
+with their common bound, the radii, `m`, `g`, `d`, `w`, and the matrices `L`, `C`, and `B` with
+`δ`, `η`, and `μ`.  `Piece.Certified` requires a `Certificate`, a nonnegative `w`, and a strict
 bound.  `Piece.Joins` states the inequality of `knot_step` between a piece and the next: the next
 `δ` is at least the bound that the step gives for the next `L`, the next `C`, and the next
 candidate's value at 0.  `Piece.Inverts` states the facts of `B` at a knot that
@@ -18,7 +18,7 @@ candidate's value at 0.  `Piece.Inverts` states the facts of `B` at a knot that
 `chain` is the model's form of the program's theorems.  Let the pieces `0, …, S − 1` be
 certified, let each be joined to the next, and let the piece `S`, which holds the knot at the end
 of the horizon, meet `Piece.Inverts`.  Let `x` be continuous on `[0, S h]` with a right derivative
-within `w` of `F(x)` on each segment, and let `x(0) = p_0(0) + L_0 r + ζ` with `|r| ≤ ρ` and
+within `w` of `F(x)` in each segment's tube, and let `x(0) = p_0(0) + L_0 r + ζ` with `|r| ≤ ρ` and
 `|C_0 ζ| ≤ δ_0`.  Then on each segment `k < S`, `x(k h + s) − p_k(s)` is at most `m_k` plus the
 bound of the segment, and at each knot `k ≤ S`, `x(k h) − p_k(0) − L_k r` is at most `b_k`.  The
 value `p_S(0)` of the last piece is the caller's center for the last knot.  The proof is an
@@ -47,7 +47,7 @@ structure Piece (ι κ : Type*) where
   p' : ℝ → ι → ℝ
   M : ℝ → Matrix ι ι ℝ
   M' : ℝ → Matrix ι ι ℝ
-  K : Set (Matrix ι ι ℝ)
+  K : ℝ → Set (Matrix ι ι ℝ)
   Abar : Matrix ι ι ℝ
   rad : ι → ℝ
   m : ι → ℝ
@@ -71,10 +71,10 @@ noncomputable def Piece.G (q : Piece ι κ) (J : ℕ) (h : ℝ) : ι → ℝ :=
 noncomputable def Piece.b (q : Piece ι κ) : ι → ℝ :=
   remainderBound q.B q.δ q.η q.μ
 
-/-- The certificate of a piece and the test of its bound. -/
+/-- The hypotheses on a piece, including the nonnegative disturbance bound and the tube test. -/
 def Piece.Certified (F : (ι → ℝ) → ι → ℝ) (h : ℝ) (ρ : κ → ℝ) (J : ℕ) (q : Piece ι κ) : Prop :=
   Certificate F h q.p q.p' q.M q.M' q.K q.Abar q.rad q.m q.g q.d q.L q.C q.B ρ q.δ q.η q.μ ∧
-    ∀ i, q.m i + q.G J h i < q.rad i
+    (∀ i, 0 ≤ q.w i) ∧ ∀ i, q.m i + q.G J h i < q.rad i
 
 /-- The inequality of the knot between the piece `q` and the next piece `q'`. -/
 def Piece.Joins (h : ℝ) (ρ : κ → ℝ) (J : ℕ) (q q' : Piece ι κ) : Prop :=
@@ -93,7 +93,7 @@ theorem Piece.Certified.inverts {F : (ι → ℝ) → ι → ℝ} {h : ℝ} {ρ 
 
 /-- **The enclosure over a horizon.**  Let the pieces `0, …, S − 1` be certified, let each be
 joined to the next, and let the piece `S` meet `Piece.Inverts`.  Let `x` be continuous on
-`[0, S h]` with a right derivative on `[0, S h)` that lies within `w_k` of `F(x)` on segment `k`,
+`[0, S h]` with a right derivative on `[0, S h)` within `w_k` of `F(x)` in segment `k`'s tube,
 and let `|C_0 (x(0) − p_0(0) − L_0 r)| ≤ δ_0` with `|r| ≤ ρ`.  Then for every `k < S`,
 `|x(k h + s) − p_k(s)| ≤ m_k + G_k` at every `s ∈ [0, h]`, and for every `k ≤ S`,
 `|x(k h) − p_k(0) − L_k r| ≤ b_k`, entry by entry. -/
@@ -103,7 +103,8 @@ theorem chain {F : (ι → ℝ) → ι → ℝ} {h : ℝ} {S J : ℕ} {ρ : κ �
     {x x' : ℝ → ι → ℝ} {r : κ → ℝ}
     (hxc : ∀ i, ContinuousOn (fun t => x t i) (Icc 0 (S * h)))
     (hxd : ∀ t ∈ Ico 0 (S * h), ∀ i, HasDerivWithinAt (fun τ => x τ i) (x' t i) (Ici t) t)
-    (hw : ∀ k < S, ∀ t ∈ Ico (k * h) ((k + 1) * h), ∀ i, |x' t i - F (x t) i| ≤ (seg k).w i)
+    (hw : ∀ k < S, ∀ s ∈ Ico 0 h, InTube (seg k).rad ((seg k).p s) (x (k * h + s)) →
+      ∀ i, |x' (k * h + s) i - F (x (k * h + s)) i| ≤ (seg k).w i)
     (hr : ∀ j, |r j| ≤ ρ j)
     (h0 : ∀ i, |((seg 0).C *ᵥ (x 0 - (seg 0).p 0 - (seg 0).L *ᵥ r)) i| ≤ (seg 0).δ i) :
     (∀ k < S, ∀ s ∈ Icc 0 h, ∀ i,
@@ -112,20 +113,18 @@ theorem chain {F : (ι → ℝ) → ι → ℝ} {h : ℝ} {S J : ℕ} {ρ : κ �
   have loc : ∀ k < S,
       (∀ i, ContinuousOn (fun s => x (k * h + s) i) (Icc 0 h)) ∧
         (∀ s ∈ Ico 0 h, ∀ i,
-          HasDerivWithinAt (fun t => x (k * h + t) i) (x' (k * h + s) i) (Ici s) s) ∧
-        ∀ s ∈ Ico 0 h, ∀ i, |x' (k * h + s) i - F (x (k * h + s)) i| ≤ (seg k).w i := by
+          HasDerivWithinAt (fun t => x (k * h + t) i) (x' (k * h + s) i) (Ici s) s) := by
     intro k hk
     have hpos : 0 < h := (hcert k hk).1.pos
     have hkS : (k : ℝ) + 1 ≤ S := by exact_mod_cast Nat.succ_le_of_lt hk
     have hk0 : 0 ≤ (k : ℝ) * h := mul_nonneg (Nat.cast_nonneg k) hpos.le
     have hend : (k : ℝ) * h + h ≤ S * h := by
       nlinarith [mul_nonneg (sub_nonneg.mpr hkS) hpos.le]
-    refine ⟨fun i => ?_, fun s hs i => ?_, fun s hs i => ?_⟩
+    refine ⟨fun i => ?_, fun s hs i => ?_⟩
     · have hsh : Continuous fun s : ℝ => (k : ℝ) * h + s := continuous_const.add continuous_id
       exact (hxc i).comp hsh.continuousOn fun s hs => ⟨add_nonneg hk0 hs.1, by linarith [hs.2]⟩
     · exact hasDerivWithinAt_shift
         (hxd (k * h + s) ⟨add_nonneg hk0 hs.1, by linarith [hs.2]⟩ i)
-    · exact hw k hk (k * h + s) ⟨by linarith [hs.1], by linarith [hs.2]⟩ i
   have inv : ∀ k, k ≤ S →
       ∀ i, |((seg k).C *ᵥ (x (k * h) - (seg k).p 0 - (seg k).L *ᵥ r)) i| ≤ (seg k).δ i := by
     intro k
@@ -136,9 +135,9 @@ theorem chain {F : (ι → ℝ) → ι → ℝ} {h : ℝ} {S J : ℕ} {ρ : κ �
     | succ k ih =>
       intro hk i
       have hk' : k < S := Nat.lt_of_succ_le hk
-      obtain ⟨hc, ht⟩ := hcert k hk'
-      obtain ⟨l1, l2, l3⟩ := loc k hk'
-      have hstep := (hc.step l1 l2 l3 hr (by simpa using ih hk'.le) ht).2.2
+      obtain ⟨hc, hw0, ht⟩ := hcert k hk'
+      obtain ⟨l1, l2⟩ := loc k hk'
+      have hstep := (hc.step l1 l2 hw0 (hw k hk') hr (by simpa using ih hk'.le) ht).2.2
         (seg (k + 1)).L (seg (k + 1)).C ((seg (k + 1)).p 0) i
       have e : ((k + 1 : ℕ) : ℝ) * h = k * h + h := by
         push_cast
@@ -146,9 +145,9 @@ theorem chain {F : (ι → ℝ) → ι → ℝ} {h : ℝ} {S J : ℕ} {ρ : κ �
       rw [e]
       exact hstep.trans (hjoin k hk' i)
   refine ⟨fun k hk s hs i => ?_, fun k hk i => ?_⟩
-  · obtain ⟨hc, ht⟩ := hcert k hk
-    obtain ⟨l1, l2, l3⟩ := loc k hk
-    exact (hc.step l1 l2 l3 hr (by simpa using inv k hk.le) ht).1 s hs i
+  · obtain ⟨hc, hw0, ht⟩ := hcert k hk
+    obtain ⟨l1, l2⟩ := loc k hk
+    exact (hc.step l1 l2 hw0 (hw k hk) hr (by simpa using inv k hk.le) ht).1 s hs i
   · have hi : (seg k).Inverts := by
       rcases hk.lt_or_eq with hlt | rfl
       · exact (hcert k hlt).inverts

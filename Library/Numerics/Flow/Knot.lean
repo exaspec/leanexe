@@ -19,6 +19,10 @@ the row sums of `|1 − B C|` at most `η < 1`, `|ζ| ≤ |B| δ + η/(1 − η)
 entries of `|B| δ`: the identity `ζ = B (C ζ) + (1 − B C) ζ` bounds the largest entry of `|ζ|` by
 `μ + η` times that entry.
 
+`knot_image` bounds the error in a linear observation of the state, such as the position
+minus a constant velocity times the physical time.  The stored coefficients of the observation
+may differ from the exact matrix product.
+
 `knot_step` maps the inequalities through a segment.  When the next difference is `Mh e + q` with
 `|q| ≤ gq`, its remainder against `L' r` has
 `|C' (Mh e + q − L' r)| ≤ δ + |C' (Mh L − L')| ρ + |C' Mh − C| ζb + |C'| gq`, where `ζb` bounds
@@ -64,6 +68,26 @@ theorem abs_le_of_left_inverse [DecidableEq ι] {B C : Matrix ι ι ℝ} {ζ δ 
     _ ≤ ∑ k, |B i k| * δ k + η * (μ / (1 - η)) :=
       add_le_add le_rfl (mul_le_mul_of_nonneg_left hmax hη0)
     _ = ∑ k, |B i k| * δ k + η / (1 - η) * μ := by ring
+
+/-- Project the knot by `D`, using `P` for the stored coefficients of the projected parameters.
+Bounding `D B` and the difference `D L − P` after multiplication preserves cancellation. -/
+theorem knot_image {α : Type*} [Fintype κ] [DecidableEq ι] (D : Matrix α ι ℝ)
+    (P : Matrix α κ ℝ) (B : Matrix ι ι ℝ) {C : Matrix ι ι ℝ} {L : Matrix ι κ ℝ}
+    {r ρ : κ → ℝ} {e δ ζb : ι → ℝ} (hr : ∀ j, |r j| ≤ ρ j)
+    (hδ : ∀ i, |(C *ᵥ (e - L *ᵥ r)) i| ≤ δ i)
+    (hζ : ∀ i, |(e - L *ᵥ r) i| ≤ ζb i) (i : α) :
+    |(D *ᵥ e - P *ᵥ r) i| ≤
+      (∑ k, |(D * B) i k| * δ k) + (∑ k, |D i k| * ∑ l, |(1 - B * C) k l| * ζb l) +
+        ∑ j, |(D * L - P) i j| * ρ j := by
+  have hid : D *ᵥ e - P *ᵥ r =
+      (D * B) *ᵥ (C *ᵥ (e - L *ᵥ r)) + D *ᵥ ((1 - B * C) *ᵥ (e - L *ᵥ r)) +
+        (D * L - P) *ᵥ r := by
+    simp only [← mulVec_mulVec, sub_mulVec, one_mulVec, mulVec_sub]
+    abel
+  rw [hid, Pi.add_apply, Pi.add_apply]
+  refine (abs_add_le _ _).trans (add_le_add ?_ (abs_mulVec_le_of_le _ hr i))
+  exact (abs_add_le _ _).trans (add_le_add (abs_mulVec_le_of_le _ hδ i)
+    (abs_mulVec_le_of_le D (abs_mulVec_le_of_le _ hζ) i))
 
 /-- **The step of a knot.**  Let `|r| ≤ ρ`, let the remainder `e − L r` have
 `|C (e − L r)| ≤ δ` and `|e − L r| ≤ ζb`, and let `|q| ≤ gq`, entry by entry.  Then for every

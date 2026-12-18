@@ -323,6 +323,7 @@ public import Library.Numerics.Polynomial.Compiled
 public import Library.Numerics.Trajectory.Compiled
 public import Library.Numerics.Trajectory.Analytic
 public import Library.Numerics.Flow.Example
+public import Library.Numerics.Flow.Time
 public import Library.Numerics.Positivity.Compiled
 public import Library.Numerics.Heat.Compiled
 public import Library.Numerics.Heat.Example

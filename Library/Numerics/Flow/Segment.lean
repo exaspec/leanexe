@@ -9,11 +9,11 @@ public import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 One segment of the flow enclosure, over the reals.  `Segment` collects the hypotheses: a function
-`x` on `[0, h]` whose right derivative lies within `w` of a field `F` at `x`, a candidate `p`
-whose residual `p' − F(p)` is at most `d`, a matrix function `M` with `M(0) = 1`, a set `K` of
-matrices with entries bounded by `Ā` that holds, for every point `y` of the tube of radii `rad`
-about `p(s)`, a matrix `A` with `F(y) − F(p(s)) = A (y − p(s))`, a bound `m` of the image
-`M(s) (x(0) − p(0))`, and a bound `g` of `(A M(s) − M'(s)) (x(0) − p(0))` for the matrices of `K`.
+`x` on `[0, h]` whose right derivative lies within `w` of `F(x)` while `x` is in the tube, a
+candidate `p` with residual at most `d`, a matrix `M` with `M(0) = 1`, a family `K` of
+sets of matrices with entries bounded by `Ā`, and bounds `m` and `g`.  For each `y` in the tube
+of radii `rad` about `p(s)`, some `A ∈ K s` satisfies `F(y) − F(p(s)) = A (y − p(s))`.  The bound
+`m` applies to `M(s) (x(0) − p(0))` and `g` to `(A M(s) − M'(s)) (x(0) − p(0))` for `A ∈ K s`.
 
 `Segment.enclosure` states that when `m + bound Ā (g + d + w) (rad + m) J h` lies below `rad` in
 every component, `x(s) − p(s) − M(s) (x(0) − p(0))` is at most `bound Ā (g + d + w) (rad + m) J s`
@@ -77,41 +77,43 @@ def InTube (rad c y : ι → ℝ) : Prop := ∀ i, |y i - c i| ≤ rad i
 
 /-- The hypotheses of one segment of length `h` for a function `x` with right derivative `x'`, a
 candidate `p` with right derivative `p'`, and a matrix function `M` with right derivative `M'`.
-The vectors bound, entry by entry: `w` the disturbance `x' − F(x)`, `d` the residual `p' − F(p)`,
+The vectors bound, entry by entry: `w` the disturbance `x' − F(x)` in the tube, `d` the residual,
 `m` the image `M(s) (x(0) − p(0))`, and `g` the vector `(A M(s) − M'(s)) (x(0) − p(0))` for every
-`A` of `K`.  `K` holds, for each `y` of the tube about `p(s)`, a matrix `A` with
-`F(y) − F(p(s)) = A (y − p(s))`, and `Abar` bounds the entries of the matrices of `K`. -/
+`A ∈ K s`.  For each `y` in the tube about `p(s)`, some `A ∈ K s` satisfies
+`F(y) − F(p(s)) = A (y − p(s))`.  The same `Abar` bounds every `K s` on `[0, h)`. -/
 structure Segment [DecidableEq ι] (F : (ι → ℝ) → ι → ℝ) (h : ℝ) (x x' p p' : ℝ → ι → ℝ)
-    (M M' : ℝ → Matrix ι ι ℝ) (K : Set (Matrix ι ι ℝ)) (Abar : Matrix ι ι ℝ)
+    (M M' : ℝ → Matrix ι ι ℝ) (K : ℝ → Set (Matrix ι ι ℝ)) (Abar : Matrix ι ι ℝ)
     (rad m g d w : ι → ℝ) : Prop where
   pos : 0 < h
   rad_nonneg : ∀ i, 0 ≤ rad i
   x_cont : ∀ i, ContinuousOn (fun t => x t i) (Icc 0 h)
   x_deriv : ∀ s ∈ Ico 0 h, ∀ i, HasDerivWithinAt (fun t => x t i) (x' s i) (Ici s) s
-  disturbance : ∀ s ∈ Ico 0 h, ∀ i, |x' s i - F (x s) i| ≤ w i
+  w_nonneg : ∀ i, 0 ≤ w i
+  disturbance : ∀ s ∈ Ico 0 h, InTube rad (p s) (x s) → ∀ i, |x' s i - F (x s) i| ≤ w i
   p_cont : ∀ i, ContinuousOn (fun t => p t i) (Icc 0 h)
   p_deriv : ∀ s ∈ Ico 0 h, ∀ i, HasDerivWithinAt (fun t => p t i) (p' s i) (Ici s) s
   residual : ∀ s ∈ Ico 0 h, ∀ i, |p' s i - F (p s) i| ≤ d i
   M_zero : M 0 = 1
   M_cont : ∀ i k, ContinuousOn (fun t => M t i k) (Icc 0 h)
   M_deriv : ∀ s ∈ Ico 0 h, ∀ i k, HasDerivWithinAt (fun t => M t i k) (M' s i k) (Ici s) s
-  jacobian : ∀ s ∈ Ico 0 h, ∀ y, InTube rad (p s) y → ∃ A ∈ K, F y - F (p s) = A *ᵥ (y - p s)
-  jacobian_le : ∀ A ∈ K, ∀ i k, |A i k| ≤ Abar i k
+  jacobian : ∀ s ∈ Ico 0 h, ∀ y, InTube rad (p s) y → ∃ A ∈ K s, F y - F (p s) = A *ᵥ (y - p s)
+  jacobian_le : ∀ s ∈ Ico 0 h, ∀ A ∈ K s, ∀ i k, |A i k| ≤ Abar i k
   image_le : ∀ s ∈ Icc 0 h, ∀ i, |(M s *ᵥ (x 0 - p 0)) i| ≤ m i
-  linear_le : ∀ s ∈ Ico 0 h, ∀ A ∈ K, ∀ i,
+  linear_le : ∀ s ∈ Ico 0 h, ∀ A ∈ K s, ∀ i,
     |(A *ᵥ (M s *ᵥ (x 0 - p 0))) i - (M' s *ᵥ (x 0 - p 0)) i| ≤ g i
 
 namespace Segment
 
 variable [DecidableEq ι] {F : (ι → ℝ) → ι → ℝ} {h : ℝ} {x x' p p' : ℝ → ι → ℝ}
-  {M M' : ℝ → Matrix ι ι ℝ} {K : Set (Matrix ι ι ℝ)} {Abar : Matrix ι ι ℝ}
+  {M M' : ℝ → Matrix ι ι ℝ} {K : ℝ → Set (Matrix ι ι ℝ)} {Abar : Matrix ι ι ℝ}
   {rad m g d w : ι → ℝ}
 
 theorem m_nonneg (S : Segment F h x x' p p' M M' K Abar rad m g d w) (i : ι) : 0 ≤ m i :=
   (abs_nonneg _).trans (S.image_le 0 ⟨le_rfl, S.pos.le⟩ i)
 
-theorem exists_mem (S : Segment F h x x' p p' M M' K Abar rad m g d w) : ∃ A, A ∈ K := by
-  obtain ⟨A, hA, -⟩ := S.jacobian 0 ⟨le_rfl, S.pos⟩ (p 0) (by
+theorem exists_mem (S : Segment F h x x' p p' M M' K Abar rad m g d w)
+    (s : ℝ) (hs : s ∈ Ico 0 h) : ∃ A, A ∈ K s := by
+  obtain ⟨A, hA, -⟩ := S.jacobian s hs (p s) (by
     intro i
     rw [sub_self, abs_zero]
     exact S.rad_nonneg i)
@@ -119,18 +121,17 @@ theorem exists_mem (S : Segment F h x x' p p' M M' K Abar rad m g d w) : ∃ A, 
 
 theorem Abar_nonneg (S : Segment F h x x' p p' M M' K Abar rad m g d w) (i k : ι) :
     0 ≤ Abar i k := by
-  obtain ⟨A, hA⟩ := S.exists_mem
-  exact (abs_nonneg _).trans (S.jacobian_le A hA i k)
+  have h0 : (0 : ℝ) ∈ Ico 0 h := ⟨le_rfl, S.pos⟩
+  obtain ⟨A, hA⟩ := S.exists_mem 0 h0
+  exact (abs_nonneg _).trans (S.jacobian_le 0 h0 A hA i k)
 
 theorem R_nonneg (S : Segment F h x x' p p' M M' K Abar rad m g d w) (i : ι) :
     0 ≤ (g + d + w) i := by
   have h0 : (0 : ℝ) ∈ Ico 0 h := ⟨le_rfl, S.pos⟩
-  obtain ⟨A, hA⟩ := S.exists_mem
+  obtain ⟨A, hA⟩ := S.exists_mem 0 h0
   have hg := (abs_nonneg _).trans (S.linear_le 0 h0 A hA i)
   have hd := (abs_nonneg _).trans (S.residual 0 h0 i)
-  have hw := (abs_nonneg _).trans (S.disturbance 0 h0 i)
-  simp only [Pi.add_apply]
-  linarith
+  exact add_nonneg (add_nonneg hg hd) (S.w_nonneg i)
 
 theorem u_nonneg (S : Segment F h x x' p p' M M' K Abar rad m g d w) (i : ι) :
     0 ≤ (rad + m) i :=
@@ -168,10 +169,10 @@ theorem deviation_of_inTube (S : Segment F h x x' p p' M M' K Abar rad m g d w) 
       have hi := congrFun hA i
       rw [hsplit, mulVec_add] at hi
       exact hi
-    have h1 := abs_le.mp (S.disturbance s (hsub hs) i)
+    have h1 := abs_le.mp (S.disturbance s (hsub hs) (hin s hs) i)
     have h2 := abs_le.mp (S.residual s (hsub hs) i)
     have h3 := abs_le.mp (S.linear_le s (hsub hs) A hAK i)
-    have h4 := abs_le.mp (abs_mulVec_le_mulVec (S.jacobian_le A hAK)
+    have h4 := abs_le.mp (abs_mulVec_le_mulVec (S.jacobian_le s (hsub hs) A hAK)
       (fun k => x s k - p s k - (M s *ᵥ (x 0 - p 0)) k) i)
     beta_reduce at h4 ⊢
     simp only [Pi.add_apply]

@@ -103,6 +103,29 @@ theorem bound_nonneg {A : Matrix ι ι ℝ} {R u : ι → ℝ} (hA : ∀ i k, 0 
   · exact mul_nonneg (div_nonneg (pow_nonneg hs _) (Nat.cast_nonneg _)) (iter_nonneg hA hR j i)
   · exact mul_nonneg (div_nonneg (pow_nonneg hs _) (Nat.cast_nonneg _)) (iter_nonneg hA hu J i)
 
+/-- If `(h Aᵢᵢ)^J ≥ J!`, the last term of the comparison already reaches `uᵢ`.  In particular
+`u = rad + m` with `m ≥ 0` rules out the strict tube test at this order. -/
+theorem le_bound_of_diag {A : Matrix ι ι ℝ} {R u : ι → ℝ} (hA : ∀ i k, 0 ≤ A i k)
+    (hR : ∀ i, 0 ≤ R i) (hu : ∀ i, 0 ≤ u i) {J : ℕ} {h : ℝ} (hh : 0 ≤ h)
+    (i : ι) (hdiag : (J.factorial : ℝ) ≤ (h * A i i) ^ J) : u i ≤ bound A R u J h i := by
+  have diag : ∀ j, A i i ^ j * u i ≤ iter A u j i := by
+    intro j
+    induction j with
+    | zero => simp [iter_zero]
+    | succ j ih =>
+      rw [pow_succ', mul_assoc, iter_succ, mulVec_apply_eq_sum]
+      exact (mul_le_mul_of_nonneg_left ih (hA i i)).trans
+        (Finset.single_le_sum (f := fun k => A i k * iter A u j k)
+          (fun k _ => mul_nonneg (hA i k) (iter_nonneg hA hu j k)) (Finset.mem_univ i))
+  rw [bound_apply]
+  refine le_add_of_nonneg_of_le (Finset.sum_nonneg fun j _ => mul_nonneg
+    (div_nonneg (pow_nonneg hh _) (Nat.cast_nonneg _)) (iter_nonneg hA hR j i)) ?_
+  calc
+    _ ≤ (h * A i i) ^ J / J.factorial * u i :=
+      le_mul_of_one_le_left (hu i) ((one_le_div (by positivity)).mpr hdiag)
+    _ = h ^ J / J.factorial * (A i i ^ J * u i) := by rw [mul_pow]; ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left (diag J) (by positivity)
+
 /-- The bound increases with `s ≥ 0`. -/
 theorem bound_mono {A : Matrix ι ι ℝ} {R u : ι → ℝ} (hA : ∀ i k, 0 ≤ A i k)
     (hR : ∀ i, 0 ≤ R i) (hu : ∀ i, 0 ≤ u i) (J : ℕ) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)

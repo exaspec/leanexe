@@ -12,8 +12,8 @@ states at the start of the segment is the set of the `p(0) + L r + ζ` with `|r|
 solution: those of the candidate, of `M`, and of the field on the tube, the test `η < 1` of the
 approximate inverse `B` of `C`, and the bounds `m` and `g` for every state of the set.
 
-`Certificate.step` states the claims about every function `x` that solves the inclusion on the
-segment from a state of the set, when `m + bound Abar (g + d + w) (rad + m) J h` lies below `rad`.
+`Certificate.step` applies to every `x` starting in the set that solves the inclusion while in
+the tube, when `m + bound Abar (g + d + w) (rad + m) J h` lies below `rad`.
 On the segment `x − p` is at most that sum.  The remainder `x(0) − p(0) − L r` is at most
 `remainderBound B δ η μ`.  For every `L'`, `C'`, and `c'`, the remainder of `x(h) − c'` against
 `L' r` has the bound of `knot_step` under `C'`, with the segment's bound and the jump `p(h) − c'`
@@ -33,11 +33,11 @@ noncomputable def remainderBound (B : Matrix ι ι ℝ) (δ : ι → ℝ) (η μ
 
 /-- The facts of one segment of length `h` that hold of every solution from the set of the states
 `p(0) + L r + ζ` with `|r| ≤ ρ` and `|C ζ| ≤ δ`.  The fields of the candidate `p`, of `M`, and of
-the set `K` are those of `Segment`.  `η < 1` bounds the row sums of `|1 − B C|`, `μ` bounds the
+the sets `K s` are those of `Segment`.  `η < 1` bounds the row sums of `|1 − B C|`, `μ` bounds the
 entries of `|B| δ`, and `m` and `g` bound `M(s) e` and `(A M(s) − M'(s)) e` for every `e = L r + ζ`
-of the set and every `A` of `K`. -/
+of the set and every `A ∈ K s`. -/
 structure Certificate (F : (ι → ℝ) → ι → ℝ) (h : ℝ) (p p' : ℝ → ι → ℝ)
-    (M M' : ℝ → Matrix ι ι ℝ) (K : Set (Matrix ι ι ℝ)) (Abar : Matrix ι ι ℝ)
+    (M M' : ℝ → Matrix ι ι ℝ) (K : ℝ → Set (Matrix ι ι ℝ)) (Abar : Matrix ι ι ℝ)
     (rad m g d : ι → ℝ) (L : Matrix ι κ ℝ) (C B : Matrix ι ι ℝ) (ρ : κ → ℝ) (δ : ι → ℝ)
     (η μ : ℝ) : Prop where
   pos : 0 < h
@@ -48,31 +48,34 @@ structure Certificate (F : (ι → ℝ) → ι → ℝ) (h : ℝ) (p p' : ℝ �
   M_zero : M 0 = 1
   M_cont : ∀ i k, ContinuousOn (fun t => M t i k) (Icc 0 h)
   M_deriv : ∀ s ∈ Ico 0 h, ∀ i k, HasDerivWithinAt (fun t => M t i k) (M' s i k) (Ici s) s
-  jacobian : ∀ s ∈ Ico 0 h, ∀ y, InTube rad (p s) y → ∃ A ∈ K, F y - F (p s) = A *ᵥ (y - p s)
-  jacobian_le : ∀ A ∈ K, ∀ i k, |A i k| ≤ Abar i k
+  jacobian : ∀ s ∈ Ico 0 h, ∀ y, InTube rad (p s) y → ∃ A ∈ K s, F y - F (p s) = A *ᵥ (y - p s)
+  jacobian_le : ∀ s ∈ Ico 0 h, ∀ A ∈ K s, ∀ i k, |A i k| ≤ Abar i k
   eta_lt : η < 1
   row_le : ∀ i, ∑ k, |(1 - B * C) i k| ≤ η
   mu_le : ∀ i, ∑ k, |B i k| * δ k ≤ μ
   image_le : ∀ r ζ, (∀ j, |r j| ≤ ρ j) → (∀ i, |(C *ᵥ ζ) i| ≤ δ i) →
     ∀ s ∈ Icc 0 h, ∀ i, |(M s *ᵥ (L *ᵥ r + ζ)) i| ≤ m i
   linear_le : ∀ r ζ, (∀ j, |r j| ≤ ρ j) → (∀ i, |(C *ᵥ ζ) i| ≤ δ i) →
-    ∀ s ∈ Ico 0 h, ∀ A ∈ K, ∀ i,
+    ∀ s ∈ Ico 0 h, ∀ A ∈ K s, ∀ i,
       |(A *ᵥ (M s *ᵥ (L *ᵥ r + ζ))) i - (M' s *ᵥ (L *ᵥ r + ζ)) i| ≤ g i
 
-/-- **One step.**  Let `x` be continuous on `[0, h]` with a right derivative within `w` of
-`F(x)` on `[0, h)`, let `x(0) = p(0) + L r + ζ` with `|r| ≤ ρ` and `|C ζ| ≤ δ`, and let
+/-- **One step.**  Let `x` be continuous on `[0, h]` with a right derivative on `[0, h)`.
+Assume `w ≥ 0` and `|x' − F(x)| ≤ w` whenever `x` lies in the tube.  Let
+`x(0) = p(0) + L r + ζ` with `|r| ≤ ρ` and `|C ζ| ≤ δ`, and let
 `m + bound Abar (g + d + w) (rad + m) J h` lie below `rad` in every component.  Then `x − p` is at
 most that sum on `[0, h]`, `|ζ| ≤ remainderBound B δ η μ`, and for every `L'`, `C'`, and `c'`,
 `|C' (x(h) − c' − L' r)|` is at most
 `δ + |C' (M(h) L − L')| ρ + |C' M(h) − C| remainderBound B δ η μ + |C'| (bound … h + |p(h) − c'|)`. -/
 theorem Certificate.step {F : (ι → ℝ) → ι → ℝ} {h : ℝ} {p p' : ℝ → ι → ℝ}
-    {M M' : ℝ → Matrix ι ι ℝ} {K : Set (Matrix ι ι ℝ)} {Abar : Matrix ι ι ℝ}
+    {M M' : ℝ → Matrix ι ι ℝ} {K : ℝ → Set (Matrix ι ι ℝ)} {Abar : Matrix ι ι ℝ}
     {rad m g d : ι → ℝ} {L : Matrix ι κ ℝ} {C B : Matrix ι ι ℝ} {ρ : κ → ℝ} {δ : ι → ℝ}
     {η μ : ℝ} (c : Certificate F h p p' M M' K Abar rad m g d L C B ρ δ η μ)
     {x x' : ℝ → ι → ℝ} {w : ι → ℝ} {r : κ → ℝ} {J : ℕ}
     (hxc : ∀ i, ContinuousOn (fun t => x t i) (Icc 0 h))
     (hxd : ∀ s ∈ Ico 0 h, ∀ i, HasDerivWithinAt (fun t => x t i) (x' s i) (Ici s) s)
-    (hw : ∀ s ∈ Ico 0 h, ∀ i, |x' s i - F (x s) i| ≤ w i) (hr : ∀ j, |r j| ≤ ρ j)
+    (hw0 : ∀ i, 0 ≤ w i)
+    (hw : ∀ s ∈ Ico 0 h, InTube rad (p s) (x s) → ∀ i, |x' s i - F (x s) i| ≤ w i)
+    (hr : ∀ j, |r j| ≤ ρ j)
     (h0 : ∀ i, |(C *ᵥ (x 0 - p 0 - L *ᵥ r)) i| ≤ δ i)
     (hE : ∀ i, m i + bound Abar (g + d + w) (rad + m) J h i < rad i) :
     (∀ s ∈ Icc 0 h, ∀ i, |x s i - p s i| ≤ m i + bound Abar (g + d + w) (rad + m) J h i) ∧
@@ -88,6 +91,7 @@ theorem Certificate.step {F : (ι → ℝ) → ι → ℝ} {h : ℝ} {p p' : ℝ
       rad_nonneg := c.rad_nonneg
       x_cont := hxc
       x_deriv := hxd
+      w_nonneg := hw0
       disturbance := hw
       p_cont := c.p_cont
       p_deriv := c.p_deriv

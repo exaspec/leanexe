@@ -1339,7 +1339,7 @@ x86-rattle:
 x86-poly:
 	cmp lean-toolchain x86/lean-toolchain
 	lake -d x86 -R -K leanThreads=1 build DirectX86 DirectX86.Check DirectX86.NativeCheck \
-	  DirectX86.PolyProof Verified.Examples.WordCases LeanExe.Encoding
+	  DirectX86.PolyProof Verified.Examples.WordCases LeanExe.Encoding LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) --run x86/Run.lean build/x86
 	$(X86_LEAN) --run x86/Emit.lean build/x86/poly.wasm poly build/x86/decoded.elf 0 0 0
 	cmp build/x86/poly.elf build/x86/decoded.elf

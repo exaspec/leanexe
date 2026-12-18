@@ -11,7 +11,7 @@ namespace LeanExe.X86.Native
 
 open _root_.X86 _root_.X86.Decode
 
-def dialect := Encode.baseline .long64 [.sse, .sse2, .sse41]
+def dialect := Encode.baseline .long64 [.cmov, .sse, .sse2, .sse41]
 
 def scanOne : Parser Instr → ByteArray → Nat → Option Nat
   | .ret _, _, pos => some pos

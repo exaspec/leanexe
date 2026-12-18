@@ -1369,3 +1369,19 @@ x86-functions:
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror x86/functions.c x86/functions.S -o build/x86/functions
 	build/x86/functions < build/x86/functions.txt
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RuntimeExamples
+
+# Compile one complete LeanExe Wasm module into a System V ELF64 object.
+.PHONY: x86-object x86-compile x86-invoke
+X86_CC = $(CC) -std=c11 -O2 -Wall -Wextra -Werror
+X86_OUT ?= build/x86/module
+x86-object:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object DirectX86.AssemblerCheck DirectX86.ScalarCheck
+
+x86-compile: x86-object
+	test -n "$(WASM)"
+	mkdir -p "$(dir $(X86_OUT))"
+	$(X86_LEAN) --run x86/Compile.lean "$(WASM)" "$(X86_OUT).o"
+
+x86-invoke: x86-compile
+	$(X86_CC) x86/native.c x86/invoke.c "$(X86_OUT).o" -o "$(X86_OUT)"

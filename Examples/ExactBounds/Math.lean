@@ -2,6 +2,8 @@ module
 
 public import Examples.ExactBounds.Spec
 public import Mathlib.Tactic
+public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.EMetricSpace.Lipschitz
 
 @[expose] public section
 
@@ -20,6 +22,9 @@ For the range, `admissible_bounds` adds the Lipschitz inequalities from 0 and fr
 `min (A + M x) (B + M (h - x))` and `max (A - M x) (B - M (h - x))`, which are `M`-Lipschitz on all
 of ℝ and reach the ends at `(B - A + M h) / (2 M)` and `(A - B + M h) / (2 M)`, or at 0 when
 `M = 0`.  `range_sharp` joins them, and `width_zero` and `slope_zero` state the degenerate cases.
+`values_eq` states that the values fill the interval: both extremal functions take `A` at 0 and are
+continuous, so the intermediate value theorem on the segment from 0 to the point of each end gives
+every value between `A` and that end.
 -/
 
 namespace Examples.ExactBounds
@@ -270,6 +275,37 @@ theorem range_sharp {A B h M : ℝ} (hh : 0 ≤ h) (hM : 0 ≤ M) (hc : |B - A| 
   · rintro v ⟨f, hf, t, ht, rfl⟩
     exact (admissible_bounds hf ht).2
 
+/-- A function with `|f x - f y| ≤ M |x - y|` on all of ℝ, for `M ≥ 0`, is continuous. -/
+theorem continuous_of_abs_le {f : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
+    (hL : ∀ x y, |f x - f y| ≤ M * |x - y|) : Continuous f :=
+  (LipschitzWith.of_dist_le_mul (K := Real.toNNReal M) fun x y => by
+    rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ hM]
+    exact hL x y).continuous
+
+/-- For `h ≥ 0`, `M ≥ 0`, and `|B - A| ≤ M h`, the set of values at the points of `[0, h]` of the
+admissible functions is the closed interval from `lowerEnd` to `upperEnd`. -/
+theorem values_eq {A B h M : ℝ} (hh : 0 ≤ h) (hM : 0 ≤ M) (hc : |B - A| ≤ M * h) :
+    Values A B h M = Set.Icc (lowerEnd A B h M) (upperEnd A B h M) := by
+  apply Set.Subset.antisymm
+  · rintro v ⟨f, hf, t, ht, rfl⟩
+    exact admissible_bounds hf ht
+  · rintro v ⟨hv1, hv2⟩
+    rcases le_total A v with hAv | hvA
+    · obtain ⟨f, hf, hL, t, ht, hft⟩ := upper_attained hh hM hc
+      have hv : v ∈ Set.Icc (f 0) (f t) := by
+        rw [hf.1, hft]
+        exact ⟨hAv, hv2⟩
+      obtain ⟨s, hs, hfs⟩ :=
+        intermediate_value_Icc ht.1 (continuous_of_abs_le hM hL).continuousOn hv
+      exact ⟨f, hf, s, ⟨hs.1, hs.2.trans ht.2⟩, hfs⟩
+    · obtain ⟨f, hf, hL, t, ht, hft⟩ := lower_attained hh hM hc
+      have hv : v ∈ Set.Icc (f t) (f 0) := by
+        rw [hf.1, hft]
+        exact ⟨hv1, hvA⟩
+      obtain ⟨s, hs, hfs⟩ :=
+        intermediate_value_Icc' ht.1 (continuous_of_abs_le hM hL).continuousOn hv
+      exact ⟨f, hf, s, ⟨hs.1, hs.2.trans ht.2⟩, hfs⟩
+
 /-- The constant function `A` is admissible for `B = A`, `h ≥ 0`, and `M ≥ 0`. -/
 theorem admissible_const {A h M : ℝ} (hM : 0 ≤ M) : Admissible A A h M fun _ => A :=
   ⟨rfl, rfl, fun x _ y _ => by simpa using mul_nonneg hM (abs_nonneg (x - y))⟩
@@ -425,6 +461,7 @@ theorem rangeResult_spec (a b h m : UInt64) :
 #print axioms upper_attained
 #print axioms lower_attained
 #print axioms range_sharp
+#print axioms values_eq
 #print axioms width_zero
 #print axioms slope_zero
 #print axioms lowerNum_div

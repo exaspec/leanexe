@@ -26,4 +26,9 @@ def selectCases : List (UInt64 × UInt64 × UInt64) :=
     ([(1, 2, 3), (5, 5, 1), (5, 1, 5), (0, 0, 0)].flatMap fun (a, b, c) =>
       [(a, b, c), (a, c, b), (b, a, c), (b, c, a), (c, a, b), (c, b, a)])
 
+def callWords : List UInt64 := words ++ [99, 100, 101]
+
+def callCases : List (UInt64 × UInt64 × UInt64) :=
+  selectCases ++ [(99, 7, 3), (100, 7, 3), (5, 3, 7)]
+
 end Verified.Examples

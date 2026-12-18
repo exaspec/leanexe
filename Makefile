@@ -1346,14 +1346,14 @@ x86-poly:
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/PolyFile.olean x86/DirectX86/PolyFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86 DirectX86.PolyFile
 
-# Exercise two more exports and the nested-comparison simulation.
+# Check straight-line calls and nested comparisons.
 .PHONY: x86-choices x86-examples
 x86-choices:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.Square DirectX86.Clamp DirectX86.BranchCheck \
-	  DirectX86.NativeCheck Verified.Examples.WordCases LeanExe.Encoding
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Square DirectX86.SumSq DirectX86.Clamp \
+	  DirectX86.InlineCheck DirectX86.BranchCheck DirectX86.NativeCheck Verified.Examples.WordCases LeanExe.Encoding
 	$(X86_LEAN) --run x86/Examples.lean build/x86
-	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.Square DirectX86.Clamp
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.Square DirectX86.SumSq DirectX86.Clamp
 
 x86-examples: x86-poly
 	$(MAKE) x86-choices

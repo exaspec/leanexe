@@ -969,10 +969,10 @@ def main : IO Unit := do
     IO.println s!"mix|mix|i64|i64:{a} i64:{b} i64:{c}|{Mix.mix a b c}"
   for (a, b) in letsCases do
     IO.println s!"lets|scramble|i64|i64:{a} i64:{b}|{Lets.scramble a b}"
-  for x in words ++ [99, 100, 101] do
+  for x in callWords do
     IO.println s!"calls|sq|i64|i64:{x}|{Calls.sq x}"
     IO.println s!"calls|small|i64|i64:{x}|{if Calls.small x then 1 else 0}"
-  for (a, b, c) in selectCases ++ [(99, 7, 3), (100, 7, 3), (5, 3, 7)] do
+  for (a, b, c) in callCases do
     IO.println s!"calls|sumSq|i64|i64:{a} i64:{b}|{Calls.sumSq a b}"
     IO.println s!"calls|pick|i64|i64:{a} i64:{b} i64:{c}|{Calls.pick a b c}"
   for (a, b, c) in selectCases do

@@ -123,26 +123,6 @@ expected result `trap` stands for a trap at `unreachable`.  Run with `lake env l
 
 namespace Verified.Examples
 
-/-- Zero divisors where `b` or `c` is 0, and shift amounts of 64 or more where `b` or `c` is at
-least 64. -/
-def mixCases : List (UInt64 × UInt64 × UInt64) :=
-  (words.flatMap fun a => words.map fun b => (a, b, a - b)) ++
-    (List.range 40).map fun i =>
-      let k := UInt64.ofNat i
-      (k * 0xd6e8feb86659fd93, (k + 3) * 0xa0761d6478bd642f, k % 70)
-
-/-- `a = 2^64 - 7` makes the remainder's divisor `a + 7` zero. -/
-def letsCases : List (UInt64 × UInt64) :=
-  (words.flatMap fun a => words.map fun b => (a, b)) ++
-    (words.map fun b => (18446744073709551609, b)) ++
-    (List.range 40).map fun i =>
-      let k := UInt64.ofNat i
-      (k * 0xc2b2ae3d27d4eb4f, (k + 5) * 0x165667b19e3779f9)
-
-/-- Loop counts: none, one, a few, and enough to wrap the Fibonacci numbers and the powers.
-`sumPowers` takes time quadratic in its count and runs only on the counts up to 100. -/
-def counts : List UInt64 := [0, 1, 2, 3, 7, 8, 64, 65, 100, 1000, 65537]
-
 def tailCoreCases : List (UInt64 × Array UInt64 × Array UInt64) :=
   ([0, 1, 2, 7, 63, 999, 1000, 1024, 4096].flatMap fun n : Nat =>
     let weights := (List.range n).toArray.map fun i => UInt64.ofNat (3 * i + 1)

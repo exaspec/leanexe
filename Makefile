@@ -1401,3 +1401,18 @@ x86-state:
 	$(X86_LEAN) --run x86/StateCases.lean build/x86
 	$(X86_CC) x86/native.c x86/state.c build/x86/state.o -o build/x86/state
 	build/x86/state
+
+.PHONY: x86-modules
+X86_GENERAL := build/x86/general
+x86-modules:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding Verified.Examples.WordCases \
+	  $(addprefix Verified.Examples.,Poly Calls Select Mix Lets Loops Arrays Floats Floats32)
+	$(X86_LEAN) --run x86/ModuleCases.lean $(X86_GENERAL)
+	set -e; for module in poly calls select mix lets loops floats floats32; do \
+	  file="$(X86_GENERAL)/$$module"; \
+	  $(X86_CC) x86/native.c x86/modules.c "$$file.o" -o "$$file"; \
+	  "$$file" < "$$file.txt"; \
+	done
+	$(X86_CC) x86/native.c x86/arrays.c $(X86_GENERAL)/arrays.o -o $(X86_GENERAL)/arrays
+	$(X86_GENERAL)/arrays

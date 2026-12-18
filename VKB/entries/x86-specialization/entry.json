@@ -3,7 +3,8 @@
   "goals": [
     "Wasm.run (fuel + 1) m index st (params args).reverse env = .Success [.i64 (t.eval args)] st",
     "emit m index args = some (executable (t.close args))",
-    "PrintsWhenRun (File.ofList bytes) (output (t.eval args))"
+    "PrintsWhenRun (File.ofList bytes) (output (t.eval args))",
+    "Computes t.code args y"
   ],
   "modules": ["LeanExe.FileNat"],
   "declarations": ["LeanExe.FileNat.natOfBytesPaired_eq", "LeanExe.FileNat.byteAt_natOfBytes"],
@@ -12,6 +13,15 @@
     "x86/DirectX86/Simulation.lean": ["LeanExe.X86.step_exec", "LeanExe.X86.lowerBody_exec", "LeanExe.X86.lower_run"],
     "x86/DirectX86/Size.lean": ["LeanExe.X86.emit_some", "LeanExe.X86.encoded_length"],
     "x86/DirectX86/Linux.lean": ["LeanExe.X86.emit_correct"],
-    "x86/DirectX86/File.lean": ["LeanExe.X86.of_fileOk"]
+    "x86/DirectX86/File.lean": ["LeanExe.X86.of_fileOk"],
+    "x86/DirectX86/Composition.lean": ["LeanExe.X86.result_of_runs"],
+    "x86/DirectX86/DriverProof.lean": ["LeanExe.X86.fromWasm_of_pure"],
+    "x86/DirectX86/Decision.lean": ["LeanExe.X86.Decision.parse_ok"],
+    "x86/DirectX86/DecisionRun.lean": ["LeanExe.X86.Decision.code_exec"],
+    "x86/DirectX86/InlineRun.lean": ["LeanExe.X86.inlineCall_exec"],
+    "x86/DirectX86/SumSq.lean": ["LeanExe.X86.SumSq.correct"],
+    "x86/DirectX86/RuntimeCorrect.lean": ["LeanExe.X86.Runtime.emitted_of_isSome", "LeanExe.X86.Runtime.computes_of_pure"],
+    "x86/DirectX86/RuntimeProof.lean": ["LeanExe.X86.Runtime.body_correct"],
+    "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

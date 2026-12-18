@@ -1385,3 +1385,11 @@ x86-compile: x86-object
 
 x86-invoke: x86-compile
 	$(X86_CC) x86/native.c x86/invoke.c "$(X86_OUT).o" -o "$(X86_OUT)"
+
+.PHONY: x86-scalars
+x86-scalars:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object DirectX86.ScalarCheck LeanExe.Encoding Interpreter.Wasm.Semantics
+	$(X86_LEAN) --run x86/ScalarCases.lean build/x86
+	$(X86_CC) x86/native.c x86/scalar.c build/x86/scalar.o -o build/x86/scalar
+	build/x86/scalar < build/x86/scalar.txt

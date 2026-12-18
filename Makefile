@@ -1324,7 +1324,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 # Optional direct x86-64 Linux backend. Run the checked build in its own
 # workspace so other targets do not need a checkout of Rattle.
 X86_LEAN := lake -d x86 env tests/verified/checked-env.sh lean -j1
-.PHONY: x86-lower x86-rattle
+.PHONY: x86-lower x86-rattle x86-poly
 x86-lower:
 	cmp lean-toolchain x86/lean-toolchain
 	lake -d x86 -R -K leanThreads=1 build DirectX86.Check
@@ -1333,3 +1333,27 @@ x86-rattle:
 	cmp lean-toolchain x86/lean-toolchain
 	lake -d x86 -R -K leanThreads=1 build DirectX86 DirectX86.Check
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86
+
+# Requires Linux on x86-64 with permission to execute files in build/x86.
+# Always re-elaborate the file theorem, even when only the ELF changed.
+x86-poly:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86 DirectX86.Check DirectX86.NativeCheck \
+	  DirectX86.PolyProof Verified.Examples.WordCases LeanExe.Encoding
+	$(X86_LEAN) --run x86/Run.lean build/x86
+	$(X86_LEAN) --run x86/Emit.lean build/x86/poly.wasm poly build/x86/decoded.elf 0 0 0
+	cmp build/x86/poly.elf build/x86/decoded.elf
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/PolyFile.olean x86/DirectX86/PolyFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86 DirectX86.PolyFile
+
+# Exercise two more exports and the nested-comparison simulation.
+.PHONY: x86-choices x86-examples
+x86-choices:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Square DirectX86.Clamp DirectX86.BranchCheck \
+	  DirectX86.NativeCheck Verified.Examples.WordCases LeanExe.Encoding
+	$(X86_LEAN) --run x86/Examples.lean build/x86
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.Square DirectX86.Clamp
+
+x86-examples: x86-poly
+	$(MAKE) x86-choices

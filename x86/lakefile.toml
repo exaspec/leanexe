@@ -1,0 +1,16 @@
+name = "leanexe-x86"
+packagesDir = "../.lake/packages"
+defaultTargets = ["DirectX86"]
+
+[[require]]
+name = "leanexe"
+path = ".."
+
+[[require]]
+name = "x86-demo"
+git = "https://github.com/anthropics/rattle"
+rev = "3237c1496bb7566637d2bacf51c67d8c984d4e56"
+subDir = "x86-model/x86-demo"
+
+[[lean_lib]]
+name = "DirectX86"

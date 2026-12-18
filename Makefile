@@ -1320,3 +1320,10 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \
   m7-board-cosim-check m7-board-compare m7-board-replay esp32-images esp32-board \
   $(ESP32BOARD:%=esp32-board-%)
+
+# Optional direct x86-64 Linux backend. Run the checked build in its own
+# workspace so other targets do not need a checkout of Rattle.
+.PHONY: x86-rattle
+x86-rattle:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R build X86Demo.Proofs.Correct

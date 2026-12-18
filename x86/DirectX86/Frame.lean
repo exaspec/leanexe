@@ -1,0 +1,83 @@
+module
+
+public import DirectX86.Assembler
+
+@[expose] public section
+
+/-! Each function follows the same System V interface as an exported
+entry. RDI points to the instance, RSI to a vector that holds parameters
+on entry and results on success. EAX is zero or a trap code. -/
+
+open Wasm
+
+namespace LeanExe.X86.Native
+
+structure Frame where
+  budgetPos : Nat
+  reservePos : Nat
+  returned : Label
+  exit : Label
+  bounds : Label
+  division : Label
+  locals : List ValueType
+  results : List ValueType
+
+def enter (f : Function) : Build Frame := do
+  let locals := f.params ++ f.locals
+  if (locals.length + f.results.length + 4) * 8 ≥ 2^31 then throw "frame too large"
+  modify fun s => { s with slots := locals.length }
+  -- Charge the return address, two saved registers and the aligned frame.
+  raw [0xb8]
+  let budgetPos ← here
+  raw (word 0 ++ [0x48,0x39,0x47,32, 0x73,6, 0xb8,4,0,0,0, 0xc3, 0x48,0x29,0x47,32])
+  raw [0x41,0x54, 0x41,0x55, 0x49,0x89,0xfc, 0x49,0x89,0xf5, 0x48,0x81,0xec]
+  let reservePos ← here
+  raw (word 0)
+  raw [0x48,0x89,0xe7]  -- RDI = RSP
+  if !f.params.isEmpty then
+    raw ([0xb9] ++ word f.params.length ++ [0xf3,0x48,0xa5]) -- rep movsq
+  if !f.locals.isEmpty then
+    raw ([0x31,0xc0,0xb9] ++ word f.locals.length ++ [0xf3,0x48,0xab]) -- rep stosq
+  return ⟨budgetPos, reservePos, ← fresh, ← fresh, ← fresh, ← fresh, locals, f.results⟩
+
+def fault (f : Frame) (code : UInt8) : Build Unit := do
+  raw [0xb8,code,0,0,0]
+  jump f.exit
+
+def leave (f : Frame) : Build Unit := do
+  mark f.returned
+  if !f.results.isEmpty then
+    let _ ← slot (f.locals.length + f.results.length - 1)
+    raw ([0x4c,0x89,0xef, 0x48,0x8d,0xb4,0x24] ++ word (8*f.locals.length) ++
+      [0xb9] ++ word f.results.length ++ [0xf3,0x48,0xa5])
+  raw [0x31,0xc0]
+  jump f.exit
+  mark f.bounds
+  fault f 2
+  mark f.division
+  fault f 3
+  mark f.exit
+  -- RSP is 8 modulo 16 on entry and 0 modulo 16 at every CALL.
+  let size := (← get).slots / 2 * 16 + 8
+  patch f.reservePos size
+  patch f.budgetPos (size + 24)
+  raw ([0x49,0x81,0x44,0x24,32] ++ word (size+24) ++ [0x48,0x81,0xc4] ++ word size ++
+    [0x41,0x5d, 0x41,0x5c, 0xc3])
+
+def narrow (t : ValueType) : Build Unit := do
+  if t == .i32 || t == .f32 then raw [0x89,0xc0]
+
+def invoke (f : Frame) (index start count : Nat) : Build Unit := do
+  let _ ← slot (start + count - 1)
+  raw ([0x4c,0x89,0xe7, 0x48,0x8d,0xb4,0x24] ++ (← slot start))
+  rel [0xe8] index
+  raw [0x85,0xc0]
+  jcc 5 f.exit
+
+/-- Pass the import index as a third argument to the host callback.
+Missing callbacks trap without performing an indirect call. -/
+def importStub (index : Nat) : Build Unit := do
+  raw ([0xba] ++ word index ++ [0x48,0x8b,0x47,40,0x48,0x85,0xc0,0x74,2,0xff,0xe0,
+    0xb8,5,0,0,0,0xc3])
+
+end LeanExe.X86.Native

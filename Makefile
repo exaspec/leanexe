@@ -1323,12 +1323,13 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 
 # Optional direct x86-64 Linux backend. Run the checked build in its own
 # workspace so other targets do not need a checkout of Rattle.
-.PHONY: x86-rattle
-x86-rattle:
-	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R build X86Demo.Proofs.Correct
-
-.PHONY: x86-lower
+X86_LEAN := lake -d x86 env tests/verified/checked-env.sh lean -j1
+.PHONY: x86-lower x86-rattle
 x86-lower:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R build DirectX86.Check
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Check
+
+x86-rattle:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86 DirectX86.Check
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86

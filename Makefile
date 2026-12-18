@@ -1393,3 +1393,11 @@ x86-scalars:
 	$(X86_LEAN) --run x86/ScalarCases.lean build/x86
 	$(X86_CC) x86/native.c x86/scalar.c build/x86/scalar.o -o build/x86/scalar
 	build/x86/scalar < build/x86/scalar.txt
+
+.PHONY: x86-state
+x86-state:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding
+	$(X86_LEAN) --run x86/StateCases.lean build/x86
+	$(X86_CC) x86/native.c x86/state.c build/x86/state.o -o build/x86/state
+	build/x86/state

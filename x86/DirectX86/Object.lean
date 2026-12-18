@@ -1,0 +1,105 @@
+module
+
+public import DirectX86.Module
+public import Std.Data.HashSet
+
+@[expose] public section
+
+/-! ELF64 relocatable objects. All calls within .text are PC-relative.
+The read-only instance description contains offsets, never host pointers. -/
+
+open Wasm
+
+namespace LeanExe.X86.Native.Object
+
+def q (n : Nat) := le 8 n
+def shorts (ns : List Nat) := ns.flatMap (le 2)
+def words (ns : List Nat) := ns.flatMap word
+def longs (ns : List Nat) := ns.flatMap q
+
+def append (b : ByteArray) (xs : List UInt8) := xs.foldl ByteArray.push b
+
+def pad (b : ByteArray) (alignment : Nat := 8) : ByteArray :=
+  append b (List.replicate ((alignment - b.size % alignment) % alignment) 0)
+
+def blob (out : ByteArray) (b : ByteArray) := pad (append out (q b.size) ++ b)
+
+def tag : ValueType → Except String UInt8
+  | .i32 => pure 0x7f
+  | .i64 => pure 0x7e
+  | .f32 => pure 0x7d
+  | .f64 => pure 0x7c
+  | _ => throw "non-scalar signature"
+
+def globalWord (g : GlobalDecl) : Except String Nat := do
+  let _ ← globalType g
+  match g.init with
+  | .i32 v | .f32 v => return v.toNat
+  | .i64 v | .f64 v => return v.toNat
+  | _ => throw "non-numeric global"
+
+def describe (m : Module) (image : Image) : Except String ByteArray := do
+  if m.startFunc.isSome || !m.extraMemories.isEmpty || !m.elements.isEmpty then
+    throw "module outside the LeanExe scalar encoding profile"
+  let mem := m.memory.getD { pagesMin := 0, pagesMax := some 0 }
+  let pages := mem.pagesMin.toNat
+  let cap := (mem.pagesMax.getD 65536).toNat
+  if mem.is64 || cap > 65536 || pages > cap then throw "invalid memory limits"
+  let count := m.funcs.length + m.imports.length
+  let mut out := (longs [1, pages, cap, m.globals.length, mem.data.length, m.imports.length,
+    count, m.exports.length]).toByteArray
+  for g in m.globals do
+    out := append out (q (← globalWord g))
+  for seg in mem.data do
+    let some off := seg.offset | throw "passive data"
+    unless seg.memIdx == 0 && seg.offsetExpr.isEmpty && off.toNat + seg.bytes.length ≤ pages * 65536 do
+      throw "active data outside initial memory"
+    out := blob (append out (q off.toNat)) seg.bytes.toByteArray
+  for i in [:count] do
+    let (ps, rs) ← signature m i
+    let some entry := image.entries[i]? | throw s!"missing function {i}"
+    out := append out (longs [entry, ps.length, rs.length])
+    out := pad (append out (← (ps ++ rs).mapM tag))
+  for im in m.imports do
+    out := blob (blob out im.module.toUTF8) im.name.toUTF8
+  let mut names : Std.HashSet String := {}
+  for e in m.exports do
+    unless e.funcIdx < count do throw s!"bad export {e.name}"
+    if names.contains e.name then throw s!"duplicate export {e.name}"
+    names := names.insert e.name
+    out := blob (append out (q e.funcIdx)) e.name.toUTF8
+  return out
+
+def shdr (name kind flags offset len align : Nat) (link info entry : Nat := 0) : List UInt8 :=
+  words [name,kind] ++ longs [flags,0,offset,len] ++ words [link,info] ++ longs [align,entry]
+
+def symbol (name : Nat) (kind : UInt8) (index len : Nat) : List UInt8 :=
+  word name ++ [kind,0] ++ shorts [index] ++ longs [0,len]
+
+def strings (names : List String) : ByteArray :=
+  (0 :: names.flatMap fun name => name.toUTF8.data.toList ++ [0]).toByteArray
+
+def elf (code info : ByteArray) : ByteArray := Id.run do
+  let sym := (List.replicate 24 0 ++ symbol 1 0x12 1 code.size ++
+    symbol 9 0x11 2 info.size).toByteArray
+  let names := strings ["lx_code", "lx_info"]
+  let sections := strings [".text",".rodata",".symtab",".strtab",".shstrtab",".note.GNU-stack"]
+  let data := pad code
+  let rodata := data.size + 64
+  let symbols := rodata + info.size
+  let str := symbols + sym.size
+  let shstr := str + names.size
+  let bytes := pad (data ++ info ++ sym ++ names ++ sections)
+  let header := [0x7f,0x45,0x4c,0x46,2,1,1] ++ List.replicate 9 0 ++
+    shorts [1,62] ++ word 1 ++ longs [0,0,64+bytes.size] ++ word 0 ++ shorts [64,0,0,64,7,5]
+  let table := List.replicate 64 0 ++
+    shdr 1 1 6 64 code.size 16 ++ shdr 7 1 2 rodata info.size 8 ++
+    shdr 15 2 0 symbols sym.size 8 4 1 24 ++ shdr 23 3 0 str names.size 1 ++
+    shdr 31 3 0 shstr sections.size 1 ++ shdr 41 1 0 64 0 1
+  return header.toByteArray ++ bytes ++ table.toByteArray
+
+def compileObject (bytes : ByteArray) : Except String ByteArray := do
+  let (m, image) ← fromWasm bytes
+  return elf image.code (← describe m image)
+
+end LeanExe.X86.Native.Object

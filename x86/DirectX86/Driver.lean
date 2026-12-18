@@ -22,7 +22,7 @@ def translate {n : Nat} (m : Wasm.Module) (index : Nat) (args : Fin n → UInt64
     | none => emitCalls m index args
 
 /-- Read a module in the subset supported by LeanExe's Wasm decoder.
-Only the selected function is checked. Other functions can use instructions
+Check the selected function and any inlined callees. Other functions can use instructions
 outside the translator's subset. -/
 def fromWasm (src : ByteArray) (name : String) (args : Array UInt64) :
     Except String (List (BitVec 8)) :=

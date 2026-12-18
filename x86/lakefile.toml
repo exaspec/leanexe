@@ -8,8 +8,8 @@ path = ".."
 
 [[require]]
 name = "x86-demo"
-git = "https://github.com/anthropics/rattle"
-rev = "3237c1496bb7566637d2bacf51c67d8c984d4e56"
+git = "https://github.com/jsmorph/rattle"
+rev = "aef4853cb4d0c8f4a665911cc50f1ba336f5dff6"
 subDir = "x86-model/x86-demo"
 
 [[lean_lib]]

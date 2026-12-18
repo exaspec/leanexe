@@ -1357,3 +1357,13 @@ x86-choices:
 
 x86-examples: x86-poly
 	$(MAKE) x86-choices
+
+# Reuse the same machine code across every input in each export's corpus.
+.PHONY: x86-functions
+x86-functions:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeCode LeanExe.Encoding \
+	  Verified.Examples.Poly Verified.Examples.Calls Verified.Examples.Select Verified.Examples.WordCases
+	$(X86_LEAN) --run x86/RuntimeCases.lean build/x86
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror x86/functions.c x86/functions.S -o build/x86/functions
+	build/x86/functions < build/x86/functions.txt

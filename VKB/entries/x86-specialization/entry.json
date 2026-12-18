@@ -1,0 +1,17 @@
+{
+  "id": "x86-specialization",
+  "goals": [
+    "Wasm.run (fuel + 1) m index st (params args).reverse env = .Success [.i64 (t.eval args)] st",
+    "emit m index args = some (executable (t.close args))",
+    "PrintsWhenRun (File.ofList bytes) (output (t.eval args))"
+  ],
+  "modules": ["LeanExe.FileNat"],
+  "declarations": ["LeanExe.FileNat.natOfBytesPaired_eq", "LeanExe.FileNat.byteAt_natOfBytes"],
+  "examples": [],
+  "unimported": {
+    "x86/DirectX86/Simulation.lean": ["LeanExe.X86.step_exec", "LeanExe.X86.lowerBody_exec", "LeanExe.X86.lower_run"],
+    "x86/DirectX86/Size.lean": ["LeanExe.X86.emit_some", "LeanExe.X86.encoded_length"],
+    "x86/DirectX86/Linux.lean": ["LeanExe.X86.emit_correct"],
+    "x86/DirectX86/File.lean": ["LeanExe.X86.of_fileOk"]
+  }
+}

@@ -1362,8 +1362,9 @@ x86-examples: x86-poly
 .PHONY: x86-functions
 x86-functions:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeCode LeanExe.Encoding \
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeExamples DirectX86.RuntimeCheck LeanExe.Encoding \
 	  Verified.Examples.Poly Verified.Examples.Calls Verified.Examples.Select Verified.Examples.WordCases
 	$(X86_LEAN) --run x86/RuntimeCases.lean build/x86
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror x86/functions.c x86/functions.S -o build/x86/functions
 	build/x86/functions < build/x86/functions.txt
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RuntimeExamples

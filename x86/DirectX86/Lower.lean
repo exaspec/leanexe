@@ -57,10 +57,14 @@ def lowerBody (code : Program) (stack : List (Term n)) : Option (Term n) :=
 
 /-- Accept an import-free module at one function index. Runtime functions
 elsewhere in the module need no translation because this subset has no calls. -/
-def lower (m : Module) (index arity : Nat) : Option (Term arity) := do
-  guard m.imports.isEmpty
-  let f ← m.funcs[index]?
-  guard (f.params = List.replicate arity .i64 ∧ f.results = [.i64])
-  lowerBody f.body []
+def lower (m : Module) (index arity : Nat) : Option (Term arity) :=
+  if m.imports.isEmpty then
+    match m.funcs[index]? with
+    | some f =>
+      if f.params = List.replicate arity .i64 ∧ f.results = [.i64] then
+        lowerBody f.body []
+      else none
+    | none => none
+  else none
 
 end LeanExe.X86

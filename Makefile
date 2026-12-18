@@ -1327,3 +1327,8 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 x86-rattle:
 	cmp lean-toolchain x86/lean-toolchain
 	lake -d x86 -R build X86Demo.Proofs.Correct
+
+.PHONY: x86-lower
+x86-lower:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R build DirectX86.Check

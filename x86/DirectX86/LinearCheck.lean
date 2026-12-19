@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.LinearOps
+public import DirectX86.LinearSkip
 
 /-! Recover a stack effect, exact body and instruction count from an
 ordinary Wasm instruction. Reject underflow and out-of-frame operands. -/
@@ -11,18 +12,24 @@ open X86.Demo
 namespace LeanExe.X86.Slot.Linear
 
 inductive Op where
+  | nop
+  | drop
   | read (i : Nat)
   | lit (x : UInt64)
   | write (tee : Bool) (i : Nat)
   | bin (op : BinOp)
 
 def Op.instr : Op → Wasm.Instruction
+  | .nop => .nop
+  | .drop => .drop
   | .read i => .localGet i
   | .lit x => .constI64 x
   | .write tee i => if tee then .localTee i else .localSet i
   | .bin op => source op
 
 def parse : Wasm.Instruction → Option Op
+  | .nop => some .nop
+  | .drop => some .drop
   | .localGet i => some (.read i)
   | .constI64 x => some (.lit x)
   | .localSet i => some (.write false i)
@@ -48,6 +55,8 @@ structure Effect where
   deriving DecidableEq
 
 def check (k n : Nat) : Op → Nat → Option Effect
+  | .nop, h => some ⟨h, [], 0, 0⟩
+  | .drop, h+1 => some ⟨h, [], 0, 0⟩
   | .read i, h =>
     let d := k+h
     if i < k && d < n && 8*(d+1) < 2^31 &&
@@ -77,6 +86,8 @@ theorem check_ok (m : Wasm.Module) {k n h : Nat} {op : Op} {a : Effect}
     Advances m k n h a.height [op.instr] a.code a.peak a.steps := by
   unfold check at ok
   split at ok <;> try contradiction
+  · cases ok; exact nop m k n h
+  · cases ok; exact drop m k n _
   all_goals
     try dsimp only at ok
     split at ok <;> try contradiction

@@ -39,7 +39,7 @@ theorem Op.frame (m : Wasm.Module) (op : Op) (types : f.locals = g.locals) (s : 
   simp only at types
   subst_vars
   cases op with
-  | read | lit => rfl
+  | nop | drop | read | lit => rfl
   | write tee _ => cases tee <;> rfl
   | bin b => cases b <;> rfl
 

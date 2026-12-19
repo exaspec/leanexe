@@ -10,6 +10,7 @@ namespace LeanExe.X86
 open LeanExe.X86.Native LeanExe.X86.Link
 
 set_option maxRecDepth 100000
+set_option exponentiation.threshold 1024
 set_option maxHeartbeats 4000000
 
 theorem Madd.verified_object : Object.compileVerified Madd.wasm = .ok Madd.obj.contents :=
@@ -31,6 +32,13 @@ theorem compiler_pass :
   cases built
   obtain ⟨a, pass⟩ := (each 0 fn rfl).2.1 (by decide +kernel)
   exact ⟨b, a, gen, linked, pass⟩
+
+def kept : Wasm.Function :=
+  {fn with body := [.localGet 0, .localGet 1, .addI64, .localTee 0, .drop, .nop, .localGet 0]}
+
+/-- A second source with the identical 12-instruction body. -/
+theorem kept_body : Slot.WordFlow source kept 5 2 4 12 code :=
+  Slot.Linear.validate_ok source (fn := kept) (n := 5) (a := ⟨1, code, 4, 12⟩) (by decide +kernel)
 
 end MutableSum
 
@@ -56,6 +64,7 @@ end DetPlus
 #print axioms Madd.verified_object
 #print axioms Det.verified_object
 #print axioms MutableSum.compiler_pass
+#print axioms MutableSum.kept_body
 #print axioms DetPlus.needs_nested_proof
 #print axioms DetPlus.checked_inner
 

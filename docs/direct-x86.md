@@ -6,6 +6,15 @@ in Lean and checks it with [Rattle](https://github.com/anthropics/rattle).
 The C compiler builds the host and links it with the generated object.
 The resulting process needs neither Lean nor a Wasm runtime.
 
+**Verification status.** Four fixed-input executables have proofs from
+Wasm decoding through output and exit in Rattle. Four callable word
+functions have all-input proofs through the machine return. For the
+general compiler, the proofs cover instruction boundaries, relative
+targets, the ELF payload and import dispatch. The general compiler
+does not yet have a theorem that every generated function implements
+its Wasm source. See [the command file proofs](#what-the-command-file-proofs-establish)
+before relying on a native command's behavior.
+
 ## Try it
 
 Run from the repository root on Linux x86-64 with SSE4.1, a C11 compiler
@@ -168,7 +177,7 @@ checks its fixup targets against instruction starts after patching.
 that successful compilation uses the decoded module and that the whole
 text passed to the ELF writer partitions into instructions accepted by
 Rattle's strict decoder. This is a decoding guarantee. Semantic proofs
-cover the selected register bodies and fixed-input examples below.
+cover import stubs, selected register bodies and fixed-input examples below.
 [Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
 decoded instructions occupy exactly the slice starting at offset 64 of
 the returned object, up to the length of the generated code. Its layout
@@ -181,6 +190,36 @@ little-endian displacement from the end of the field reach the assigned
 label, also an instruction start. The proof partitions the bytes on both
 sides of the instruction. It does not establish that the compiler chose
 the right Wasm label or recorded every branch.
+
+### Composing an import with a continuation
+
+[Object.compiled_imports](../x86/DirectX86/ImportProof.lean) starts with
+successful decoding and compilation of the same input. For every import
+index `i` it gives the function entry at `22 * i` and a
+[Dispatch.Handles](../x86/DirectX86/Dispatch.lean) proof for the 22 bytes
+at that offset in the object's text. The compiler checks the final entry
+offset and the patched bytes. Rattle's portable encoder identifies the
+variable immediate. The kernel checks the other six instructions once.
+
+To use the theorem, map that slice executable at the current instruction
+pointer. Supply an aligned readable pointer at `RDI + 40`, the dispatch
+field of [lx_instance](../x86/native.h). The code, slot and jump targets
+must be in the lower 47-bit range. A null dispatch pointer additionally
+requires a readable, aligned return word at `RSP`.
+
+| Dispatch pointer | Instructions on the path | Result before executing the continuation |
+| --- | ---: | --- |
+| Nonzero | 5 | The instruction pointer and `RAX` hold the callback address. `RDX` holds the import index. The instance, argument vector and stack are intact. |
+| Zero | 6 | The instruction pointer holds the saved return address. `RSP` has advanced by eight bytes, `RAX` holds `LX_IMPORT` (5) and `RDX` holds the index. |
+
+Both paths preserve the other general registers, memory, trace and
+kernel state. Flags can change. The instruction counts exclude interrupts
+and page-fault restarts. [The instruction rules](../x86/DirectX86/DispatchOps.lean)
+use Rattle's ordinary 64-bit user mode, including disabled control-flow
+enforcement. `Reaches.halts` composes the fetched instructions with a
+proof of the continuation at the callback or the caller. A proof of
+dispatch alone says nothing about the host's implementation of a read,
+write or exit.
 
 ### What the command file proofs establish
 
@@ -209,6 +248,9 @@ linked descriptor. It accounts for the variable-length active data
 segments, the function table, the three import signatures and names,
 and the nullary entry. Each `wired` theorem also compares the first 66
 bytes at `lx_code` with the compiler’s three import stubs in order.
+Each `dispatch` theorem applies the execution proof above to those
+linked bytes for indices 0 (`fd_read`), 1 (`fd_write`) and 2 (`proc_exit`).
+This argument works independently of the relocation address.
 
 The proofs leave two gaps for these three commands. The kernel has no
 proof equating the complete on-disk object with the result of evaluating

@@ -650,6 +650,22 @@ pushes and jumps, and five execute the import stub. The continuation
 gets the new return word, the original arguments and the Talos host
 invocation for the index in `RDX`.
 
+Run `make x86-window-proofs` to check the 24-byte call intervals in
+the linked commands. [The scanner](../x86/calls.mjs) proposes offsets
+and vector slots. The [Lean checker](../x86/DirectX86/LinkedWindow.lean)
+reads the instructions from the executable and the entry array from
+the object. It requires each interval to start after the previous one,
+the call to target an entry, and the failure branch to target the
+refund sequence. [The file proofs](../x86/DirectX86/WindowFiles.lean)
+also fix the number of rows. The counts agree with an independent
+disassembly. Exhaustiveness of the scanner is outside these file proofs.
+
+| Linked command | Checked call intervals | Calls to Preview 1 stubs |
+| --- | ---: | ---: |
+| `sum` | 59 | 4 |
+| `sumfp` | 301 | 4 |
+| `copy` | 12 | 6 |
+
 ### Composing an import with a continuation
 
 [Object.compiled_imports](../x86/DirectX86/ImportProof.lean) starts with
@@ -840,6 +856,7 @@ are also available.
 | `x86-rattle`, `x86-object` | Checked Lean build, decoder and assembler tests, proof audit |
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
+| `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |

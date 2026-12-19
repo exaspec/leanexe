@@ -1544,6 +1544,14 @@ x86-slot-proofs: x86-commands
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/SlotFiles.olean x86/DirectX86/SlotFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.SlotFiles
 
+# The candidate list does not supply any of the executable bytes.
+.PHONY: x86-window-proofs
+x86-window-proofs: x86-commands
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LinkedWindow
+	node x86/calls.mjs $(X86_COMMANDS) sum sumfp copy
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WindowFiles.olean x86/DirectX86/WindowFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.WindowFiles
+
 # Compose source decoding, stack arithmetic and the linked operand loads.
 .PHONY: x86-record-proofs
 x86-record-proofs: x86-slot-proofs x86-command-proofs
@@ -1565,7 +1573,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-det-proof x86-budget-proofs x86-record-proofs x86-commands-check -j1
+	$(MAKE) x86-det-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

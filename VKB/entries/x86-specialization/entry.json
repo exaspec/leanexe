@@ -49,6 +49,23 @@
     "x86/DirectX86/SlotFile.lean": ["LeanExe.X86.Slot.patterns", "LeanExe.X86.Slot.Patterns.append", "LeanExe.X86.Slot.sites"],
     "x86/DirectX86/SlotPair.lean": ["LeanExe.X86.Dispatch.Reaches.bind", "LeanExe.X86.Slot.pair", "LeanExe.X86.Slot.source_pair"],
     "x86/DirectX86/SlotPairFile.lean": ["LeanExe.X86.Slot.Sites.multiplyAdd"],
+    "x86/DirectX86/Cells.lean": ["LeanExe.X86.Slot.Cells.update"],
+    "x86/DirectX86/FillSlot.lean": ["LeanExe.X86.Slot.fill"],
+    "x86/DirectX86/RecordSlot.lean": ["LeanExe.X86.Slot.prepare", "LeanExe.X86.Slot.child_step", "LeanExe.X86.Slot.child_source"],
+    "x86/DirectX86/RecordFile.lean": ["LeanExe.X86.Slot.child"],
+    "x86/DirectX86/PlainList.lean": ["LeanExe.X86.Slot.plain_cons", "LeanExe.X86.Slot.emit_local", "LeanExe.X86.Slot.emit_literal", "LeanExe.X86.Slot.sequence_plain"],
+    "x86/DirectX86/RecordLower.lean": ["LeanExe.X86.Slot.lower_address", "LeanExe.X86.Slot.lowered_child"],
+    "x86/DirectX86/Interval.lean": ["LeanExe.X86.Slot.Interval.append", "LeanExe.X86.Slot.Interval.fill", "LeanExe.X86.Slot.Interval.binary"],
+    "x86/DirectX86/Segment.lean": ["LeanExe.X86.Slot.Segment.append", "LeanExe.X86.Slot.Segment.lower", "LeanExe.X86.Slot.Segment.exec"],
+    "x86/DirectX86/SegmentOps.lean": ["LeanExe.X86.Slot.Segment.localGet", "LeanExe.X86.Slot.Segment.literal", "LeanExe.X86.Slot.Segment.binary"],
+    "x86/DirectX86/RecordSegment.lean": ["LeanExe.X86.Slot.record_segment", "LeanExe.X86.Slot.LoweredChild.segment"],
+    "x86/DirectX86/ImageProof.lean": ["LeanExe.X86.Link.exact_image", "LeanExe.X86.Link.Artifacts.exact"],
+    "x86/DirectX86/Det.lean": ["LeanExe.X86.Det.stack_path", "LeanExe.X86.Det.run"],
+    "x86/DirectX86/DetBody.lean": ["LeanExe.X86.Det.segment", "LeanExe.X86.Det.saved", "LeanExe.X86.Det.certificate", "LeanExe.X86.Det.from_expression"],
+    "x86/DirectX86/DetFile.lean": ["LeanExe.X86.Det.correct", "LeanExe.X86.Det.exact_object", "LeanExe.X86.Det.computes", "LeanExe.X86.Det.certified"],
+    "x86/DirectX86/StackExpr.lean": ["LeanExe.X86.Slot.Expr.simulate", "LeanExe.X86.Slot.Expr.peak_le", "LeanExe.X86.Slot.Expr.correct"],
+    "x86/DirectX86/StackFunction.lean": ["LeanExe.X86.Slot.incoming", "LeanExe.X86.Slot.Expr.function"],
+    "x86/DirectX86/StackArtifact.lean": ["LeanExe.X86.Link.Artifacts.stack_function"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

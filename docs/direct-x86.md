@@ -10,10 +10,14 @@ The resulting process needs neither Lean nor a Wasm runtime.
 Wasm decoding through output and exit in Rattle. Four callable word
 functions have all-input proofs through the machine return. For the
 general compiler, the proofs cover instruction boundaries, relative
-targets, the ELF payload, frame checks, import dispatch, selected register
-bodies and six i64 operations in the stack translation. A general theorem
-that every generated function implements its Wasm source remains open. See [the command file proofs](#what-the-command-file-proofs-establish)
-before relying on a native command's behavior.
+targets, the ELF payload, frame checks, import dispatch and selected
+register bodies. [The stack proofs](#composing-straight-line-stack-code)
+compose i64 local reads, constants and six binary operations. The
+[determinant](#a-whole-function-body-on-the-stack-path) uses these rules
+for an entire function body. A general theorem that every generated
+function implements its Wasm source remains open. See [the command
+file proofs](#what-the-command-file-proofs-establish) before relying on
+a native command's behavior.
 
 ## Try it
 
@@ -221,6 +225,57 @@ composing the compiler and artifact theorems.
    the register continuation contract. The generated call frame, dynamic
    loader and C driver remain outside this execution result.
 
+### A whole function body on the stack path
+
+The [determinant module](../x86/DirectX86/Det.lean) exports
+`det(a, b, c, d) = a*d - b*c` modulo 2⁶⁴. Its four parameters put it
+outside the register selector. `Det.stack_path` proves this choice.
+
+```sh
+make x86-det-proof
+./build/x86/det/det det 5 2 3 4
+./build/x86/det/det det 1 2 3 4
+```
+
+The results are 14 and 18446744073709551614. The second determinant is
+−2, printed as an unsigned word.
+
+[The file theorem](../x86/DirectX86/DetFile.lean) starts from the
+58-byte Wasm file. `Det.exact_object` identifies every byte of the
+1,072-byte object. The [image equality rule](../x86/DirectX86/ImageProof.lean)
+checks the code and entry table before reusing the object reconstruction
+theorem. `Det.correct` locates the linked text and descriptor, checks the
+80-byte charge and 56-byte reservation and identifies the 147-byte body
+starting at offset 49 of the 263-byte text.
+
+[The body proof](../x86/DirectX86/DetBody.lean) composes four local
+reads, two multiplies and a subtraction. All 20 fetched instructions
+are covered. Slots 0 through 3 contain the arguments in source order.
+The initial contents of scratch slots 4 through 6 are arbitrary.
+`Det.computes` states that the resulting slot 4 holds exactly the word
+returned by `Wasm.run` for any host and store and every positive fuel.
+The native execution rule starts after the argument copy and stops
+before the result copy. It assumes the mapped code and aligned frame
+described in [the composition rules](#composing-straight-line-stack-code).
+
+#### A reusable function certificate
+
+`Det.certified` applies [`Artifacts.stack_function`](../x86/DirectX86/StackArtifact.lean).
+It needs no determinant-specific byte offsets. For another function,
+supply the file and compiler equalities, the frame checks, a function
+lookup, a matching signature and expression, and the selector's decision
+to use the stack path. Then prove `checkStack` by kernel reduction.
+
+The check takes the function index including imports. It reads the entry
+table, computes the length of the compiler's prologue, checks the frame
+capacity, and compares the body with the actual bytes at `lx_code`.
+The interval must end within the function. The resulting [function
+rule](../x86/DirectX86/StackFunction.lean) relates Rattle execution of
+that interval to `Wasm.run` for every argument vector. Its current
+signature is any number of i64 parameters, no additional locals and
+one i64 result. [The expression checker](#checking-an-expression-once-for-all-inputs)
+determines which bodies it covers.
+
 ### Locating a verified expression in compiler output
 
 [Object.compiled_body](../x86/DirectX86/SelectedProof.lean) applies to a
@@ -300,6 +355,99 @@ specified operands. They do not prove reachability, that the scanner found
 every operation, or correspondence of all surrounding control flow to a
 particular source instruction. When the compiler changes, inspect changes
 in the counts before updating the file theorems.
+
+#### Composing straight-line stack code
+
+[`Slot.Segment`](../x86/DirectX86/Segment.lean) packages the three steps
+of a proof together. The input and output points describe stack types,
+Wasm values and every word of the native frame. The context fixes the
+module, compiler frame, block base, frame capacity, parameters and locals.
+
+1. Build individual segments with [`Segment.localGet`, `Segment.literal`
+   and `Segment.binary`](../x86/DirectX86/SegmentOps.lean). For a local read
+   prove the type and its agreement with the corresponding machine word.
+   Supply the slot bounds and the encoding check at the given displacement.
+2. Use `left.append right` when the output point of the first segment
+   is the input of the second. This appends both the Wasm and native
+   programs, takes the larger slot requirement and adds the instruction
+   counts. The storage proof keeps all remaining code and frame words
+   available across writes.
+3. Use `segment.lower` at a block boundary to obtain the exact
+   `Native.sequence` transition. The incoming stack height must equal
+   the block base. Use `segment.exec` to obtain Talos fallthrough for
+   every positive fuel and any host and store. Use `segment.native` to
+   obtain the [Rattle execution rule](../x86/DirectX86/Interval.lean)
+   with arbitrary code before and after the segment. Its postcondition
+   gives the updated frame, preserved stack pointer and next instruction
+   address. It makes no promise about scratch registers or flags.
+
+#### Checking an expression once for all inputs
+
+[`Slot.Expr.correct`](../x86/DirectX86/StackExpr.lean) applies to every
+accepted tree of i64 local reads, constants and the six binary operations.
+The certificate `Expr.accepts` checks local types, frame bounds, immediate
+sizes and machine encodings. It uses no argument values. Match the tree's
+`program` to the source instructions and the initial i64 locals to the
+frame words. The theorem yields the exact `Native.sequence` result, the
+slot bound, Talos evaluation and Rattle execution with the same result
+above the initial operand stack. Every word below the result is preserved.
+
+The key induction case compiles the left subtree, then evaluates the
+right subtree one slot higher. The right subtree preserves the left
+result. The binary operation takes its left argument from the lower
+slot. See `Det.certificate` and `Det.from_expression` in [the determinant
+proof](../x86/DirectX86/DetBody.lean) for a closed certificate that
+accepts seven slots and rejects six. The explicit `Det.segment` proof
+also specifies the final contents of the scratch slots.
+
+#### From locals to a record address
+
+Run `make x86-record-proofs` to check [the three `childAddress`
+theorems](../x86/DirectX86/RecordFiles.lean). Each starts from a Wasm
+file, an object and a linked command. [The file rule](../x86/DirectX86/RecordFile.lean)
+locates the release helper at definition index 1, function index 4 after
+the three imports. Its entry and the next entry are at offsets 5,769
+and 13,849 in `lx_code`. In the branch for a set mask bit, the first five
+Wasm instructions compute the address of a record's child.
+
+```wat
+local.get 3
+local.get 9
+i64.const 8
+i64.mul
+i64.add
+```
+
+Each `compiledChild` theorem also checks [the stack compiler's
+output](../x86/DirectX86/RecordLower.lean). The release helper declares
+13 i64 words including its parameter. Starting with an empty operand
+stack, `Native.sequence` on this prefix appends exactly the 105 linked
+bytes, leaves one i64 on the type stack and updates the peak to the
+maximum of its old value and 16. The initial byte buffer, labels,
+fixups and enclosing targets are arbitrary. [The straight-line
+rule](../x86/DirectX86/PlainList.lean) reduces the iterative compiler to
+individual stack operations. The file theorem checks the prefix in
+isolation. It does not derive the offset by compiling the enclosing loops.
+
+[The execution proof](../x86/DirectX86/RecordSlot.lean) starts at offset
+7,778. Six instructions copy the payload address, the index and the
+constant 8 into slots 13, 14 and 15. The eight instructions above then
+leave `payload + index * 8` in slot 13, modulo 2⁶⁴. The Talos result is
+the same word on top of the original operand stack.
+
+The rule assumes matching source locals 3 and 9 and [16 readable and
+writable words](../x86/DirectX86/Cells.lean) starting at an aligned
+`RSP` below 2⁴⁷. The executable interval lies below this frame and the
+address translation must preserve disjointness. The rule ends after
+105 bytes, before the conversion to an i32 address and the child load.
+It leaves reaching this branch with that frame to the caller.
+
+For a reusable continuation, each command exports `childSegment`.
+[The five-step construction](../x86/DirectX86/RecordSegment.lean)
+uses the three constructors above. It accepts any frame of at least
+16 words with the required local layout and an empty operand stack.
+Afterwards slot 13 holds the address, slot 14 the product and slot 15
+the constant 8. All other frame words are preserved.
 
 ### Composing an import with a continuation
 
@@ -438,7 +586,9 @@ are also available.
 | --- | --- |
 | `x86-rattle`, `x86-object` | Checked Lean build, decoder and assembler tests, proof audit |
 | `x86-madd-proof` | Complete general compiler equality on a small file, linked register body and all-input word result |
+| `x86-det-proof` | Complete compiler equality and all-input execution of the entire stack body of a four-argument determinant |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
+| `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |

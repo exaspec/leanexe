@@ -1448,7 +1448,7 @@ x86-invoke: x86-compile
 	$(X86_CC) x86/native.c x86/invoke.c "$(X86_OUT).o" -o "$(X86_OUT)"
 
 # One call to a certified word transition per input line.
-.PHONY: x86-word-sum
+.PHONY: x86-word-sum x86-word-sum-proof
 X86_WORD_SUM := build/x86/word-sum
 x86-word-sum:
 	cmp lean-toolchain x86/lean-toolchain
@@ -1457,6 +1457,13 @@ x86-word-sum:
 	$(X86_LEAN) --run tools/Emit.lean DirectX86.WordSum LeanExe.X86.WordSum.source $(X86_WORD_SUM)/step.wasm
 	$(X86_LEAN) --run x86/Pure.lean $(X86_WORD_SUM)/step.wasm $(X86_WORD_SUM)/step.o
 	$(X86_CC) x86/native.c x86/word-sum.c $(X86_WORD_SUM)/step.o -o $(X86_WORD_SUM)/sum
+
+x86-word-sum-proof: x86-word-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.WordStream DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WordSumObject.olean x86/DirectX86/WordSumObject.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WordSumFile.olean x86/DirectX86/WordSumFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.WordSumFile
+	node x86/word-sum.mjs $(X86_WORD_SUM)/sum
 
 # Accept only import-free modules with a complete generic call proof per function.
 .PHONY: x86-compile-pure x86-pure-check
@@ -1630,7 +1637,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check x86-installed-proofs -j1
+	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

@@ -21,7 +21,8 @@ with a live operand across an out-of-line call. The [restricted compiler](#which
 a complete execution rule for every function it accepts. A general theorem
 for every function accepted by the ordinary compiler remains open. See [the command
 file proofs](#what-the-command-file-proofs-establish) before relying on
-a native command's behavior.
+a native command's behavior. The [word-sum example](#a-running-sum-built-from-verified-calls)
+shows how to compose an arbitrary number of verified calls.
 
 ## Try it
 
@@ -46,6 +47,49 @@ To embed a module, run `make x86-compile WASM=input.wasm X86_OUT=build/x86/myapp
 Link `build/x86/myapp.o` with [native.c](../x86/native.c) and your own
 caller. The object provides `lx_code` and `lx_info`. Link one module per
 executable, with as many independent instances as needed.
+
+### A running sum built from verified calls
+
+The smaller [word-sum command](../x86/word-sum.c) puts the accumulator
+and one new word in a two-word buffer. The generated x86 function
+overwrites the accumulator. The C loop prints it, supplies the next
+word and reuses the buffer. Each line contains one unsigned decimal
+64-bit integer. Addition wraps modulo 2⁶⁴.
+
+```sh
+make x86-word-sum-proof
+printf '12\n5\n20\n' | ./build/x86/word-sum/sum
+```
+
+The output is `12`, `17`, `37`, one per line. The driver flushes each
+reply before reading the next line. A final line without a newline is
+accepted. A blank line, non-digit or value above 2⁶⁴−1 stops the
+command with status 6 after any previous replies.
+
+[WordSum.running_sum](../x86/DirectX86/WordSumFile.lean) covers arbitrary
+finite sequences of words. For a stream starting at zero, output number
+`i`, counting from zero, is the sum of the first `i+1` inputs. The proof
+uses three results.
+
+1. [WordSum.certified](../x86/DirectX86/WordSumObject.lean) proves that
+   compiling the exact Wasm file with the restricted compiler yields
+   this object. The file certificate checks both linked payloads.
+2. [WordSum.step](../x86/DirectX86/WordStream.lean) gives the Wasm
+   semantics of the transition on any two inputs. The installed
+   execution theorem gives the corresponding Rattle call. Uniqueness
+   of the source result identifies the two returned words.
+3. [CorrectAt.stream](../x86/DirectX86/WordStream.lean) composes calls by
+   induction on the input. At each iteration the machine reaches a return
+   state with the result in slot zero, the budget restored, and a proof for
+   the remaining stream starting at that result. The call count can grow
+   with the input length. Each call needs only its own frame and budget.
+
+The stream theorem assumes that the driver supplies each next argument
+vector and establishes the mapped-call conditions, including sufficient
+budget. It also provides a separate rule for a budget rejection. The
+theorem ends at the word interface. Parsing, printing and the C loop
+itself are covered by [native checks](../x86/word-sum.mjs). The signed
+and floating-point commands below use their own Wasm implementations.
 
 ### Linux commands
 
@@ -1055,6 +1099,7 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
+| `x86-word-sum-proof` | Repeated calls on an arbitrary stream of 64-bit words and native stdin/stdout checks |
 | `x86-installed-proofs` | Recover both ELF payloads and all function entries, then derive the linked call rules |
 | `x86-pure-check` | Automatic all-function contracts and byte equality for the two proof paths |
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |

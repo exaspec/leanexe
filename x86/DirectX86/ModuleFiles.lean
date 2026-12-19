@@ -1,6 +1,6 @@
 import DirectX86.RuntimeExamples
 import DirectX86.File
-import DirectX86.LinkProof
+import DirectX86.ObjectFile
 import DirectX86.Module
 import LeanExe.Pipeline.FileBytes
 
@@ -70,9 +70,7 @@ def isolated (m : Wasm.Module) (index : Nat) : Option (List _root_.X86.Byte) := 
 for the instruction sequence within the text or within a function. -/
 def window (m : Wasm.Module) (index : Nat) (r : Region) (size : Nat) : Option Region := do
   let f ← m.funcs[index]?
-  let (_, b) ← ((Native.enter f).run {}).toOption
-  let loads ← [0, 4, 9, 14][f.numParams]?
-  let skip := b.code.size + loads
+  let skip ← Native.bodyOffset f
   guard (skip + size ≤ r.size)
   return ⟨r.start + skip, size⟩
 
@@ -125,6 +123,12 @@ theorem linked : Preserved obj exe .code ∧ Preserved obj exe .info :=
 
 #print axioms linked
 
+theorem files : Artifacts (binary_file% "../../build/x86/general/poly.wasm")
+    compiled.module obj exe :=
+  artifacts source_file_decode linked (by decide +kernel)
+
+#print axioms files
+
 theorem poly_computes :
     Wasm.Encoding.decode (binary_file% "../../build/x86/general/poly.wasm") = .ok compiled.module ∧
     compiled.module.findExport "poly" = some 2 ∧
@@ -157,6 +161,12 @@ theorem linked : Preserved obj exe .code ∧ Preserved obj exe .info :=
   ⟨preserved (by decide +kernel), preserved (by decide +kernel)⟩
 
 #print axioms linked
+
+theorem files : Artifacts (binary_file% "../../build/x86/general/calls.wasm")
+    compiled.module obj exe :=
+  artifacts source_file_decode linked (by decide +kernel)
+
+#print axioms files
 
 theorem sq_computes :
     Wasm.Encoding.decode (binary_file% "../../build/x86/general/calls.wasm") = .ok compiled.module ∧
@@ -206,6 +216,12 @@ theorem linked : Preserved obj exe .code ∧ Preserved obj exe .info :=
   ⟨preserved (by decide +kernel), preserved (by decide +kernel)⟩
 
 #print axioms linked
+
+theorem files : Artifacts (binary_file% "../../build/x86/general/select.wasm")
+    compiled.module obj exe :=
+  artifacts source_file_decode linked (by decide +kernel)
+
+#print axioms files
 
 theorem clamp_computes :
     Wasm.Encoding.decode (binary_file% "../../build/x86/general/select.wasm") = .ok compiled.module ∧

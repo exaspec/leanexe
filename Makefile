@@ -1423,7 +1423,7 @@ x86-modules:
 
 .PHONY: x86-module-proofs
 x86-module-proofs: x86-modules
-	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeExamples DirectX86.LinkProof LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeExamples DirectX86.ObjectFile DirectX86.SelectedProof LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ModuleFiles.olean x86/DirectX86/ModuleFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ModuleFiles
 
@@ -1467,7 +1467,7 @@ x86-command-proofs: x86-commands
 x86-command-proofs: X86_PROOF_DEPS := Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
 x86-command-proofs: X86_FILE_PROOFS := SumFile SumFpFile CopyFile
 x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
-	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
+	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof DirectX86.ObjectFile DirectX86.ImportProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
 	set -e; for mod in $(X86_FILE_PROOFS); do \
 	  $(X86_LEAN) -R x86 -o "x86/.lake/build/lib/lean/DirectX86/$$mod.olean" "x86/DirectX86/$$mod.lean"; \
 	done

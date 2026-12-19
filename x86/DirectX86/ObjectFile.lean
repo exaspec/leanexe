@@ -129,7 +129,51 @@ theorem Reconstructed.compileObject {m : Wasm.Module} {o : Disk} {src : ByteArra
   rw [desc]
   exact congrArg Except.ok package
 
+theorem Preserved.bytes {o e : Disk} {part : Payload} (h : Preserved o e part) :
+    ∃ pos, locate o e part = some pos ∧
+      o.bytes (o.offset part.index) (o.length part.index) = e.bytes pos (o.length part.index) := by
+  obtain ⟨pos, loc, eq⟩ := h
+  refine ⟨pos, loc, List.map_congr_left fun i inside => eq i (List.mem_range.mp inside)⟩
+
+/-- The exact text and the source-derived descriptor are both present at
+their named symbols in the linked executable. -/
+def Installed (m : Wasm.Module) (o e : Disk) : Prop :=
+  ∃ entries info code data, o.entries = some entries ∧
+    describe m ⟨o.text, entries⟩ = .ok info ∧ elf o.text info = o.contents ∧
+    locate o e .code = some code ∧ locate o e .info = some data ∧
+    o.text.data.toList = e.bytes code (o.length 1) ∧
+    info.data.toList = e.bytes data (o.length 2)
+
+theorem Reconstructed.install {m : Wasm.Module} {o e : Disk} (h : Reconstructed m o)
+    (linked : Preserved o e .code ∧ Preserved o e .info) : Installed m o e := by
+  obtain ⟨entries, info, table, _, desc, packed, records, start, _⟩ := h
+  obtain ⟨code, codeAt, codeEq⟩ := linked.1.bytes
+  obtain ⟨data, infoAt, infoEq⟩ := linked.2.bytes
+  refine ⟨entries, info, code, data, table, desc, packed, codeAt, infoAt, ?_, records.trans infoEq⟩
+  rw [Disk.text, List.toList_data_toByteArray, ← start]
+  exact codeEq
+
 #print axioms reconstructed
+#print axioms Reconstructed.install
 #print axioms Reconstructed.compileObject
+
+/-- A single statement over all three disk artifacts. The last field
+isolates the exact remaining obligation for full compiler equality. -/
+structure Artifacts (src : ByteArray) (m : Wasm.Module) (o e : Disk) : Prop where
+  decoded : Wasm.Encoding.decode src = .ok m
+  layout : Reconstructed m o
+  installed : Installed m o e
+  compile_of_image :
+    (∀ entries, o.entries = some entries → compile m = .ok ⟨o.text, entries⟩) →
+    Object.compileObject src = .ok o.contents
+
+theorem artifacts {src : ByteArray} {m : Wasm.Module} {o e : Disk}
+    (hd : Wasm.Encoding.decode src = .ok m)
+    (linked : Preserved o e .code ∧ Preserved o e .info) (ok : checkObject m o = true) :
+    Artifacts src m o e :=
+  let h := reconstructed ok
+  ⟨hd, h, h.install linked, h.compileObject hd⟩
+
+#print axioms artifacts
 
 end LeanExe.X86.Link

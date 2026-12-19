@@ -40,14 +40,14 @@ CHECK = runner-check float-bits burgers-benchmark clightn references bignum axio
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
   bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
-  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge \
+  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
 check: build
 	$(MAKE) $(CHECK)
 
 # The busy processes or threads that one test may use, 1 unless set, so that make -j N check keeps
 # about N busy: float64-check, errorfree, polynomial, elementary, burgers, cells, crown, fftbridge,
-# fno, forms, fourierlayer, fouriercoeff, gausslegendre, heat, helmholtz, integration,
+# fno, forms, fourierlayer, fouriercoeff, fourierlift, gausslegendre, heat, helmholtz, integration,
 # integration-adaptive, jets, ks, linalgaffine, linalgchannel, linalgcontraction, linalginflated,
 # linalginflatedaffine, linalginflatedmatmul, linalginflatedmidrad, linalginterval, poisson,
 # poisson2, poissoncmp, poissonfno, poissonnet, relax, and simpson run WORKERS calls of the Wasmtime host at a
@@ -472,6 +472,21 @@ fftbridge: emit-fftbridge emit-libfouriercoeff
 	for f in radius alias slot status accept fft wide; do \
 	  uv run tests/fftbridge/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/fftbridge.wasm \
 	    build/verified/libfouriercoeff.wasm --fault $$f; \
+	done
+
+# The lifted forcing, module fourierlift, in Wasmtime on a stored parameter vector of a trained
+# Fourier neural operator, the JSON file that COMPANION names: the coefficients for N = 32, 512, 1024,
+# and 2048 against trapezoid sums on 2^15 nodes, the half-widths against the lifting estimate in
+# exact rationals, the jets on cells, invalid input, and failed calculations.  Each seeded
+# fault must be detected.  Needs uv and the Wasmtime host.
+COMPANION ?= tests/poissonfno/companion.json
+fourierlift: emit-fourierlift
+	@test -n "$(COMPANION)" || { echo 'fourierlift: set COMPANION to the parameter file' >&2; exit 1; }
+	uv run tests/fourierlift/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	  build/verified/fourierlift.wasm "$(COMPANION)"
+	for f in shrink swap shift conj alias; do \
+	  uv run tests/fourierlift/check.py --jobs $(WORKERS) --fault $$f build/tools/leanexe-wasmtime-host \
+	    build/verified/fourierlift.wasm "$(COMPANION)" || exit 1; \
 	done
 
 # The two-point Gauss-Legendre rule of the module libgausslegendre in Wasmtime against exact

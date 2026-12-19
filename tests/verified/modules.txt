@@ -183,6 +183,7 @@ Library.Numerics.Interval.Crown.Compiled:Library.Numerics.Interval.Crown.compile
 Library.Numerics.Polynomial.Compiled:Library.Numerics.Polynomial.compiled.module:polynomial
 Library.Numerics.Fourier.Fft.Compiled:Library.Numerics.Fourier.Fft.compiled.module:fft
 Library.Numerics.Fourier.Bridge.Compiled:Library.Numerics.Fourier.Bridge.compiled.module:fftbridge
+Library.Numerics.Fourier.Lift.Compiled:Library.Numerics.Fourier.Lift.compiled.module:fourierlift
 Library.Numerics.Fourier.Spectral.Compiled:Library.Numerics.Fourier.Spectral.compiled.module:spectral
 Library.Numerics.Fourier.Layer.Compiled:Library.Numerics.Fourier.Layer.compiled.module:fourierlayer
 Library.Numerics.Fourier.Fno.Compiled:Library.Numerics.Fourier.Fno.compiled.module:fno

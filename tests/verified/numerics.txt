@@ -188,6 +188,7 @@ libcrown:Library.Numerics.Interval.Crown.Compiled:Library/Numerics/Interval/Crow
 polynomial:Library.Numerics.Polynomial.Compiled:Library/Numerics/Polynomial/File.lean
 fft:Library.Numerics.Fourier.Fft.Compiled:Library/Numerics/Fourier/Fft/File.lean
 fftbridge:Library.Numerics.Fourier.Bridge.Compiled:Library/Numerics/Fourier/Bridge/File.lean
+fourierlift:Library.Numerics.Fourier.Lift.Compiled:Library/Numerics/Fourier/Lift/File.lean
 spectral:Library.Numerics.Fourier.Spectral.Compiled:Library/Numerics/Fourier/Spectral/File.lean
 fourierlayer:Library.Numerics.Fourier.Layer.Compiled:Library/Numerics/Fourier/Layer/File.lean
 fno:Library.Numerics.Fourier.Fno.Compiled:Library/Numerics/Fourier/Fno/File.lean

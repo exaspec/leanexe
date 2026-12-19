@@ -25,14 +25,23 @@ open Library.Numerics.Fourier.Fft (levels fftWith)
 open Library.Numerics.Integration.Fourier (Coefficients)
 
 /-- Every float of `xs` is finite. -/
-def allFinite (xs : Array Float) : Bool :=
+def samplesFinite (xs : Array Float) : Bool :=
   LeanExe.loop xs.size.toUInt64 true fun i ok => ok && finite xs[i.toNat]!
+
+/-- The former name of `samplesFinite`, a reducible definition with the same body, kept for Lean
+callers, so that `unfold allFinite` gives the loop as before.  Compiled programs list
+`samplesFinite`, since `verified_compile` names its declarations by the last component and the
+interval affine maps define their own `allFinite`. -/
+@[reducible] def allFinite (xs : Array Float) : Bool :=
+  LeanExe.loop xs.size.toUInt64 true fun i ok => ok && finite xs[i.toNat]!
+
+theorem allFinite_eq : allFinite = samplesFinite := rfl
 
 /-- The input check: `2N` floats with `N = 2^m`, all finite, a finite `L > 0`, finite `M₂ ≥ 0`
 and `η ≥ 0`, and `K ≤ N / 2`. -/
 def bridgeOk (xs : Array Float) (L : Float) (K : UInt64) (M2 eta : Float) : Bool :=
   let n := xs.size.toUInt64 / 2
-  xs.size.toUInt64 == 2 * n && (1 : UInt64) <<< levels n == n && allFinite xs && finite L &&
+  xs.size.toUInt64 == 2 * n && (1 : UInt64) <<< levels n == n && samplesFinite xs && finite L &&
     0.0 < L && finite M2 && 0.0 ≤ M2 && finite eta && 0.0 ≤ eta && K ≤ n / 2
 
 /-- An interval of the mass `Σ |xs[i]|`. -/

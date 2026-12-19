@@ -404,6 +404,10 @@ lean_exe «verified-cases-fftbridge» where
   srcDir := "tests"
   root := `TestSupport.FftBridge.CasesMain
 
+lean_exe «verified-cases-fourierlift» where
+  srcDir := "tests"
+  root := `TestSupport.FourierLift.CasesMain
+
 lean_exe «verified-cases-gausslegendre» where
   srcDir := "tests"
   root := `TestSupport.GaussLegendre.CasesMain

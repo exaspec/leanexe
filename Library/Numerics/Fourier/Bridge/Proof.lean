@@ -36,9 +36,9 @@ set_option exponentiation.threshold 4096
 
 /-! ### The input check -/
 
-theorem allFinite_iff {xs : Array Float} (h : xs.size < 2 ^ 63) :
-    allFinite xs = true ↔ ∀ v ∈ xs, Finite v.toBits := by
-  unfold allFinite
+theorem samplesFinite_iff {xs : Array Float} (h : xs.size < 2 ^ 63) :
+    samplesFinite xs = true ↔ ∀ v ∈ xs, Finite v.toBits := by
+  unfold samplesFinite
   rw [loop_and_iff, size_word h]
   constructor
   · intro hf v hv
@@ -49,6 +49,11 @@ theorem allFinite_iff {xs : Array Float} (h : xs.size < 2 ^ 63) :
   · intro hf k hk
     rw [idx (by omega), finite_iff, getElem!_pos xs k hk]
     exact hf _ (Array.getElem_mem hk)
+
+/-- The previous statement of `samplesFinite_iff`, for the alias `allFinite`. -/
+theorem allFinite_iff {xs : Array Float} (h : xs.size < 2 ^ 63) :
+    allFinite xs = true ↔ ∀ v ∈ xs, Finite v.toBits :=
+  samplesFinite_iff h
 
 theorem positive_iff {L : Float} (fL : Finite L.toBits) :
     (0.0 : Float) < L ↔ 0 < value L.toBits := by
@@ -71,7 +76,7 @@ theorem bridgeOk_iff {xs : Array Float} {L : Float} {K : UInt64} {M2 eta : Float
     rw [UInt64.le_iff_toNat_le, UInt64.toNat_div, half_toNat h]
     simp only [UInt64.reduceToNat]
     omega
-  have haf := allFinite_iff (xs := xs) (by omega)
+  have haf := samplesFinite_iff (xs := xs) (by omega)
   unfold bridgeOk ValidBridge
   simp only [Bool.and_eq_true]
   constructor

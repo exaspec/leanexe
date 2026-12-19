@@ -97,6 +97,7 @@ public import Library.Numerics.Fourier.Program
 public import Library.Numerics.Fourier.Fft.Program
 public import Library.Numerics.Fourier.Spectral.Program
 public import Library.Numerics.Fourier.Bridge.Program
+public import Library.Numerics.Fourier.Lift.Program
 public import Library.Numerics.Limiters.Minmod.Program
 public import Library.Numerics.LinearAlgebra.Binary32.Program
 public import Library.Numerics.LinearAlgebra.Float64.Program

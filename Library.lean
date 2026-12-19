@@ -23,6 +23,7 @@ public import Library.Numerics.Fourier.Spectral.Compiled
 public import Library.Numerics.Fourier.Layer.Compiled
 public import Library.Numerics.Fourier.Fno.Compiled
 public import Library.Numerics.Fourier.Bridge.Compiled
+public import Library.Numerics.Fourier.Lift.Compiled
 public import Library.Random.Lcg.Verified
 public import Library.Random.ParkMiller.Verified
 public import Library.Random.Xorshift.Verified
@@ -399,6 +400,8 @@ public import Library.Numerics.Fourier.Layer.Accepted
 public import Library.Numerics.Fourier.Fno.Example
 public import Library.Numerics.Fourier.Fno.Accepted
 public import Library.Numerics.Fourier.Bridge.Example
+public import Library.Numerics.Fourier.Lift.Example
+public import Library.Numerics.Fourier.Lift.Call
 public import Library.Numerics.Fourier.Fft.RoundTrip
 public import Library.Numerics.Limiters.Minmod.Proof
 public import Library.Arrays.Search.Proof

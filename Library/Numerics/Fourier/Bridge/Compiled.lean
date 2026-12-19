@@ -21,7 +21,7 @@ verified_compile (exports := [fftCoeffs])
     Trig.clz64, Trig.window, Trig.mulTop, Trig.shiftTop, Trig.remLarge, Trig.remPio2, Trig.sinWith,
     Trig.cosWith, Library.Numerics.Fourier.twiddleWith, levels, reverse, absSum, massOk, coreWith,
     fftWith, absBits, finite, nextUpBits, nextDownBits, endpoint, outAdd, outMul, outDiv, fmin,
-    fmax, make, point, join, add, extreme, mulEnd, mul, divEnd, divCore, div, allFinite, bridgeOk,
+    fmax, make, point, join, add, extreme, mulEnd, mul, divEnd, divCore, div, samplesFinite, bridgeOk,
     massI, fftRate, fftTiny, radiusI, slot, around, fftCoeffsWith, fftCoeffs]
 
 end Library.Numerics.Fourier.Bridge

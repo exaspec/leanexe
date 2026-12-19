@@ -22,6 +22,12 @@
   "declarations": ["LeanExe.FileNat.natOfBytesPaired_eq", "LeanExe.FileNat.byteAt_natOfBytes"],
   "examples": [],
   "unimported": {
+    "x86/DirectX86/ExportRule.lean": ["LeanExe.X86.Link.Artifacts.verified_export"],
+    "x86/DirectX86/LinearPass.lean": ["LeanExe.X86.Native.Object.verified_passes", "LeanExe.X86.Native.LinearPass"],
+    "x86/DirectX86/LinearFrame.lean": ["LeanExe.X86.Native.enter_types", "LeanExe.X86.Slot.Linear.emitted"],
+    "x86/DirectX86/LinearErase.lean": ["LeanExe.X86.Slot.Linear.tee_drop"],
+    "x86/DirectX86/VerifiedCoverage.lean": ["LeanExe.X86.Link.Artifacts.checked_calls", "LeanExe.X86.Native.Object.verified_of_pure"],
+    "x86/DirectX86/VerifiedFiles.lean": ["LeanExe.X86.MutableSum.compiler_pass", "LeanExe.X86.DetPlus.checked_inner", "LeanExe.X86.MutableSum.export_rule", "LeanExe.X86.Det.export_rule"],
     "x86/DirectX86/Origin.lean": ["LeanExe.X86.Native.Object.compiled_origins", "LeanExe.X86.Native.Origin.resume"],
     "x86/DirectX86/StageSplit.lean": ["LeanExe.X86.Loop.composed_scan"],
     "x86/DirectX86/LinearState.lean": ["LeanExe.X86.Slot.Linear.arguments_put", "LeanExe.X86.Slot.Linear.values_put"],

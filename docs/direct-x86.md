@@ -274,7 +274,7 @@ the right Wasm label or recorded every branch.
 a single hypothesis, `Object.compileObject src = .ok obj`. The proof
 recovers a decoded module, a compiler image and an ELF descriptor.
 It identifies the emitted text at offset 64 in the returned object and
-proves that Rattle decodes it. It supplies a dispatch theorem for each
+proves instruction boundaries with the model’s decoder. It supplies a dispatch theorem for each
 import. Given a copy of that exact text at any file position, it gives
 a `FunctionContract` for every defined function. The caller need not
 supply the compiler image, an expression tree or a second compilation.
@@ -312,7 +312,8 @@ bound. It recovers the entry table and code position and yields
 [The compiler](../x86/DirectX86/Verified.lean) first uses the existing
 expression proofs. On the general stack path it can also accept an
 arbitrary straight-line sequence of i64 parameter reads, writes and
-tees, constants, addition, subtraction, multiplication, AND, OR and XOR.
+tees, constants, addition, subtraction, multiplication, AND, OR, XOR,
+`nop` and `drop`.
 This rule requires i64 parameters, no extra locals and one i64 result.
 The analysis checks stack depth, local indices, slot bounds and instruction
 encodings. It compares the argument moves, entire body and result moves
@@ -327,6 +328,34 @@ contents. `Linear.validate_ok` uses the final stack height to obtain
 uses the checked window and the compiler's frame proof to extend this
 body theorem through the machine return. No test arguments or expected
 answers enter the validation.
+
+[Object.verified_passes](../x86/DirectX86/LinearPass.lean) states the
+result with the intermediate compiler states exposed. One successful
+compilation supplies a common final builder, entry table, linked image
+and object payload for all functions. For a body outside the expression
+paths, `LinearPass` identifies the builder after the preceding definitions
+and the one after frame entry. Compiling the body appends exactly the
+validated bytes, updates the peak slot count and leaves the other
+builder fields unchanged. The result check, epilogue and following
+definitions lead to the same final builder that supplied the linked
+bytes. [Linear.emitted](../x86/DirectX86/LinearFrame.lean) explains why
+the local types suffice even when labels and patch positions vary.
+
+[VerifiedFiles](../x86/DirectX86/VerifiedFiles.lean) applies the pass
+theorem to the mutable step. Replacing the assignment by `local.tee`,
+`drop` and `nop` also gives a 12-instruction body. The
+[erasure rules](../x86/DirectX86/LinearErase.lean) account for both
+validation success and failure.
+
+The [coverage theorems](../x86/DirectX86/VerifiedCoverage.lean) serve
+two other cases. `Object.verified_of_pure` transfers every success
+of the expression-only compiler to the new mode with identical bytes.
+For a module with some unsupported functions, use
+`Artifacts.checked_calls` after ordinary compilation. It gives the
+same call theorem for any definition whose individual check succeeds.
+In the determinant wrapper example, `DetPlus.needs_nested_proof`
+rules out automatic acceptance of the module, while
+`DetPlus.checked_inner` supplies a complete rule for the callee.
 
 For the narrower expression-only criterion use `x86-compile-pure`.
 
@@ -384,6 +413,31 @@ preservation of the fixups. It does not infer them from a byte scan.
 
 ### How to use a verified function in a caller
 
+When you already have a source theorem, use
+[Artifacts.verified_export](../x86/DirectX86/ExportRule.lean). Choose a
+type of application inputs, a function `pack` from inputs to argument
+words, and the mathematical answer. Supply the file certificate,
+object size bound, successful verified compilation, export and function
+lookups, and the Wasm result for each input. For example, the
+[mutable step](../x86/DirectX86/VerifiedFiles.lean) uses this rule.
+
+```lean
+theorem MutableSum.export_rule :
+    ExportRule MutableSum.wasm MutableSum.source MutableSum.obj MutableSum.exe "step" MutableSum.fn
+      (fun x : UInt64 × UInt64 => pairWords x.1 x.2) (fun x => x.1 + x.2) :=
+  MutableSum.files.verified_export (i := 0) (by decide +kernel) MutableSum.certified rfl rfl
+    (fun x => MutableSum.step x.1 x.2)
+```
+
+The conclusion includes the installed position and a rule for the
+remaining instructions. If the caller reaches its own postcondition
+in `k` instructions after a successful return with `answer x`, then it
+reaches that same postcondition from function entry in `steps x + k`
+instructions. The theorem also gives the corresponding substitution
+in an arbitrary Wasm suffix and the separate insufficient-budget rule.
+Run `make x86-verified-check` to check this theorem, `Madd.export_rule`
+and `Det.export_rule` against the linked files.
+
 Run `make x86-installed-proofs` to check
 [three linked programs](../x86/DirectX86/InstalledFiles.lean). The
 [execution rules](../x86/DirectX86/Execution.lean) use the same interface
@@ -391,6 +445,8 @@ for both code generators.
 
 | Start with | Result |
 | --- | --- |
+| `Artifacts.verified_calls` and successful `compileVerified` | `CorrectAt` for every definition on all three automatic paths |
+| `Artifacts.checked_calls` and successful `compileObject` | `CorrectAt` for each definition passing `Image.verifyCall` |
 | `Artifacts.all_calls` and successful `compilePure` | `CorrectAt` for every defined function, including private helpers |
 | `Artifacts.calls` and successful `compileObject` | `CorrectAt` at any definition satisfying `hasCallProof` |
 | `CorrectAt` and the matching function entry in the table | [CorrectAt.window](../x86/DirectX86/ExecutionWindow.lean) for a call inside a live caller |
@@ -401,7 +457,7 @@ Wasm fuel. The source store is unchanged. `Continues` lets the caller
 replace the call by that word above any previous operand stack tail,
 with arbitrary remaining instructions. Given a mapped frame, argument
 buffer, temporary space, restart assumptions and sufficient budget,
-Rattle reaches the caller with that same result in slot zero. A short
+the modeled machine returns to the caller with that same result in slot zero. A short
 budget leads to status 4 in five instructions at the function entry.
 
 The window rule starts two instructions earlier than the call instruction.
@@ -1246,7 +1302,7 @@ to match the source arguments.
 For an import entry the compiler theorem also gives
 [SiteTransfers](../x86/DirectX86/ImportCall.lean). Given the represented
 arguments at the computed frame address, mapped instructions, stack
-permissions and a valid callback field in the instance, Rattle reaches
+permissions and a valid callback field in the instance, the machine reaches
 the callback after eight instructions. Two set up the arguments, one
 pushes and jumps, and five execute the import stub. The continuation
 gets the new return word, the original arguments and the Talos host
@@ -1473,6 +1529,7 @@ are also available.
 | `x86-mutable-sum-proof` | Ordinary and verified object equality, mutable call and stream proofs, native stdin/stdout checks |
 | `x86-installed-proofs` | Recover both ELF payloads and all function entries, then derive the linked call rules |
 | `x86-pure-check` | Automatic all-function contracts and byte equality for the two proof paths |
+| `x86-verified-check` | All three verified call paths, the mutable production pass, exact object comparisons and the boundary at a nested call |
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |

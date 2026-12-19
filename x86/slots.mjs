@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 const instructions = ['4801c8', '4829c8', '480fafc1', '4821c8', '4809c8', '4831c8']
 const root = process.argv[2]
+const patterns = new Map()
 for (const name of ['sum', 'sumfp', 'copy']) {
   const obj = readFileSync(join(root, name + '.o'))
   const first = Number(obj.readBigUInt64LE(40)) + 64
@@ -22,12 +23,21 @@ for (const name of ['sum', 'sumfp', 'copy']) {
     const store = i + 16 + instructions[op].length / 2
     if (store + 8 > text.length || text.readUInt32LE(store) !== 0x24848948 ||
         text.readUInt32LE(store + 4) !== disp) continue
+    const tag = disp + op
+    if (!patterns.has(tag)) {
+      const pattern = Buffer.alloc(32)
+      pattern.writeUInt32LE(tag)
+      text.copy(pattern, 4, i, store + 8)
+      patterns.set(tag, { index: patterns.size, pattern })
+    }
     const row = Buffer.alloc(8)
     row.writeUInt32LE(i)
-    row.writeUInt32LE(disp + op, 4)
+    row.writeUInt32LE(patterns.get(tag).index, 4)
     rows.push(row)
     i = store + 7
   }
   writeFileSync(join(root, name + '.slots'), Buffer.concat(rows))
   console.log(name + ' has ' + rows.length + ' candidate arithmetic sites')
 }
+writeFileSync(join(root, 'patterns.bin'), Buffer.concat(Array.from(patterns.values(), p => p.pattern)))
+console.log(patterns.size + ' distinct operation and slot pairs')

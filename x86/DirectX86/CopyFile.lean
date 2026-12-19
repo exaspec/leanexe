@@ -1,5 +1,6 @@
 import Verified.Examples.WasiReadAllMessage
 import DirectX86.CommandProof
+import DirectX86.ObjectFile
 import LeanExe.Pipeline.FileBytes
 
 namespace LeanExe.X86.CopyFile
@@ -42,6 +43,12 @@ theorem linked : Preserved objectFile executable .code ∧ Preserved objectFile 
   ⟨preserved (by decide +kernel), preserved (by decide +kernel)⟩
 
 #print axioms linked
+
+theorem files : Artifacts (binary_file% "../../build/x86/commands/copy.wasm")
+    command.module objectFile executable :=
+  artifacts input_file_decode linked (by decide +kernel)
+
+#print axioms files
 
 theorem wired : Command.Wired command.module objectFile executable
     (Wrappers.effectIndex command.pure.module 2) :=

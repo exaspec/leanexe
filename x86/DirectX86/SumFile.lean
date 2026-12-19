@@ -1,5 +1,6 @@
 import Demos.RunningSum.Correct
 import DirectX86.CommandProof
+import DirectX86.ObjectFile
 import LeanExe.Pipeline.FileBytes
 
 -- Point file_theorems at the existing encoding lemmas so the kernel
@@ -52,6 +53,12 @@ theorem linked : Preserved objectFile executable .code ∧ Preserved objectFile 
   ⟨preserved (by decide +kernel), preserved (by decide +kernel)⟩
 
 #print axioms linked
+
+theorem files : Artifacts (binary_file% "../../build/x86/commands/sum.wasm")
+    Demos.RunningSum.module objectFile executable :=
+  artifacts input_file_decode linked (by decide +kernel)
+
+#print axioms files
 
 theorem wired : Command.Wired Demos.RunningSum.module objectFile executable
     startIndex :=

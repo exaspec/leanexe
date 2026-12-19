@@ -1352,9 +1352,10 @@ x86-poly:
 x86-choices:
 	cmp lean-toolchain x86/lean-toolchain
 	lake -d x86 -R -K leanThreads=1 build DirectX86.Square DirectX86.SumSq DirectX86.Clamp \
-	  DirectX86.InlineCheck DirectX86.BranchCheck DirectX86.NativeCheck Verified.Examples.WordCases LeanExe.Encoding
+	  DirectX86.InlineCheck DirectX86.BranchCheck DirectX86.NativeCheck Verified.Examples.WordCases LeanExe.Encoding LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) --run x86/Examples.lean build/x86
-	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.Square DirectX86.SumSq DirectX86.Clamp
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ChoiceFiles.olean x86/DirectX86/ChoiceFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ChoiceFiles
 
 x86-examples: x86-poly
 	$(MAKE) x86-choices

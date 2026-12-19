@@ -22,13 +22,16 @@ def main (argv : List String) : IO Unit := do
   for x in callWords do
     checkELF (root / "sq.elf") s!"sq {x}" (Calls.sq x) (Square.elf x)
   compareWasm root Calls.compiled.module "sq" #[7] (Square.elf 7)
+  checkELF (root / "sq.elf") "sq example" (Calls.sq 7) (Square.elf 7)
   IO.println s!"sq: {callWords.length} x86-64 cases passed"
   for (x, y, _) in callCases do
     checkELF (root / "sumSq.elf") s!"sumSq {x} {y}" (Calls.sumSq x y) (SumSq.elf x y)
   compareWasm root Calls.compiled.module "sumSq" #[3, 4] (SumSq.elf 3 4)
+  checkELF (root / "sumSq.elf") "sumSq example" (Calls.sumSq 3 4) (SumSq.elf 3 4)
   IO.println s!"sumSq: {callCases.length} x86-64 cases passed"
   for (x, lo, hi) in selectCases do
     checkELF (root / "clamp.elf") s!"clamp {x} {lo} {hi}"
       (Select.clamp x lo hi) (Clamp.elf x lo hi)
   compareWasm root Select.compiled.module "clamp" #[7, 2, 6] (Clamp.elf 7 2 6)
+  checkELF (root / "clamp.elf") "clamp example" (Select.clamp 7 2 6) (Clamp.elf 7 2 6)
   IO.println s!"clamp: {selectCases.length} x86-64 cases passed"

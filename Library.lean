@@ -20,6 +20,8 @@ public import Library.Numerics.Float64.Trig.Compiled
 public import Library.Numerics.Fourier.Compiled
 public import Library.Numerics.Fourier.Fft.Compiled
 public import Library.Numerics.Fourier.Spectral.Compiled
+public import Library.Numerics.Fourier.Layer.Compiled
+public import Library.Numerics.Fourier.Fno.Compiled
 public import Library.Numerics.Fourier.Bridge.Compiled
 public import Library.Random.Lcg.Verified
 public import Library.Random.ParkMiller.Verified
@@ -318,6 +320,7 @@ public import Library.Numerics.Poisson.Checker.Compiled
 public import Library.Numerics.Poisson.Rectangle.Checker.Compiled
 public import Library.Numerics.Helmholtz.Checker.Compiled
 public import Library.Numerics.Poisson.Network.Compiled
+public import Library.Numerics.Poisson.Fno.Compiled
 public import Library.Numerics.Interval.Jets.Compiled
 public import Library.Numerics.Interval.AffineForms.Compiled
 public import Library.Numerics.Interval.Relaxation.Compiled
@@ -380,11 +383,16 @@ public import Library.Numerics.Helmholtz.Checker.Example
 public import Library.Numerics.Poisson.Network.Proof
 public import Library.Numerics.Poisson.Network.Accept
 public import Library.Numerics.Poisson.Network.Example
+public import Library.Numerics.Poisson.Fno.Example
 public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact
 public import Library.Numerics.Fourier.Fft.ExactInverse
 public import Library.Numerics.Fourier.Spectral.Example
+public import Library.Numerics.Fourier.Layer.Cells
+public import Library.Numerics.Fourier.Layer.Accepted
+public import Library.Numerics.Fourier.Fno.Example
+public import Library.Numerics.Fourier.Fno.Accepted
 public import Library.Numerics.Fourier.Bridge.Example
 public import Library.Numerics.Fourier.Fft.RoundTrip
 public import Library.Numerics.Limiters.Minmod.Proof

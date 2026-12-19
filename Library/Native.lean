@@ -45,6 +45,9 @@ public import Library.Numerics.Poisson.Checker.Program
 public import Library.Numerics.Poisson.Rectangle.Checker.Program
 public import Library.Numerics.Helmholtz.Checker.Program
 public import Library.Numerics.Poisson.Network.Program
+public import Library.Numerics.Poisson.Fno.Program
+public import Library.Numerics.Fourier.Layer.Program
+public import Library.Numerics.Fourier.Fno.Program
 public import Library.Numerics.Interval.Jets.Program
 public import Library.Numerics.Interval.Jets.Layer
 public import Library.Numerics.Interval.Jets.Sharp

@@ -24,11 +24,14 @@ polynomial:verified-cases-polynomial
 fft:verified-cases-fft
 fftbridge:verified-cases-fftbridge
 spectral:verified-cases-spectral
+fourierlayer:verified-cases-fourierlayer
+fno:verified-cases-fno
 libcells:verified-cases-cells
 libpoisson:verified-cases-poisson
 libpoisson2:verified-cases-poisson2
 libhelmholtz:verified-cases-helmholtz
 libpoissonnet:verified-cases-poissonnet
+libpoissonfno:verified-cases-poissonfno
 libjets:verified-cases-jets
 libintegration:verified-cases-integration
 libfouriercoeff:verified-cases-fouriercoeff

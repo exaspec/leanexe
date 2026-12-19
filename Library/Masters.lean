@@ -72,6 +72,8 @@ public import Library.Numerics.Fourier.Fft.InverseMaster
 public import Library.Numerics.Fourier.Fft.BatchMaster
 public import Library.Numerics.Fourier.Fft.InverseBatchMaster
 public import Library.Numerics.Fourier.Spectral.Master
+public import Library.Numerics.Fourier.Layer.Master
+public import Library.Numerics.Fourier.Fno.Master
 public import Library.Numerics.Fourier.Bridge.Master
 public import Library.Numerics.Interval.Master
 public import Library.Numerics.Interval.Elementary.Master
@@ -80,6 +82,7 @@ public import Library.Numerics.Poisson.Checker.Master
 public import Library.Numerics.Poisson.Rectangle.Checker.Master
 public import Library.Numerics.Helmholtz.Checker.Master
 public import Library.Numerics.Poisson.Network.Master
+public import Library.Numerics.Poisson.Fno.Master
 public import Library.Numerics.Interval.Jets.Master
 public import Library.Numerics.Interval.AffineForms.Master
 public import Library.Numerics.Interval.Relaxation.Master
@@ -305,6 +308,10 @@ master_registry [
   Library.Numerics.Fourier.Fft.fftBatch_master,
   Library.Numerics.Fourier.Fft.ifftBatch_master,
   Library.Numerics.Fourier.Spectral.spectralJet_master,
+  Library.Numerics.Fourier.Layer.fourierLayer_master,
+  Library.Numerics.Fourier.Layer.trigJets_master,
+  Library.Numerics.Fourier.Fno.fno_master,
+  Library.Numerics.Fourier.Fno.trigJets_master,
   Library.Numerics.Fourier.Bridge.fftCoeffs_master,
   Library.Numerics.Heat.heatCheck_master,
   Library.Numerics.Interval.fmin_master,
@@ -360,6 +367,8 @@ master_registry [
   Library.Numerics.Poisson.Rectangle.Checker.poissonCheck2_master,
   Library.Numerics.Helmholtz.Checker.helmholtzCheck_master,
   Library.Numerics.Poisson.Network.poissonNetCheck_master,
+  Library.Numerics.Poisson.Fno.fnoPoissonCheck_master,
+  Library.Numerics.Poisson.Fno.trigJets_master,
   Library.Numerics.Interval.Cells.spread_master,
   Library.Numerics.Interval.Jets.jetConst_master,
   Library.Numerics.Interval.Jets.jetAdd_master,

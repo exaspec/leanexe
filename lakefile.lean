@@ -332,6 +332,14 @@ lean_exe «verified-cases-spectral» where
   srcDir := "tests"
   root := `TestSupport.Spectral.CasesMain
 
+lean_exe «verified-cases-fourierlayer» where
+  srcDir := "tests"
+  root := `TestSupport.FourierLayer.CasesMain
+
+lean_exe «verified-cases-fno» where
+  srcDir := "tests"
+  root := `TestSupport.Fno.CasesMain
+
 lean_exe «verified-cases-cells» where
   srcDir := "tests"
   root := `TestSupport.Cells.CasesMain
@@ -351,6 +359,10 @@ lean_exe «verified-cases-helmholtz» where
 lean_exe «verified-cases-poissonnet» where
   srcDir := "tests"
   root := `TestSupport.PoissonNet.CasesMain
+
+lean_exe «verified-cases-poissonfno» where
+  srcDir := "tests"
+  root := `TestSupport.PoissonFno.CasesMain
 
 lean_exe «verified-cases-jets» where
   srcDir := "tests"

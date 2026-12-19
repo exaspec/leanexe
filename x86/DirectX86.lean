@@ -9,3 +9,5 @@ public import DirectX86.File
 public import DirectX86.Artifact
 public import DirectX86.ImportProof
 public import DirectX86.SelectedProof
+public import DirectX86.FrameProof
+public import DirectX86.HostCall

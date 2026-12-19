@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Control
+public import DirectX86.FrameCheck
 public import DirectX86.DecodeNative
 
 @[expose] public section
@@ -59,18 +60,31 @@ def Image.bodyOK (image : Image) (index : Nat) (fn : Function)
       (image.code.extract pos stop).data.toList == expected
   | _, _ => false
 
+def Image.frameOK (image : Image) (idx : Nat) (fn : Function) (extra : Nat) : Bool :=
+  match image.entries[idx]? with
+  | none => false
+  | some start =>
+    let stop := image.entries[idx+1]?.getD image.code.size
+    let size := readWord image.code (start + 34)
+    let charge := readWord image.code (start + 1)
+    start + 59 ≤ stop && stop ≤ image.code.size &&
+      checkFrame fn extra size charge
+        (image.code.extract start (start + 17)).data.toList
+        (image.code.extract (start + 17) (start + 38)).data.toList
+        (image.code.extract (stop - 21) stop).data.toList
+
 def Image.functionOK (image : Image) (m : Module) (item : Function × Nat) : Bool :=
   let index := m.imports.length + item.2
   match selected m index item.1.numParams with
-  | none => true
-  | some t => image.bodyOK index item.1 t
+  | none => image.frameOK index item.1 0
+  | some t => image.frameOK index item.1 (peak t) && image.bodyOK index item.1 t
 
-/-- Validate import stubs and selected register bodies in the patched text. -/
+/-- Validate import stubs, frames and selected register bodies in the patched text. -/
 def checkImage (m : Module) (image : Image) : Except String Image :=
   if !(List.range m.imports.length).all image.importOK then
     .error "incorrect import entry or stub"
   else if !m.funcs.zipIdx.all (image.functionOK m) then
-    .error "incorrect register body"
+    .error "incorrect frame or register body"
   else .ok image
 
 def compile (m : Module) (depth : Nat := 4096) : Except String Image := do

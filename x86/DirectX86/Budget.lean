@@ -45,15 +45,6 @@ theorem ops :
     encodePortably (Encode.baseline .long64 []) (imm .rax 4) = some [0xb8,4,0,0,0] ∧
     encodePortably (Encode.baseline .long64 []) ret = some [0xc3] := by decide +kernel
 
-def prefixBytes (charge : Nat) : List Byte :=
-  ([0xb8] ++ Native.word charge ++
-    [0x48,0x39,0x47,32,0x73,6,0xb8,4,0,0,0,0xc3]).map UInt8.toBitVec
-
-def check (charge : Nat) (code : List Byte) : Bool :=
-  charge < 2^31 && code == prefixBytes charge &&
-    encodePortably (Encode.baseline .long64 []) (imm .rax (Bits.ofNat 32 charge)) ==
-      some (code.take 5)
-
 def Outcome (charge : Nat) (balance target : U64) (start : Nat) (before : IntRegs)
     (initial : MachineView) (after : IntRegs) (final : MachineView) : Prop :=
   final = initial ∧

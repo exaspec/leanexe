@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.Artifact
+public import DirectX86.FunctionCheck
 public import DirectX86.Return
 
 /-! Locate selected register bodies in successful object compilations.
@@ -50,8 +50,7 @@ theorem Object.compiled_body {src obj : ByteArray} {m : Module}
           Wasm.run (fuel + extra + 1) m (m.imports.length + i) st (params args).reverse env =
             .Success [.i64 y] st := by
   obtain ⟨image, _, hi, _, _, textEq, _⟩ := compiled_payload hd hc
-  have ok := (compile_checks hi).2 (fn, i) (List.mk_mem_zipIdx_iff_getElem?.mpr atFn)
-  simp only [Image.functionOK, sel] at ok
+  have ok := (compile_function hi atFn).2 t sel
   obtain ⟨_, _, extra, correct⟩ := selected_correct sel
   refine ⟨image, hi, textEq.symm ▸ Image.contains_body ok, extra, fun args => ?_⟩
   obtain ⟨y, native, _, wasm⟩ := correct args

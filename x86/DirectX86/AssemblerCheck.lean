@@ -1,4 +1,4 @@
-import DirectX86.DecodeNative
+import DirectX86.Module
 
 namespace LeanExe.X86.Native.Check
 
@@ -27,6 +27,17 @@ def checks : Except String Unit := do
     throw "clobbered branch displacement"
   if (link { b with labels := #[] }).isOk then throw "unbound label"
   if (boundaries ⟨#[0x48,0xb8,0]⟩).isOk then throw "truncated movabs"
+
+  let fn : Wasm.Function := { params := [.i64], results := [.i64], body := [.localGet 0] }
+  let (_, f) ← (compileFunction { funcs := [fn] } 0 fn 4096).run { labels := #[none] }
+  let text ← checkedLink f #[0]
+  let accepts := fun bytes => Image.frameOK ⟨bytes, #[0]⟩ 0 fn 0
+  unless accepts text do throw "valid frame rejected"
+  -- All mutations below leave well-formed x86 instructions in place.
+  if accepts (put32 text 1 32) then throw "undercharged frame"
+  if accepts (put32 text 34 8) then throw "short reservation"
+  if accepts (put32 text (text.size - 16) 32) then throw "wrong refund"
+  if accepts (put32 text (text.size - 9) 8) then throw "wrong stack adjustment"
 
 #eval IO.ofExcept checks
 

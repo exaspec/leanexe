@@ -408,6 +408,53 @@ input and needs no separate semantic premise for the copies. The
 [composition proof](../x86/DirectX86/StackCall.lean) uses the arithmetic
 interval's guarantee that memory outside its slots is preserved.
 
+### A value live across a native call
+
+Run `make x86-det-plus-proof` to emit, compile, link, prove and execute
+the [two-function module](../x86/DirectX86/DetPlus.lean).
+
+```sh
+build/x86/det-plus/plus detPlusOne 5 2 3 4
+# 15
+build/x86/det-plus/plus detPlusOne 1 2 3 4
+# 18446744073709551615
+```
+
+The wrapper computes `1 + (a*d - b*c)` modulo 2^64. It pushes the one
+*before* the four arguments. This makes it necessary to prove that the
+callee leaves a live operand alone. Both functions have four arguments,
+so this example uses an out-of-line call on the stack path.
+
+[DetPlus.image and exact_object](../x86/DirectX86/DetPlusObject.lean)
+connect the actual Wasm file to the complete object. The 596 bytes of
+text have entries at 0 and 305. [compile_stages](../x86/DirectX86/CompileStages.lean)
+splits the equality into generation, decoding, displacement checks,
+call checks and image validation. The proposed boundary bits have to
+agree with the full Rattle walk. The proof enumerates *all* E8 bytes
+in the text and proves the compiler's check at each candidate. This
+file has just one, at 496.
+
+[DetPlus.native_body](../x86/DirectX86/DetPlusFile.lean) identifies
+the linked 133 bytes starting at 403 and relates them to the Wasm
+result for all four input words. The incoming copies have already
+populated locals 0 through 3. The remaining five slots start arbitrary.
+The caller needs the mapped callee, a prepared stack and instance,
+the restart policy and at least 80 units of remaining budget.
+
+| Instructions | What the proof follows |
+| ---: | --- |
+| 10 | [Load the one and copy the four locals](../x86/DirectX86/DetPlusInput.lean) into slots 4 through 8. |
+| 3 | Pass the instance and the address of slot 5, then push the return address and enter the determinant. |
+| 46 | Execute the linked callee through return, restoring its budget and writing the determinant in slot 5. |
+| 2 | Test the returned status and fall through on zero. |
+| 4 | [Add the preserved one](../x86/DirectX86/DetPlusBody.lean) and the result, leaving their sum in slot 4. |
+
+The [caller rule](../x86/DirectX86/CallerRun.lean) recovers the caller's
+whole slot array. Its [source counterpart](../x86/DirectX86/CallContinuation.lean)
+allows arbitrary operands below the arguments and arbitrary subsequent
+Wasm instructions. The step count of 65 includes the nested invocation
+and ends at offset 536, before the wrapper copies its result out.
+
 ### Locating a verified expression in compiler output
 
 [Object.compiled_body](../x86/DirectX86/SelectedProof.lean) applies to a
@@ -856,6 +903,7 @@ are also available.
 | `x86-rattle`, `x86-object` | Checked Lean build, decoder and assembler tests, proof audit |
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
+| `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |

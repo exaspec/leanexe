@@ -1343,7 +1343,7 @@ x86-det-proof: x86-det
 	test "$$($(X86_DET)/det det 1 2 3 4)" = 18446744073709551614
 
 # A real out-of-line call with a live operand below four arguments.
-.PHONY: x86-det-plus
+.PHONY: x86-det-plus x86-det-plus-proof
 X86_PLUS := build/x86/det-plus
 x86-det-plus:
 	cmp lean-toolchain x86/lean-toolchain
@@ -1352,6 +1352,15 @@ x86-det-plus:
 	$(X86_LEAN) --run tools/Emit.lean DirectX86.DetPlus LeanExe.X86.DetPlus.source $(X86_PLUS)/plus.wasm
 	$(X86_LEAN) --run x86/Compile.lean $(X86_PLUS)/plus.wasm $(X86_PLUS)/plus.o
 	$(X86_CC) x86/native.c x86/invoke.c $(X86_PLUS)/plus.o -o $(X86_PLUS)/plus
+
+x86-det-plus-proof: x86-det-plus
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.DetPlusInput \
+	  DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusObject.olean x86/DirectX86/DetPlusObject.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusFile.olean x86/DirectX86/DetPlusFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DetPlusObject DirectX86.DetPlusFile
+	test "$$($(X86_PLUS)/plus detPlusOne 5 2 3 4)" = 15
+	test "$$($(X86_PLUS)/plus detPlusOne 1 2 3 4)" = 18446744073709551615
 
 # A complete general compiler equality over a small module, followed by
 # linked body location and all-input register semantics.
@@ -1584,7 +1593,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-det-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check -j1
+	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

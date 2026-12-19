@@ -83,7 +83,7 @@ theorem B_corner (P : Array Float) (m : ℕ) :
 
 /-- The coefficient `b P j i m` uses the multipliers that `spectralMap` reads with `multAt` at
 frequency `m - 16`. -/
-theorem b_eq_multAt (P : Array Float) (j i : ℕ) {m : ℕ} (hm : m < 33) :
+theorem b_eq_multAt (P : Array Float) (j i m : ℕ) :
     b P j i m = (par P (1168 + j) : ℂ) * (par P i : ℂ) *
       ∑ c ∈ Finset.range 4, ∑ d ∈ Finset.range 4,
         (par P (1128 + 4 * j + c) : ℂ) *
@@ -93,7 +93,7 @@ theorem b_eq_multAt (P : Array Float) (j i : ℕ) {m : ℕ} (hm : m < 33) :
   unfold b
   congr 1
   exact Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => by
-    rw [← mult_eq_multAt P c d m hm]
+    rw [← mult_eq_multAt P c d m]
     rfl
 
 /-! ### An input continuous on the closed interval only -/

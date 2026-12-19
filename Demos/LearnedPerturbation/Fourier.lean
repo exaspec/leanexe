@@ -6,8 +6,9 @@ public import Library.Numerics.Fourier.Spectral.Spec
 @[expose] public section
 
 /-!
-Linearity of the network's Fourier coefficient, Bessel's inequality on `[0, L]`, and the bound of a
-spectral sum by an `ℓ²` norm of its multipliers.
+Linearity of the integration library's Fourier coefficient `coeff`, which the network's Fourier layer
+uses, Bessel's inequality on `[0, L]`, and the bound of a spectral sum by an `ℓ²` norm of its
+multipliers.
 
 `coeff φ L k = (1/L) ∫₀ᴸ φ(s) e^(-2πiks/L) ds` is linear on functions integrable on `[0, L]`
 (`coeff_add`, `coeff_sub`, `coeff_sum`) and homogeneous without integrability (`coeff_const_mul`).

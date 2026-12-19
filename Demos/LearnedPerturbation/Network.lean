@@ -45,8 +45,8 @@ noncomputable def pre (P : Array Float) (f : ℝ → ℝ) (j : ℕ) (x : ℝ) : 
   ∑ c ∈ Finset.range 4, par P (1128 + 4 * j + c) * fourier P f c x + par P (1160 + j)
 
 /-- `mult` is the multiplier that `multAt` reads at the positions of `spectralMap`, at frequency
-`m - 16` for `m < 33`. -/
-theorem mult_eq_multAt (P : Array Float) (c d m : ℕ) (hm : m < 33) :
+`m - 16`. -/
+theorem mult_eq_multAt (P : Array Float) (c d m : ℕ) :
     mult P c d m = multAt P (72 + (c * 4 + d) * (2 * 16 + 1))
       (72 + 4 * 4 * (2 * 16 + 1) + (c * 4 + d) * (2 * 16 + 1)) 16 ((m : ℤ) - 16) := by
   have e : ((m : ℤ) - 16 + ((16 : ℕ) : ℤ)).toNat = m := by omega
@@ -99,7 +99,7 @@ theorem netMap_four_eq (P : Array Float) (f : ℝ → ℝ) :
     intro d k hk
     rw [Finset.mem_Icc] at hk
     have e : (((k + 16).toNat : ℕ) : ℤ) - 16 = k := by omega
-    rw [mult_eq_multAt P c d _ (by omega), e]
+    rw [mult_eq_multAt P c d _, e]
   have hA : ∑ j ∈ Finset.range 4, par P (52 + c * 4 + j) * inner P f j x =
       ∑ d ∈ Finset.range 4, par P (52 + 4 * c + d) * inner P f d x :=
     Finset.sum_congr rfl fun d _ => by rw [show 52 + c * 4 + d = 52 + 4 * c + d by ring]

@@ -1433,3 +1433,13 @@ x86-wasi-check:
 	  $(X86_CC) x86/native.c x86/wasi.c "$$file.o" -o "$$file"; \
 	done
 	node x86/wasi.mjs $(X86_WASI)
+
+# Keep the proof audits sequential. The fixed-input file checks and the
+# module and register hosts share build/x86.
+.PHONY: x86-check
+x86-check:
+	$(MAKE) x86-rattle
+	$(MAKE) x86-object x86-scalars x86-state x86-modules x86-wasi-check -j1
+	$(MAKE) x86-functions
+	node x86/check-bodies.mjs build/x86
+	$(MAKE) x86-examples

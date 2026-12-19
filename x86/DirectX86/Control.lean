@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Stack
+public import DirectX86.SelectBody
 
 @[expose] public section
 
@@ -85,6 +86,11 @@ def compileFunction (m : Module) (index : Nat) (fn : Function) (depth : Nat) : B
   mark index
   let f ← enter fn
   let top : Target := ⟨f.returned, 0, fn.results.reverse⟩
+  if let some t := selected m index fn.numParams then
+    -- Enforce the same type and label checks, including for scratch locals.
+    let (endStack, _) ← (sequence m f depth [top] [] fn.body).run {}
+    checkEnd top.carried endStack
+    return ← registerBody f t
   checkEnd top.carried (← sequence m f depth [top] [] fn.body)
   leave f
 

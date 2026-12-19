@@ -44,7 +44,7 @@ def fault (f : Frame) (code : UInt8) : Build Unit := do
   raw [0xb8,code,0,0,0]
   jump f.exit
 
-def leave (f : Frame) : Build Unit := do
+def leave (f : Frame) (extraWords : Nat := 0) : Build Unit := do
   mark f.returned
   if !f.results.isEmpty then
     let _ ← slot (f.locals.length + f.results.length - 1)
@@ -60,8 +60,9 @@ def leave (f : Frame) : Build Unit := do
   -- RSP is 8 modulo 16 on entry and 0 modulo 16 at every CALL.
   let size := (← get).slots / 2 * 16 + 8
   patch f.reservePos size
-  patch f.budgetPos (size + 24)
-  raw ([0x49,0x81,0x44,0x24,32] ++ word (size+24) ++ [0x48,0x81,0xc4] ++ word size ++
+  let charge := size + 24 + 8 * extraWords
+  patch f.budgetPos charge
+  raw ([0x49,0x81,0x44,0x24,32] ++ word charge ++ [0x48,0x81,0xc4] ++ word size ++
     [0x41,0x5d, 0x41,0x5c, 0xc3])
 
 def narrow (t : ValueType) : Build Unit := do

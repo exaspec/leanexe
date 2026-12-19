@@ -1521,9 +1521,10 @@ x86-wasi-check:
 # Read the file theorem modules only after refreshing their artifacts.
 .PHONY: x86-budget-proofs
 x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
-	lake -d x86 -R -K leanThreads=1 build DirectX86.BudgetFile
+	lake -d x86 -R -K leanThreads=1 build DirectX86.BudgetFile DirectX86.CommandCall
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/CallFiles.olean x86/DirectX86/CallFiles.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/BudgetFiles.olean x86/DirectX86/BudgetFiles.lean
-	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.BudgetFiles
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.BudgetFiles DirectX86.CallFiles
 
 # Keep the proof audits sequential. The fixed-input file checks and the
 # module and register hosts share build/x86.

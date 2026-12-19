@@ -4,7 +4,9 @@
     "Wasm.run (fuel + 1) m index st (params args).reverse env = .Success [.i64 (t.eval args)] st",
     "emit m index args = some (executable (t.close args))",
     "PrintsWhenRun (File.ofList bytes) (output (t.eval args))",
-    "Computes t.code args y"
+    "Computes t.code args y",
+    "Returns t.code args y",
+    "Decoded (image.code.data.toList.map UInt8.toBitVec)"
   ],
   "modules": ["LeanExe.FileNat"],
   "declarations": ["LeanExe.FileNat.natOfBytesPaired_eq", "LeanExe.FileNat.byteAt_natOfBytes"],
@@ -22,6 +24,8 @@
     "x86/DirectX86/SumSq.lean": ["LeanExe.X86.SumSq.correct"],
     "x86/DirectX86/RuntimeCorrect.lean": ["LeanExe.X86.Runtime.emitted_of_isSome", "LeanExe.X86.Runtime.computes_of_pure"],
     "x86/DirectX86/RuntimeProof.lean": ["LeanExe.X86.Runtime.body_correct"],
+    "x86/DirectX86/Return.lean": ["LeanExe.X86.Runtime.nearReturn", "LeanExe.X86.Runtime.returnTo", "LeanExe.X86.Runtime.returns_of_computes", "LeanExe.X86.Native.selected_correct"],
+    "x86/DirectX86/ObjectProof.lean": ["LeanExe.X86.Native.scanOne_ok", "LeanExe.X86.Native.walk_ok", "LeanExe.X86.Native.Object.compileObject_decoded"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

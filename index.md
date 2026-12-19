@@ -21,7 +21,7 @@ The Forms column lists a row's codes in the order of the key below.  When an app
 | M7 | Flash image of the Cortex-M7 back end, with theorems about its run from reset. |
 | WASI | WASI Preview 1 module with WASI theorems. |
 | A64L | AArch64 Linux executable of the direct back end, with a theorem about its run from its entry to `exit_group`. |
-| X86 | [Direct x86-64](docs/direct-x86.md) function with a body proof and fixed-input Linux executable with a process proof, for the exports named in the row. |
+| X86 | [Direct x86-64](docs/direct-x86.md) execution proofs for the exports named in the row, covering register functions through return and fixed-input Linux processes. The general module compiler also accepts the LeanExe scalar Wasm profile. |
 | WGSL | WGSL kernel with a dispatch theorem. |
 | PTX | PTX kernel with a launch theorem. |
 

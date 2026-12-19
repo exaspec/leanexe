@@ -2,7 +2,8 @@
 
 The optional x86 backend compiles a LeanExe WebAssembly module to an ELF64
 object on Linux. [The compiler](../x86/Compile.lean) generates machine code
-in Lean and checks it with [Rattle](https://github.com/anthropics/rattle).
+in Lean. Lean checks the proofs relating Wasm execution to execution of
+the emitted bytes in the [Rattle x86 model](https://github.com/anthropics/rattle).
 The C compiler builds the host and links it with the generated object.
 The resulting process needs neither Lean nor a Wasm runtime.
 
@@ -842,6 +843,114 @@ The resulting proof covers the compiler, the Wasm continuation and
 the native interval. The two updates above use
 [the same generic rules](../x86/DirectX86/RecordLocal.lean).
 
+#### A record read across a memory guard
+
+Run `make x86-load-proofs` for [the three `childRead` theorems](../x86/DirectX86/LoadFiles.lean).
+Each checks one 210-byte interval in the linked release helper, starting
+at the first instruction of the address expression. [The file rule](../x86/DirectX86/RecordReadFile.lean)
+identifies the same nine instructions in the source branch.
+
+```wat
+local.get 3
+local.get 9
+i64.const 8
+i64.mul
+i64.add
+i32.wrap_i64
+i64.load
+local.set 10
+local.get 10
+```
+
+[The compiler proof](../x86/DirectX86/RecordRead.lean) starts with an
+arbitrary builder, empty operand stack and the release helper's local
+layout. It establishes the exact `Native.sequence` transition. The
+55-byte load inserts one fixup to the frame's bounds label at byte 36
+within the load. [The relocation proof](../x86/DirectX86/RecordLoad.lean)
+applies `Native.put32` and checks the result against the linked bytes.
+It also checks that the branch's destination and status handler are
+inside the release helper.
+
+For a matching source and machine frame let `a` be the low 32 bits of
+`payload + index * 8`. If `a + 8 ≤ pages * 65536`, all 33 instructions
+run through to the next program counter. The word at `a` becomes both
+local 10 and the top operand. [The execution rule](../x86/DirectX86/AcrossLoad.lean)
+keeps the rest of the frame as specified by the three segments, preserves
+memory outside the frame, and leaves every general register except
+RAX, RCX and RDX unchanged. The source rule accepts any continuation.
+
+[The load rule](../x86/DirectX86/LoadRun.lean) proves both outcomes
+for arbitrary i32 addresses and offsets, subject to the encoding check.
+It uses [the unsigned comparison](../x86/DirectX86/Bounds.lean) of the
+64-bit exclusive end with the byte length, including at 65,536 pages.
+Equality succeeds. An out-of-bounds access traps in Talos. On x86,
+eleven instructions from the start of the load reach the shared exit
+with status 2, without reading the data word. The successful load
+takes twelve instructions.
+
+The caller supplies entry to this branch, an addressable stack, at most
+65,536 pages and the matching page count at R12 + 8. Success also
+requires a mapped memory base at R12 and the corresponding readable
+data word. These reads are aligned, below 2⁴⁷ and separate from the
+frame. The trap rule needs the mapped handler. Unaligned accesses,
+executing the shared exit, and the rest of the release loop remain
+separate obligations.
+
+#### Entering the slot loop and returning to its header
+
+The same target checks `loopEdges` for each linked command.
+[The file proof](../x86/DirectX86/RecordLoop.lean) places the 210-byte
+read between the header and increment, within one function. It checks
+the zero-parameter loop and block, the header's four Wasm instructions
+and the loop's five-instruction tail.
+
+| Native interval | Operation | Successors relative to the header |
+| --- | --- | --- |
+| 86 bytes at the header | Compare the index in local 9 with the width in local 6 as unsigned words | Enter at +86 in 13 instructions if the index is smaller, otherwise exit at +1,272 in 14 |
+| 82 bytes at +1,190 | Increment local 9 and execute `br 0` | Return to the header in 11 instructions |
+
+[The header compiler rule](../x86/DirectX86/GuardHeader.lean)
+works for arbitrary enclosing labels with the given local layout.
+[The execution proof](../x86/DirectX86/GuardRun.lean) follows
+`cmp`, `setae`, `movzx` and the test of the low 32 bits. It uses the
+same i32 result that Talos consumes at `br_if 1`.
+[The back-edge rule](../x86/DirectX86/LoopBranch.lean)
+carries the updated local into the source break and the compiler
+fixup. [The machine rule](../x86/DirectX86/LoopBack.lean) computes
+the negative displacement from the end of the jump. This checks both
+ends of the loop. The paths through the mask test and the remaining
+child-release work between them still require a body invariant.
+
+#### Induction over the linked loop
+
+Each `loopRule` identifies [one contiguous 1,272-byte slice](../x86/DirectX86/LoopCertificate.lean)
+and the full Wasm loop at the corresponding position in the release
+helper. The first 86 bytes test the index. The next 1,104 implement
+the body. The last 82 increment and jump. The theorem has two uses.
+
+- When the index is already at least the width, `Valid.stop` reaches
+  the loop exit in 14 instructions, and Talos breaks to the enclosing
+  block. This case requires no proof about the body.
+- For an arbitrary index up to the width,
+  [`Loop.iterations`](../x86/DirectX86/LoopInduction.lean) needs an
+  invariant preserved by the frame rules, and a proof of one pass
+  through the intervening body. It then proves that native execution
+  reaches the exit and the Talos loop produces the corresponding
+  store, locals and index equal to the original width. The proof
+  handles all 64-bit widths. An increment occurs only when the index
+  is strictly smaller than the width, hence cannot wrap.
+
+The body proof starts after the comparison with the scratch words
+it writes. It must follow all native outcomes to the increment, keep
+the index and bound, match the body in Talos for any continuation,
+and establish the invariant for the next iteration. Given a body
+fuel threshold, that threshold plus the remaining iteration count
+plus two suffices for the Talos loop. The number of x86 instructions
+can depend on intermediate states. [`Path.halts`](../x86/DirectX86/LoopPath.lean)
+composes those finite paths with a terminating continuation. The
+three applications supply the verified edges and the 210-byte read.
+They leave the full body proof as a premise.
+
 ### From a caller to a function entry and back
 
 [Object.compiled_direct](../x86/DirectX86/CallAudit.lean) starts with a
@@ -1135,6 +1244,7 @@ are also available.
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |
 | `x86-local-proofs` | Narrow the address to i32, reuse the loaded word and increment the index |
+| `x86-load-proofs` | Compile and execute the 210-byte record read and check the load’s trap path |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |

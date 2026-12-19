@@ -1,0 +1,70 @@
+# ATC • Coordinated runway crossings
+
+This Lean demonstration asks whether a controller can endorse a crossing behind
+a particular departure. A stationary aircraft can already hold authority to enter
+a runway. The checker therefore tracks instructions and obligations as well as
+passage observations. A second query checks time-based wake intervals.
+
+This is a research simulation. It covers selected clauses of FAA Order JO
+7110.65BB Change 3 under the [operating contract](requirements.md). It does
+not issue operational clearances, establish overall FAA compliance, or prove
+collision freedom.
+
+## Run the example
+
+From the repository root with the pinned toolchain and Lake dependencies installed, run
+
+```sh
+lake -R build Demos.ATC.Cases
+lake env lean --run Demos/ATC/Replay.lean
+```
+
+The build checks the general theorems, the expected sequence of replies with
+`decide +kernel`, and regression cases with `#guard`. The replay uses the Lean
+program. The verification boundary here is Lean source.
+
+## Why departure identity matters
+
+In the NTSB's [JFK report DCA24FA164](https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/194114/pdf)
+(pp. 1–2 and 5–6), two controllers had different understandings of which
+departure should precede the crossings. The example isolates DAL29 crossing
+runway 4L at taxiway H, the earlier DAL550 and the intended SWR17K. It models
+a single, explicit coordination binding. It is neither a reconstruction of all
+traffic nor an assessment of the procedures in effect in April 2024.
+
+| Input | Reply | Reason |
+|---|---|---|
+| Propose crossing after DAL550 passes | Undetermined | SWR17K passage at H remains unconfirmed. |
+| Suppose SWR17K then passes H and propose crossing again | Accept | The bound operation and point now match. |
+| Reserve the next departure | Reject | The crossing is outstanding even if the pavement is empty. |
+| Observe DAL29 clear and request the slot again | Reject | The completion report is still due. |
+| Commit the completion report | Accept | A matching clear observation followed issuance. |
+| Reserve the next departure | Accept | The crossing no longer holds the resource. |
+
+The events beginning with SWR17K passing H are hypothetical. The wake example
+uses synthetic classes and times. If roll started in [99, 101] seconds and
+the applicable interval is 180 seconds, a current time of [280, 282] is
+inconclusive for release. The conservative deadline is 281 seconds.
+
+## Proof map
+
+| Module | What to inspect |
+|---|---|
+| [Model](Model.lean) | Airport and physical runway identities, position assignments, operation keys, facts and actions. |
+| [Spec](Spec.lean) | FAA predicates and the stronger demo policy over histories, independent of the checker. |
+| [Program](Program.lean) | `step` processes one input under a fixed plan. Use `initial` once per reconciled episode. |
+| [Refinement](Refinement.lean) | `update_represents` gives each of eight flags its history meaning. `authorize_iff` proves both directions of acceptance. |
+| [Safety](Safety.lean) | `run_sound`, `crossing_authorized`, `no_conflicting_authorizations`, `departure_identity`, `completion_order`, `readback_obligations` and `crossing_possible`. |
+| [Passage](Passage.lean) and [Evidence](Evidence.lean) | `passage_iff` characterizes robust passage. `crossing_evidence` traces a positive decision in the optional simulation adapter to a matching sample. |
+| [Wake](Wake.lean) | `interval_iff`, `assess_iff` and `hold_exact` relate the table and timing checks to the four modeled clauses. |
+| [Cases](Cases.lean) and [Replay](Replay.lean) | Concrete fixtures and the runnable demonstration. |
+
+Keep the airport and plan fixed for a stream. `run` consumes oldest-first inputs.
+The independent `journal` stores the newest event first. A pending readback
+appears in `State.readbackDue`. `Decision.verdict` groups detailed reasons into
+accept, reject and undetermined. Missing evidence can never authorize an action.
+
+Airport geometry and authoritative assignment data are external. There is no
+network-wide scheduler yet. Multiple simultaneous episodes on the same runway
+would require a shared authority model before their guarantees could compose.
+See [proof notes](review.md) for the choices behind the statements.

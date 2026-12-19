@@ -813,6 +813,35 @@ uses the three constructors above. It accepts any frame of at least
 Afterwards slot 13 holds the address, slot 14 the product and slot 15
 the constant 8. All other frame words are preserved.
 
+#### Following changes to locals
+
+Run `make x86-local-proofs` for the next intervals in the same three
+executables. [The file theorems](../x86/DirectX86/LocalFiles.lean)
+use [the source loop](../x86/DirectX86/RecordUpdates.lean) to identify
+both sides of the load and the instructions just before the back edge.
+
+| Theorem | Wasm operation | x86 bytes | x86 instructions |
+| --- | --- | ---: | ---: |
+| `loadAddress` | Compute the child address and wrap to i32 | 123 | 17 |
+| `loopUpdates`, first part | Set local 10 from the loaded word and push it again | 32 | 4 |
+| `loopUpdates`, second part | Increment local 9 modulo 2⁶⁴ | 77 | 10 |
+
+[The conversion](../x86/DirectX86/Wrap.lean) writes EAX, which clears
+the upper half of RAX. The resulting frame word is the zero extension
+of the low 32 bits of `payload + index * 8`. The readback rule starts
+with the loaded word already in slot 13. The increment rule starts
+with an empty operand stack and a matching local 9. Reaching either
+point, including the intervening load and control flow, is a separate
+obligation.
+
+[`Slot.Flow`](../x86/DirectX86/LocalFlow.lean) records the updated
+Wasm parameters and locals alongside the output frame. It handles
+`local.set` and `local.tee`. Use `Segment.flow` for a segment that
+preserves the locals, then `Flow.append` to compose at the new context.
+The resulting proof covers the compiler, the Wasm continuation and
+the native interval. The two updates above use
+[the same generic rules](../x86/DirectX86/RecordLocal.lean).
+
 ### From a caller to a function entry and back
 
 [Object.compiled_direct](../x86/DirectX86/CallAudit.lean) starts with a
@@ -1105,6 +1134,7 @@ are also available.
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |
+| `x86-local-proofs` | Narrow the address to i32, reuse the loaded word and increment the index |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |

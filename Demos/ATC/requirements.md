@@ -40,7 +40,7 @@ waiver requires review. This is a selected interpretation for simulation.
   in the adapter. A timer, a nose position, a coordination withdrawal and a
   clearance readback each fail to establish completion.
 * A departure reservation only arbitrates use of this runway against the crossing.
-  Takeoff clearance, arrival separation, wake rules, multiple simultaneous
+  Takeoff clearance, arrival separation, multiple simultaneous
   crossings, vehicles, emergency handling, speech recognition, sensor integrity
   and compliance by actual aircraft remain outside this model.
 
@@ -74,3 +74,38 @@ of the track, clock, direction, speed bound, aircraft extent and surveyed crossi
 with the named operation. It does not validate surveillance as an approved means
 of observation. The optional adapter refuses raw passage events so the provenance
 of every accepted crossing can be traced back to a sample.
+
+## Wake interval for a departure pair
+
+[Wake.lean](Wake.lean) implements a separate query under
+[3-9-6(e), (f) and (g)(1)](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_9.html).
+These are the wake classes from A through I, not the three same-runway
+separation categories. The adapter must supply an applicable pair of actual
+operations, authoritative classifications, and two full-length departures
+in the same direction on one runway using time separation. Each clock window
+uses seconds on the same monotone scale, with any uncertainty rounded outward.
+
+| Clause | Leader | Follower | Interval |
+|---|---|---|---|
+| (f)(1) | A | B through I | 180 s |
+| (f)(2) | B or D | B through I | 120 s |
+| (f)(3) | C | E through I | 120 s |
+| (g)(1) | E | I | 120 s |
+
+Use the lead's actual roll start. For the recommendation in the note after
+(e), the demo waits for the interval to have elapsed before indicating that
+this check is met. This is a conservative issuance policy. The mandatory
+separation provisions and the recommendation about when to issue a clearance
+have different force. No pilot waiver is modeled for these pairs.
+
+* `refer` means unsupported, including pairs absent from these clauses,
+  overlapping or invalid clock windows, parallel or opposite direction
+  operations, intersection departures and use of the radar alternative.
+* `holdUntil t` gives the earliest time guaranteed to suffice for every
+  admitted roll start. Compare it to the lower bound on current time.
+* `intervalMet` applies only to this pair and criterion. The caller must
+  identify every relevant leader and check other applicable rules. Neither
+  this result nor a runway reservation authorizes takeoff.
+
+The two queries are independent. A departure may still be blocked by an
+outstanding crossing when the wake interval has elapsed, or conversely.

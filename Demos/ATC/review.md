@@ -42,3 +42,12 @@ the independent bounds in the model. A constant-speed track attains it, so an
 empty trajectory set cannot explain a successful certificate. The adapter proof
 first pulls an observed fact back through the journal, then through the list of
 readings. This excludes bypassing the calculation with a raw passage event.
+
+## Wake timing
+
+I checked the four clauses against an implementation organized by pattern
+matching. Exhaustion of the two nine-constructor types establishes the result
+for arbitrary candidate durations. The timing proof then quantifies over two
+clock intervals. The latest admissible roll start and the earliest admissible
+current time witness the necessity of the comparison. This also explains why
+the start of a clearance or a nominal clock value would give a weaker test.

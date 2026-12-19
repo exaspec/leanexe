@@ -34,6 +34,23 @@ theorem transfer (valid : (a.gpr.get .rax).toNat < 2 ^ 47)
   have off : r.tracking = false := by simp [Regs.tracking, o.enforcement, CetControl.ofBits, Bits.bit]
   exact Bool.noConfusion (off.symm.trans bad)
 
+/-- DS and SS agree for a flat, low, aligned 64-bit read. -/
+theorem loadData {r : Regs} {addr v : U64} {P : U64 → Regs → InstrState → Prop}
+    (plain : Plain x.saved.user) (restarts : s.Restarts x)
+    (aligned : addr.toNat % 8 = 0) (low : addr.toNat < 2 ^ 47)
+    (o : Ordinary s.config r)
+    (held : PointsTo s.space s.footprint x.mem .read addr.toNat v.toBytes) (k : P v r x) :
+    s.Runs (Sem.locate .ds addr 8 .read) r x fun loc r y => s.Runs (Sem.load 64 loc) r y P := by
+  have span : Span addr 8 := ⟨by omega, by omega⟩
+  have located (seg : Seg) (flat : Segmentation.longModeBase r seg = 0#64) :
+      Sem.locate seg addr 8 .read s.env r = Sem.locatePages addr 8 .read s.env r :=
+    bind_done (o.linearAligned (.flat flat span) span) rfl
+  have equal := (located .ds rfl).trans (located .ss rfl).symm
+  have same := Runs.loadSlot plain restarts aligned low o held k
+  unfold WpEnv.Runs at same
+  rw [← equal] at same
+  exact same
+
 theorem loadCallback {addr fn : U64}
     (plain : Plain x.saved.user) (restarts : s.Restarts x)
     (addrEq : a.gpr.get .rdi + 40 = addr)
@@ -46,18 +63,7 @@ theorem loadCallback {addr fn : U64}
     change (.ret (Bits.zext 64 (Bits.zext 64 (r.gpr.get .rdi + 0#64 + 40#64)), r) : Prog _) = _
     rw [BitVec.add_zero]
     exact congrArg (fun v => Prog.ret (v, r)) addrEq
-  · have span : Span addr 8 := ⟨by omega, by omega⟩
-    have located (seg : Seg) (flat : Segmentation.longModeBase r seg = 0#64) :
-        Sem.locate seg addr 8 .read s.env r = Sem.locatePages addr 8 .read s.env r :=
-      bind_done (o.linearAligned (.flat flat span) span) rfl
-    have equal := (located .ds rfl).trans (located .ss rfl).symm
-    have same := Runs.loadSlot (Q := fun v r' y =>
-        s.Runs (writeReg (.low (sz := .b64) .rax) v) r' y fun _ r' y =>
-          y.saved = x.saved ∧ ∃ b, r' = withIntRegs r b ∧ Q b y.mem)
-      plain restarts aligned low o held ⟨rfl, _, rfl, k⟩
-    unfold WpEnv.Runs at same
-    rw [← equal] at same
-    exact same
+  · exact loadData plain restarts aligned low o held ⟨rfl, _, rfl, k⟩
 
 #print axioms setImm
 #print axioms transfer

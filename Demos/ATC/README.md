@@ -10,6 +10,9 @@ This is a research simulation. It covers selected clauses of FAA Order JO
 not issue operational clearances, establish overall FAA compliance, or prove
 collision freedom.
 
+For the checked revision, build troubleshooting and the next WebAssembly milestone,
+see the [development handoff](ATC-HANDOFF.md).
+
 ## Run the example
 
 From the repository root with the pinned toolchain and Lake dependencies installed, run

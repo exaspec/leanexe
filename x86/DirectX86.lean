@@ -25,3 +25,4 @@ public import DirectX86.CompiledFrame
 public import DirectX86.RegisterCall
 public import DirectX86.CompiledRegister
 public import DirectX86.CallCompose
+public import DirectX86.CommandSites

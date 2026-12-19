@@ -1554,7 +1554,7 @@ x86-record-proofs: x86-slot-proofs x86-command-proofs
 # Read the file theorem modules only after refreshing their artifacts.
 .PHONY: x86-budget-proofs
 x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
-	lake -d x86 -R -K leanThreads=1 build DirectX86.BudgetFile DirectX86.CommandCall
+	lake -d x86 -R -K leanThreads=1 build DirectX86.BudgetFile DirectX86.CommandSites
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/CallFiles.olean x86/DirectX86/CallFiles.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/BudgetFiles.olean x86/DirectX86/BudgetFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.BudgetFiles DirectX86.CallFiles

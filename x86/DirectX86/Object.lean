@@ -1,7 +1,7 @@
 module
 
 public import DirectX86.Module
-public import Std.Data.HashSet
+public import Std.Data.TreeSet
 
 @[expose] public section
 
@@ -66,7 +66,9 @@ def describe (m : Module) (image : Image) : Except String ByteArray := do
     out := pad (append out (← (ps ++ rs).mapM tag))
   for im in m.imports do
     out := blob (blob out im.module.toUTF8) im.name.toUTF8
-  let mut names : Std.HashSet String := {}
+  -- Ordered comparison reduces in the kernel when checking a file.
+  -- String.hash is opaque.
+  let mut names : Std.TreeSet String := {}
   for (name, kind, i) in exports do
     let limit := match kind with
       | 0 => count
@@ -94,24 +96,30 @@ def symbol (name : Nat) (kind : UInt8) (index len : Nat) : List UInt8 :=
 def strings (names : List String) : ByteArray :=
   (0 :: names.flatMap fun name => name.toUTF8.data.toList ++ [0]).toByteArray
 
-def elf (code info : ByteArray) : ByteArray := Id.run do
-  let sym := (List.replicate 24 0 ++ symbol 1 0x12 1 code.size ++
+/-- Everything except the text. Its size suffices to construct the header,
+alignment, metadata, string and symbol tables, and section headers. -/
+def envelope (size : Nat) (info : ByteArray) : ByteArray × ByteArray := Id.run do
+  let sym := (List.replicate 24 0 ++ symbol 1 0x12 1 size ++
     symbol 9 0x11 2 info.size).toByteArray
   let names := strings ["lx_code", "lx_info"]
   let sections := strings [".text",".rodata",".symtab",".strtab",".shstrtab",".note.GNU-stack"]
-  let data := pad code
-  let rodata := data.size + 64
+  let gap := List.replicate ((8 - size % 8) % 8) (0 : UInt8)
+  let rodata := 64 + size + gap.length
   let symbols := rodata + info.size
   let str := symbols + sym.size
   let shstr := str + names.size
-  let bytes := pad (data ++ info ++ sym ++ names ++ sections)
+  let bytes := pad (info ++ sym ++ names ++ sections)
   let header := [0x7f,0x45,0x4c,0x46,2,1,1] ++ List.replicate 9 0 ++
-    shorts [1,62] ++ word 1 ++ longs [0,0,64+bytes.size] ++ word 0 ++ shorts [64,0,0,64,7,5]
+    shorts [1,62] ++ word 1 ++ longs [0,0,rodata+bytes.size] ++ word 0 ++ shorts [64,0,0,64,7,5]
   let table := List.replicate 64 0 ++
-    shdr 1 1 6 64 code.size 16 ++ shdr 7 1 2 rodata info.size 8 ++
+    shdr 1 1 6 64 size 16 ++ shdr 7 1 2 rodata info.size 8 ++
     shdr 15 2 0 symbols sym.size 8 4 1 24 ++ shdr 23 3 0 str names.size 1 ++
     shdr 31 3 0 shstr sections.size 1 ++ shdr 41 1 0 64 0 1
-  return header.toByteArray ++ bytes ++ table.toByteArray
+  return (header.toByteArray, gap.toByteArray ++ bytes ++ table.toByteArray)
+
+def elf (code info : ByteArray) : ByteArray :=
+  let (head, tail) := envelope code.size info
+  head ++ code ++ tail
 
 def compileObject (bytes : ByteArray) : Except String ByteArray := do
   let (m, image) ← fromWasm bytes

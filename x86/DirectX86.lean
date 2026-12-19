@@ -22,4 +22,4 @@ public import DirectX86.CallReject
 public import DirectX86.RecognizeProof
 public import DirectX86.CompiledCall
 public import DirectX86.CompiledFrame
-public import DirectX86.RegisterRun
+public import DirectX86.RegisterCall

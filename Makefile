@@ -1421,6 +1421,12 @@ x86-modules:
 	$(X86_GENERAL)/arrays
 	node x86/differential.mjs $(X86_GENERAL)
 
+.PHONY: x86-module-proofs
+x86-module-proofs: x86-modules
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeExamples DirectX86.LinkProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ModuleFiles.olean x86/DirectX86/ModuleFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ModuleFiles
+
 .PHONY: x86-wasi
 x86-wasi: x86-compile
 	$(X86_CC) x86/native.c x86/wasi.c "$(X86_OUT).o" -o "$(X86_OUT)"
@@ -1477,7 +1483,7 @@ x86-wasi-check:
 .PHONY: x86-check
 x86-check:
 	$(MAKE) x86-rattle
-	$(MAKE) x86-object x86-scalars x86-state x86-modules x86-wasi-check -j1
+	$(MAKE) x86-object x86-scalars x86-state x86-module-proofs x86-wasi-check -j1
 	$(MAKE) x86-commands-check
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86

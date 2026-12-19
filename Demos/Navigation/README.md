@@ -97,18 +97,43 @@ the gate interval. The program evaluates both matrix endpoints, mirrors one tria
 pads each diagonal by the sum of its row's error radii. This retains correlations that
 would be lost by propagating 49 unrelated intervals.
 
-## What has been checked
+## What Lean proves
 
-| Evidence | Scope |
+**After any finite list of calls from `initial`, a successful `coordinate` read
+encloses the corresponding component of the exact real filter.** In
+[Trace.lean](Trace.lean), `trace_coordinate` quantifies over the supplied binary64
+inputs, all six coordinates and lists of any length. The rate, step length, noise,
+impulse and threshold can vary from one frame to the next. The theorem also applies
+to any prefix, including the empty list.
+
+The real recurrence uses the HCW transition above. On a successful step with a fix,
+`navigate_sound` proves the innovation covariance positive definite, the reported
+interval contains the real squared Mahalanobis distance and the verdict uses the real
+comparison with the threshold. Equality belongs to the update branch. A successful
+step without a fix returns the prediction.
+
+| Source | What the proof establishes |
 |---|---|
-| [Schur.lean](../../Library/Numerics/LinearAlgebra/Symmetric/Schur.lean) | Lean checked the real gain equation, optimality in quadratic-form order, covariance decrease, the Joseph identity and a Schur-complement comparison. |
-| [Model.lean](Model.lean) | Lean checked monotonicity of the prediction and shifted update under the stated symmetry, order and innovation hypotheses. It also checked the projection formula for each block, nonnegativity of exact posterior covariance under the model hypotheses, and preservation of the bracket over a sequence with common decisions and outward endpoint bounds. |
-| [Bounds.lean](Bounds.lean) | Lean checked the row-sum padding inequality, the off-diagonal width inequality for a principal block, and the gate comparisons given a distance enclosure. |
-| [Extraction.lean](Extraction.lean) | Lean checked that padding by the row sums of a symmetric error budget brackets the ideal matrix, and that two ordered symmetric bounds imply the coordinate and diagonal-difference inequalities. |
-| [Control.lean](Control.lean) | Lean checked that failure leaves both stored matrices unchanged. For a nonempty fix, successful updates and rejections agree with the reported distance interval. A rejection returns exactly the same matrices as coasting. |
-| [Readout.lean](Readout.lean) | Given a symmetric matrix bracket, every successful call to the binary64 `coordinate` routine encloses the exact mean in that coordinate. Given a distance enclosure and a finite threshold, the branch agrees with the real comparison. |
-| [Cases.lean](../../tests/kalman/Cases.lean) | Native tests include a singular covariance, an asymmetric covariance, invalid fixes, a threshold crossing and an outlier that must give the same prediction as a missing fix. |
-| [reference.py](../../tests/kalman/reference.py) | A 65-digit Decimal replay checks the entire augmented matrix in both directions, all six coordinates, distances and decisions. |
+| [Prior.lean](Prior.lean) and [HCW.lean](HCW.lean) | The initial pair equals the prior. Each accepted transition entry encloses the specified HCW coefficient using the [interval sine and cosine bounds](../../Library/Numerics/Interval/Trigonometry.lean). |
+| [Enclosure.lean](Enclosure.lean) and [Correction.lean](Correction.lean) | Both seven-term matrix products, the impulse, process variance, joint system, partial elimination and posterior array enclose their real counterparts. |
+| [Block.lean](Block.lean) | The three real pivots give the same trailing block as the Schur complement. Its covariance is the Kalman covariance, its last column contains the updated mean and its last diagonal subtracts the squared distance. |
+| [Schur.lean](../../Library/Numerics/LinearAlgebra/Symmetric/Schur.lean) and [Model.lean](Model.lean) | The gain minimizes quadratic risk under the stated hypotheses. The Joseph identity yields nonnegative posterior covariance for a symmetric nonnegative prior, nonnegative noise and invertible innovation covariance. |
+| [Pivot.lean](Pivot.lean) and [Stages.lean](Stages.lean) | Positive pivots at the lower endpoint imply positive pivots at the true state. Partial elimination preserves quadratic-form order on the surviving block. |
+| [Bounds.lean](Bounds.lean), [Extraction.lean](Extraction.lean) and [Padding.lean](Padding.lean) | Mirroring and the computed row budgets suffice for outward diagonal padding. Each successful save retains a symmetric pair enclosing the real state. |
+| [Observation.lean](Observation.lean) and [Advance.lean](Advance.lean) | Both endpoints advance on the same branch as the real filter. The proof derives symmetry of the measurement noise from the checks and uses the accumulator to justify the distance comparison. |
+| [Control.lean](Control.lean) and [Readout.lean](Readout.lean) | Failures preserve both stored matrices. A rejection saves the same matrices as a missing fix. The rounded extraction of each coordinate is sound. |
+
+These are conditional guarantees. The proofs do not say that every input succeeds, that
+a long trace remains narrow or that the physical motion and sensor errors follow the
+model. They use the specified closed-form transition. They do not reprove the differential
+equations solved in [PassiveSafety](../PassiveSafety/Model.lean).
+
+## Numerical cross-check
+
+[Cases.lean](../../tests/kalman/Cases.lean) exercises singular and asymmetric noise,
+invalid fixes, an ambiguous gate and an outlier. The independent
+[65-digit reference](../../tests/kalman/reference.py) checks the full augmented
+matrix in both directions, all six coordinates, distances and decisions.
 
 The tested 1,000-step run had **965 updates, 28 missing fixes and 7 rejected outliers**.
 Every reference comparison passed. The largest position interval width was
@@ -117,14 +142,12 @@ position error can be much larger. The reference evaluates the trigonometric fun
 by Taylor series, inverts the innovation matrix and uses the Joseph covariance update.
 
 ```sh
-lake -R build Demos.Navigation.Readout Demos.Navigation.Control Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.Uart
+lake -R build Demos.Navigation.Trace Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.Uart
 make kalman
 ```
 
 [Verified.lean](Verified.lean) defines a separate `verified_compile` target. Use
-`make kalman-wasm` for the two module builds, byte checks and axiom audit. These builds
-remain unconfirmed. An end-to-end proof connecting the executable transition, partial
-elimination and rounding budgets to the real filter over a trace is still open.
+`make kalman-wasm` for the two module builds, byte checks and axiom audit. The numerical replay above runs native Lean.
 The covariance cannot be substituted for a guaranteed navigation-error box in PassiveSafety.
 No mission data, hardware timing or sensor calibration is assumed here.
 The [verification notes](../../tests/kalman/README.md) explain the choices behind these tests.

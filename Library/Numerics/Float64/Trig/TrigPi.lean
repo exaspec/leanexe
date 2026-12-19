@@ -1,6 +1,6 @@
 module
 
-public import Library.Numerics.Float64.Trig.Compiled
+public import Library.Numerics.Float64.Trig.Program
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecificLimits.Normed

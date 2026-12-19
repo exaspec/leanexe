@@ -6,9 +6,9 @@ their printed output and the scope of each theorem. To run the two traces and al
 regressions from the repository root, use
 
 ```sh
-lake -R build Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.UartProof Demos.Navigation.Control Demos.Navigation.Readout
+lake -R build Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.UartProof Demos.Navigation.Trace
 make kalman
-make axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.UartProof Demos.Navigation.Control Demos.Navigation.Readout"
+make axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.UartProof Demos.Navigation.Trace"
 ```
 
 The test uses Lean and uv with Python 3.12 or newer. It writes decimal **bit patterns** for
@@ -46,11 +46,25 @@ For navigation, a separate interval for each matrix entry loses correlations on
 successive predictions. The augmented matrix keeps a common order for the mean,
 covariance and accumulated distance. Comparing the risks at a common gain allowed
 the measurement shift to cancel. The [Schur comparison](../../VKB/entries/schur-order/README.md)
-records the argument. The remaining proof obligations include relating the partial
-elimination arrays to this matrix map, proving the transition and diagonal padding
-bounds for the implemented arithmetic, and composing those facts through gate decisions.
-The [coordinate proof](../../Demos/Navigation/Readout.lean) now covers the rounding in the
-readout once the symmetric order is established.
+records the argument. The [block proof](../../Demos/Navigation/Block.lean)
+establishes the inverse formula without expanding a three-by-three inverse. A row minus
+the gain-weighted measurement rows stays fixed because its first three entries are
+zero. After the pivots the measurement rows themselves vanish. This identifies the
+remaining block with the same row combination on the original joint matrix.
+
+The executable proof uses the [loop invariant](../../Demos/Gate/EliminationProof.lean)
+for the partial elimination. Three scalar pivot comparisons propagate the order of the
+joint matrices. Mirroring one triangle before summing the row radii ensures that the
+error matrix used to justify padding is symmetric. The distance follows by subtracting
+the old and new accumulator bounds in opposite endpoint order. This allowed the
+[trace proof](../../Demos/Navigation/Trace.lean) to derive agreement on gate decisions
+at each step and then induct over the remaining frames.
+
+Splitting the interval radius and trigonometric lemmas into small imports kept the
+numerical proof independent of the compiler and the logarithm proof. In the HCW
+coefficient table a sequence of tactic splits repeatedly simplified all later cases.
+A single lemma transporting an enclosure through a shared condition allowed one
+proof per entry without that expansion.
 
 ## Additional build targets
 

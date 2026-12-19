@@ -1,6 +1,10 @@
 module
 
-public import Library.Numerics.Float64.Trig.Compiled
+public import Library.Numerics.Float64.Trig.Program
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
 
 @[expose] public section
 

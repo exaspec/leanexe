@@ -1,6 +1,7 @@
 module
 
 public import Library.Numerics.Float64.Trig.TrigSinCos
+public import Library.Numerics.Float64.Trig.Compiled
 public import Verified.Call
 
 @[expose] public section

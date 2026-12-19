@@ -16,7 +16,9 @@ computes the same update by two weights.
 [Schur.lean](Schur.lean) proves the gain equation, excess risk identity, optimality in
 quadratic-form order, covariance decrease, Joseph identity and a Schur-complement
 comparison theorem. Check the real algebra using
-`lake -R build Library.Numerics.LinearAlgebra.Symmetric.Schur`. The new real theorems
-do not identify every entry of the executable partial elimination with the closed form.
-The [existing step invariant](../../../../Demos/Gate/GateSoundness.lean) relates the
-accepted intervals of each step to scalar real elimination recurrences.
+`lake -R build Library.Numerics.LinearAlgebra.Symmetric.Schur`.
+The [loop invariant](../../../../Demos/Gate/EliminationProof.lean) relates every
+accepted interval after a partial elimination to the corresponding scalar real recurrence.
+In the [navigation example](../../../../Demos/Navigation/Stages.lean), three pivots on
+the joint system give the trailing covariance, mean and accumulated distance. Each pivot
+preserves the matrix order when the lower pivot is positive.

@@ -16,7 +16,8 @@ def Interval (n : Nat) (ws us : Words) (code : List UInt8) (steps : Nat) : Prop 
     (pre post : List Byte),
     let body := pre ++ (code.map UInt8.toBitVec ++ post)
     At X start body sp n ws pre.length a v →
-    Reaches X (At X start body sp n us (pre.length + code.length)) steps a v
+    Reaches X (fun b w => At X start body sp n us (pre.length + code.length) b w ∧
+      Keeps a b ∧ Outside X sp n v w) steps a v
 
 variable {n i steps count : Nat} {ws us vs : Words} {one two : List UInt8}
 
@@ -28,7 +29,8 @@ theorem Interval.append (h : Interval n ws us one steps) (g : Interval n us vs t
   refine (h X start sp a v pre (two.map UInt8.toBitVec ++ post) init).bind fun b w after => ?_
   have next := g X start sp b w (pre ++ one.map UInt8.toBitVec) post
   simp only [List.append_assoc, List.length_append, List.length_map, Nat.add_assoc] at next ⊢
-  exact next after
+  refine (next after.1).mono fun _ _ result => ?_
+  exact ⟨result.1, after.2.1.trans result.2.1, after.2.2.trans result.2.2⟩
 
 theorem Interval.binary {op : BinOp} (h : Implements op i one) (room : i+1 < n) :
     Interval n ws (put ws i (result op (ws i) (ws (i+1)))) one 4 := by
@@ -52,12 +54,16 @@ theorem Interval.binary {op : BinOp} (h : Implements op i one) (room : i+1 < n) 
     (cells.data (i+1) room _ (.inl rfl))
   refine out.mono fun b w done => ?_
   obtain ⟨pc', regs, mem⟩ := done
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · rw [pc']
     simp only [pc, List.length_map, Nat.add_assoc]
   · simp [regs, Table.get_set, rsp]
   · rw [mem]
     exact cells.update lt _
+  · intro g left right
+    simp [regs, Table.get_set, left, right]
+  · rw [mem]
+    exact cells.outside lt (result op (ws i) (ws (i+1)))
 
 theorem matches_inside {bytes : List Byte} {off len : Nat} {instr : Instr}
     (h : matchesOp bytes off len instr = true) (pre post : List Byte) :
@@ -76,7 +82,7 @@ theorem Interval.fill {arg : Input}
     Interval n ws (put ws i (arg.value ws)) one 2 := by
   intro X start sp a v pre post body init
   rw [size, ← Nat.add_assoc]
-  refine Slot.fill init valid lt ?_
+  refine Slot.fillFramed init valid lt ?_
   simp only [checkFill, Bool.and_eq_true] at ok ⊢
   exact ⟨matches_inside ok.1 pre post, by simpa using matches_inside ok.2 pre post⟩
 

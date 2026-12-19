@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.Cells
+public import DirectX86.Outside
 
 /-! One local read or constant followed by a store to the operand stack. -/
 
@@ -57,9 +57,10 @@ def At (X : Setting) (start : Nat) (code : List Byte) (sp : U64)
     (n : Nat) (ws : Words) (off : Nat) (a : IntRegs) (v : MachineView) : Prop :=
   a.rip = pc start off ∧ a.gpr.get .rsp = sp ∧ Cells X start code sp n ws v
 
-theorem fill (h : At X start code sp n ws off a v) (valid : arg.valid n) (lt : dst < n)
+theorem fillFramed (h : At X start code sp n ws off a v) (valid : arg.valid n) (lt : dst < n)
     (ok : checkFill code off dst arg = true) :
-    Reaches X (At X start code sp n (put ws dst (arg.value ws)) (off+arg.width+8)) 2 a v := by
+    Reaches X (fun b w => At X start code sp n (put ws dst (arg.value ws)) (off+arg.width+8) b w ∧
+      Keeps a b ∧ Outside X sp n v w) 2 a v := by
   obtain ⟨rip, rsp, cells⟩ := h
   simp only [checkFill, Bool.and_eq_true] at ok
   obtain ⟨read, write⟩ := ok
@@ -70,10 +71,19 @@ theorem fill (h : At X start code sp n ws off a v) (valid : arg.valid n) (lt : d
     storeWord (value := (ws dst).toBitVec) plain restarts ?_ align low (cells.data dst lt _ (.inr rfl)) ?_
   · simp [addr, IntRegs.set, Table.get_set, rsp]
   rw [Reaches]
-  refine ⟨rfl, ?_, ?_⟩
+  refine ⟨⟨rfl, ?_, ?_⟩, ?_, ?_⟩
   · simp [IntRegs.set, Table.get_set, rsp]
   · simpa only [IntRegs.set, Table.get_set_self, updated] using cells.update lt (arg.value ws)
+  · intro g ne _
+    simp [IntRegs.set, Table.get_set, ne]
+  · simpa only [IntRegs.set, Table.get_set_self, updated] using cells.outside lt (arg.value ws)
 
+theorem fill (h : At X start code sp n ws off a v) (valid : arg.valid n) (lt : dst < n)
+    (ok : checkFill code off dst arg = true) :
+    Reaches X (At X start code sp n (put ws dst (arg.value ws)) (off+arg.width+8)) 2 a v := by
+  exact (fillFramed h valid lt ok).mono fun _ _ out => out.1
+
+#print axioms fillFramed
 #print axioms fill
 
 end LeanExe.X86.Slot

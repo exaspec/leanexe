@@ -22,7 +22,16 @@ theorem compile_function {m : Module} {depth i : Nat} {fn : Function} {image : I
   cases sel : selected m (m.imports.length + i) fn.numParams <;>
     simp [Image.functionOK, extraWords, sel] at ok ⊢
   · exact ok.1
-  · exact ok
+  · exact ok.1
+
+theorem compile_register {m : Module} {depth i : Nat} {fn : Function} {image : Image}
+    {t : Runtime.Tree fn.numParams}
+    (h : compile m depth = .ok image) (atFn : m.funcs[i]? = some fn)
+    (sel : selected m (m.imports.length + i) fn.numParams = some t) :
+    image.registerOK (m.imports.length + i) t = true := by
+  have ok := (compile_checks h).2 (fn, i) (List.mk_mem_zipIdx_iff_getElem?.mpr atFn)
+  simp only [Image.functionOK, sel, Bool.and_eq_true] at ok
+  exact ok.2
 
 theorem compile_expression {m : Module} {depth i : Nat} {fn : Function} {image : Image}
     (h : compile m depth = .ok image) (atFn : m.funcs[i]? = some fn)

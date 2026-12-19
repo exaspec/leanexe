@@ -23,3 +23,4 @@ public import DirectX86.RecognizeProof
 public import DirectX86.CompiledCall
 public import DirectX86.CompiledFrame
 public import DirectX86.RegisterCall
+public import DirectX86.CompiledRegister

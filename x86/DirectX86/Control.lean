@@ -84,11 +84,16 @@ def sequence (m : Module) (f : Frame) : Nat → List Target → Stack → Progra
 
 def compileFunction (m : Module) (index : Nat) (fn : Function) (depth : Nat) : Build Unit := do
   mark index
-  let f ← enter fn
+  let plan := selected m index fn.numParams
+  -- A register tree reads only parameters. Keep the original local
+  -- types for validation and reserve the full declared capacity.
+  let f ← enter (if plan.isSome then { fn with locals := [] } else fn)
   let top : Target := ⟨f.returned, 0, fn.results.reverse⟩
-  if let some t := selected m index fn.numParams then
+  if let some t := plan then
     -- Enforce the same type and label checks, including for scratch locals.
-    let (endStack, _) ← (sequence m f depth [top] [] fn.body).run {}
+    let typed := { f with locals := fn.params ++ fn.locals }
+    let (endStack, _) ← (sequence m typed depth [top] [] fn.body).run {}
+    let _ ← slot typed.locals.length
     checkEnd top.carried endStack
     return ← registerBody f t
   checkEnd top.carried (← sequence m f depth [top] [] fn.body)

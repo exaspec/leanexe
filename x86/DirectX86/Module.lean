@@ -2,6 +2,7 @@ module
 
 public import DirectX86.Control
 public import DirectX86.Recognize
+public import DirectX86.RegisterBytes
 public import DirectX86.DecodeNative
 
 @[expose] public section
@@ -45,7 +46,7 @@ def Image.importOK (image : Image) (idx : Nat) : Bool :=
 /-- Account for the frame and incoming argument loads at a selected
 function's entry. The linker may patch immediates but never their sizes. -/
 def bodyOffset (fn : Function) : Option Nat := do
-  let (_, b) ← ((do let _ ← enter fn; loadArgs fn.numParams : Build Unit).run {}).toOption
+  let (_, b) ← ((do let _ ← enter { fn with locals := [] }; loadArgs fn.numParams : Build Unit).run {}).toOption
   return b.code.size
 
 def Image.bodyOK (image : Image) (index : Nat) (fn : Function)
@@ -90,11 +91,23 @@ def Image.expressionOK (image : Image) (idx : Nat) (fn : Function) : Bool :=
         start + 38 + bytes.length + 41 == stop &&
         (image.code.extract (start+38) (start+38+bytes.length)).data.toList == bytes
 
+/-- Verify the entire register path between the frame transitions,
+including both copies and the jump over the trap handlers. -/
+def Image.registerOK (image : Image) (idx : Nat) {k : Nat} (t : Runtime.Tree k) : Bool :=
+  match image.entries[idx]? with
+  | none => false
+  | some start =>
+    let stop := image.entries[idx+1]?.getD image.code.size
+    let bytes := argumentsBytes k ++ (Register.body t ++ Copy.normalBytes k)
+    start + 38 + bytes.length + 41 == stop &&
+      (image.code.extract (start+38) (start+38+bytes.length)).data.toList == bytes
+
 def Image.functionOK (image : Image) (m : Module) (item : Function × Nat) : Bool :=
   let index := m.imports.length + item.2
   match selected m index item.1.numParams with
   | none => image.frameOK index item.1 0 && image.expressionOK index item.1
-  | some t => image.frameOK index item.1 (peak t) && image.bodyOK index item.1 t
+  | some t => image.frameOK index item.1 (peak t) && image.bodyOK index item.1 t &&
+      image.registerOK index t
 
 /-- Validate import stubs, frames and selected register bodies in the patched text. -/
 def checkImage (m : Module) (image : Image) : Except String Image :=

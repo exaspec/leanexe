@@ -37,7 +37,8 @@ theorem forcingJet_call :
 /-- **The call of `liftJet`.**  Function 114, the export `liftJet`, returns `liftJet p a b` within
 its bound, at most 9,528 bytes, which meets `LiftJetSpec`, has status 1 exactly for valid input
 with a failed step (`LiftJetFails`), and with status 0 is the result of the affine map
-(`liftAffine`). -/
+(`liftAffine`), for every argument that the call's parameters represent and for every vector of
+fewer than `2^63` words. -/
 theorem liftJet_call :
     ({ name := "liftJet", funcIdx := 114 } : Wasm.Export) ∈ compiled.module.exports ∧
     Verified.CallSpec compiled.module compiled.tables 114
@@ -58,7 +59,8 @@ status 1 exactly for valid input whose calculation fails (`LiftFails`), and with
 each channel the entries of the result of status 0 of `fftCoeffs` on the program's own inputs
 (`ChannelFrom`): the lower ends of `liftJet` on the cells of the nodes `j/N`, `η` the largest
 outward bound of those intervals' widths, and `M₂` the upper end of `m2I`, at least the lifting
-estimate; that result meets `BridgeSpec`. -/
+estimate; that result meets `BridgeSpec`.  The relation holds for every argument that the call's
+parameters represent and for every vector of fewer than `2^63` words. -/
 theorem liftCoeffs_call :
     ({ name := "liftCoeffs", funcIdx := 115 } : Wasm.Export) ∈ compiled.module.exports ∧
     Verified.CallSpec compiled.module compiled.tables 115
@@ -74,6 +76,12 @@ theorem liftCoeffs_call :
     fun _ _ _ _ ⟨_, _, _, h1, _⟩ => liftCoeffs_exact _ _ (by have := size_of_borrowed h1; omega),
     fun p N hp => liftCoeffs_exact p N hp⟩
 
+/-- The module's exports have distinct names, so the export that a master theorem names is the
+function of the same name in the call theorems. -/
+theorem exports_nodup : (compiled.module.exports.map (·.name)).Nodup := by
+  decide +kernel
+
+#print axioms exports_nodup
 #print axioms forcingJet_call
 #print axioms liftJet_call
 #print axioms liftCoeffs_call

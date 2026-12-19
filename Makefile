@@ -1447,6 +1447,17 @@ x86-compile: x86-object
 x86-invoke: x86-compile
 	$(X86_CC) x86/native.c x86/invoke.c "$(X86_OUT).o" -o "$(X86_OUT)"
 
+# One call to a certified word transition per input line.
+.PHONY: x86-word-sum
+X86_WORD_SUM := build/x86/word-sum
+x86-word-sum:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.WordSum DirectX86.Execution LeanExe.Encoding
+	mkdir -p $(X86_WORD_SUM)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.WordSum LeanExe.X86.WordSum.source $(X86_WORD_SUM)/step.wasm
+	$(X86_LEAN) --run x86/Pure.lean $(X86_WORD_SUM)/step.wasm $(X86_WORD_SUM)/step.o
+	$(X86_CC) x86/native.c x86/word-sum.c $(X86_WORD_SUM)/step.o -o $(X86_WORD_SUM)/sum
+
 # Accept only import-free modules with a complete generic call proof per function.
 .PHONY: x86-compile-pure x86-pure-check
 x86-compile-pure:

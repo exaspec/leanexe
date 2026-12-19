@@ -37,3 +37,5 @@ public import DirectX86.NestedFailure
 public import DirectX86.ExecutionWindow
 public import DirectX86.LoopCompile
 public import DirectX86.RefCertificate
+public import DirectX86.SequenceAppend
+public import DirectX86.CountedStart

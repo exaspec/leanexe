@@ -1416,6 +1416,7 @@ x86-modules:
 	done
 	$(X86_CC) x86/native.c x86/arrays.c $(X86_GENERAL)/arrays.o -o $(X86_GENERAL)/arrays
 	$(X86_GENERAL)/arrays
+	node x86/differential.mjs $(X86_GENERAL)
 
 .PHONY: x86-wasi
 x86-wasi: x86-compile

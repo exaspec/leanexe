@@ -34,6 +34,6 @@ int main(void) {
         ++count;
     }
     lx_destroy(&s);
-    printf("%zu calls matched their Lean functions\n", count);
+    printf("%zu calls matched expected results\n", count);
     return !count || ferror(stdin);
 }

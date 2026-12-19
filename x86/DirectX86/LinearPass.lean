@@ -67,12 +67,11 @@ theorem Object.verified_passes {src obj : ByteArray} (result : compileVerified s
   obtain ⟨im, info, b, image, desc, file, gen, entries, link, bytes, origins⟩ :=
     compiled_origins decoded ordinary
   have ok := all m im decoded image
-  obtain ⟨empty, each⟩ := Bool.and_eq_true _ _ |>.mp ok
-  refine ⟨m, im, info, b, decoded, List.isEmpty_iff.mp empty, image, desc, file, gen, entries,
+  obtain ⟨empty, each⟩ := Image.verifyCalls_iff.mp ok
+  refine ⟨m, im, info, b, decoded, empty, image, desc, file, gen, entries,
     link, bytes, ?_⟩
   intro i fn lookup
-  have valid : im.verifyCall m i fn = true :=
-    List.all_eq_true.mp each (fn, i) (List.mk_mem_zipIdx_iff_getElem?.mpr lookup)
+  have valid := each i fn lookup
   have pass := origins i fn lookup
   exact ⟨pass, fun outside => pass.linear outside valid,
     fun _ _ same => Image.call image same lookup valid⟩

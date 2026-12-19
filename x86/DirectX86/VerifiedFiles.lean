@@ -1,4 +1,5 @@
 import DirectX86.ExportRule
+import DirectX86.ObjectCalls
 import DirectX86.LinearPass
 import DirectX86.VerifiedCoverage
 import DirectX86.PureFiles
@@ -21,6 +22,16 @@ theorem Det.verified_object : Object.compileVerified Det.wasm = .ok Det.obj.cont
   Object.verified_of_pure Det.certified_object.1
 
 namespace MutableSum
+
+theorem object_call :
+    64 + obj.text.size ≤ obj.size ∧ ImageCall source obj.text #[0] obj 64 0 fn := by
+  obtain ⟨m, im, parse, _, built, fit, each⟩ := Object.verified_disk_calls certified
+  have equal := Except.ok.inj (parse.symm.trans decoded)
+  subst m
+  have same := Except.ok.inj (built.symm.trans image)
+  subst im
+  dsimp only at fit each
+  exact ⟨fit, each 0 fn rfl⟩
 
 theorem compiler_pass :
     ∃ b a, (generate source 4096).run (initialBuilder source) = .ok ((), b) ∧
@@ -45,10 +56,20 @@ end MutableSum
 
 namespace DetPlus
 
+theorem wrapper_rejected (im : Image) :
+    ∀ exports, im.verifyCalls {source with exports} = false := by
+  intro exports
+  apply Image.rejects_unsupported (i := 1) (fn := wrapper) (bad := .call 0)
+  · rfl
+  · rfl
+  · simp [wrapper]
+  · rfl
+
 theorem needs_nested_proof (out : ByteArray) : Object.compileVerified wasm ≠ .ok out := by
   intro accepted
   have all := (Object.compileVerified_iff.mp accepted).2 source _ decoded image
-  have bad : Image.verifyCalls ⟨obj.text, #[0,305]⟩ source = false := by decide +kernel
+  have bad : Image.verifyCalls ⟨obj.text, #[0,305]⟩ source = false :=
+    wrapper_rejected _ source.exports
   rw [bad] at all
   contradiction
 
@@ -64,8 +85,10 @@ end DetPlus
 
 #print axioms Madd.verified_object
 #print axioms Det.verified_object
+#print axioms MutableSum.object_call
 #print axioms MutableSum.compiler_pass
 #print axioms MutableSum.kept_body
+#print axioms DetPlus.wrapper_rejected
 #print axioms DetPlus.needs_nested_proof
 #print axioms DetPlus.checked_inner
 

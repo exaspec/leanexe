@@ -312,12 +312,25 @@ arguments with the ABI resources. For actual files use
 bound. It recovers the entry table and code position and yields
 `Calls m o e true`, including unexported functions.
 
+Before linking, [Object.verified_object_calls](../x86/DirectX86/ObjectCalls.lean)
+uses the same single premise. It proves that the text fits in the returned
+object starting at file offset 64 and gives an `ImageCall` for each
+definition on those exact bytes. If the object is already a `Disk`, use
+`Object.verified_disk_calls` with `compileVerified src = .ok obj.contents`.
+[MutableSum.object_call](../x86/DirectX86/VerifiedFiles.lean) applies
+this rule to the generated running sum object. The offset identifies the
+bytes to map. Executing them still requires the machine state and ABI
+resources in the call rule.
+
 [The compiler](../x86/DirectX86/Verified.lean) first uses the existing
 expression proofs. On the general stack path it can also accept an
 arbitrary straight-line sequence of i64 parameter reads, writes and
 tees, constants, addition, subtraction, multiplication, AND, OR, XOR,
 `nop` and `drop`.
-This rule requires i64 parameters, no extra locals and one i64 result.
+This automatic call rule requires at most eight i64 parameters, no
+extra locals and one i64 result. With more parameters the ordinary
+compiler uses a string instruction to copy arguments. The current call
+proof covers the individual loads and stores.
 The analysis checks stack depth, local indices, slot bounds and instruction
 encodings. It compares the argument moves, entire body and result moves
 to the corresponding slice of emitted text. A failed check rejects the
@@ -359,14 +372,20 @@ theorem to the mutable step. Replacing the assignment by `local.tee`,
 [erasure rules](../x86/DirectX86/LinearErase.lean) account for both
 validation success and failure.
 
-The [coverage theorems](../x86/DirectX86/VerifiedCoverage.lean) serve
-two other cases. `Object.verified_of_pure` transfers every success
+Among the [coverage theorems](../x86/DirectX86/VerifiedCoverage.lean),
+`Object.verified_of_pure` transfers every success
 of the expression-only compiler to the new mode with identical bytes.
 For a module with some unsupported functions, use
 `Artifacts.checked_calls` after ordinary compilation. It gives the
 same call theorem for any definition whose individual check succeeds.
-In the determinant wrapper example, `DetPlus.needs_nested_proof`
-rules out automatic acceptance of the module, while
+
+`Image.rejects_unsupported` proves that if a definition falls outside
+both expression paths and contains an instruction the linear analyzer
+cannot parse, every candidate image fails the module check.
+`DetPlus.wrapper_rejected` applies this to the out-of-line call in the
+determinant wrapper for **every export table**. In particular, making
+the wrapper private cannot make the module pass. `DetPlus.needs_nested_proof`
+applies the rejection result to the actual Wasm file.
 `DetPlus.checked_inner` supplies a complete rule for the callee.
 
 For the narrower expression-only criterion use `x86-compile-pure`.
@@ -1541,7 +1560,7 @@ are also available.
 | `x86-mutable-sum-proof` | Ordinary and verified object equality, mutable call and stream proofs, native stdin/stdout checks |
 | `x86-installed-proofs` | Recover both ELF payloads and all function entries, then derive the linked call rules |
 | `x86-pure-check` | Automatic all-function contracts and byte equality for the two proof paths |
-| `x86-verified-check` | All three verified call paths, the mutable production pass, exact object comparisons and the boundary at a nested call |
+| `x86-verified-check` | All three verified call paths, the mutable production pass, the object call proof, byte comparisons, long bodies, arity limits, damaged code and unsupported private calls |
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |

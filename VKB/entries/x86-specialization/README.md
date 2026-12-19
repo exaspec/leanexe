@@ -140,7 +140,13 @@ Use `LeanExe.X86.Native.checked_region` to pair a successful balanced compilatio
 
 ## From an ordinary compilation to all the calls
 
+For the compiler's returned byte array before linking, apply `LeanExe.X86.Native.Object.verified_object_calls`. If you already have an object file as a disk, use `LeanExe.X86.Native.Object.verified_disk_calls` directly, as in `LeanExe.X86.MutableSum.object_call`. The length proof `LeanExe.X86.Native.Object.elf_text_fits` uses the full ELF decomposition so it also works for an empty text section. The round trip `LeanExe.X86.Link.Disk.contents_ofBytes` retains trailing zero bytes via the stored size.
+
+When specializing the existential image to a file, use injectivity of the two successful compiler results, substitute the image, then run `dsimp only` on the bound and call rule. This reduces the image projections before unification can start evaluating the actual ELF bytes. Without this step the mutable sum example reached the default recursion limit.
+
 For a module-wide check, use `LeanExe.X86.Native.Image.verifyCalls_iff` to specialize to any index with a function lookup. It also gives the converse when proving acceptance. This avoids repeating the argument about pairing definitions with their indices.
+
+To prove rejection, first exclude both expression paths. Then one unsupported instruction suffices for `LeanExe.X86.Native.Image.rejects_unsupported`. The induction in `LeanExe.X86.Slot.Linear.analyze_unsupported` generalizes the incoming height, so no evaluation of a long prefix or concrete image is needed. See `LeanExe.X86.DetPlus.wrapper_rejected` for a proof independent of the export list.
 
 For long bodies, keep the structural recursion in the proof. The invariant in `LeanExe.X86.Slot.Linear.collect_eq` composes a reversed prefix with the analysis of the remaining program at the prefix's final height. This covers rejection anywhere in the suffix. As in [compiled folds](../linear-compiled-folds/README.md), register `LeanExe.X86.Slot.Linear.analyze_eq_analyzeTR` before the first compiled caller.
 

@@ -38,8 +38,10 @@ def Disk.header (f : Disk) : Bool :=
   f.read 58 2 == 64 && f.section (f.read 60 2) ≤ f.size
 
 /-- Find a defined global symbol of the requested type, name and exact size.
-The name includes its NUL terminator in the eight-byte comparison. -/
-def Disk.symbol (e : Disk) (name kind len : Nat) : Option Nat := do
+Include the terminating NUL so a longer name cannot match. -/
+def Disk.symbol (e : Disk) (name : String) (kind len : Nat) : Option Nat := do
+  let width := name.toUTF8.size + 1
+  let value := natOfBytes name.toUTF8.data.toList
   let t ← (List.range (e.read 60 2)).find? fun i => e.read (e.section i + 4) 4 == 2
   let names := e.read (e.section t + 40) 4
   guard (names < e.read 60 2 && e.read (e.section names + 4) 4 == 3)
@@ -49,7 +51,7 @@ def Disk.symbol (e : Disk) (name kind len : Nat) : Option Nat := do
     let p := e.offset t + 24*i
     let key := e.read p 4
     e.read (p+4) 1 == kind && e.read (p+6) 2 != 0 && e.read (p+16) 8 == len &&
-    key+8 ≤ e.length names && e.read (e.offset names + key) 8 == name
+    key+width ≤ e.length names && e.read (e.offset names + key) width == value
   return e.read (e.offset t + sym*24 + 8) 8
 
 /-- Translate a symbol's virtual address to an offset in the file, requiring
@@ -78,7 +80,7 @@ def locate (o e : Disk) (part : Payload) : Option Nat := do
   let (name, kind, flags) := match part with
     | .code => ("lx_code", 0x12, 5)
     | .info => ("lx_info", 0x11, 4)
-  let addr ← e.symbol (natOfBytes name.toUTF8.data.toList) kind n
+  let addr ← e.symbol name kind n
   e.mapped addr n flags
 
 def check (o e : Disk) (part : Payload) : Bool :=

@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.CallSite
+public import DirectX86.SiteCheck
 
 /-! Check the actual 16-byte sequence that passes the instance and a
 frame-relative argument vector to a directly called function. -/
@@ -11,9 +12,6 @@ open X86 X86.Insn X86.User X86.User.WpEnv X86.Demo
 namespace LeanExe.X86.Link
 open LeanExe.X86.Slot LeanExe.X86.Dispatch
 
-def loadVector (slot : Nat) : Instr :=
-  .move (.lea .b64 .rsi ⟨.ss, .regs (some .rsp) none, disp slot, .b64⟩)
-
 theorem vectorAddress (slot : Nat) :
     Sets (loadVector slot) .rsi (fun g => addr (g.get .rsp) slot) := by
   rintro s a x Q k r o rfl
@@ -21,16 +19,6 @@ theorem vectorAddress (slot : Nat) :
   · change (.ret (Bits.zext 64 (r.gpr.get .rsp + 0#64 + disp slot), r) : Prog _) = _
     simp [Bits.zext, addr]
   · exact ⟨rfl, _, rfl, k _⟩
-
-def displacement (atByte target : Nat) : U64 :=
-  Bits.ofNat 64 target - Bits.ofNat 64 (atByte + 16)
-
-def checkSite (bytes : List Byte) (atByte target slot : Nat) : Bool :=
-  bytes.length == 16 &&
-    matchesOp bytes 0 3 (mov .rdi .r12) &&
-    matchesOp bytes 3 8 (loadVector slot) &&
-    encodePortably (Encode.baseline .long64 [])
-      (.branch (.call .b64 (displacement atByte target))) == some (bytes.drop 11)
 
 theorem relocation (base atByte target : Nat) :
     pc (base+atByte+11) 5 + displacement atByte target = pc (base+target) 0 := by

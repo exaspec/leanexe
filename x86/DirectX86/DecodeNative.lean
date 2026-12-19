@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Assembler
+public import DirectX86.SiteCheck
 
 @[expose] public section
 
@@ -55,12 +56,32 @@ def targetOK (s : Builder) (bytes : ByteArray) (marks : Array Bool)
     decide (p + 4 ≤ bytes.size) && relativeTarget bytes p == (pos : Int) && marked marks pos
   | _ => false
 
+/-- In the ordinary decoder walk the compiler emits direct calls with
+opcode E8. Check every such boundary, independently of the fixup list.
+Recover the vector slot from the LEA displacement, then recheck all
+16 bytes so e.g. rounding a misaligned displacement cannot pass. -/
+def directOK (bytes : ByteArray) (marks : Array Bool) (entries : Array Nat) (pos : Nat) : Bool :=
+  if marked marks pos && bytes.data[pos]? == some 0xe8 then
+    let start := pos - 11
+    let dest := relativeTarget bytes (pos+1)
+    let slot := readWord bytes (start+7) / 8
+    11 ≤ pos && pos + 5 ≤ bytes.size &&
+      marked marks start && marked marks (start+3) &&
+      decide (0 ≤ dest) && entries.contains dest.toNat &&
+      Link.checkSite ((bytes.extract start (start+16)).data.toList.map UInt8.toBitVec)
+        start dest.toNat slot
+  else true
+
+def directCallsOK (bytes : ByteArray) (marks : Array Bool) (entries : Array Nat) : Bool :=
+  (Array.range bytes.size).all (directOK bytes marks entries)
+
 def checkedLink (s : Builder) (entries : Array Nat := #[]) : Except String ByteArray := do
   let bytes ← link s
   let marks ← boundaries bytes
   if !(s.links.all (targetOK s bytes marks)) then
     throw "incorrect displacement or misaligned branch target"
   if !(entries.all (marked marks)) then throw "misaligned function entry"
+  if !(directCallsOK bytes marks entries) then throw "incorrect direct call setup or target"
   return bytes
 
 end LeanExe.X86.Native

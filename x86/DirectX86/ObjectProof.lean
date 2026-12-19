@@ -130,10 +130,11 @@ def Fixups (s : Builder) (bytes : ByteArray) : Prop :=
     p + 4 ≤ bytes.size ∧ relativeTarget bytes p = (pos : Int) ∧
     Starts (bytes.data.toList.map UInt8.toBitVec) pos
 
-theorem checkedLink_ok {s : Builder} {bytes : ByteArray} {entries : Array Nat}
+theorem checkedLink_checks {s : Builder} {bytes : ByteArray} {entries : Array Nat}
     (h : checkedLink s entries = .ok bytes) :
-    Decoded (bytes.data.toList.map UInt8.toBitVec) ∧ Fixups s bytes ∧
-      ∀ pos ∈ entries, Starts (bytes.data.toList.map UInt8.toBitVec) pos := by
+    ∃ marks, boundaries bytes = .ok marks ∧
+      s.links.all (targetOK s bytes marks) = true ∧
+      entries.all (marked marks) = true ∧ directCallsOK bytes marks entries = true := by
   unfold checkedLink at h
   obtain ⟨code, _, h⟩ := bind_ok h
   obtain ⟨marks, hb, h⟩ := bind_ok h
@@ -141,9 +142,18 @@ theorem checkedLink_ok {s : Builder} {bytes : ByteArray} {entries : Array Nat}
   · contradiction
   cases he : entries.all (marked marks) <;> rw [he] at h
   · contradiction
+  cases hc : directCallsOK code marks entries <;> rw [hc] at h
+  · contradiction
   have eq : code = bytes := Except.ok.inj h
   clear h
   subst bytes
+  exact ⟨marks, hb, hf, he, hc⟩
+
+theorem checkedLink_ok {s : Builder} {bytes : ByteArray} {entries : Array Nat}
+    (h : checkedLink s entries = .ok bytes) :
+    Decoded (bytes.data.toList.map UInt8.toBitVec) ∧ Fixups s bytes ∧
+      ∀ pos ∈ entries, Starts (bytes.data.toList.map UInt8.toBitVec) pos := by
+  obtain ⟨marks, hb, hf, he, _⟩ := checkedLink_checks h
   refine ⟨boundaries_ok hb, ?_, fun pos mem =>
     boundaries_starts hb (Array.all_eq_true_iff_forall_mem.mp he pos mem)⟩
   intro p l mem
@@ -191,6 +201,20 @@ theorem compile_imports {m : Wasm.Module} {depth : Nat} {image : Image}
     ∀ i, i < m.imports.length → image.importOK i = true :=
   (compile_checks h).1
 
+theorem compile_link {m : Wasm.Module} {depth : Nat} {image : Image}
+    (h : compile m depth = .ok image) :
+    ∃ b, (generate m depth).run
+        { labels := Array.replicate (m.imports.length + m.funcs.length) none } = .ok ((), b) ∧
+      entryOffsets b (m.imports.length + m.funcs.length) = .ok image.entries ∧
+      checkedLink b image.entries = .ok image.code := by
+  unfold compile at h
+  obtain ⟨⟨_, b⟩, gen, h⟩ := bind_ok h
+  obtain ⟨entries, he, h⟩ := bind_ok h
+  obtain ⟨code, hc, h⟩ := bind_ok h
+  have eq : Image.mk code entries = image := (checkImage_ok h).1
+  subst image
+  exact ⟨b, gen, he, hc⟩
+
 theorem compile_control {m : Wasm.Module} {depth : Nat} {image : Image}
     (h : compile m depth = .ok image) :
     ∃ b, (generate m depth).run
@@ -198,12 +222,7 @@ theorem compile_control {m : Wasm.Module} {depth : Nat} {image : Image}
       entryOffsets b (m.imports.length + m.funcs.length) = .ok image.entries ∧
       Decoded (image.code.data.toList.map UInt8.toBitVec) ∧ Fixups b image.code ∧
       ∀ pos ∈ image.entries, Starts (image.code.data.toList.map UInt8.toBitVec) pos := by
-  unfold compile at h
-  obtain ⟨⟨_, b⟩, gen, h⟩ := bind_ok h
-  obtain ⟨entries, he, h⟩ := bind_ok h
-  obtain ⟨code, hc, h⟩ := bind_ok h
-  have eq : Image.mk code entries = image := (checkImage_ok h).1
-  subst image
+  obtain ⟨b, gen, he, hc⟩ := compile_link h
   exact ⟨b, gen, he, checkedLink_ok hc⟩
 
 theorem compile_decoded {m : Wasm.Module} {depth : Nat} {image : Image}

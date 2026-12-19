@@ -59,4 +59,9 @@ theorem wired : Command.Wired Demos.RunningSum.module objectFile executable
 
 #print axioms wired
 
+theorem dispatch : Command.Dispatches objectFile executable startIndex :=
+  wired.dispatch
+
+#print axioms dispatch
+
 end LeanExe.X86.SumFile

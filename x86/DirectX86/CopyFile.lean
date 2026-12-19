@@ -49,4 +49,10 @@ theorem wired : Command.Wired command.module objectFile executable
 
 #print axioms wired
 
+theorem dispatch : Command.Dispatches objectFile executable
+    (Wrappers.effectIndex command.pure.module 2) :=
+  wired.dispatch
+
+#print axioms dispatch
+
 end LeanExe.X86.CopyFile

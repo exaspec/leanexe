@@ -72,4 +72,9 @@ theorem wired : Command.Wired Demos.RunningSumFp.module objectFile executable
 
 #print axioms wired
 
+theorem dispatch : Command.Dispatches objectFile executable startIndex :=
+  wired.dispatch
+
+#print axioms dispatch
+
 end LeanExe.X86.SumFpFile

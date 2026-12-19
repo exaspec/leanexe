@@ -21,9 +21,29 @@ structure Builder where
 abbrev Build := StateT Builder (Except String)
 
 def here : Build Nat := return (← get).code.size
+/-- Append one chunk in the kernel. The proved compiler simplification
+below retains the in-place byte-vector implementation at runtime. -/
+def emitChunk (bs : List UInt8) (c : ByteArray) : ByteArray :=
+  ⟨⟨c.data.toList ++ bs⟩⟩
+
+def pushChunk (bs : List UInt8) (c : ByteArray) := bs.foldl ByteArray.push c
+
+theorem emitChunk_eq (bs : List UInt8) (c : ByteArray) :
+    emitChunk bs c = bs.foldl ByteArray.push c := by
+  induction bs generalizing c with
+  | nil => simp [emitChunk]
+  | cons b bs ih =>
+    rw [List.foldl_cons, ← ih]
+    simp [emitChunk, ByteArray.data_push, List.append_assoc]
+
+@[csimp] theorem emitChunk_runtime : emitChunk = pushChunk :=
+  funext fun bs => funext fun c => emitChunk_eq bs c
+
+#print axioms emitChunk_runtime
+
 
 def raw (bs : List UInt8) : Build Unit :=
-  modify fun s => { s with code := bs.foldl ByteArray.push s.code }
+  modify fun s => { s with code := emitChunk bs s.code }
 
 def le (width n : Nat) : List UInt8 :=
   (List.range width).map fun i => (n >>> (8*i)).toUInt8

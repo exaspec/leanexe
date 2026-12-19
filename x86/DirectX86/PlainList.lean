@@ -34,7 +34,7 @@ theorem emit_local (m : Wasm.Module) (f : Frame) (base : Nat) (s : Stack) (b : B
   have lim : 8*(i+1) < 2147483648 := by omega
   change 8 * (dst+1) < 2147483648 at fits
   have keep : narrow .i64 = pure () := rfl
-  simp [plain, valid, atDst, keep, loadA, saveA, raw, slot, StateT.run, StateT.bind,
+  simp [plain, valid, atDst, keep, loadA, saveA, raw, emitChunk_eq, slot, StateT.run, StateT.bind,
     StateT.pure, bind, pure, modify, modifyGet, MonadStateOf.modifyGet, StateT.modifyGet,
     Except.bind, Except.pure, fits, lim, pushLocal, List.foldl_append, Nat.max_assoc,
     Nat.max_eq_right below]
@@ -46,7 +46,7 @@ theorem emit_literal (m : Wasm.Module) (f : Frame) (base : Nat) (s : Stack) (b :
         slots := max b.slots (dst+1)
         code := (pushLiteral x dst).foldl ByteArray.push b.code}) := by
   change 8 * (dst+1) < 2147483648 at fits
-  simp [plain, atDst, constant, saveA, raw, slot, StateT.run, StateT.bind,
+  simp [plain, atDst, constant, saveA, raw, emitChunk_eq, slot, StateT.run, StateT.bind,
     StateT.pure, bind, pure, modify, modifyGet, MonadStateOf.modifyGet, StateT.modifyGet,
     Except.bind, Except.pure, fits, pushLiteral, List.foldl_append]
 

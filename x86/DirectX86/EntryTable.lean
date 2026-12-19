@@ -112,7 +112,7 @@ theorem invoke_fixups {f : Frame} {index start count : Nat} {b out : Builder}
   unfold invoke slot at h
   simp only [hi, lo, ite_true] at h
   rw [← (Prod.mk.inj (Except.ok.inj h)).2]
-  simp only [pushes, List.length_append, List.length_cons, List.length_nil,
+  simp only [emitChunk_eq, pushes, List.length_append, List.length_cons, List.length_nil,
     word, le, List.length_map, List.length_range, and_self]
 
 /-- The emission and decoder checks meet at the call displacement.

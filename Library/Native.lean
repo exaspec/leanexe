@@ -63,6 +63,7 @@ public import Library.Numerics.Decimal.PrintFloat.Program
 public import Library.Numerics.Decimal.Int64Text.Program
 public import Library.Numerics.ErrorFree.Program
 public import Library.Numerics.Filters.Cic.Program
+public import Library.Numerics.Filters.Kalman.Program
 public import Library.Numerics.Float64.Asin.Program
 public import Library.Numerics.Float64.Asinh.Program
 public import Library.Numerics.Float64.Atan.Program
@@ -96,6 +97,7 @@ public import Library.Numerics.Fourier.Bridge.Program
 public import Library.Numerics.Limiters.Minmod.Program
 public import Library.Numerics.LinearAlgebra.Binary32.Program
 public import Library.Numerics.LinearAlgebra.Float64.Program
+public import Library.Numerics.LinearAlgebra.Symmetric.Program
 public import Library.Numerics.Integration.Program
 public import Library.Numerics.Integration.Fourier.Program
 public import Library.Numerics.Integration.Gauss.Program

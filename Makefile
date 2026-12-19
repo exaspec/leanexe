@@ -1465,6 +1465,12 @@ x86-pure-check: x86-det-proof x86-madd-proof x86-det-plus-proof
 	$(X86_LEAN) --run x86/Pure.lean $(X86_MADD)/madd.wasm $(X86_MADD)/pure.o
 	cmp $(X86_MADD)/madd.o $(X86_MADD)/pure.o
 
+.PHONY: x86-installed-proofs
+x86-installed-proofs: x86-pure-check
+	lake -d x86 -R -K leanThreads=1 build DirectX86.InstalledContracts
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/InstalledFiles.olean x86/DirectX86/InstalledFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.InstalledFiles
+
 .PHONY: x86-scalars
 x86-scalars:
 	cmp lean-toolchain x86/lean-toolchain
@@ -1613,7 +1619,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check x86-pure-check -j1
+	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check x86-installed-proofs -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

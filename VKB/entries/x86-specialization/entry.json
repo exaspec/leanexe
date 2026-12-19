@@ -75,6 +75,11 @@
     "x86/DirectX86/FrameStart.lean": ["LeanExe.X86.Native.FrameContract.startFrame"],
     "x86/DirectX86/FrameFinish.lean": ["LeanExe.X86.Native.FrameContract.finish"],
     "x86/DirectX86/FrameCall.lean": ["LeanExe.X86.Native.FrameContract.admitted", "LeanExe.X86.Native.FrameContract.call"],
+    "x86/DirectX86/Outside.lean": ["LeanExe.X86.Slot.Cells.outside", "LeanExe.X86.Slot.Outside.trans"],
+    "x86/DirectX86/CopyIn.lean": ["LeanExe.X86.Copy.arguments"],
+    "x86/DirectX86/CopyOut.lean": ["LeanExe.X86.Copy.result"],
+    "x86/DirectX86/CopyWindow.lean": ["LeanExe.X86.Copy.run"],
+    "x86/DirectX86/StackCall.lean": ["LeanExe.X86.Copy.invoke"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

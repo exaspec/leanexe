@@ -42,12 +42,12 @@ theorem Field.afterSlot (f : Field X v p balance) (apart : v.kernel.space.Apart)
   ⟨f.aligned, f.low, f.read.store_outside apart sep, f.write.store_outside apart sep⟩
 
 theorem preserve (c : Cells X start code sp n ws v)
-    (before : start + code.length ≤ p.toNat) (below : p.toNat + 8 ≤ sp.toNat)
+    (before : start + code.length ≤ p.toNat) (separate : p.toNat + 8 ≤ sp.toNat ∨ sp.toNat + 8*n ≤ p.toNat)
     (new : U64) : Cells X start code sp n ws (rewritten v p new) := by
   refine ⟨c.apart, c.before, c.aligned, c.room, c.text.store_outside c.apart (.inl before), ?_⟩
   intro j lt kind access
-  refine (c.data j lt kind access).store_outside c.apart (.inr ?_)
-  change p.toNat + 8 ≤ (addr sp j).toNat
+  refine (c.data j lt kind access).store_outside c.apart ?_
+  change (addr sp j).toNat + 8 ≤ p.toNat ∨ p.toNat + 8 ≤ (addr sp j).toNat
   rw [c.address lt]
   omega
 

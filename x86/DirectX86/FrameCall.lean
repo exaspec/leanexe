@@ -28,7 +28,7 @@ structure Entry (X : Setting) (v : MachineView) (a : IntRegs) (start n : Nat)
   instanceLow : (a.gpr.get .rdi).toNat + 40 ≤ 2^47
   field : a.gpr.get .rdi + 32 = p
   before : start + 38 ≤ p.toNat
-  below : p.toNat + 8 ≤ sp.toNat
+  separate : p.toNat + 8 ≤ sp.toNat ∨ sp.toNat + 8*n ≤ p.toNat
   room : 3 ≤ n
   guardCode : PointsTo v.kernel.space X.footprint v.mem .execute start (guardBytes.map UInt8.toBitVec)
   cells : Cells X (start+17) (reserve.map UInt8.toBitVec) sp n ws v
@@ -60,7 +60,7 @@ theorem admitted (h : FrameContract fn extra size charge guardBytes reserve rest
   obtain ⟨rip, regs⟩ := ok
   refine (h.startFrame (a := b) policy init.room rip
     (by simp [regs, Table.get_set, init.rsp]) (by simp [regs, Table.get_set])
-    (by simpa [regs, Table.get_set] using init.field) bound init.below init.cells init.funds).mono ?_
+    (by simpa [regs, Table.get_set] using init.field) bound init.separate init.cells init.funds).mono ?_
   rintro c w ⟨view, funds, cells, next, out⟩
   refine ⟨⟨?_, next, by rw [out, regs]⟩, funds, ?_⟩
   · simpa [activeView, savedView, regs, Table.get_set] using view
@@ -95,7 +95,7 @@ theorem call (h : FrameContract fn extra size charge guardBytes reserve restore)
   rintro b w ⟨atBody, debit, caller⟩
   refine (body b w atBody debit caller).bind ?_
   rintro c u ⟨done, rip, rsp, field, paid, cells⟩
-  refine (h.finish policy init.rsp init.room valid rip rsp field before init.below cells paid).mono ?_
+  refine (h.finish policy init.rsp init.room valid rip rsp field before init.separate cells paid).mono ?_
   rintro d z ⟨view, funds, target, regs⟩
   refine ⟨target, funds, ?_, ?_, ?_, c, u, done, view, regs, ?_⟩
   all_goals simp [regs, returned, Table.get_set]

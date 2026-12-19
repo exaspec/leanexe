@@ -23,7 +23,7 @@ theorem startFrame (h : FrameContract fn extra size charge guardBytes reserve re
     (room : 3 ≤ n) (rip : a.rip = pc start 0)
     (rsp : a.gpr.get .rsp = sp + 16) (rax : a.gpr.get .rax = Bits.ofNat 64 charge)
     (field : a.gpr.get .rdi + 32 = p)
-    (before : start + 21 ≤ p.toNat) (below : p.toNat + 8 ≤ sp.toNat)
+    (before : start + 21 ≤ p.toNat) (separate : p.toNat + 8 ≤ sp.toNat ∨ sp.toNat + 8*n ≤ p.toNat)
     (cells : Cells X start (reserve.map UInt8.toBitVec) sp n ws v)
     (balanceAt : Field X v p balance) :
     Reaches X (fun b w =>
@@ -34,13 +34,13 @@ theorem startFrame (h : FrameContract fn extra size charge guardBytes reserve re
   let left := balance - Bits.ofNat 64 charge
   have low : start + 21 < 2^47 := Nat.lt_of_le_of_lt before balanceAt.low
   have len : (reserve.map UInt8.toBitVec).length = 21 := by rw [h.allocation]; rfl
-  have changed := preserve cells (p := p) (by rw [len]; exact before) below left
+  have changed := preserve cells (p := p) (by rw [len]; exact before) separate left
   have debitField := balanceAt.replace cells.apart left
   have first := debitField.afterSlot (sp := sp) (i := 1) cells.apart
-    (.inl (by rw [cells.address (by omega : 1 < n)]; omega))
+    (by rw [cells.address (by omega : 1 < n)]; omega)
     (UInt64.ofBitVec (a.gpr.get .r12))
   have second := first.afterSlot (sp := sp) (i := 0) cells.apart
-    (.inl (by rw [cells.address (by omega : 0 < n)]; omega))
+    (by rw [cells.address (by omega : 0 < n)]; omega)
     (UInt64.ofBitVec (a.gpr.get .r13))
   have held := cells.text
   rw [h.allocation] at held

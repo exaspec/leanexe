@@ -25,7 +25,7 @@ theorem finish (h : FrameContract fn extra size charge guardBytes reserve restor
     (room : 3 ≤ n) (valid : (ws 2).toBitVec.toNat < 2^47)
     (rip : a.rip = pc start 0) (rsp : a.gpr.get .rsp = sp - Bits.ofNat 64 size)
     (field : a.gpr.get .r12 + 32 = p)
-    (before : start + 21 ≤ p.toNat) (below : p.toNat + 8 ≤ sp.toNat)
+    (before : start + 21 ≤ p.toNat) (separate : p.toNat + 8 ≤ sp.toNat ∨ sp.toNat + 8*n ≤ p.toNat)
     (cells : Cells X start (restore.map UInt8.toBitVec) sp n (saved entry ws) v)
     (paid : Field X v p (balance - Bits.ofNat 64 charge)) :
     Reaches X (fun b w =>
@@ -39,7 +39,7 @@ theorem finish (h : FrameContract fn extra size charge guardBytes reserve restor
     have := paid.low
     omega
   have length : (restore.map UInt8.toBitVec).length = 21 := by rw [h.refund]; rfl
-  have changed := preserve cells (p := p) (by rw [length]; exact before) below balance
+  have changed := preserve cells (p := p) (by rw [length]; exact before) separate balance
   have refunded := paid.replace cells.apart balance
   refine Slot.step bytes low checks.1.2 rip fun _ _ _ plain restarts =>
     credit policy plain restarts paid.aligned paid.low paid.read paid.write charge field fun flags => ?_
@@ -54,7 +54,7 @@ theorem finish (h : FrameContract fn extra size charge guardBytes reserve restor
   rw [← List.map_drop] at tail
   have endCells : Cells X (start+16) ((restore.drop 16).map UInt8.toBitVec)
       sp n (saved entry ws) (rewritten v p balance) :=
-    ⟨changed.apart, by rw [len]; omega, changed.aligned, changed.room, tail, changed.data⟩
+    ⟨changed.apart, by have := changed.before; rw [len]; omega, changed.aligned, changed.room, tail, changed.data⟩
   refine (resume h.returns len room initial ⟨next, restored, endCells⟩ valid).mono ?_
   rintro c _ ⟨rfl, target, _, out⟩
   refine ⟨rfl, refunded, target, ?_⟩

@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.RefPlan
+public import DirectX86.RefResult
 
 /-! Attach the scan to its compiler result and the actual release
 helper of a linked command. All offsets use one code location. -/

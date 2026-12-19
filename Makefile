@@ -1461,10 +1461,10 @@ x86-copy-proof: x86-copy
 x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllMessage
 x86-copy-proof: X86_FILE_PROOFS := CopyFile
 x86-sumfp-proof: x86-sumfp
-x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Proof
+x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Correct
 x86-sumfp-proof: X86_FILE_PROOFS := SumFpFile
 x86-command-proofs: x86-commands
-x86-command-proofs: X86_PROOF_DEPS := Demos.RunningSum.Correct Demos.RunningSumFp.Proof Verified.Examples.WasiReadAllMessage
+x86-command-proofs: X86_PROOF_DEPS := Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
 x86-command-proofs: X86_FILE_PROOFS := SumFile SumFpFile CopyFile
 x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
 	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)

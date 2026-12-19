@@ -193,7 +193,7 @@ the table lead to the proofs that read each file.
 | Wasm file | Behavioral conclusion and assumptions |
 | --- | --- |
 | [sum.wasm](../x86/DirectX86/SumFile.lean) | `wasm_stdout` proves eventual accepted exit and the cumulative decimal totals of the valid input prefix. It uses the stream host specification, input bounds, heap room and accepted exits of [the integer theorem](../Demos/RunningSum/Correct.lean). |
-| [sumfp.wasm](../x86/DirectX86/SumFpFile.lean) | `wasm_process` relates each completed run to the binary64 stream process and its ordered host effects. It requires the host contract and excludes fuel exhaustion. |
+| [sumfp.wasm](../x86/DirectX86/SumFpFile.lean) | `wasm_stdout` proves eventual accepted exit and the exact sequential binary64 output of the valid prefix under [the stream, line and memory assumptions](../Demos/RunningSumFp/Correct.lean). `wasm_process` also relates each completed run to the process and its ordered host effects under the host contract. |
 | [copy.wasm](../x86/DirectX86/CopyFile.lean) | `wasm_copy` proves the copy and exit status under the modeled Linux shim with sufficient allocation budget, successful reads and writes that make progress. |
 
 Each `linked` theorem also compares the actual relocatable object with

@@ -10,8 +10,8 @@ public import Library.Numerics.Interval.Jets.Layer
 A small continuum Fourier neural operator on the cells of a mesh of `[0, L]`, as a finite sequence
 of layers of three kinds.  A field of `C` channels on the `n` cells of the mesh is a vector of jets
 in the box format of the jet family, the jet of channel `c` on cell `i` at position `c n + i`.  An
-affine layer (kind 0) maps `C` channels to `C'` by `y_c = Σ_c' W_cc' z_c' + b_c` at every point, the
-lifting and projection maps of the paper; a tanh layer (kind 1) applies `tanh` to each channel; a
+affine layer (kind 0) maps `C` channels to `C'` by `y_c = Σ_c' W_cc' z_c' + b_c` at every point,
+which also serves as lifting and projection; a tanh layer (kind 1) applies `tanh` to each channel; a
 Fourier layer (kind 2) adds to the affine map the spectral term
 `Σ_c' Re Σ_{|k| ≤ K} R_cc'k ẑ_c'k e^(2πikx/L)` with the Fourier coefficients `ẑ_c'k`.  A Fourier
 layer with an activation is kind 2 followed by kind 1.  Any other kind is unsupported, and a network

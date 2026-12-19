@@ -1147,6 +1147,8 @@ lake -R -K leanThreads=1 build MODULE
 
 Measured after their common imports had been built, `TgammaAccRangeC` took 443 seconds with a sampled peak of 7.88 GiB, and the twelve lgamma checks took 138 to 490 seconds each with at most 6.98 GiB sampled.
 
+The kernel-evaluated examples of the Fourier network and its Poisson checker also need builds of their own.  At one thread, `Library.Numerics.Fourier.Fno.Accepted` took 61 seconds with a peak resident set of 10.5 GiB, and `Library.Numerics.Poisson.Fno.Example` took 145 seconds with 12.1 GiB.  The second does not fit a host of about 12 GiB.
+
 ### Repository rules and iterative development
 
 [The repository instructions](../AGENTS.md) set the procedures that agents in this repository must follow: the approval boundaries for repository drivers, the required checks and the review of a proof iteration, and the proposal of VKB entries after a proof task.  [The style guide](../CLAUDE.md) sets the style of prose, comments, and commit messages.  Python tools declare their dependencies as PEP 723 metadata and run with `uv run`.  [The design document](design.md) gives the design, the decisions with their reasons, what is proved and tested, and the open work.  One of its decisions makes development iterative: each iteration compiles one program from Lean source to bytes, with a proved `Implements`, a Wasmtime comparison with native Lean, an axiom audit, and a commit, adding only what that program needs.

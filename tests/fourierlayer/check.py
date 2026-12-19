@@ -14,7 +14,7 @@ squarings.  It fails unless every accepted interval contains these enclosures, u
 follow FourierLayerSpec and TrigJetsSpec (3 exactly for invalid input, 0 or 1 otherwise), or unless
 the inputs of moderate magnitude are accepted.  An interval reference evaluator bounds the range of
 y on each cell by evaluating y with the derivative bound on 32 subcells; the check prints the
-widths of the program's intervals against it as the mesh is refined.  It prints the paper's
+widths of the program's intervals against it as the mesh is refined.  It prints a
 grid-blind perturbation, whose samples at the grid nodes equal those of the unperturbed input, with
 the two inputs' enclosures on the cell at a node, and the time per call.  With --fault it corrupts
 the host's output and fails unless it detects the corruption.
@@ -382,7 +382,7 @@ def main() -> None:
     if failures:
         print(f"{len(failures)} failures")
         sys.exit(1)
-    # the paper's grid-blind perturbation
+    # a grid-blind perturbation
     eps, N = Q(1, 5), 8
     a_fam = SIN
     ar_fam = {**SIN, 0: (math.nextafter(0.1, 0.0), 0.1, 0.0, 0.0),
@@ -395,7 +395,7 @@ def main() -> None:
     if not all(e[0] <= 0 <= e[1] and e[1] - e[0] < Q(1, 2**100) for e in encl):
         print("FAIL: the perturbation does not vanish at the grid nodes")
         sys.exit(1)
-    print("the paper's perturbation r = (eps/2)(1 - cos(2 pi N x)), eps = 1/5, N = 8, is 0 at the "
+    print("the perturbation r = (eps/2)(1 - cos(2 pi N x)), eps = 1/5, N = 8, is 0 at the "
           "grid nodes j/8 (enclosed in intervals of width below 2^-100 around 0), so the samples "
           "of a = sin(2 pi x) and a + r there agree and a "
           "certificate computed from those samples is the same for both inputs")

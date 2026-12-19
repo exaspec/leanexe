@@ -16,12 +16,13 @@ the multipliers `R_(±1) = r`, `R_0 = 0`, for the binary64 word `r` nearest `1/(
 prediction is `r sin(2πx)`.  The mesh `{0, 0, 1/4, 1/2, 3/4, 1, 1}` repeats its ends, so the end
 cells are the points 0 and 1.  The kernel finds that `trigJets` accepts the coefficient boxes of
 `sin(2πx)` and that the checker reports status 0 at the tolerance `1/2`; `trig_certificate` then
-bounds `|v - u|` by the reported bound, at most `1/2`, at every point of `[0, 1]`.  The bound, 0.42,
-exceeds the solution's magnitude `1/(4π²)`, since the residual's enclosure on four cells is of order
-zero; the same layer with the bias 1, whose error is within `10⁻¹⁷` of 1, gets the bound 1.42, at
-most `3/2`.  Each evaluation needs the bodies of `Nat.fold` and of core's float conversions, which
-the `import all` lines make visible, and about a minute and 13 GB, beyond the default budget of
-heartbeats.
+bounds `|v - u|` by the reported bound, at most `1/2`, at every point of `[0, 1]`.  The program
+reports the bound 0.42, which exceeds the solution's magnitude `1/(4π²)`, since the residual's
+enclosure on four cells is of order zero; for the same layer with the bias 1, whose error is within
+`10⁻¹⁷` of 1, it reports 1.42.  The theorems state the bounds `1/2` and `3/2`, and those reported
+values come from evaluation of the program.  Each evaluation needs the bodies of `Nat.fold` and of
+core's float conversions, which the `import all` lines make visible, and more than the default
+budget of heartbeats.
 -/
 
 namespace Library.Numerics.Poisson.Fno
@@ -83,11 +84,10 @@ theorem sine_solves :
   right := by
     simp only [mul_one, Real.sin_two_pi, zero_div]
 
-/-- **The known-solution example.**  On `{0, 0, 1/4, 1/2, 3/4, 1, 1}`, the checker accepts the
-exact Fourier-multiplier network for the forcing `sin(2πx)` at the tolerance `1/2`, and the
-network's exact prediction lies within the reported bound, at most `1/2`, of the solution
-`sin(2πx) / (4π²)` at every point of `[0, 1]`.  The proof is a term, so that the kernel does not
-evaluate the programs again. -/
+/-- **The known-solution example.**  On `{0, 0, 1/4, 1/2, 3/4, 1, 1}`, the checker accepts at the
+tolerance `1/2` the one-layer network whose multipliers `R_(±1)` are the word nearest `1/(4π²)`, for
+the forcing `sin(2πx)`, and the network's exact continuum prediction lies within the reported bound,
+at most `1/2`, of the solution `sin(2πx) / (4π²)` at every point of `[0, 1]`. -/
 theorem sine_certificate :
     let q := trigJets sineMesh 1.0 sinRe sinRe sinIm sinIm
     let r := fnoPoissonCheck sineMesh 1.0 q.vlo q.vhi q.d1lo q.d1hi q.d2lo q.d2hi exactKinds
@@ -124,8 +124,9 @@ theorem three_halves_value : value (1.5 : Float).toBits = 3 / 2 := by
 
 /-- **A wrong network with a known solution.**  On the same mesh, the checker accepts the layer
 with the bias 1 at the tolerance `3/2`, and its prediction lies within the reported bound, at most
-`3/2`, of the solution `sin(2πx) / (4π²)` at every point of `[0, 1]`; the error is within `10⁻¹⁷`
-of 1, and the check reports the bound 1.42. -/
+`3/2`, of the solution `sin(2πx) / (4π²)` at every point of `[0, 1]`.  The prediction misses the
+solution by `1 + (r - 1/(4π²)) sin(2πx)` (`shiftParams`), so the conclusion at `t = 0` forces the
+bound to be at least 1; the reported value, 1.42, comes from evaluation of the program. -/
 theorem shift_certificate :
     let q := trigJets sineMesh 1.0 sinRe sinRe sinIm sinIm
     let r := fnoPoissonCheck sineMesh 1.0 q.vlo q.vhi q.d1lo q.d1hi q.d2lo q.d2hi exactKinds

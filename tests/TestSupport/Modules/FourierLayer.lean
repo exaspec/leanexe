@@ -16,7 +16,7 @@ open TestSupport.Host Library.Numerics.Interval.Jets
 def mesh (n : Nat) (L : Float) : List Float :=
   (List.range (n + 1)).map fun i => L * i.toFloat / n.toFloat
 
-/-- The coefficient boxes of the inputs: `sin(2πx)`; `sin(2πx)` with the paper's perturbation
+/-- The coefficient boxes of the inputs: `sin(2πx)`; `sin(2πx)` with the grid-blind perturbation
 `θ (ε/2)(1 - cos(2πNx))` for every `θ ∈ [0, 1]`, `ε = 1/5`, `N = 4`; and a constant. -/
 def sinBoxes : List Float × List Float × List Float × List Float :=
   ([0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.5, 0.0, -0.5], [0.5, 0.0, -0.5])

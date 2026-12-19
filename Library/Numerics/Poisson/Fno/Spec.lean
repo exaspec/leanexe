@@ -11,11 +11,12 @@ The specification of the network's Poisson checker over the reals.  The words ar
 through `CodeLib.IEEE64.value`.  The forcing is any function `a = z 0` of a family `z` whose one
 input channel the input jets enclose on every cell (the network family's `FieldJets` with one
 channel); the prediction is output channel 0 of the network family's exact continuum model `netMap`
-applied to `z`.  The problem is the Poisson family's `Solves L a g₀ g₁`.  `PoissonFnoSpec` states
-the relation of the master theorem in the form of the polynomial checker's `CheckSpec`: for every
-such forcing the residual word bounds `|-v'' - a|` on `[0, L]`, the boundary word bounds both
-boundary errors, and the bound, at least `δ + L² ε / 8`, bounds `|v - u|` on `[0, L]` for every
-solution `u`.  The statement holds for every forcing that the jets enclose: which forcings those are
+applied to `z`.  The problem is the Poisson family's `Solves L a g₀ g₁`.  `PoissonFnoSpec` follows
+the form of the polynomial checker's `CheckSpec` without its existence and uniqueness of the
+solution: for every such forcing the residual word bounds `|-v'' - a|` on `[0, L]`, the boundary
+word bounds both boundary errors, and the bound, at least `δ + L² ε / 8`, bounds `|v - u|` on
+`[0, L]` for every solution `u`, of which no theorem of this family states existence beyond the
+example's `sine_solves`.  The statement holds for every forcing that the jets enclose: which forcings those are
 is a property of the input description, which `trigJets` establishes for a trigonometric series and
 no theorem establishes for jets from another source.
 -/

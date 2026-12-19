@@ -13,8 +13,8 @@ The fixed input `sin(2πx)` through `net1`, by the kernel's evaluation of the pr
 `{0, 1/2, 1}` of `[0, 1]`, `trigJets` accepts the coefficient boxes of `sin(2πx)` (the Fourier
 layer's `halfMesh_trig_accepted`) and `fno` accepts their jets with `net1`, so `sinInput_sound`
 gives output jets that enclose `net1`'s exact model applied to `sin(2πx)` with its first two
-derivatives on both cells.  The kernel's evaluation of `fno` takes about a minute and up to 14 GB,
-beyond the default budget of heartbeats.
+derivatives on both cells.  The kernel's evaluation of `fno` needs more than the default budget of
+heartbeats.
 -/
 
 namespace Library.Numerics.Fourier.Fno
@@ -30,8 +30,7 @@ theorem sinNet1_accepted :
 
 /-- **The accepted example with the fixed input.**  On the two cells of `{0, 1/2, 1}`, `fno`
 accepts the jets of `sin(2πx)` with `net1`, and its output jets enclose the network's exact model
-applied to `sin(2πx)` with its first two derivatives.  The proof is a term because the same term
-after `intro q r` took the kernel about 95 s to check, as long as the evaluation of `fno`. -/
+applied to `sin(2πx)` with its first two derivatives. -/
 theorem sinNet1_example :
     let q := trigJets halfMesh 1.0 sinRe sinRe sinIm sinIm
     let r := fno halfMesh 1.0 q.vlo q.vhi q.d1lo q.d1hi q.d2lo q.d2hi net1Kinds net1Widths

@@ -9,8 +9,8 @@ The network.  `validFno_iff` reads the input check as `ValidFno`, `totalSize_eq`
 layers' sizes as `offset`, and `fno_sound_spec` states `FnoSound` for the Lean function by induction
 over the loop of the layers: after `l` accepted layers, the state holds the parameters' position
 `offset l` and a valid field whose jets enclose `netMap … l z` for every family `z` that the input
-jets enclose, which is the finite induction of the paper's Appendix F with the jet family's `JetOn`
-as the invariant that each layer preserves (`layerJets_sound`).
+jets enclose, a finite induction with the jet family's `JetOn` as the invariant that each layer
+preserves (`layerJets_sound`).
 -/
 
 namespace Library.Numerics.Fourier.Fno
@@ -422,7 +422,7 @@ theorem pointwise_of_sound {xs : Array Float} {L : Float}
   obtain ⟨f₁, f₂, hf⟩ := hj
   exact (hf x hxi).2.2.1
 
-/-- **The robustness bound of the paper's Appendix F.**  For an accepted result that meets
+/-- **The robustness bound.**  For an accepted result that meets
 `FnoSound`, such as the export's result under `fno_master`, and a bound `δ` of the widths of the
 value intervals of output channel `c` on all cells, the exact models of any two families `z` and
 `z₀` that the input jets enclose differ in channel `c` by at most `δ` at every point of `[0, L]`. -/

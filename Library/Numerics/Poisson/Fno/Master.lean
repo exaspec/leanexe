@@ -38,7 +38,9 @@ includes every network with an unsupported layer; with status 0 or 2, for every 
 input jets enclose, the bound is at least `δ + L² ε / 8` for the reported words and bounds the
 distance of the network's exact continuum prediction from every solution of the Dirichlet problem
 at every point of `[0, L]`; status 0 exactly when that bound is at most the tolerance as real
-numbers; and valid input within `PoissonFnoLimits` gets status 0 or 2. -/
+numbers; and valid input within `PoissonFnoLimits` gets status 0 or 2.  Status 3 means a rejection
+by the network or an interval: the codes follow the Poisson checkers, so 1 and 3 have the meanings
+that `fno` and `trigJets` give to 3 and 1. -/
 theorem fnoPoissonCheck_master :
     Verified.Master compiled.module compiled.tables "fnoPoissonCheck" compiled.fnoPoissonCheck.bound
       (fun _ : Array Float × Float × Array Float × Array Float × Array Float × Array Float ×

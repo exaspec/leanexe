@@ -242,11 +242,11 @@ The results are 14 and 18446744073709551614. The second determinant is
 
 [The file theorem](../x86/DirectX86/DetFile.lean) starts from the
 58-byte Wasm file. `Det.exact_object` identifies every byte of the
-1,072-byte object. The [image equality rule](../x86/DirectX86/ImageProof.lean)
+1,120-byte object. The [image equality rule](../x86/DirectX86/ImageProof.lean)
 checks the code and entry table before reusing the object reconstruction
 theorem. `Det.correct` locates the linked text and descriptor, checks the
 80-byte charge and 56-byte reservation and identifies the 147-byte body
-starting at offset 49 of the 263-byte text.
+starting at offset 98 of the 305-byte text.
 
 [The body proof](../x86/DirectX86/DetBody.lean) composes four local
 reads, two multiplies and a subtraction. All 20 fetched instructions
@@ -254,6 +254,10 @@ are covered. Slots 0 through 3 contain the arguments in source order.
 The initial contents of scratch slots 4 through 6 are arbitrary.
 `Det.computes` states that the resulting slot 4 holds exactly the word
 returned by `Wasm.run` for any host and store and every positive fuel.
+The compiler uses individual loads and stores for up to eight arguments
+when the function has no extra locals, and for a single result. Larger
+argument lists, local initialization and multiple results retain the
+compact string instructions.
 The native execution rule starts after the argument copy and stops
 before the result copy. It assumes the mapped code and aligned frame
 described in [the composition rules](#composing-straight-line-stack-code).

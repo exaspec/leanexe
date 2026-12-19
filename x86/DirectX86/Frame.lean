@@ -22,6 +22,18 @@ structure Frame where
   locals : List ValueType
   results : List ValueType
 
+/-- Fixed displacements keep each short argument transfer independently
+checkable. The vector and stack frame do not overlap. -/
+def argumentBytes (i : Nat) : List UInt8 :=
+  [0x48,0x8b,0x86] ++ word (8*i) ++ [0x48,0x89,0x84,0x24] ++ word (8*i)
+
+def argumentsBytes : Nat → List UInt8
+  | 0 => []
+  | n+1 => argumentsBytes n ++ argumentBytes n
+
+def resultBytes (i : Nat) : List UInt8 :=
+  [0x48,0x8b,0x84,0x24] ++ word (8*i) ++ [0x49,0x89,0x45,0]
+
 def enter (f : Function) : Build Frame := do
   let locals := f.params ++ f.locals
   if (locals.length + f.results.length + 4) * 8 ≥ 2^31 then throw "frame too large"
@@ -33,11 +45,14 @@ def enter (f : Function) : Build Frame := do
   raw [0x41,0x54, 0x41,0x55, 0x49,0x89,0xfc, 0x49,0x89,0xf5, 0x48,0x81,0xec]
   let reservePos ← here
   raw (word 0)
-  raw [0x48,0x89,0xe7]  -- RDI = RSP
-  if !f.params.isEmpty then
-    raw ([0xb9] ++ word f.params.length ++ [0xf3,0x48,0xa5]) -- rep movsq
-  if !f.locals.isEmpty then
-    raw ([0x31,0xc0,0xb9] ++ word f.locals.length ++ [0xf3,0x48,0xab]) -- rep stosq
+  if f.locals.isEmpty && f.params.length ≤ 8 then
+    raw (argumentsBytes f.params.length)
+  else
+    raw [0x48,0x89,0xe7]  -- RDI = RSP
+    if !f.params.isEmpty then
+      raw ([0xb9] ++ word f.params.length ++ [0xf3,0x48,0xa5]) -- rep movsq
+    if !f.locals.isEmpty then
+      raw ([0x31,0xc0,0xb9] ++ word f.locals.length ++ [0xf3,0x48,0xab]) -- rep stosq
   return ⟨budgetPos, reservePos, ← fresh, ← fresh, ← fresh, ← fresh, locals, f.results⟩
 
 def fault (f : Frame) (code : UInt8) : Build Unit := do
@@ -48,8 +63,11 @@ def leave (f : Frame) (extraWords : Nat := 0) : Build Unit := do
   mark f.returned
   if !f.results.isEmpty then
     let _ ← slot (f.locals.length + f.results.length - 1)
-    raw ([0x4c,0x89,0xef, 0x48,0x8d,0xb4,0x24] ++ word (8*f.locals.length) ++
-      [0xb9] ++ word f.results.length ++ [0xf3,0x48,0xa5])
+    if f.results.length == 1 then
+      raw (resultBytes f.locals.length)
+    else
+      raw ([0x4c,0x89,0xef, 0x48,0x8d,0xb4,0x24] ++ word (8*f.locals.length) ++
+        [0xb9] ++ word f.results.length ++ [0xf3,0x48,0xa5])
   raw [0x31,0xc0]
   jump f.exit
   mark f.bounds

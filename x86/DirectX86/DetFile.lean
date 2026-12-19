@@ -52,13 +52,13 @@ def placed (obj exe : Disk) : Bool :=
   match locate obj exe .code with
   | none => false
   | some pos =>
-    obj.length 1 == 263 && exe.read (pos+1) 4 == 80 && exe.read (pos+34) 4 == 56 &&
-      exe.agrees (pos+49) 147 code.toByteArray
+    obj.length 1 == 305 && exe.read (pos+1) 4 == 80 && exe.read (pos+34) 4 == 56 &&
+      exe.agrees (pos+98) 147 code.toByteArray
 
 theorem body_bytes {o e : Disk} {pos : Nat} (found : locate o e .code = some pos)
     (ok : placed o e = true) :
-    o.length 1 = 263 ∧ e.read (pos+1) 4 = 80 ∧ e.read (pos+34) 4 = 56 ∧
-      code = e.bytes (pos+49) 147 := by
+    o.length 1 = 305 ∧ e.read (pos+1) 4 = 80 ∧ e.read (pos+34) 4 = 56 ∧
+      code = e.bytes (pos+98) 147 := by
   simp only [placed, found, Bool.and_eq_true, beq_iff_eq] at ok
   obtain ⟨⟨⟨len, charge⟩, size⟩, same⟩ := ok
   have bytes := Disk.agrees_bytes same
@@ -72,12 +72,12 @@ theorem correct :
     selected source 0 fn.numParams = none ∧
     Object.compileObject wasm = .ok obj.contents ∧ Artifacts wasm source obj exe ∧
     Budget.Guarded source obj exe ∧
-    ∃ pos, locate obj exe .code = some pos ∧ obj.length 1 = 263 ∧
+    ∃ pos, locate obj exe .code = some pos ∧ obj.length 1 = 305 ∧
       exe.read (pos+1) 4 = 80 ∧ exe.read (pos+34) 4 = 56 ∧
       ∀ ws : Slot.Words,
         (output ws).words 4 = ws 0 * ws 3 - ws 1 * ws 2 ∧
         (∀ f : Frame, f.locals = fn.params →
-          Slot.Segment (context f ws) (input ws) (output ws) fn.body (exe.bytes (pos+49) 147) 7 20) ∧
+          Slot.Segment (context f ws) (input ws) (output ws) fn.body (exe.bytes (pos+98) 147) 7 20) ∧
         ∀ {α : Type} (fuel : Nat) (st : Store α) (env : HostEnv α),
           Wasm.run (fuel+1) source 0 st [.i64 (ws 3), .i64 (ws 2), .i64 (ws 1), .i64 (ws 0)] env =
             .Success [.i64 (ws 0 * ws 3 - ws 1 * ws 2)] st := by
@@ -95,7 +95,7 @@ callee's label numbers are irrelevant to the straight-line computation. -/
 theorem computes :
     ∃ pos, locate obj exe .code = some pos ∧
       ∀ ws : Slot.Words,
-        Slot.Interval 7 ws (output ws).words (exe.bytes (pos+49) 147) 20 ∧
+        Slot.Interval 7 ws (output ws).words (exe.bytes (pos+98) 147) 20 ∧
         ∀ {α : Type} (fuel : Nat) (st : Store α) (env : HostEnv α),
           Wasm.run (fuel+1) source 0 st [.i64 (ws 3), .i64 (ws 2), .i64 (ws 1), .i64 (ws 0)] env =
             .Success [.i64 ((output ws).words 4)] st := by

@@ -1,6 +1,6 @@
 import DirectX86.DetBody
 import DirectX86.ImageProof
-import DirectX86.BudgetFile
+import DirectX86.StackArtifact
 import LeanExe.Pipeline.FileBytes
 
 /-! An unconditional compiler-to-object equality. The image check covers
@@ -39,6 +39,14 @@ theorem image : compile source = .ok ⟨obj.text, #[0]⟩ :=
 
 theorem exact_object : Object.compileObject wasm = .ok obj.contents :=
   files.exact (by decide +kernel) image
+
+/-- The generic expression certificate recovers the linked interval
+without any determinant-specific byte offset. -/
+theorem certified : StackArtifact wasm source obj exe 0 fn 4 7 expression :=
+  files.stack_function exact_object (Budget.guarded files (by decide +kernel))
+    rfl ⟨rfl, rfl, rfl, certificate.1.symm⟩ stack_path (by decide +kernel)
+
+#print axioms certified
 
 def placed (obj exe : Disk) : Bool :=
   match locate obj exe .code with

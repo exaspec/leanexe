@@ -1,3 +1,4 @@
+import DirectX86.ExportRule
 import DirectX86.LinearPass
 import DirectX86.VerifiedCoverage
 import DirectX86.PureFiles
@@ -67,5 +68,34 @@ end DetPlus
 #print axioms MutableSum.kept_body
 #print axioms DetPlus.needs_nested_proof
 #print axioms DetPlus.checked_inner
+
+
+/- The same machine continuation rule on all three compiler paths. -/
+open LeanExe.X86.Slot
+
+theorem Madd.export_rule :
+    ExportRule Madd.wasm Madd.source Madd.obj Madd.exe "madd" Madd.fn id
+      (fun w : Words => w 0 * w 1 + w 2) := by
+  obtain ⟨_, found, _, _, _, _, extra, run⟩ := Madd.correct
+  refine Madd.files.verified_export (by decide +kernel) Madd.verified_object found rfl ?_
+  intro w
+  exact ⟨extra, (run (w 0) (w 1) (w 2)).2⟩
+
+theorem Det.export_rule :
+    ExportRule Det.wasm Det.source Det.obj Det.exe "det" Det.fn id
+      (fun w : Words => w 0 * w 3 - w 1 * w 2) := by
+  refine Det.files.verified_export (i := 0) (by decide +kernel) Det.verified_object rfl rfl ?_
+  intro w
+  exact ⟨0, Det.run (w 0) (w 1) (w 2) (w 3)⟩
+
+theorem MutableSum.export_rule :
+    ExportRule MutableSum.wasm MutableSum.source MutableSum.obj MutableSum.exe "step" MutableSum.fn
+      (fun x : UInt64 × UInt64 => pairWords x.1 x.2) (fun x => x.1 + x.2) :=
+  MutableSum.files.verified_export (i := 0) (by decide +kernel) MutableSum.certified rfl rfl
+    (fun x => MutableSum.step x.1 x.2)
+
+#print axioms Madd.export_rule
+#print axioms Det.export_rule
+#print axioms MutableSum.export_rule
 
 end LeanExe.X86

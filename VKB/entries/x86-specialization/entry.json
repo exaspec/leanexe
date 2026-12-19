@@ -103,6 +103,7 @@
     "x86/DirectX86/CompiledRegister.lean": ["LeanExe.X86.Register.selected_run", "LeanExe.X86.Register.selected_signature", "LeanExe.X86.Link.image_register", "LeanExe.X86.Link.Artifacts.compiled_register"],
     "x86/DirectX86/Coverage.lean": ["LeanExe.X86.Native.hasCallProof", "LeanExe.X86.Native.covered", "LeanExe.X86.Native.Object.compilePure"],
     "x86/DirectX86/Backend.lean": ["LeanExe.X86.Native.function_contract", "LeanExe.X86.Native.Object.compiled_contracts", "LeanExe.X86.Native.Object.compilePure_iff", "LeanExe.X86.Native.Object.compilePure_correct"],
+    "x86/DirectX86/PureFiles.lean": ["LeanExe.X86.Madd.certified_object", "LeanExe.X86.Det.certified_object", "LeanExe.X86.DetPlus.needs_composition"],
     "x86/DirectX86/NearCall.lean": ["LeanExe.X86.Runtime.callGuard", "LeanExe.X86.Runtime.nearCall"],
     "x86/DirectX86/CallSite.lean": ["LeanExe.X86.Link.DirectCall.enter"],
     "x86/DirectX86/PreparedCall.lean": ["LeanExe.X86.Link.PreparedCall.enter", "LeanExe.X86.Link.Temporaries.enter"],

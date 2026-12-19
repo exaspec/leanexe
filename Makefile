@@ -1447,6 +1447,24 @@ x86-compile: x86-object
 x86-invoke: x86-compile
 	$(X86_CC) x86/native.c x86/invoke.c "$(X86_OUT).o" -o "$(X86_OUT)"
 
+# Accept only import-free modules with a complete generic call proof per function.
+.PHONY: x86-compile-pure x86-pure-check
+x86-compile-pure:
+	test -n "$(WASM)"
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Backend
+	mkdir -p "$(dir $(X86_OUT))"
+	$(X86_LEAN) --run x86/Pure.lean "$(WASM)" "$(X86_OUT).o"
+
+x86-pure-check: x86-det-proof x86-madd-proof x86-det-plus-proof
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Backend
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/PureFiles.olean x86/DirectX86/PureFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.PureFiles
+	$(X86_LEAN) --run x86/Pure.lean $(X86_DET)/det.wasm $(X86_DET)/pure.o
+	cmp $(X86_DET)/det.o $(X86_DET)/pure.o
+	$(X86_LEAN) --run x86/Pure.lean $(X86_MADD)/madd.wasm $(X86_MADD)/pure.o
+	cmp $(X86_MADD)/madd.o $(X86_MADD)/pure.o
+
 .PHONY: x86-scalars
 x86-scalars:
 	cmp lean-toolchain x86/lean-toolchain
@@ -1595,7 +1613,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check -j1
+	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-record-proofs x86-commands-check x86-pure-check -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

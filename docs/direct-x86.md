@@ -198,6 +198,50 @@ label, also an instruction start. The proof partitions the bytes on both
 sides of the instruction. It does not establish that the compiler chose
 the right Wasm label or recorded every branch.
 
+### Which call proofs come with an object?
+
+[Object.compiled_contracts](../x86/DirectX86/Backend.lean) starts from
+a single hypothesis, `Object.compileObject src = .ok obj`. The proof
+recovers a decoded module, a compiler image and an ELF descriptor.
+It identifies the emitted text at offset 64 in the returned object and
+proves that Rattle decodes it. It supplies a dispatch theorem for each
+import. Given a copy of that exact text at any file position, it gives
+a `FunctionContract` for every defined function. The caller need not
+supply the compiler image, an expression tree or a second compilation.
+
+Each function contract gives an entry offset, a bound on its extent,
+the frame rules and a five-instruction rejection theorem if its budget
+is too small. For a function recognized by one of the two expression
+paths it also supplies `ImplementsCall`. This disjunction identifies
+the chosen path and gives its full `RunsRegister` or `RunsLinked` rule
+through the return, with the count of executed instructions. Both
+rules relate the machine result to `Wasm.run` for arbitrary argument
+words under the calling assumptions below. A function without a
+recognized expression still gets the frame contract.
+
+To require the execution rule for **every** defined function before
+writing an object, use the optional import-free mode.
+
+```sh
+make x86-det
+make x86-compile-pure WASM=build/x86/det/det.wasm X86_OUT=build/x86/checked
+cmp build/x86/det/det.o build/x86/checked.o
+```
+
+[Object.compilePure_iff and compilePure_correct](../x86/DirectX86/Backend.lean)
+prove that the mode accepts exactly successful ordinary compilations
+with no imports and [automatic coverage](../x86/DirectX86/Coverage.lean)
+of every defined function. The output object is byte-for-byte identical
+to ordinary compilation. The coverage check includes unexported functions.
+This is a sufficient criterion for machine execution proofs. A module
+outside it can still have a dedicated proof.
+
+Run `make x86-pure-check` for [certificates on real artifacts](../x86/DirectX86/PureFiles.lean).
+`Madd.certified_object` uses the register path and `Det.certified_object`
+uses the stack path. `DetPlus.needs_composition` proves the automatic
+mode declines the out-of-line wrapper. Its [separate proof](#a-value-live-across-a-native-call)
+composes the inner and outer function contracts.
+
 ### Worked example with complete compiler equality
 
 `make x86-madd-proof` builds and links [a three-argument multiply-add
@@ -948,6 +992,7 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
+| `x86-pure-check` | Automatic all-function contracts and byte equality for the two proof paths |
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |

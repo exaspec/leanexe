@@ -38,6 +38,41 @@ def globalWord (g : GlobalDecl) : Except String Nat := do
   | .i64 v | .f64 v => return v.toNat
   | _ => throw "non-numeric global"
 
+/-- Construct the specification without intermediate array prefixes.
+List.toByteArray is the native implementation of the same operation. -/
+def block (xs : List UInt8) : ByteArray := ⟨⟨xs⟩⟩
+
+@[csimp] theorem block_eq_toByteArray : block = List.toByteArray := by
+  funext xs
+  apply ByteArray.ext
+  apply Array.toList_inj.mp
+  exact (List.toList_data_toByteArray (l := xs)).symm
+
+/-- Concatenate records without quadratic chains of Array.push in kernel
+reduction. Compiled code uses the proved array implementation below. -/
+def pack (parts : List ByteArray) : ByteArray :=
+  ⟨⟨parts.flatMap (fun p => p.data.toList)⟩⟩
+
+def fastPack (parts : List ByteArray) : ByteArray :=
+  parts.foldl (· ++ ·) {}
+
+theorem pack_contents (parts : List ByteArray) :
+    (pack parts).data.toList = parts.flatMap (fun p => p.data.toList) := rfl
+
+@[csimp] theorem pack_eq_fastPack : pack = fastPack := by
+  have fold (parts : List ByteArray) (init : ByteArray) :
+      (parts.foldl (· ++ ·) init).data.toList =
+        init.data.toList ++ parts.flatMap (fun p => p.data.toList) := by
+    induction parts generalizing init with
+    | nil => simp
+    | cons p ps ih => simp only [List.foldl_cons, ih, ByteArray.toList_data_append,
+        List.flatMap_cons, List.append_assoc]
+  funext parts
+  apply ByteArray.ext
+  apply Array.toList_inj.mp
+  rw [pack_contents, fastPack, fold]
+  rfl
+
 def describe (m : Module) (image : Image) : Except String ByteArray := do
   if m.startFunc.isSome || !m.extraMemories.isEmpty || !m.elements.isEmpty then
     throw "module outside the LeanExe scalar encoding profile"
@@ -50,22 +85,22 @@ def describe (m : Module) (image : Image) : Except String ByteArray := do
     m.tableExports.map (fun (name, i) => (name, 1, i)) ++
     m.memoryExports.map (fun (name, i) => (name, 2, i)) ++
     m.globalExports.map (fun (name, i) => (name, 3, i))
-  let mut out := (longs [2, pages, cap, m.globals.length, mem.data.length, m.imports.length,
-    count, exports.length]).toByteArray
+  let mut parts := [block (longs [2, pages, cap, m.globals.length, mem.data.length, m.imports.length,
+    count, exports.length])]
   for g in m.globals do
-    out := append out (q (← globalWord g))
+    parts := block (q (← globalWord g)) :: parts
   for seg in mem.data do
     let some off := seg.offset | throw "passive data"
     unless seg.memIdx == 0 && seg.offsetExpr.isEmpty && off.toNat + seg.bytes.length ≤ pages * 65536 do
       throw "active data outside initial memory"
-    out := blob (append out (q off.toNat)) seg.bytes.toByteArray
+    parts := blob (block (q off.toNat)) (block seg.bytes) :: parts
   for i in [:count] do
     let (ps, rs) ← signature m i
     let some entry := image.entries[i]? | throw s!"missing function {i}"
-    out := append out (longs [entry, ps.length, rs.length])
-    out := pad (append out (← (ps ++ rs).mapM tag))
+    let record := longs [entry, ps.length, rs.length] ++ (← (ps ++ rs).mapM tag)
+    parts := pad (block record) :: parts
   for im in m.imports do
-    out := blob (blob out im.module.toUTF8) im.name.toUTF8
+    parts := blob (blob {} im.module.toUTF8) im.name.toUTF8 :: parts
   -- Ordered comparison reduces in the kernel when checking a file.
   -- String.hash is opaque.
   let mut names : Std.TreeSet String := {}
@@ -84,8 +119,8 @@ def describe (m : Module) (image : Image) : Except String ByteArray := do
       let some g := m.globals[i]? | throw s!"missing global {name}"
       ty := (← tag (← globalType g)).toNat
       writable := if g.isMut then 1 else 0
-    out := blob (append out (longs [i,kind,ty,writable])) name.toUTF8
-  return out
+    parts := blob (block (longs [i,kind,ty,writable])) name.toUTF8 :: parts
+  return pack parts.reverse
 
 def shdr (name kind flags offset len align : Nat) (link info entry : Nat := 0) : List UInt8 :=
   words [name,kind] ++ longs [flags,0,offset,len] ++ words [link,info] ++ longs [align,entry]
@@ -94,13 +129,13 @@ def symbol (name : Nat) (kind : UInt8) (index len : Nat) : List UInt8 :=
   word name ++ [kind,0] ++ shorts [index] ++ longs [0,len]
 
 def strings (names : List String) : ByteArray :=
-  (0 :: names.flatMap fun name => name.toUTF8.data.toList ++ [0]).toByteArray
+  block (0 :: names.flatMap fun name => name.toUTF8.data.toList ++ [0])
 
 /-- Everything except the text. Its size suffices to construct the header,
 alignment, metadata, string and symbol tables, and section headers. -/
 def envelope (size : Nat) (info : ByteArray) : ByteArray × ByteArray := Id.run do
-  let sym := (List.replicate 24 0 ++ symbol 1 0x12 1 size ++
-    symbol 9 0x11 2 info.size).toByteArray
+  let sym := block (List.replicate 24 0 ++ symbol 1 0x12 1 size ++
+    symbol 9 0x11 2 info.size)
   let names := strings ["lx_code", "lx_info"]
   let sections := strings [".text",".rodata",".symtab",".strtab",".shstrtab",".note.GNU-stack"]
   let gap := List.replicate ((8 - size % 8) % 8) (0 : UInt8)
@@ -108,14 +143,14 @@ def envelope (size : Nat) (info : ByteArray) : ByteArray × ByteArray := Id.run 
   let symbols := rodata + info.size
   let str := symbols + sym.size
   let shstr := str + names.size
-  let bytes := pad (info ++ sym ++ names ++ sections)
+  let bytes := pad (pack [info, sym, names, sections])
   let header := [0x7f,0x45,0x4c,0x46,2,1,1] ++ List.replicate 9 0 ++
     shorts [1,62] ++ word 1 ++ longs [0,0,rodata+bytes.size] ++ word 0 ++ shorts [64,0,0,64,7,5]
   let table := List.replicate 64 0 ++
     shdr 1 1 6 64 size 16 ++ shdr 7 1 2 rodata info.size 8 ++
     shdr 15 2 0 symbols sym.size 8 4 1 24 ++ shdr 23 3 0 str names.size 1 ++
     shdr 31 3 0 shstr sections.size 1 ++ shdr 41 1 0 64 0 1
-  return (header.toByteArray, gap.toByteArray ++ bytes ++ table.toByteArray)
+  return (header.toByteArray, pack [gap.toByteArray, bytes, block table])
 
 def elf (code info : ByteArray) : ByteArray :=
   let (head, tail) := envelope code.size info

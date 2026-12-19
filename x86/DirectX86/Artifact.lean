@@ -27,14 +27,14 @@ theorem elf_payload (code info : ByteArray) :
   have layout (hdr : List UInt8) (symbols names sections table : ByteArray)
       (len : hdr.length = 64) :
       ∃ head tail : List UInt8, head.length = 64 ∧
-        (hdr.toByteArray ++ code ++ ((List.replicate ((8 - code.size % 8) % 8) (0 : UInt8)).toByteArray ++
-          pad (info ++ symbols ++ names ++ sections) ++
-          table)).data.toList = head ++ code.data.toList ++
+        (hdr.toByteArray ++ code ++ pack [
+          (List.replicate ((8 - code.size % 8) % 8) (0 : UInt8)).toByteArray,
+          pad (pack [info, symbols, names, sections]), table]).data.toList = head ++ code.data.toList ++
             List.replicate ((8 - code.size % 8) % 8) 0 ++ info.data.toList ++ tail := by
     refine ⟨hdr, ?_, len, ?_⟩
     rotate_left
     simp only [ByteArray.toList_data_append, List.toList_data_toByteArray,
-      pad_contents, List.append_assoc]
+      pack_contents, List.flatMap_cons, List.flatMap_nil, pad_contents, List.append_assoc]
     rfl
   unfold elf envelope
   apply layout

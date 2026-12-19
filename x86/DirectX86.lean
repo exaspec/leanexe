@@ -20,3 +20,4 @@ public import DirectX86.FrameCall
 public import DirectX86.StackInvoke
 public import DirectX86.CallReject
 public import DirectX86.RecognizeProof
+public import DirectX86.CompiledCall

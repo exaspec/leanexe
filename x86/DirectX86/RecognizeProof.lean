@@ -22,16 +22,16 @@ theorem combine_program (op : BinOp) {s u : List Expr} (h : combine op s = some 
     simp [flatten, Expr.program, List.append_assoc]
   · contradiction
 
-theorem consume_program {s u : List Expr} {i : Wasm.Instruction} (h : consume s i = some u) :
+theorem parseStep_program {s u : List Expr} {i : Wasm.Instruction} (h : parseStep s i = some u) :
     flatten u = flatten s ++ [i] := by
-  unfold consume at h
+  unfold parseStep at h
   split at h
   · cases h; rfl
   · cases h; rfl
   all_goals first | contradiction | exact combine_program _ h
 
 theorem fold_program {s u : List Expr} {body : Wasm.Program}
-    (h : body.foldlM consume s = some u) : flatten u = flatten s ++ body := by
+    (h : body.foldlM parseStep s = some u) : flatten u = flatten s ++ body := by
   induction body generalizing s with
   | nil =>
     change some s = some u at h
@@ -40,7 +40,7 @@ theorem fold_program {s u : List Expr} {body : Wasm.Program}
   | cons i rest ih =>
     rw [List.foldlM_cons] at h
     obtain ⟨mid, step, tail⟩ := Option.bind_eq_some_iff.mp h
-    rw [ih tail, consume_program step, List.append_assoc, List.singleton_append]
+    rw [ih tail, parseStep_program step, List.append_assoc, List.singleton_append]
 
 theorem recognized {fn : Wasm.Function} {t : Expr} (h : recognize fn = some t) :
     Signature fn fn.params.length t := by

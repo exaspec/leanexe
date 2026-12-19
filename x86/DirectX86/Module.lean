@@ -1,7 +1,7 @@
 module
 
 public import DirectX86.Control
-public import DirectX86.FrameCheck
+public import DirectX86.Recognize
 public import DirectX86.DecodeNative
 
 @[expose] public section
@@ -73,10 +73,27 @@ def Image.frameOK (image : Image) (idx : Nat) (fn : Function) (extra : Nat) : Bo
         (image.code.extract (start + 17) (start + 38)).data.toList
         (image.code.extract (stop - 21) stop).data.toList
 
+/-- Validate recognized stack expressions on the patched text, using
+the same checks as the execution theorem. Other functions retain
+the general frame and instruction checks. -/
+def Image.expressionOK (image : Image) (idx : Nat) (fn : Function) : Bool :=
+  match Slot.recognize fn with
+  | none => true
+  | some t =>
+    match image.entries[idx]? with
+    | none => false
+    | some start =>
+      let stop := image.entries[idx+1]?.getD image.code.size
+      let size := readWord image.code (start + 34)
+      let bytes := Slot.stackBytes fn.params.length t
+      Slot.checkExpr fn size t &&
+        start + 38 + bytes.length + 41 == stop &&
+        (image.code.extract (start+38) (start+38+bytes.length)).data.toList == bytes
+
 def Image.functionOK (image : Image) (m : Module) (item : Function × Nat) : Bool :=
   let index := m.imports.length + item.2
   match selected m index item.1.numParams with
-  | none => image.frameOK index item.1 0
+  | none => image.frameOK index item.1 0 && image.expressionOK index item.1
   | some t => image.frameOK index item.1 (peak t) && image.bodyOK index item.1 t
 
 /-- Validate import stubs, frames and selected register bodies in the patched text. -/
@@ -84,7 +101,7 @@ def checkImage (m : Module) (image : Image) : Except String Image :=
   if !(List.range m.imports.length).all image.importOK then
     .error "incorrect import entry or stub"
   else if !m.funcs.zipIdx.all (image.functionOK m) then
-    .error "incorrect frame or register body"
+    .error "incorrect frame or checked function body"
   else .ok image
 
 def compile (m : Module) (depth : Nat := 4096) : Except String Image := do

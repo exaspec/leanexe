@@ -20,6 +20,16 @@ theorem compile_function {m : Module} {depth i : Nat} {fn : Function} {image : I
       ∀ t, selected m idx fn.numParams = some t → image.bodyOK idx fn t = true := by
   have ok := (compile_checks h).2 (fn, i) (List.mk_mem_zipIdx_iff_getElem?.mpr atFn)
   cases sel : selected m (m.imports.length + i) fn.numParams <;>
-    simp [Image.functionOK, extraWords, sel] at ok ⊢ <;> exact ok
+    simp [Image.functionOK, extraWords, sel] at ok ⊢
+  · exact ok.1
+  · exact ok
+
+theorem compile_expression {m : Module} {depth i : Nat} {fn : Function} {image : Image}
+    (h : compile m depth = .ok image) (atFn : m.funcs[i]? = some fn)
+    (stack : selected m (m.imports.length + i) fn.numParams = none) :
+    image.expressionOK (m.imports.length + i) fn = true := by
+  have ok := (compile_checks h).2 (fn, i) (List.mk_mem_zipIdx_iff_getElem?.mpr atFn)
+  simp only [Image.functionOK, stack, Bool.and_eq_true] at ok
+  exact ok.2
 
 end LeanExe.X86.Native

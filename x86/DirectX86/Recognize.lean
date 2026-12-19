@@ -14,7 +14,7 @@ def combine (op : BinOp) : List Expr → Option (List Expr)
   | right :: left :: rest => some (.bin op left right :: rest)
   | _ => none
 
-def consume (stack : List Expr) : Wasm.Instruction → Option (List Expr)
+def parseStep (stack : List Expr) : Wasm.Instruction → Option (List Expr)
   | .localGet i => some (.read i :: stack)
   | .constI64 x => some (.lit x :: stack)
   | .addI64 => combine .add stack
@@ -29,7 +29,7 @@ def recognize (fn : Wasm.Function) : Option Expr := do
   let k := fn.params.length
   guard (k ≤ 8 && decide (fn.params = List.replicate k .i64) &&
     fn.locals.isEmpty && decide (fn.results = [.i64]))
-  let [t] ← fn.body.foldlM consume [] | none
+  let [t] ← fn.body.foldlM parseStep [] | none
   return t
 
 def stackBytes (k : Nat) (t : Expr) : List UInt8 :=

@@ -26,12 +26,12 @@ theorem Indexed.nullRead (idx : Indexed s) : Indexed s.nullRead := by
   · change (s.ls.set 9 _)[5]? = some (.i64 (s.ws 6))
     simpa [List.getElem?_set] using idx.width
 
-theorem Indexed.marked (idx : Indexed s) (env : Wasm.HostEnv α)
+theorem Indexed.marked (t : Snapshot α) (idx : Indexed s) (env : Wasm.HostEnv α)
     (child rest : Wasm.Program) (fuel : Nat)
     (mask : s.ls[6]? = some (.i64 (s.ws 7))) (setBit : bit (s.ws 7) (s.ws 9) ≠ 0)
-    (runs : Wasm.exec fuel m s.st s.frame child env = .Fallthrough s.st s.nullRead.frame) :
+    (runs : Wasm.exec fuel m s.st s.frame child env = .Fallthrough t.st t.frame) :
     Wasm.exec (fuel+1) m s.st s.frame (maskProgram child ++ rest) env =
-      Wasm.exec (fuel+1) m s.st s.nullRead.frame rest env := by
+      Wasm.exec (fuel+1) m t.st t.frame rest env := by
   have getMask : s.frame.get 7 = some (.i64 (s.ws 7)) := by
     simpa [Snapshot.frame, idx.params, idx.locals] using mask
   have getIndex : ({s.frame with values := .i64 (s.ws 7) :: s.frame.values} : Wasm.Locals).get 9 =
@@ -71,7 +71,7 @@ theorem null_read {f : Native.Frame} {one two three updateCode : List UInt8}
   rw [zeroWord] at result
   constructor
   · intro rest
-    exact idx.marked env _ rest (fuel+1) mask setBit
+    exact Indexed.marked s.nullRead idx env _ rest (fuel+1) mask setBit
       (result.1.trans (null_source m fuel s.st env _ _ drop))
   · have before := marked (tested s.ws) (show 15 ≤ n by omega) setBit
     have last := null_tail (reloaded (loaded s.skip.ws 0)).words

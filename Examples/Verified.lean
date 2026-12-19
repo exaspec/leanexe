@@ -6,6 +6,7 @@ public import Examples.Convert.Compiled
 public import Examples.ExactBounds.Compiled
 public import Examples.ExactBounds.GridCall
 public import Examples.ExactBounds.GridExamples
+public import Examples.ExactBounds.Relative
 public import Examples.Below100.Compiled
 public import Examples.RemoveZero.Compiled
 public import Examples.Binary32.Compiled

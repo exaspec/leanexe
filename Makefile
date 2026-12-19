@@ -1524,6 +1524,7 @@ x86-verified-check: x86-pure-check x86-mutable-sum-proof
 	lake -d x86 -R -K leanThreads=1 build DirectX86.LinearPass DirectX86.VerifiedCoverage DirectX86.ExportRule
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/VerifiedFiles.olean x86/DirectX86/VerifiedFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.VerifiedFiles
+	$(X86_LEAN) --run x86/VerifiedCases.lean
 	$(X86_LEAN) --run x86/Verified.lean $(X86_DET)/det.wasm $(X86_DET)/verified.o
 	cmp $(X86_DET)/det.o $(X86_DET)/verified.o
 	$(X86_LEAN) --run x86/Verified.lean $(X86_MADD)/madd.wasm $(X86_MADD)/verified.o

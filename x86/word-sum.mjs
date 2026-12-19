@@ -38,6 +38,15 @@ try {
   closeSync(full)
 }
 
+// Close the reader before giving the child anything to print.
+const broken = spawn(exe, [], { timeout: 10000 })
+const brokenExit = once(broken, 'close')
+const readerClosed = once(broken.stdout, 'close')
+broken.stdout.destroy()
+await readerClosed
+broken.stdin.end('1\n')
+assert.deepEqual(await brokenExit, [7, null])
+
 const p = spawn(exe, [], { timeout: 10000 })
 const exited = once(p, 'close')
 const out = createInterface({ input: p.stdout })[Symbol.asyncIterator]()
@@ -52,4 +61,4 @@ try {
 } finally {
   if (p.exitCode === null) p.kill()
 }
-console.log('word-sum: interactive calls, wraparound, invalid inputs and 8192 prefixes passed')
+console.log('word-sum: interactive calls, wraparound, I/O errors, invalid inputs and 8192 prefixes passed')

@@ -1060,6 +1060,40 @@ write overlaps it. To use this inside a complete command proof, one
 must still reach this header with the stated resources and handle
 the continuation after the exit.
 
+#### Compiling and calling the enclosing block
+
+The [`recordScan` theorems](../x86/DirectX86/CountedFiles.lean) start
+34 bytes earlier. They take the entire record arm from the decoded
+function, including initialization of local 9 and the enclosing Wasm
+block. The proof compares the regenerated 1,306 bytes with the executable
+at the same position used for execution. The block compiler allocates
+its own exit label. Only the shared exit and bounds handler positions
+are supplied by the enclosing layout.
+
+[The production pass](../x86/DirectX86/SequenceAppend.lean) can be
+split at any instruction boundary in its input list. If a prefix
+leaves the original type stack, `Native.sequence_balance` runs the
+suffix on the exact intermediate builder. If the prefix closed the
+path or failed, `sequence_closed` and `sequence_failure` show that
+appending instructions cannot change the result. The proof includes
+structured control. A new invocation resets its operand stack base,
+so a prefix leaving extra operands needs the continuation from
+`sequence_split` instead.
+
+[The region check](../x86/DirectX86/CountedCompile.lean) returns both
+the linked equality and this compiler continuation. The equality covers
+the checked layout. Appending to the builder carries unresolved fixups
+forward. Linking a different enclosing layout requires a fresh link
+proof.
+
+Use [`CountedRun`](../x86/DirectX86/CountedRun.lean) with an arbitrary
+initial index, the initial resources for the reset snapshot and at
+least width plus five units of Talos fuel. After four initialization
+instructions the scan starts at zero. The outer block consumes the
+loop's break, so the result gives a Talos equality for every suffix.
+The native result at +1,306 composes with the next segment by
+`Path.bind`.
+
 ### From a caller to a function entry and back
 
 [Object.compiled_direct](../x86/DirectX86/CallAudit.lean) starts with a
@@ -1359,6 +1393,7 @@ are also available.
 | `x86-null-loop-proofs` | Prove the complete scan for interleaved scalar fields and null references |
 | `x86-store-proofs` | Check the pending-list store, fixup and bounds handler |
 | `x86-ref-proofs` | Prove the scan for mixed fields including live children and recover its heap writes |
+| `x86-counted-proofs` | Recompile and execute the initialized record block with compiler and source continuations |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |

@@ -17,3 +17,4 @@ public import DirectX86.UpdateWord
 public import DirectX86.FrameAdjust
 public import DirectX86.FrameBudget
 public import DirectX86.FrameStart
+public import DirectX86.FrameCall

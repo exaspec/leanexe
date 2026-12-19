@@ -556,8 +556,27 @@ prove subtraction and addition on the aligned, readable and writable
 word at offset 32. They handle both choices of repeating address
 translation. They require a Rattle CPU profile that rules out persisting
 new flags on a late store fault. The current restart rule assumes
-unchanged saved registers. Argument and result copies and composition
-of the complete call still need execution proofs.
+unchanged saved registers.
+
+#### Composing a call
+
+[FrameContract.call](../x86/DirectX86/FrameCall.lean) applies when the
+budget is sufficient. The caller supplies the frame contract, the CPU
+policy above, and executable bytes, the instance budget and aligned
+caller cells at separate addresses. The rule composes nine fetched
+instructions at entry and five at exit with a proof of the middle
+interval. A body that reaches the common exit after `n` instructions
+returns to the original caller in `n + 14`. Its status in `RAX` survives
+the return. The budget is restored, as are `R12`, `R13` and the caller's
+stack pointer after popping the return address.
+
+The middle interval starts at function offset 38 and ends 21 bytes
+before the next function or the end of the text. The proof must cover
+argument setup, the body, result handling and the jump to the exit.
+It must preserve the charged budget and the three saved words. This is
+a conditional rule. A body-only certificate does not discharge all of
+those obligations. The insufficient-budget path uses `Budget.guards`
+directly and needs no body proof.
 
 ### What the command file proofs establish
 

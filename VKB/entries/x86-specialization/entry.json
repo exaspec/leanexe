@@ -72,6 +72,9 @@
     "x86/DirectX86/FrameAdjust.lean": ["LeanExe.X86.Native.FrameContract.allocate", "LeanExe.X86.Native.FrameContract.release"],
     "x86/DirectX86/UpdateWord.lean": ["LeanExe.X86.UpdateWord.update"],
     "x86/DirectX86/FrameBudget.lean": ["LeanExe.X86.Budget.debit", "LeanExe.X86.Budget.credit"],
+    "x86/DirectX86/FrameStart.lean": ["LeanExe.X86.Native.FrameContract.startFrame"],
+    "x86/DirectX86/FrameFinish.lean": ["LeanExe.X86.Native.FrameContract.finish"],
+    "x86/DirectX86/FrameCall.lean": ["LeanExe.X86.Native.FrameContract.admitted", "LeanExe.X86.Native.FrameContract.call"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

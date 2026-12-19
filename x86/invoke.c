@@ -1,11 +1,13 @@
 #include "native.h"
 #include <errno.h>
 #include <inttypes.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 int main(int argc, char **argv) {
+    if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) return LX_RESOURCE;
     lx_instance s;
     int status = lx_init(&s, NULL, NULL);
     if (status) return status;
@@ -25,9 +27,12 @@ int main(int argc, char **argv) {
         if (errno || *end || end == arg || *arg < '0' || *arg > '9') status = LX_ARGUMENT;
     }
     if (!status) status = lx_call(&s, fn, v, slots);
+    for (size_t i = 0; !status && i < fn->results; i++) {
+        if (printf("%" PRIu64 "%c", v[i], i + 1 == fn->results ? '\n' : ' ') < 0)
+            status = LX_RESOURCE;
+    }
+    if (!status && fflush(stdout)) status = LX_RESOURCE;
     if (status) fprintf(stderr, "LeanExe x86 status %d\n", status);
-    else for (size_t i = 0; i < fn->results; i++)
-        printf("%" PRIu64 "%c", v[i], i + 1 == fn->results ? '\n' : ' ');
     free(v);
     lx_destroy(&s);
     return status;

@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { closeSync, openSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 
 const exe = process.argv[2]
@@ -27,6 +28,15 @@ for (let i = 0n; i < 8192n; ++i) {
   replies.push(acc + '\n')
 }
 check(lines.join(''), replies.join(''))
+
+const full = openSync('/dev/full', 'w')
+try {
+  const r = spawnSync(exe, [], { input: '1\n', stdio: ['pipe', full, 'pipe'], timeout: 10000 })
+  if (r.error) throw r.error
+  assert.equal(r.status, 7)
+} finally {
+  closeSync(full)
+}
 
 const p = spawn(exe, [], { timeout: 10000 })
 const exited = once(p, 'close')

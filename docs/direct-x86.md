@@ -45,6 +45,8 @@ The two calls print `674` and `25`. The [driver](../x86/invoke.c) takes a
 function name followed by unsigned decimal or `0x` words, one per argument.
 It writes all results as unsigned decimal words in source order. Supply
 floats as their IEEE bit patterns. Each process starts a new instance.
+The driver flushes stdout before reporting success. A failed write,
+including a broken pipe, returns status 7 (`LX_RESOURCE`).
 
 To embed a module, run `make x86-compile WASM=input.wasm X86_OUT=build/x86/myapp`.
 Link `build/x86/myapp.o` with [native.c](../x86/native.c) and your own
@@ -68,6 +70,7 @@ The output is `12`, `17`, `37`, one per line. The driver flushes each
 reply before reading the next line. A final line without a newline is
 accepted. A blank line, non-digit or value above 2⁶⁴−1 stops the
 command with status 6 after any previous replies.
+Input and output errors, including broken pipes, return status 7.
 
 [WordSum.running_sum](../x86/DirectX86/WordSumFile.lean) covers arbitrary
 finite sequences of words. For a stream starting at zero, output number

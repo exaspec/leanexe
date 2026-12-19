@@ -1,6 +1,7 @@
 /* Read unsigned decimal lines. The generated step updates v[0]. */
 #include "native.h"
 #include <inttypes.h>
+#include <signal.h>
 #include <stdio.h>
 
 static int stream(lx_instance *s, const lx_function *step) {
@@ -30,6 +31,7 @@ static int stream(lx_instance *s, const lx_function *step) {
 }
 
 int main(void) {
+    if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) return LX_RESOURCE;
     lx_instance s;
     int status = lx_init(&s, NULL, NULL);
     if (status) return status;

@@ -1382,6 +1382,7 @@ x86-madd-proof: x86-madd
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MaddFile
 	test "$$($(X86_MADD)/madd madd 6 7 5)" = 47
 	test "$$($(X86_MADD)/madd madd 18446744073709551615 2 3)" = 1
+	status=0; $(X86_MADD)/madd madd 6 7 5 >/dev/full || status=$$?; test $$status = 7
 
 .PHONY: x86-lower x86-rattle x86-poly
 x86-lower:

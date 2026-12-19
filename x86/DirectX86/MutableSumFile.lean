@@ -15,6 +15,11 @@ theorem installed : ∃ pos, locate obj exe .code = some pos ∧
 
 #print axioms installed
 
+theorem all_calls : Calls source obj exe true :=
+  (files.verified_calls (by decide +kernel) certified).2
+
+#print axioms all_calls
+
 theorem running_sum :
     Object.compileObject wasm = .ok obj.contents ∧ Artifacts wasm source obj exe ∧
     source.findExport "step" = some 0 ∧
@@ -22,8 +27,12 @@ theorem running_sum :
       StreamAt source fn 0 obj exe #[0] pos (· + ·)) ∧
     ∀ (xs : List UInt64) i, i < xs.length →
       (Link.scan (· + ·) 0 xs)[i]? = some ((xs.take (i+1)).foldl (· + ·) 0) := by
-  obtain ⟨pos, loc, ok⟩ := installed
-  exact ⟨exact_object, files, rfl, ⟨pos, by decide +kernel, loc, ok.stream rfl step⟩,
+  obtain ⟨entries, pos, table, loc, calls⟩ := all_calls
+  have tbl : obj.entries = some #[0] := by decide +kernel
+  rw [tbl] at table
+  cases table
+  have ok := calls 0 fn rfl rfl
+  exact ⟨exact_object, files, rfl, ⟨pos, tbl, loc, ok.stream rfl step⟩,
     WordSum.prefix_sum 0⟩
 
 #print axioms running_sum

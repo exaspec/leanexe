@@ -1,5 +1,6 @@
 import DirectX86.MutableSum
 import DirectX86.MutableFlow
+import DirectX86.VerifiedProof
 import DirectX86.ImageProof
 import LeanExe.Pipeline.FileBytes
 
@@ -60,5 +61,16 @@ theorem outside : Object.compilePure wasm ≠ .ok obj.contents := by
   contradiction
 
 #print axioms outside
+
+theorem certified : Object.compileVerified wasm = .ok obj.contents := by
+  refine Object.compileVerified_iff.mpr ⟨exact_object, ?_⟩
+  intro m im parse compile
+  rw [decoded] at parse
+  cases parse
+  rw [image] at compile
+  cases compile
+  decide +kernel
+
+#print axioms certified
 
 end LeanExe.X86.MutableSum

@@ -1477,11 +1477,22 @@ x86-mutable-sum:
 	$(X86_CC) x86/native.c x86/word-sum.c $(X86_MUTABLE_SUM)/step.o -o $(X86_MUTABLE_SUM)/sum
 
 x86-mutable-sum-proof: x86-mutable-sum
-	lake -d x86 -R -K leanThreads=1 build DirectX86.MutableFlow DirectX86.WordStream DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MutableFlow DirectX86.VerifiedProof DirectX86.WordStream DirectX86.ImageProof LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MutableSumObject.olean x86/DirectX86/MutableSumObject.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MutableSumFile.olean x86/DirectX86/MutableSumFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MutableSumFile
+	$(X86_LEAN) --run x86/Verified.lean $(X86_MUTABLE_SUM)/step.wasm $(X86_MUTABLE_SUM)/verified.o
+	cmp $(X86_MUTABLE_SUM)/step.o $(X86_MUTABLE_SUM)/verified.o
 	node x86/word-sum.mjs $(X86_MUTABLE_SUM)/sum
+
+# Require execution proofs for all definitions, including mutable word programs.
+.PHONY: x86-compile-verified
+x86-compile-verified:
+	test -n "$(WASM)"
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.VerifiedProof
+	mkdir -p "$(dir $(X86_OUT))"
+	$(X86_LEAN) --run x86/Verified.lean "$(WASM)" "$(X86_OUT).o"
 
 # Accept only import-free modules with a complete generic call proof per function.
 .PHONY: x86-compile-pure x86-pure-check

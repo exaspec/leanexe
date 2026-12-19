@@ -47,32 +47,46 @@ open X86 X86.User X86.Demo
 namespace LeanExe.X86.Link
 open LeanExe.X86.Native LeanExe.X86.Dispatch LeanExe.X86.Slot
 
-def checkFlow (o e : Disk) (entries : Array Nat) (idx k n : Nat) (body : List UInt8) : Bool :=
-  match locate o e .code, entries[idx]? with
-  | some code, some off =>
-    let stop := entries[idx+1]?.getD (o.length 1)
+def checkFlow (text : ByteArray) (entries : Array Nat) (idx k n : Nat) (body : List UInt8) : Bool :=
+  match entries[idx]? with
+  | some off =>
+    let stop := entries[idx+1]?.getD text.size
     let bytes := argumentsBytes k ++ (body ++ Copy.normalBytes k)
     off + (exitAt k body + 21) == stop &&
-      readWord o.text (off+34) / 8 == n && k < n &&
+      readWord text (off+34) / 8 == n && k < n &&
       (List.range k).all Copy.checkArg && Copy.checkResult k &&
-      e.agrees (code+off+38) bytes.length ⟨⟨bytes⟩⟩
-  | _, _ => false
+      ((text.data.toList.drop (off+38)).take bytes.length == bytes)
+  | none => false
 
-theorem Artifacts.flow_call {src : ByteArray} {m : Wasm.Module} {o e : Disk}
+def ImageCall (m : Wasm.Module) (text : ByteArray) (entries : Array Nat) (e : Disk)
+    (code i : Nat) (fn : Wasm.Function) : Prop :=
+  let idx := m.imports.length + i
+  let stop := entries[idx+1]?.getD text.size
+  ∃ off, entries[idx]? = some off ∧ off + 59 ≤ stop ∧ stop ≤ text.size ∧
+    let size := readWord text (off+34)
+    let charge := readWord text (off+1)
+    RejectsLinked e (code+off) (stop-off) size charge ∧
+    Executes m fn idx e (code+off) (stop-off) size charge
+
+theorem image_flow {m : Wasm.Module} {text : ByteArray} {e : Disk} {code : Nat}
     {entries : Array Nat} {i k n peak steps : Nat} {fn : Wasm.Function} {body : List UInt8}
-    (files : Artifacts src m o e) (image : compile m = .ok ⟨o.text, entries⟩)
+    (image : compile m = .ok ⟨text, entries⟩) (installed : text.data.toList = e.bytes code text.size)
     (lookup : m.funcs[i]? = some fn)
     (stack : selected m (m.imports.length+i) fn.numParams = none)
     (flow : WordFlow m fn n k peak steps body)
-    (ok : checkFlow o e entries (m.imports.length+i) k n body = true) :
-    ∃ code, locate o e .code = some code ∧ CorrectAt m o e entries code i fn := by
-  obtain ⟨code, off, atCode, entry, room, fit, frame, reject⟩ := files.compiled_frame image lookup
-  refine ⟨code, atCode, off, entry, room, fit, reject, ?_⟩
-  simp only [checkFlow, atCode, entry, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at ok
+    (ok : checkFlow text entries (m.imports.length+i) k n body = true) :
+    ImageCall m text entries e code i fn := by
+  obtain ⟨off, entry, room, fit, frame, reject⟩ := image_frame image installed lookup
+  refine ⟨off, entry, room, fit, reject, ?_⟩
+  simp only [checkFlow, entry, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at ok
   obtain ⟨⟨⟨⟨⟨stop, size⟩, space⟩, get⟩, put⟩, same⟩ := ok
-  have eq : argumentsBytes k ++ (body ++ Copy.normalBytes k) =
-      e.bytes (code+off+38) (argumentsBytes k ++ (body ++ Copy.normalBytes k)).length :=
-    Disk.agrees_bytes same
+  have within : off+38 + (argumentsBytes k ++ (body ++ Copy.normalBytes k)).length ≤ text.size := by
+    have extent : exitAt k body = 38 + (15*k + body.length + 39) := rfl
+    have normal : (Copy.normalBytes k).length = 19 := rfl
+    simp only [List.length_append, Copy.argLength, normal]
+    omega
+  rw [installed, e.sliceBytes _ _ (off+38) _ within, ← Nat.add_assoc code off 38] at same
+  have eq := same.symm
   have mapped : e.codeSlice (code+off+38) (Copy.window k body).length = Copy.window k body := by
     unfold Disk.codeSlice Copy.window
     simp only [List.length_append, List.length_map] at eq ⊢
@@ -104,6 +118,30 @@ theorem Artifacts.flow_call {src : ByteArray} {m : Wasm.Module} {o e : Disk}
   exact Copy.invoke frame policy paid (init.layout mapped) ⟨get, put⟩
     params existsSlot space interval
 
+#print axioms image_flow
+
+theorem ImageCall.correct {m : Wasm.Module} {o e : Disk} {entries : Array Nat}
+    {code i : Nat} {fn : Wasm.Function} (h : ImageCall m o.text entries e code i fn) :
+    CorrectAt m o e entries code i fn := by
+  have len : o.text.size = o.length 1 := by simp [Disk.text, Disk.bytes]
+  unfold CorrectAt
+  rw [← len]
+  exact h
+
+theorem Artifacts.flow_call {src : ByteArray} {m : Wasm.Module} {o e : Disk}
+    {entries : Array Nat} {i k n peak steps : Nat} {fn : Wasm.Function} {body : List UInt8}
+    (files : Artifacts src m o e) (image : compile m = .ok ⟨o.text, entries⟩)
+    (lookup : m.funcs[i]? = some fn)
+    (stack : selected m (m.imports.length+i) fn.numParams = none)
+    (flow : WordFlow m fn n k peak steps body)
+    (ok : checkFlow o.text entries (m.imports.length+i) k n body = true) :
+    ∃ code, locate o e .code = some code ∧ CorrectAt m o e entries code i fn := by
+  obtain ⟨_, _, code, _, _, _, _, loc, _, same, _⟩ := files.installed
+  have len : o.text.size = o.length 1 := by simp [Disk.text, Disk.bytes]
+  rw [← len] at same
+  exact ⟨code, loc, (image_flow image same lookup stack flow ok).correct⟩
+
+#print axioms ImageCall.correct
 #print axioms Artifacts.flow_call
 
 end LeanExe.X86.Link

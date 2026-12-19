@@ -39,4 +39,4 @@ public import DirectX86.LoopCompile
 public import DirectX86.StageCounted
 public import DirectX86.Origin
 public import DirectX86.FlowCall
-public import DirectX86.LinearProgram
+public import DirectX86.VerifiedProof

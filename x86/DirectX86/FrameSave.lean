@@ -21,6 +21,10 @@ theorem saveOps :
 def saved (a : IntRegs) (ws : Words) : Words :=
   put (put ws 1 (UInt64.ofBitVec (a.gpr.get .r12))) 0 (UInt64.ofBitVec (a.gpr.get .r13))
 
+def savedView (v : MachineView) (sp : U64) (a : IntRegs) : MachineView :=
+  updated (updated v sp 1 (UInt64.ofBitVec (a.gpr.get .r12))) sp 0
+    (UInt64.ofBitVec (a.gpr.get .r13))
+
 def Saves (code : List Byte) : Prop :=
   ∀ (X : Setting) (v : MachineView) (a : IntRegs) (start : Nat)
     (pre post : List Byte) (sp : U64) (n : Nat) (ws : Words),
@@ -31,7 +35,7 @@ def Saves (code : List Byte) : Prop :=
     Cells X start body sp n ws v →
     Reaches X (fun b w =>
       At X start body sp n (saved a ws) (pre.length + 4) b w ∧
-      b.gpr = a.gpr.set .rsp sp ∧ b.flags = a.flags) 2 a v
+      b.gpr = a.gpr.set .rsp sp ∧ b.flags = a.flags ∧ w = savedView v sp a) 2 a v
 
 theorem saves : Saves saveBytes := by
   intro X v a start pre post sp n ws body room rip rsp cells
@@ -56,10 +60,11 @@ theorem saves : Saves saveBytes := by
     .push plain restarts al0 lo0 ?_ write0 rfl ?_
   · simp [IntRegs.set, Table.get_set]
   rw [Reaches]
-  refine ⟨⟨rfl, ?_, ?_⟩, ?_, rfl⟩
+  refine ⟨⟨rfl, ?_, ?_⟩, ?_, rfl, ?_⟩
   · simp [IntRegs.set, Table.get_set]
   · simpa [saved, updated, IntRegs.set, at1, at0, Table.get_set] using second
   · simp [IntRegs.set, Table.set_set]
+  · simp [savedView, updated, IntRegs.set, at1, at0, Table.get_set]
 
 #print axioms saves
 

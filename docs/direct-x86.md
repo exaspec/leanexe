@@ -10,9 +10,8 @@ The resulting process needs neither Lean nor a Wasm runtime.
 Wasm decoding through output and exit in Rattle. Four callable word
 functions have all-input proofs through the machine return. For the
 general compiler, the proofs cover instruction boundaries, relative
-targets, the ELF payload, import dispatch and selected register bodies.
-The general compiler
-does not yet have a theorem that every generated function implements
+targets, the ELF payload, frame checks, import dispatch and selected
+register bodies. The general compiler does not yet have a theorem that every generated function implements
 its Wasm source. See [the command file proofs](#what-the-command-file-proofs-establish)
 before relying on a native command's behavior.
 
@@ -286,8 +285,25 @@ the modeled operation.
 Run `make x86-budget-proofs` to check every defined function in the
 multiply-add, polynomial, calls, select, copy and two running-sum
 executables. [The file rule](../x86/DirectX86/BudgetFile.lean) uses
-the recovered entries, the code symbol and the 17 bytes at each entry.
-This includes internal helpers. Imports use the separate dispatch rule.
+the recovered entries and the code symbol. It reads 38 bytes from
+the start and 21 from the end of each function, including internal
+helpers. Imports use the separate dispatch rule.
+
+[Object.compiled_frames](../x86/DirectX86/FrameProof.lean) proves the
+same frame contract for every defined function of every successfully
+compiled object. The code reserves a size congruent to 8 modulo 16,
+with space for all parameters, locals and results. The entry charge is
+that size plus 24 bytes for the return address and saved registers, plus
+eight bytes per live temporary in selected register code. The refund
+uses the same charge, and the stack adjustments use the same size.
+For example, multiply-add reserves 40 bytes and uses two temporary
+words, for a charge of 80 bytes.
+
+[The register proof](../x86/DirectX86/RuntimeProof.lean) uses this same
+temporary bound in the Rattle execution rule. The decision below has a
+machine execution proof. The rest of the frame check identifies the
+actual instruction bytes and immediates. Execution of the allocation,
+argument copy and epilogue remains to be proved.
 
 [Budget.guards](../x86/DirectX86/Budget.lean) starts at the first
 instruction with an aligned, readable 64-bit budget at `RDI + 32` and

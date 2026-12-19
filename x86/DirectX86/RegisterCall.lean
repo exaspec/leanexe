@@ -39,7 +39,7 @@ theorem register_call {fn : Wasm.Function} {t : Tree k} {exe : Disk} {pos size c
     (temp : Temporaries exe pos (exitAt k (body t)+21) (peak t) X v start m sp base p q low tmp)
     (policy : Budget.restartSafe X.config) (enough : charge ≤ balance.toNat)
     (params : k ≤ m) (space : 0 < m) :
-    Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance m words
+    Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance low sp m words
       (t.close (args k words)).eval.toUInt64) (registerSteps t words) a v := by
   have fit : 38 + (Copy.window k (body t)).length ≤ exitAt k (body t)+21 := by
     rw [Copy.windowLength, exitAt, Copy.exitOffset]

@@ -29,7 +29,7 @@ theorem interval (t : Tree k) (small : k ≤ 3) (room : k < n) (ws : Words) :
   obtain ⟨_, loadsOp, treeOp⟩ := enc.split
   obtain ⟨rip, rsp, cells⟩ := atOp
   refine (loads small (Nat.le_of_lt room) loadsOp cells rip rsp).bind ?_
-  rintro b _ ⟨rfl, entry, stack, ctx, vector, values⟩
+  rintro b _ ⟨rfl, entry, stack, ctx, vector, quiet, values⟩
   have inputs : ∀ i, b.gpr.get (reg i) = (tuple i).toBitVec := by
     intro i
     rw [← target_reg i]
@@ -46,9 +46,14 @@ theorem interval (t : Tree k) (small : k ≤ 3) (room : k < n) (ws : Words) :
   refine (writeResult (y := y) room storeOp still done (sp.trans stack) word).mono ?_
   rintro b z ⟨stored, regs, localMem⟩
   rw [length] at stored
-  refine ⟨stored, ?_, ?_, ?_⟩
+  refine ⟨stored, ?_, ?_, ?_, ?_⟩
   · rw [regs, kept .r12 (by decide) (by decide) (by decide) (by decide), ctx]
   · rw [regs, kept .r13 (by decide) (by decide) (by decide) (by decide), vector]
+  · refine quiet.trans ?_
+    intro r hr
+    rw [regs]
+    rcases hr with rfl | rfl | rfl | rfl <;>
+      exact kept _ (by decide) (by decide) (by decide) (by decide)
   · exact (outside.widen (Nat.le_refl _) (by omega)).trans (localMem.widen (by omega) (by omega))
 
 #print axioms interval

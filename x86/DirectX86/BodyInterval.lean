@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Interval
+public import DirectX86.CallerState
 
 /-! A result-producing interval may use temporary space below RSP.
 It preserves the registers holding the instance and vector pointers. -/
@@ -31,7 +32,7 @@ def BodyInterval (n extra : Nat) (ws us : Words) (code : List UInt8) (steps : Na
     Cells X start text low extra tmp v → low.toNat + 8*extra = sp.toNat →
     Reaches X (fun b w => At X start text sp n us (pre.length + code.length) b w ∧
       b.gpr.get .r12 = a.gpr.get .r12 ∧ b.gpr.get .r13 = a.gpr.get .r13 ∧
-      Outside X low (extra+n) v w) steps a v
+      Retains a b ∧ Outside X low (extra+n) v w) steps a v
 
 theorem Interval.body {n steps : Nat} {ws us : Words} {code : List UInt8}
     (h : Interval n ws us code steps) : BodyInterval n 0 ws us code steps := by
@@ -39,7 +40,7 @@ theorem Interval.body {n steps : Nat} {ws us : Words} {code : List UInt8}
   refine (h X start sp a v pre post atOp).mono ?_
   rintro b w ⟨result, kept, out⟩
   exact ⟨result, kept .r12 (by decide) (by decide), kept .r13 (by decide) (by decide),
-    out.widen (by omega) (by omega)⟩
+    kept.retains, out.widen (by omega) (by omega)⟩
 
 #print axioms Interval.body
 

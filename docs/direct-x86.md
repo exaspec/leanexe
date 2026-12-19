@@ -269,6 +269,24 @@ expression arms.
    initially hold any values and must be disjoint from the instance
    field, vector and code.
 
+#### What a caller can reuse
+
+Both whole-call rules conclude [Copy.Success](../x86/DirectX86/StackCall.lean).
+They restore RBX, RBP and R12 through R15 and advance the incoming RSP
+by eight bytes for the popped return address. RAX holds the status.
+The budget field again contains the incoming balance. The caller can
+read the result in vector word 0 and reuse the remaining input words.
+Each vector word retains its read and write permissions.
+
+[CallerMemory](../x86/DirectX86/CallerState.lean) transports each old
+Rattle `PointsTo` assertion whose bytes are disjoint from three write
+regions. These are the stack from the bottom temporary word up to the
+incoming RSP, the eight-byte budget field, and the first vector word.
+This includes execute permission on the caller's continuation and
+read or write permissions on other objects. The saved return word
+itself is outside the write region. The proof tracks each write through
+[allocation, evaluation and refund](../x86/DirectX86/CallerMemory.lean).
+
 ### A whole function body on the stack path
 
 The [determinant module](../x86/DirectX86/Det.lean) exports

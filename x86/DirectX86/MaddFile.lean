@@ -108,7 +108,7 @@ theorem native_madd :
       MappedCall exe pos 185 40 5 X a v start m sp base p q balance caller words scratch →
       Temporaries exe pos 185 2 X v start m sp base p q low tmp →
       Budget.restartSafe X.config → 80 ≤ balance.toNat → 3 ≤ m →
-      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance m words
+      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance low sp m words
         (words 0 * words 1 + words 2)) 37 a v := by
   obtain ⟨exactObj, pos, loc, _, _, complete⟩ := linked_call
   refine ⟨exactObj, pos, loc, ?_⟩

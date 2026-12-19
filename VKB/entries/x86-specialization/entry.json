@@ -87,6 +87,8 @@
     "x86/DirectX86/CheckedExpression.lean": ["LeanExe.X86.Native.compile_checked_expression"],
     "x86/DirectX86/CompiledCall.lean": ["LeanExe.X86.Native.CheckedExpression.runs", "LeanExe.X86.Native.Object.compiled_stack_call", "LeanExe.X86.Link.Artifacts.compiled_call"],
     "x86/DirectX86/CompiledFrame.lean": ["LeanExe.X86.Link.Artifacts.compiled_frame"],
+    "x86/DirectX86/CallerState.lean": ["LeanExe.X86.Slot.Keeps.retains"],
+    "x86/DirectX86/CallerMemory.lean": ["LeanExe.X86.Slot.CallerMemory.call", "LeanExe.X86.Slot.CallerMemory.refund"],
     "x86/DirectX86/BodyInterval.lean": ["LeanExe.X86.Slot.Interval.body", "LeanExe.X86.Slot.Outside.widen"],
     "x86/DirectX86/BodyWindow.lean": ["LeanExe.X86.Copy.runBody"],
     "x86/DirectX86/RegisterCode.lean": ["LeanExe.X86.Register.Cursor.sets", "LeanExe.X86.Register.Cursor.save", "LeanExe.X86.Register.Cursor.restore"],

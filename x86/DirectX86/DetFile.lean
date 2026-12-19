@@ -140,7 +140,7 @@ theorem native_determinant :
       {sp base p q balance : U64} {caller words scratch : Slot.Words},
       MappedCall exe pos 305 56 7 X a v start m sp base p q balance caller words scratch →
       Budget.restartSafe X.config → 80 ≤ balance.toNat → 4 ≤ m →
-      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance m words
+      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance base sp m words
         (words 0 * words 3 - words 1 * words 2)) 46 a v := by
   obtain ⟨pos, loc, complete⟩ := linked_call
   refine ⟨exact_object, pos, loc, ?_⟩

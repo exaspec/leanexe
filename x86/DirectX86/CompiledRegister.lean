@@ -62,7 +62,7 @@ def RunsRegister (exe : Disk) (pos size charge : Nat) {k : Nat} (t : Tree k)
       MappedCall exe pos len size (size/8) X a v start m sp base p q balance caller words scratch →
       Temporaries exe pos len (peak t) X v start m sp base p q low tmp →
       Budget.restartSafe X.config → charge ≤ balance.toNat → k ≤ m → 0 < m →
-      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance m words y)
+      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance low sp m words y)
         (registerSteps t words) a v
 
 theorem Artifacts.compiled_register {src : ByteArray} {m : Wasm.Module} {obj exe : Disk}

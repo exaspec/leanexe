@@ -33,7 +33,7 @@ def RunsLinked (exe : Disk) (pos len size charge k n steps : Nat)
     MappedCall exe pos len size n X a v start m sp base p q balance caller args scratch →
     Budget.restartSafe X.config → charge ≤ balance.toNat → k ≤ m → 0 < m →
     ∃ y : UInt64,
-      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance m args y) steps a v ∧
+      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance base sp m args y) steps a v ∧
       ∀ {α : Type} (fuel : Nat) (st : Wasm.Store α) (host : Wasm.HostEnv α),
         Wasm.run (fuel+1) mod idx st (arguments k args).reverse host = .Success [.i64 y] st
 

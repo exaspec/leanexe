@@ -1,7 +1,7 @@
 module
 
 public import DirectX86.Det
-public import DirectX86.SegmentOps
+public import DirectX86.StackExpr
 
 /-! All seven source instructions and all twenty fetched instructions
 of the determinant body. The caller supplies four argument words. -/
@@ -57,5 +57,36 @@ theorem segment (f : Native.Frame) (locals : f.locals = fn.params) (ws : Words) 
   exact (((((get0.append get3).append first).append get1).append get2).append second).append sub
 
 #print axioms segment
+
+/-- The same body as an expression certificate. This check fixes no
+argument values. Its frame capacity also works for larger callers. -/
+def expression : Slot.Expr :=
+  .bin .sub (.bin .mul (.read 0) (.read 3)) (.bin .mul (.read 1) (.read 2))
+
+theorem certificate :
+    expression.program = fn.body ∧ expression.bytes 4 = code ∧
+      expression.accepts fn.params 7 4 = true ∧
+      expression.accepts fn.params 6 4 = false ∧
+      expression.peak 4 = 7 ∧ expression.steps = 20 := by
+  refine ⟨rfl, ?_, by decide +kernel, by decide +kernel, rfl, rfl⟩
+  simp only [expression, Expr.bytes, code, List.append_assoc]
+
+/-- A second way to obtain the native interval from the syntax,
+independent of the intermediate points of the manual construction. -/
+theorem from_expression (ws : Words) :
+    ∃ us, us 4 = value ws ∧ (∀ i, i < 4 → us i = ws i) ∧ Interval 7 ws us code 20 := by
+  let f : Native.Frame := ⟨0, 0, 0, 0, 0, 0, fn.params, fn.results⟩
+  have env : Expr.Locals (context f ws) ws := by
+    intro i ty
+    obtain ⟨lt, _⟩ := List.getElem?_eq_some_iff.mp ty
+    change i < 4 at lt
+    have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+    rcases this with rfl | rfl | rfl | rfl <;> rfl
+  obtain ⟨_, same, ok, _, _, count⟩ := certificate
+  have done := expression.correct (context f ws) (input ws) 4 rfl rfl env ok
+  rw [← same, ← count]
+  exact done.2.2.2
+
+#print axioms from_expression
 
 end LeanExe.X86.Det

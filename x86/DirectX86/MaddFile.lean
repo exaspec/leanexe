@@ -1,6 +1,6 @@
 import DirectX86.Madd
 import DirectX86.SelectedProof
-import DirectX86.ObjectFile
+import DirectX86.ImageProof
 import LeanExe.Pipeline.FileBytes
 
 /-! An unconditional compiler-to-object equality. The image check covers
@@ -34,28 +34,11 @@ theorem linked : Preserved obj exe .code ∧ Preserved obj exe .info :=
 theorem files : Artifacts wasm source obj exe :=
   artifacts decoded linked (by decide +kernel)
 
-theorem image : compile source = .ok ⟨obj.text, #[0]⟩ := by
-  have exactBytes : (compile source).toOption.map
-      (fun im => (im.code.data.toList, im.entries.toList)) =
-      some (obj.bytes 64 (obj.length 1), [0]) := by decide +kernel
-  cases h : compile source with
-  | error e => rw [h] at exactBytes; contradiction
-  | ok im =>
-    simp only [h, Except.toOption, Option.map_some, Option.some.injEq, Prod.mk.injEq] at exactBytes
-    have text : im.code = obj.text := by
-      apply ByteArray.ext
-      apply Array.toList_inj.mp
-      rw [Disk.text, List.toList_data_toByteArray]
-      exact exactBytes.1
-    have entries : im.entries = #[0] := Array.toList_inj.mp exactBytes.2
-    rw [← text, ← entries]
+theorem image : compile source = .ok ⟨obj.text, #[0]⟩ :=
+  exact_image (by decide +kernel)
 
-theorem exact_object : Object.compileObject wasm = .ok obj.contents := by
-  apply files.compile_of_image
-  intro entries table
-  have eq : obj.entries = some #[0] := by decide +kernel
-  rw [Option.some.inj (table.symm.trans eq)]
-  exact image
+theorem exact_object : Object.compileObject wasm = .ok obj.contents :=
+  files.exact (by decide +kernel) image
 
 theorem linked_body :
     ∃ pos, locate obj exe .code = some pos ∧

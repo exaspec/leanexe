@@ -1324,6 +1324,24 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 # Optional direct x86-64 Linux backend. Run the checked build in its own
 # workspace so other targets do not need a checkout of Rattle.
 X86_LEAN := lake -d x86 env tests/verified/checked-env.sh lean -j1
+# A whole seven-instruction body using the ordinary stack lowering.
+.PHONY: x86-det x86-det-proof
+X86_DET := build/x86/det
+x86-det:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Det DirectX86.Object LeanExe.Encoding
+	mkdir -p $(X86_DET)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.Det LeanExe.X86.Det.source $(X86_DET)/det.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_DET)/det.wasm $(X86_DET)/det.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_DET)/det.o -o $(X86_DET)/det
+
+x86-det-proof: x86-det
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.ImageProof DirectX86.BudgetFile LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetFile.olean x86/DirectX86/DetFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DetFile
+	test "$$($(X86_DET)/det det 5 2 3 4)" = 14
+	test "$$($(X86_DET)/det det 1 2 3 4)" = 18446744073709551614
+
 # A complete general compiler equality over a small module, followed by
 # linked body location and all-input register semantics.
 .PHONY: x86-madd x86-madd-proof
@@ -1337,7 +1355,7 @@ x86-madd:
 	$(X86_CC) x86/native.c x86/invoke.c $(X86_MADD)/madd.o -o $(X86_MADD)/madd
 
 x86-madd-proof: x86-madd
-	lake -d x86 -R -K leanThreads=1 build DirectX86.SelectedProof DirectX86.ObjectFile LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.SelectedProof DirectX86.ImageProof LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MaddFile.olean x86/DirectX86/MaddFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MaddFile
 	test "$$($(X86_MADD)/madd madd 6 7 5)" = 47
@@ -1547,7 +1565,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-budget-proofs x86-record-proofs x86-commands-check -j1
+	$(MAKE) x86-det-proof x86-budget-proofs x86-record-proofs x86-commands-check -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

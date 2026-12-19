@@ -48,3 +48,29 @@ The report and readback predicates express duties that remain open. Proving a
 controller will eventually perform them requires additional progress assumptions.
 The stronger policy restrictions are engineering choices. A policy refusal alone
 does not establish an FAA violation.
+
+## Optional passage model
+
+[Passage.lean](Passage.lean) uses a one-dimensional coordinate increasing along
+the departure runway. Its inputs are in feet and seconds. They are bounds on
+the actual interval between a measurement and the decision. A verified lower
+bound on forward speed over that entire interval gives a lower bound on
+displacement. A single speed measurement cannot justify that extrapolation.
+Use zero only when non-reversal is supported. Invalidate the episode if a
+rejected takeoff or other change invalidates the operating assumptions.
+
+The lowest possible station of the rear of the aircraft is
+
+    measured station − position error + minimum elapsed time × speed floor − maximum aft extent.
+
+The test requires that value to exceed the upper bound on the crossing station.
+The rule prescribes no such numerical formula. This stricter geometric test is
+a simulation assumption about the evidence used for 3-7-2(g)(1). It introduces
+no FAA separation minimum. Equality, overlapping bounds and uncertain passage
+supply no evidence. Invalid envelopes cause a gap in [Evidence.lean](Evidence.lean).
+
+The proof ranges over rational time and coordinates. It assumes correct association
+of the track, clock, direction, speed bound, aircraft extent and surveyed crossing
+with the named operation. It does not validate surveillance as an approved means
+of observation. The optional adapter refuses raw passage events so the provenance
+of every accepted crossing can be traced back to a sample.

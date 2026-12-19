@@ -33,3 +33,12 @@ presence of both events in either order would have been too weak.
 A clean episode with the designated passage and authorization is a symbolic
 accepting witness for every valid plan. The layer cannot prove that a host will
 supply that evidence or that an observed aircraft obeys an issued clearance.
+
+## Passage evidence
+
+The numerical proof needed a monotonicity step for the product of observation age
+and speed before linear arithmetic could finish. The lower bound is sharp under
+the independent bounds in the model. A constant-speed track attains it, so an
+empty trajectory set cannot explain a successful certificate. The adapter proof
+first pulls an observed fact back through the journal, then through the list of
+readings. This excludes bypassing the calculation with a raw passage event.

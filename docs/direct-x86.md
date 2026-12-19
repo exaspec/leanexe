@@ -13,7 +13,7 @@ functions have all-input proofs through the machine return. For the
 general compiler, the proofs cover instruction boundaries, relative
 targets, the ELF payload, frame checks, import dispatch and [complete
 calls on the register path](#verified-calls-on-the-register-path). [The stack proofs](#composing-straight-line-stack-code)
-compose i64 local reads, constants and six binary operations. The
+compose i64 local reads and writes, constants and six binary operations. The
 [determinant](#a-whole-function-body-on-the-stack-path) uses these rules
 from its linked entry through return, including the copies and the
 budget updates. [A two-function example](#a-value-live-across-a-native-call)
@@ -93,6 +93,28 @@ budget. It also provides a separate rule for a budget rejection. The
 theorem ends at the word interface. Parsing, printing and the C loop
 itself are covered by [native checks](../x86/word-sum.mjs). The signed
 and floating-point commands below use their own Wasm implementations.
+
+#### The mutable step
+
+Run the same driver with a function that stores the sum into its first
+parameter, then loads it back.
+
+```sh
+make x86-mutable-sum-proof
+printf '1\n2\n18446744073709551615\n' | ./build/x86/mutable-sum/sum
+```
+
+The replies are `1`, `3` and `2`. [The Wasm body](../x86/DirectX86/MutableSum.lean)
+forces the general stack path. [MutableSum.outside and certified](../x86/DirectX86/MutableSumObject.lean)
+prove that the expression-only mode cannot return this object and
+that both ordinary compilation and `compileVerified` produce it exactly.
+[MutableSum.running_sum](../x86/DirectX86/MutableSumFile.lean) uses the
+automatic theorem for all definitions. For an independent derivation of
+the same installed call see `MutableSum.installed`. It composes the
+[five instruction rules](../x86/DirectX86/MutableFlow.lean) directly,
+including the assignment and subsequent read of slot zero. Both proofs
+use the same 12-instruction x86 body, frame and return convention.
+The host assumptions above also apply here.
 
 ### Linux commands
 
@@ -267,8 +289,46 @@ rules relate the machine result to `Wasm.run` for arbitrary argument
 words under the calling assumptions below. A function without a
 recognized expression still gets the frame contract.
 
-To require the execution rule for **every** defined function before
-writing an object, use the optional import-free mode.
+To require an execution rule for **every** defined function before
+writing an object, use `x86-compile-verified`.
+
+```sh
+make x86-mutable-sum
+make x86-compile-verified WASM=build/x86/mutable-sum/step.wasm X86_OUT=build/x86/checked
+cmp build/x86/mutable-sum/step.o build/x86/checked.o
+```
+
+[Object.compileVerified_correct](../x86/DirectX86/VerifiedProof.lean)
+takes one premise, `Object.compileVerified src = .ok obj`. It gives
+ordinary compiler equality, a decoded module with no imports, its
+image and descriptor, the exact ELF payload, and an `ImageCall` for
+every definition at **any** installation preserving the text. Each
+call has a low-budget return and a successful execution rule for all
+arguments with the ABI resources. For actual files use
+`Artifacts.verified_calls` with the file certificate and object size
+bound. It recovers the entry table and code position and yields
+`Calls m o e true`, including unexported functions.
+
+[The compiler](../x86/DirectX86/Verified.lean) first uses the existing
+expression proofs. On the general stack path it can also accept an
+arbitrary straight-line sequence of i64 parameter reads, writes and
+tees, constants, addition, subtraction, multiplication, AND, OR and XOR.
+This rule requires i64 parameters, no extra locals and one i64 result.
+The analysis checks stack depth, local indices, slot bounds and instruction
+encodings. It compares the argument moves, entire body and result moves
+to the emitted text. A failed check rejects the module.
+
+[Linear.analyze_ok](../x86/DirectX86/LinearProgram.lean) proves the
+analysis sound by induction on the program. The intermediate vector
+contains the new parameter values and all live operands. It lets the
+proof compose `Flow` for successive instructions on arbitrary scratch
+contents. `Linear.validate_ok` uses the final stack height to obtain
+`WordFlow`. [The image theorem](../x86/DirectX86/FlowCall.lean)
+uses the checked window and the compiler's frame proof to extend this
+body theorem through the machine return. No test arguments or expected
+answers enter the validation.
+
+For the narrower expression-only criterion use `x86-compile-pure`.
 
 ```sh
 make x86-det
@@ -1094,6 +1154,35 @@ loop's break, so the result gives a Talos equality for every suffix.
 The native result at +1,306 composes with the next segment by
 `Path.bind`.
 
+#### Composing a region inside the compiler
+
+[Native.Stage](../x86/DirectX86/Stage.lean) pairs two facts. Its
+`compiled` field says that running the actual sequence compiler takes
+the input builder to the specified output builder with the original
+type stack. Its `run` field advances the machine to a related source
+state and preserves the Wasm result for every remaining program.
+`Stage.append` requires the same intermediate builder and relation.
+Use `Stage.consequence` to change predicates, `Stage.resume` to
+continue compilation and `Stage.finish` to obtain fallthrough.
+
+[Loop.composed_scan](../x86/DirectX86/StageSplit.lean) applies this rule
+to the four-instruction initializer and the block containing the loop.
+[CountedCertificate.staged](../x86/DirectX86/StageCounted.lean)
+and [recordStage](../x86/DirectX86/CountedFiles.lean) specialize it to
+the three command files under the layout and heap assumptions above.
+
+To find the relevant compiler state for a definition, start with
+[Object.compiled_origins](../x86/DirectX86/Origin.lean). Given decoding
+and ordinary compilation success it recovers the builder that fed the
+linker, the entry offsets and the exact object text. For **each** defined
+function it identifies the prefix, function compilation and suffix.
+The register path retains the separate type-checking pass. The stack
+path identifies the entry frame, body pass, result check and exit.
+`Origin.resume` uses a balanced stage at that actual body entry to
+resume the suffix with the same compiler result. The proof of execution
+for the chosen region is an input to this last rule. The origin theorem
+alone gives no execution guarantee for an arbitrary function body.
+
 ### From a caller to a function entry and back
 
 [Object.compiled_direct](../x86/DirectX86/CallAudit.lean) starts with a
@@ -1381,6 +1470,7 @@ are also available.
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
 | `x86-word-sum-proof` | Repeated calls on an arbitrary stream of 64-bit words and native stdin/stdout checks |
+| `x86-mutable-sum-proof` | Ordinary and verified object equality, mutable call and stream proofs, native stdin/stdout checks |
 | `x86-installed-proofs` | Recover both ELF payloads and all function entries, then derive the linked call rules |
 | `x86-pure-check` | Automatic all-function contracts and byte equality for the two proof paths |
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |

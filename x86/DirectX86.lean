@@ -11,4 +11,4 @@ public import DirectX86.ImportProof
 public import DirectX86.SelectedProof
 public import DirectX86.FrameProof
 public import DirectX86.HostCall
-public import DirectX86.SlotLower
+public import DirectX86.PlainList

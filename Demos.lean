@@ -1,6 +1,6 @@
 module
 
-public import Demos.ATC.Cases
+public import Demos.ATC.Axioms
 public import Demos.Attitude.Eigen
 public import Demos.Attitude.Flat
 public import Demos.Attitude.Knowledge

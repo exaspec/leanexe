@@ -61,3 +61,14 @@ The zero-duration fallback for an unsupported pair requires its own guard.
 The positive flag and the exact reference agree including that case.
 `UInt64.toNat_inj` handles the zero word directly. Asking arithmetic
 automation to derive a word equality from the cast alone did not close it.
+
+## Rechecking
+
+On Lean 4.36.0 the build-time namespace audit covered 66 theorems, including
+generated declarations. The 39 explicitly named theorems also passed individual
+axiom reports. The default kernel and lean4lean accepted the export of the
+principal results, containing 4,454 declarations. A fresh kernel replay of
+Demos.ATC.Replay passed. The multi-module leanchecker invocation on the namespace
+crashed here, while replaying the modules one by one succeeded. The bundled
+lean4lean could not read the toolchain's module header directly. Reading the
+export avoids both issues. The [demo guide](README.md) includes the commands.

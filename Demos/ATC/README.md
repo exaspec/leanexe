@@ -15,7 +15,7 @@ collision freedom.
 From the repository root with the pinned toolchain and Lake dependencies installed, run
 
 ```sh
-lake -R build Demos.ATC.Cases
+lake -R build Demos.ATC.Axioms Demos.ATC.Replay
 lake env lean --run Demos/ATC/Replay.lean
 ```
 
@@ -69,3 +69,25 @@ Airport geometry and authoritative assignment data are external. There is no
 network-wide scheduler yet. Multiple simultaneous episodes on the same runway
 would require a shared authority model before their guarantees could compose.
 See [proof notes](review.md) for the choices behind the statements.
+
+## Recheck the proofs
+
+[Axioms.lean](Axioms.lean) audits the imported ATC theorems and reports the
+principal results. Run the following commands from the repository root after
+the build above. The second checker reads the Lean export so that it does
+not need to decode the compiler's module files.
+
+```sh
+tests/axioms.sh Demos/ATC/Axioms.lean
+mkdir -p build/atc
+lake env leanexport Demos.ATC.Cases -- \
+  $(awk '$1 == "#print" && $2 == "axioms" {print $3}' Demos/ATC/Axioms.lean) \
+  > build/atc/proofs.jsonl
+lake env leanchecker --from-export build/atc/proofs.jsonl
+lake env lean4lean --import build/atc/proofs.jsonl
+```
+
+The export contains the named results and their transitive dependencies.
+The kernel and the separate checker both check mathematical derivations.
+Human review of the source interpretation and operating assumptions remains
+necessary.

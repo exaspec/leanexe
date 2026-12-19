@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <xmmintrin.h>
 
-int main(void) {
+int main(int argc, char **argv) {
     lx_instance s;
     int status = lx_init(&s, NULL, NULL);
     if (status) return status;
@@ -33,7 +33,8 @@ int main(void) {
         }
         total++;
     }
-    printf("%zu scalar cases over %zu operations, %zu mismatches with Talos\n", total, seen, bad);
+    printf("%zu scalar cases over %zu operations, %zu mismatches with %s\n",
+           total, seen, bad, argc > 1 ? argv[1] : "Talos");
     int failed = bad || !seen || seen != s.nexports;
     lx_destroy(&s);
     return failed;

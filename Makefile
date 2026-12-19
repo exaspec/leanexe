@@ -1393,6 +1393,7 @@ x86-scalars:
 	$(X86_LEAN) --run x86/ScalarCases.lean build/x86
 	$(X86_CC) x86/native.c x86/scalar.c build/x86/scalar.o -o build/x86/scalar
 	build/x86/scalar < build/x86/scalar.txt
+	node x86/scalar-differential.mjs build/x86
 
 .PHONY: x86-state
 x86-state:

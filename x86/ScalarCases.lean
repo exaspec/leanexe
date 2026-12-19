@@ -12,14 +12,35 @@ def operations : List (Instruction × Scalar) :=
     [.i32TruncSatF32S, .i64TruncSatF32U, .i64TruncSatF64U]
   ops.filterMap fun i => ((integer 0 i).orElse (fun _ => floating i)).map (i, ·)
 
-def testModule : Module := Id.run do
+/-- Keep NaNs as integer bits when crossing the JS boundary in either direction.
+The WebAssembly engine runs the same operations as the native object. -/
+def unpackArg (t : ValueType) (n : Nat) : List Instruction :=
+  .localGet n :: match t with
+  | .i32 => [.wrapI64]
+  | .f32 => [.wrapI64, .f32ReinterpretI32]
+  | .f64 => [.f64ReinterpretI64]
+  | _ => []
+
+def packResult : ValueType → List Instruction
+  | .i32 => [.extendUI32]
+  | .f32 => [.i32ReinterpretF32, .extendUI32]
+  | .f64 => [.i64ReinterpretF64]
+  | _ => []
+
+def testModule (reference : Bool) : Module := Id.run do
   let funcs := operations.zipIdx.map fun ((i, op), n) =>
-    ({ params := List.replicate (if op.binary then 2 else 1) op.arg, results := [op.result],
-       body := (if op.binary then [.localGet 0, .localGet 1] else [.localGet 0]) ++ [i],
-       typeIdx := some n } : Wasm.Function)
+    if reference then
+      ({ params := [.i64,.i64], results := [.i64], typeIdx := some n,
+         body := unpackArg op.arg 0 ++ (if op.binary then unpackArg op.arg 1 else []) ++
+           [i] ++ packResult op.result } : Wasm.Function)
+    else
+      ({ params := List.replicate (if op.binary then 2 else 1) op.arg, results := [op.result],
+         body := (if op.binary then [.localGet 0, .localGet 1] else [.localGet 0]) ++ [i],
+         typeIdx := some n } : Wasm.Function)
   let types := funcs.map Encoding.Spec.signature
   return { funcs, types, gcTypes := types.map fun t => { comp := .func t }
-           exports := (List.range funcs.length).map fun i => ⟨s!"op{i}", i⟩ }
+           exports := operations.zipIdx.map fun ((i,_), n) =>
+             ⟨if reference then s!"op{n}:{repr i}" else s!"op{n}", n⟩ }
 
 def inputs : ValueType → List UInt64
   | .f32 => [0, 1, 0x80000000, 0x80000001, 0x007fffff, 0x00800000, 0x3f000000,
@@ -51,7 +72,8 @@ def main (argv : List String) : IO Unit := do
   let [dir] := argv | throw <| IO.userError "expected output directory"
   let root : System.FilePath := dir
   IO.FS.createDirAll root
-  let bytes ← IO.ofExcept (Encoding.encode testModule)
+  let bytes ← IO.ofExcept (Encoding.encode (testModule false))
+  IO.FS.writeBinFile (root / "scalar-reference.wasm") (← IO.ofExcept (Encoding.encode (testModule true)))
   let (m, image) ← IO.ofExcept (fromWasm bytes)
   let data ← IO.ofExcept (Object.describe m image)
   IO.FS.writeBinFile (root / "scalar.o") (Object.elf image.code data)

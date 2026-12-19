@@ -1342,6 +1342,17 @@ x86-det-proof: x86-det
 	test "$$($(X86_DET)/det det 5 2 3 4)" = 14
 	test "$$($(X86_DET)/det det 1 2 3 4)" = 18446744073709551614
 
+# A real out-of-line call with a live operand below four arguments.
+.PHONY: x86-det-plus
+X86_PLUS := build/x86/det-plus
+x86-det-plus:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DetPlus DirectX86.Object LeanExe.Encoding
+	mkdir -p $(X86_PLUS)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.DetPlus LeanExe.X86.DetPlus.source $(X86_PLUS)/plus.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_PLUS)/plus.wasm $(X86_PLUS)/plus.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_PLUS)/plus.o -o $(X86_PLUS)/plus
+
 # A complete general compiler equality over a small module, followed by
 # linked body location and all-input register semantics.
 .PHONY: x86-madd x86-madd-proof

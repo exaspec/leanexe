@@ -1518,6 +1518,14 @@ x86-wasi-check:
 	done
 	node x86/wasi.mjs $(X86_WASI)
 
+# The scanner supplies candidates. Check each one independently in Lean.
+.PHONY: x86-slot-proofs
+x86-slot-proofs: x86-commands
+	lake -d x86 -R -K leanThreads=1 build DirectX86.SlotPairFile
+	node x86/slots.mjs $(X86_COMMANDS)
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/SlotFiles.olean x86/DirectX86/SlotFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.SlotFiles
+
 # Read the file theorem modules only after refreshing their artifacts.
 .PHONY: x86-budget-proofs
 x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
@@ -1532,7 +1540,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-budget-proofs x86-commands-check -j1
+	$(MAKE) x86-budget-proofs x86-slot-proofs x86-commands-check -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

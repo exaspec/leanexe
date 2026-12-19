@@ -10,9 +10,9 @@ The resulting process needs neither Lean nor a Wasm runtime.
 Wasm decoding through output and exit in Rattle. Four callable word
 functions have all-input proofs through the machine return. For the
 general compiler, the proofs cover instruction boundaries, relative
-targets, the ELF payload, frame checks, import dispatch and selected
-register bodies. The general compiler does not yet have a theorem that every generated function implements
-its Wasm source. See [the command file proofs](#what-the-command-file-proofs-establish)
+targets, the ELF payload, frame checks, import dispatch, selected register
+bodies and six i64 operations in the stack translation. A general theorem
+that every generated function implements its Wasm source remains open. See [the command file proofs](#what-the-command-file-proofs-establish)
 before relying on a native command's behavior.
 
 ## Try it
@@ -177,7 +177,7 @@ checks its fixup targets against instruction starts after patching.
 that successful compilation uses the decoded module and that the whole
 text passed to the ELF writer partitions into instructions accepted by
 Rattle's strict decoder. This is a decoding guarantee. Semantic proofs
-cover import stubs, selected register bodies and fixed-input examples below.
+cover the instruction sequences and examples described below.
 [Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
 decoded instructions occupy exactly the slice starting at offset 64 of
 the returned object, up to the length of the generated code. Its layout
@@ -235,8 +235,71 @@ For every tuple of words the theorem supplies one result shared by a
 Talos execution and a Rattle register continuation. The initial Wasm
 store and host are arbitrary. The machine rule assumes arguments in
 registers and enough stack for the expression. It ends before the store
-of the result into the frame. Functions that use the general stack
-translation need separate semantic proofs.
+of the result into the frame. The next section covers operations in the
+general stack translation.
+
+### Arithmetic on the operand stack
+
+[Slot.implements](../x86/DirectX86/SlotLower.lean) relates a single
+general stack operation to the corresponding four machine instructions.
+It covers i64 add, subtract, multiply, AND, OR and XOR. Supply the slot
+index and a proof that `Slot.verified` accepts the operation there.
+The theorem gives three facts that share the same result and bytes.
+
+1. For a well-typed pair of operands above the block base, the compiler
+   appends those bytes, updates the frame's maximum slot count and
+   replaces two i64 stack types with one. The incoming code, unrelated
+   stack types and enclosing function are arbitrary.
+2. [The Talos step](../x86/DirectX86/SlotProof.lean) takes its right
+   operand from the top of the stack. It preserves the store, parameters,
+   locals and remaining stack.
+3. Given executable bytes and two adjacent aligned readable slots at
+   the specified offsets from `RSP`, with the first slot writable,
+   Rattle fetches and executes the two loads, the operation and the
+   store. The result replaces the left operand. The postcondition
+   specifies the memory update and all general registers. Flags may
+   change. A continuation can use `Dispatch.Reaches.halts`.
+
+[The instruction rule](../x86/DirectX86/SlotOps.lean) allows the
+compiler's fixed four-byte displacement even when the same instruction
+can use a shorter encoding. It checks membership in Rattle's set of
+portable encodings for 64-bit mode.
+
+Run `make x86-slot-proofs` to check the linked arithmetic intervals
+in all three commands. [A scanner](../x86/slots.mjs) proposes offsets
+and a shared dictionary of instruction bytes. [The kernel check](../x86/DirectX86/SlotFile.lean)
+verifies each dictionary entry against the compiler and Rattle, then
+checks each interval in the linked executable. The checks enforce the
+expected counts, non-overlap and containment in the linked text.
+
+| [File theorems](../x86/DirectX86/SlotFiles.lean) | Intervals |
+| --- | ---: |
+| `CopyFile.Slots.arithmetic` | 100 |
+| `SumFile.Slots.arithmetic` | 391 |
+| `SumFpFile.Slots.arithmetic` | 1,192 |
+
+#### Composing two blocks
+
+Each file also has a `composed` theorem. The two adjacent intervals at
+offsets 7,828 and 7,856 from the start of `lx_code` form a 55-byte
+multiply-add. For arbitrary 64-bit words `x`, `y` and `z` in slots 13
+through 15, [the proof](../x86/DirectX86/SlotPairFile.lean) compares
+eight fetched instructions with Talos execution of
+`[.mulI64, .addI64]`. Both yield `x + y * z` modulo 2⁶⁴.
+
+[The composition rule](../x86/DirectX86/SlotPair.lean) uses the first
+store to establish that the second block reads the product. It also
+proves that the store preserves the left operand and the second
+instruction sequence. The assumptions include non-aliasing address
+translation, mapped code below the operand slots, adjacent aligned
+readable words, and write access to the first two slots. The
+postcondition includes a readable result in slot 13.
+
+These rules apply when execution reaches a checked interval with the
+specified operands. They do not prove reachability, that the scanner found
+every operation, or correspondence of all surrounding control flow to a
+particular source instruction. When the compiler changes, inspect changes
+in the counts before updating the file theorems.
 
 ### Composing an import with a continuation
 
@@ -375,6 +438,7 @@ are also available.
 | --- | --- |
 | `x86-rattle`, `x86-object` | Checked Lean build, decoder and assembler tests, proof audit |
 | `x86-madd-proof` | Complete general compiler equality on a small file, linked register body and all-input word result |
+| `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |

@@ -47,6 +47,8 @@
     "x86/DirectX86/SlotProof.lean": ["LeanExe.X86.Slot.source_step", "LeanExe.X86.Slot.computes"],
     "x86/DirectX86/SlotLower.lean": ["LeanExe.X86.Slot.emit", "LeanExe.X86.Slot.implements"],
     "x86/DirectX86/SlotFile.lean": ["LeanExe.X86.Slot.patterns", "LeanExe.X86.Slot.Patterns.append", "LeanExe.X86.Slot.sites"],
+    "x86/DirectX86/SlotPair.lean": ["LeanExe.X86.Dispatch.Reaches.bind", "LeanExe.X86.Slot.pair", "LeanExe.X86.Slot.source_pair"],
+    "x86/DirectX86/SlotPairFile.lean": ["LeanExe.X86.Slot.Sites.multiplyAdd"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

@@ -11,13 +11,16 @@ The intervening slot body is a separate proof obligation. -/
 namespace LeanExe.X86.Loop
 open LeanExe.X86.Slot LeanExe.X86.Native LeanExe.X86.Link
 
-def releaseHeader (m : Wasm.Module) : Option Wasm.Program := do
+def releaseSlots (m : Wasm.Module) : Option Wasm.Program := do
   let f ← m.funcs[1]?
   let .block _ _ [.loop _ _ outer _ _] _ _ ← f.body.getLast? | none
   let .iff _ _ children _ _ _ ← outer[21]? | none
   let .iff _ _ record _ _ _ ← children[15]? | none
   let .block 0 0 [.loop 0 0 slots [] []] [] [] ← record[2]? | none
-  return slots.take 4
+  return slots
+
+def releaseHeader (m : Wasm.Module) : Option Wasm.Program :=
+  (releaseSlots m).map (·.take 4)
 
 def checkEdges (o e : Disk) (start next : Nat) : Bool :=
   match o.entries, locate o e .code with

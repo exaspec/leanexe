@@ -131,6 +131,8 @@ public import Demos.ManifestCheck.Native
 public import Demos.ManifestCheck.NativeMeets
 public import Demos.ManifestCheck.NativeSpec
 public import Demos.Navigation.Bounds
+public import Demos.Navigation.Control
+public import Demos.Navigation.Extraction
 public import Demos.Navigation.Model
 public import Demos.Navigation.Program
 public import Demos.Orbit.Flat

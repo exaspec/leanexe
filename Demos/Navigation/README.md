@@ -104,6 +104,8 @@ would be lost by propagating 49 unrelated intervals.
 | [Schur.lean](../../Library/Numerics/LinearAlgebra/Symmetric/Schur.lean) | Lean checked the real gain equation, optimality in quadratic-form order, covariance decrease, the Joseph identity and a Schur-complement comparison. |
 | [Model.lean](Model.lean) | Lean checked monotonicity of the prediction and shifted update under the stated symmetry, order and innovation hypotheses. It also checked the projection formula for each block, nonnegativity of exact posterior covariance under the model hypotheses, and preservation of the bracket over a sequence with common decisions and outward endpoint bounds. |
 | [Bounds.lean](Bounds.lean) | Lean checked the row-sum padding inequality, the off-diagonal width inequality for a principal block, and the gate comparisons given a distance enclosure. |
+| [Extraction.lean](Extraction.lean) | Lean checked that padding by the row sums of a symmetric error budget brackets the ideal matrix, and that two ordered symmetric bounds imply the coordinate and diagonal-difference inequalities. |
+| [Control.lean](Control.lean) | Lean checked that failure leaves both stored matrices unchanged. For a nonempty fix, successful updates and rejections agree with the reported distance interval. A rejection returns exactly the same matrices as coasting. |
 | [Cases.lean](../../tests/kalman/Cases.lean) | Native tests include a singular covariance, an asymmetric covariance, invalid fixes, a threshold crossing and an outlier that must give the same prediction as a missing fix. |
 | [reference.py](../../tests/kalman/reference.py) | A 65-digit Decimal replay checks the entire augmented matrix in both directions, all six coordinates, distances and decisions. |
 
@@ -114,7 +116,7 @@ position error can be much larger. The reference evaluates the trigonometric fun
 by Taylor series, inverts the innovation matrix and uses the Joseph covariance update.
 
 ```sh
-lake -R build Demos.Navigation.Bounds Demos.Navigation.Program Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart
+lake -R build Demos.Navigation.Extraction Demos.Navigation.Control Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart
 make kalman
 ```
 

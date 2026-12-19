@@ -6,9 +6,9 @@ their printed output and the scope of each theorem. To run the two traces and al
 regressions from the repository root, use
 
 ```sh
-lake -R build Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart Demos.Navigation.Program Demos.Navigation.Bounds
+lake -R build Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart Demos.Navigation.Control Demos.Navigation.Extraction
 make kalman
-make axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart Demos.Navigation.Program Demos.Navigation.Bounds"
+make axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart Demos.Navigation.Control Demos.Navigation.Extraction"
 ```
 
 The test uses Lean and uv with Python 3.12 or newer. It writes decimal **bit patterns** for
@@ -26,6 +26,10 @@ Taylor series evaluate sine and cosine for the two small angles in this trace.
 Its finite precision makes these checks numerical evidence. A failure to establish a
 strictly positive pivot in either difference would fail the test even for an exact
 semidefinite bound with a zero pivot.
+
+The existing [Gate reference](../gate/gate.py) also passed 325 cases after the shared
+elimination step moved into the library. Its coverage includes singular and asymmetric
+covariances, dimensions through 64 and thresholds on interval endpoints.
 
 ## Proof notes
 

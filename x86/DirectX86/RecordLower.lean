@@ -56,6 +56,7 @@ for this prefix, with the locals declared by the source function. -/
 def LoweredChild (src : ByteArray) (m : Wasm.Module) (o e : Disk) : Prop :=
   Child src m o e ∧
   ∃ code, locate o e .code = some code ∧
+    addressBytes = e.bytes (code+7778) 105 ∧
     (m.funcs[1]?).map (fun fn => fn.params ++ fn.locals) = some (List.replicate 13 .i64) ∧
     ∀ (f : Frame) (b : Builder) (depth : Nat) (targets : List Target),
       (m.funcs[1]?).map (fun fn => fn.params ++ fn.locals) = some f.locals →
@@ -74,7 +75,7 @@ theorem lowered_child {src : ByteArray} {m : Wasm.Module} {o e : Disk}
   next code found =>
     have same := Disk.agrees_bytes bytes
     rw [List.toList_data_toByteArray] at same
-    refine ⟨exec, code, found, shape, fun f b depth targets locals => ?_⟩
+    refine ⟨exec, code, found, same, shape, fun f b depth targets locals => ?_⟩
     rw [← same]
     exact lower_address m f (Option.some.inj (locals.symm.trans shape)) b depth targets
 

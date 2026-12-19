@@ -1,4 +1,4 @@
-import DirectX86.RecordLower
+import DirectX86.RecordSegment
 import DirectX86.SlotFiles
 import DirectX86.SumFile
 import DirectX86.SumFpFile
@@ -26,6 +26,12 @@ theorem compiledChild : Slot.LoweredChild (binary_file% "../../build/x86/command
 
 #print axioms compiledChild
 
+theorem childSegment : Slot.ChildSegment (binary_file% "../../build/x86/commands/copy.wasm")
+    Verified.Examples.WasiReadAll.command.module objectFile executable :=
+  compiledChild.segment
+
+#print axioms childSegment
+
 end CopyFile
 
 namespace SumFile
@@ -42,6 +48,12 @@ theorem compiledChild : Slot.LoweredChild (binary_file% "../../build/x86/command
 
 #print axioms compiledChild
 
+theorem childSegment : Slot.ChildSegment (binary_file% "../../build/x86/commands/sum.wasm")
+    Demos.RunningSum.module objectFile executable :=
+  compiledChild.segment
+
+#print axioms childSegment
+
 end SumFile
 
 namespace SumFpFile
@@ -57,6 +69,12 @@ theorem compiledChild : Slot.LoweredChild (binary_file% "../../build/x86/command
   Slot.lowered_child childAddress rfl (by decide +kernel)
 
 #print axioms compiledChild
+
+theorem childSegment : Slot.ChildSegment (binary_file% "../../build/x86/commands/sumfp.wasm")
+    Demos.RunningSumFp.module objectFile executable :=
+  compiledChild.segment
+
+#print axioms childSegment
 
 end SumFpFile
 

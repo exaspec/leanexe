@@ -1529,7 +1529,7 @@ x86-slot-proofs: x86-commands
 # Compose source decoding, stack arithmetic and the linked operand loads.
 .PHONY: x86-record-proofs
 x86-record-proofs: x86-slot-proofs x86-command-proofs
-	lake -d x86 -R -K leanThreads=1 build DirectX86.RecordLower
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RecordSegment
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecordFiles.olean x86/DirectX86/RecordFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RecordFiles
 

@@ -65,6 +65,39 @@ def RunsRegister (exe : Disk) (pos size charge : Nat) {k : Nat} (t : Tree k)
       Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance low sp m words y)
         (registerSteps t words) a v
 
+theorem image_register {text : ByteArray} {m : Wasm.Module} {exe : Disk} {code : Nat}
+    {entries : Array Nat} {fn : Wasm.Function} {i : Nat} {t : Tree fn.numParams}
+    (image : compile m = .ok ⟨text, entries⟩)
+    (same : text.data.toList = exe.bytes code text.size)
+    (atFn : m.funcs[i]? = some fn)
+    (sel : selected m (m.imports.length+i) fn.numParams = some t) :
+    let idx := m.imports.length+i
+    let len := exitAt fn.numParams (body t)+21
+    ∃ off, entries[idx]? = some off ∧
+      off + len = entries[idx+1]?.getD text.size ∧ off + len ≤ text.size ∧
+      let size := readWord text (off+34)
+      let charge := readWord text (off+1)
+      size % 16 = 8 ∧ fn.numParams < size / 8 ∧ charge = size + 24 + 8 * peak t ∧
+      charge < 2^31 ∧ RejectsLinked exe (code+off) len size charge ∧
+      RunsRegister exe (code+off) size charge t m idx := by
+  obtain ⟨off, entry, span, fit, frame, window, reject⟩ :=
+    image_register_code image same atFn sel
+  obtain ⟨small, extra, run⟩ := selected_run sel
+  have room : fn.numParams < readWord text (off+34) / 8 := by
+    have cap := frame.capacity
+    rw [(selected_signature atFn sel).2, List.length_singleton] at cap
+    unfold Wasm.Function.numParams
+    omega
+  refine ⟨off, entry, span, fit, frame.alignment, room,
+    frame.accounts, frame.bounded, reject, extra, ?_⟩
+  intro words
+  refine ⟨fun fuel st env => run _ fuel st env, ?_⟩
+  intro X a v start m sp base p q balance low caller scratch tmp len layout temp policy funds count space
+  exact register_call frame window (copies_for_register small) small room
+    layout temp policy funds count space
+
+#print axioms image_register
+
 theorem Artifacts.compiled_register {src : ByteArray} {m : Wasm.Module} {obj exe : Disk}
     {entries : Array Nat} {fn : Wasm.Function} {i : Nat} {t : Tree fn.numParams}
     (files : Artifacts src m obj exe) (table : obj.entries = some entries)
@@ -81,21 +114,12 @@ theorem Artifacts.compiled_register {src : ByteArray} {m : Wasm.Module} {obj exe
       size % 16 = 8 ∧ fn.numParams < size / 8 ∧ charge = size + 24 + 8 * peak t ∧
       charge < 2^31 ∧ RejectsLinked exe (code+off) len size charge ∧
       RunsRegister exe (code+off) size charge t m idx := by
-  obtain ⟨code, off, loc, entry, span, fit, frame, window, reject⟩ :=
-    files.register_code image atFn sel
-  obtain ⟨small, extra, run⟩ := selected_run sel
-  have room : fn.numParams < readWord obj.text (off+34) / 8 := by
-    have cap := frame.capacity
-    rw [(selected_signature atFn sel).2, List.length_singleton] at cap
-    unfold Wasm.Function.numParams
-    omega
-  refine ⟨files.exact table image, code, off, loc, entry, span, fit, frame.alignment, room,
-    frame.accounts, frame.bounded, reject, extra, ?_⟩
-  intro words
-  refine ⟨fun fuel st env => run _ fuel st env, ?_⟩
-  intro X a v start m sp base p q balance low caller scratch tmp len layout temp policy funds count space
-  exact register_call frame window (copies_for_register small) small room
-    layout temp policy funds count space
+  obtain ⟨_, _, code, _, _, _, _, loc, _, same, _⟩ := files.installed
+  have length : obj.text.size = obj.length 1 := by simp [Disk.text, Disk.bytes]
+  rw [← length] at same
+  obtain ⟨off, result⟩ := image_register image same atFn sel
+  refine ⟨files.exact table image, code, off, loc, ?_⟩
+  simpa only [length] using result
 
 #print axioms Artifacts.compiled_register
 

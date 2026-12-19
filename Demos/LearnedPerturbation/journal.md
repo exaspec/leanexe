@@ -20,7 +20,15 @@ The sharpness test needed an array whose words are 1 or 0 at chosen positions.  
 
 ## Measurements
 
-Floating-point models of the network, written by the author and by the first reviewer outside the repository, checked the bound before the proof.  On the stored operator of the Poisson fixture and on random arrays, with non-periodic inputs, the change of the output stayed below 3 percent of the bound.  On a single path with a small lift weight the ratio approached 1, which `factor_sharp` proves in the limit of small inputs.
+Floating-point models of the network checked the bound, the author's before the proof and the reviewers' during their reviews; all of them are scripts in the checkout's ignored directory `tmp`, which the repository does not track.  On the stored operator of the Poisson fixture and on random arrays, with non-periodic inputs, the change of the output stayed below 3 percent of the bound.  On a single path with a small lift weight the ratio approached 1, which `factor_sharp` proves in the limit of small inputs.
+
+## The phase test
+
+The first two reviews found that no test reached an imaginary multiplier or a nonzero frequency, and the theorem depends on the multipliers only through `Σ_m ‖B‖²`, which an exchange of the real and imaginary parts or of the frequencies leaves unchanged.  `Phase.lean` computes the network exactly on one path whose only multiplier is the imaginary part -1 at frequency 1.  The input `artanh (cos(2πt)/2)`, continuous since `|cos/2| ≤ 1/2`, becomes the harmonic `cos(2πt)/2` after the first tanh by Mathlib's `Real.tanh_artanh`, so the Fourier layer sees two coefficients, 1/4 at the frequencies 1 and -1.  `coeff_half_cos` follows the library's `coeff_sin` with `integral_mode`, and `Finset.sum_eq_add_of_mem` keeps the two modes of the spectral sum.
+
+`V_path` holds for every array that has the path's weights and arbitrary multipliers, and states the operator as the tanh of `((p(89) + p(87)) cos 2πx - (p(617) - p(615)) sin 2πx)/4`, which fixes the roles of the real and imaginary parts and the signs of both frequencies.  `V_harm_B` restates it with the coefficients `B P 0 0 17` and `B P 0 0 15`, so the test reaches the perturbation theorem's definitions as well as the network.  At `x = 1/4` the cosine vanishes and the sine is 1, so the correct array gives `tanh (1/4) > 0`, the frequency -1 or the opposite sign gives `-tanh (1/4)`, and the real part gives 0.  A floating-point model with quadrature of the coefficients gave the same four values before the proof.
+
+Two steps needed changes.  `V_path` first rewrote the projection's words with `hhigh _ (by norm_num) (by norm_num)` inside `simp only`, which left the index a metavariable; a lemma for each term of the sum over the rows, `par P (1168 + j) tanh (pre j) = if j = 0 then tanh (pre 0) else 0`, replaced it.  `norm_num` normalized the casts of the expected phase `2πx`, so the planned rewrite with the library's `phases` found no match and `ring_nf` closed the goal instead.
 
 ## Reviews
 
@@ -35,4 +43,4 @@ Two agents that did not write the proofs reviewed the statements against the req
 | The main theorem uses only `Σ_m ‖B‖²`, so it cannot detect reversed frequencies. | `b_eq_multAt` ties `b` to `multAt` at frequency `m - 16`. |
 | The hypothesis `m < 33` of `mult_eq_multAt` and `b_eq_multAt` was unnecessary. | Removed. |
 | The docstring of `Fourier.lean` called `coeff` the network's coefficient. | It names the integration library's `coeff`, which the network uses. |
-| No test exercises an imaginary multiplier or a nonzero frequency. | Open: `two_mul_pre_sub`, `perturbation`, and `b_eq_multAt` cover those parts for every array, and no test evaluates `V` there. |
+| No test exercises an imaginary multiplier or a nonzero frequency. | `Phase.lean` (below). |

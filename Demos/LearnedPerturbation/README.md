@@ -27,7 +27,7 @@ tanh is nondecreasing and 1-Lipschitz, so `2 (tanh u − tanh v) = (u − v) + �
 | `tanh_sub`, `two_mul_tanh_sub_eq`, `abs_rem_le`, `continuousOn_rem` | [`Tanh.lean`](Tanh.lean) | The tanh step and the first layer's remainder. |
 | `V_eq`, `mult_eq_multAt` | [`Network.lean`](Network.lean) | `V P f x` written through the layers for every `f`, and the multipliers that `spectralMap` reads. |
 
-`#print axioms` at the end of [`Example.lean`](Example.lean) reports `propext`, `Classical.choice`, and `Quot.sound` for every theorem of this table and of the tests.
+`#print axioms` at the ends of [`Example.lean`](Example.lean) and [`Phase.lean`](Phase.lean) reports `propext`, `Classical.choice`, and `Quot.sound` for every theorem of this table and of the tests.
 
 ## Tests
 
@@ -41,12 +41,16 @@ tanh is nondecreasing and 1-Lipschitz, so `2 (tanh u − tanh v) = (u − v) + �
 | `factor_sharp` | For every `r < 1/4`, the estimate with `r` in place of `1/4` is false. |
 | `joint_row_needed`, `joint_col_needed` | The estimate without row 8, or without column 8, is false. |
 | `shared_V`, `shared_A`, `shared_unsigned`, `shared_B` | On `sharedP`, two rows with the same path and the projection weights 1 and −1, the operator is 0 for every input, the joint row's entries are 0 while the unsigned sum of the rows' entries is 2, and every multiplier is 0. |
+| `tanh_harm`, `continuous_harm`, `coeff_half_cos` | The continuous input `harm t = artanh (cos(2πt)/2)` becomes `cos(2πt)/2` after the first tanh, whose coefficients are 1/4 at the frequencies 1 and −1 and 0 elsewhere. |
+| `V_path`, `V_harm_B`, `B_path`, `term_path` | On an array of one path with any multipliers, `V P harm x = tanh (((p(89) + p(87)) cos 2πx − (p(617) − p(615)) sin 2πx)/4)`, where `p(89)` and `p(617)` are the real and imaginary parts of the multiplier at frequency 1 and `p(87)` and `p(615)` those at frequency −1; the same in terms of `B P 0 0 17` and `B P 0 0 15`, which are `p(72 + m) + I p(600 + m)` there. |
+| `B_phase`, `term_phase`, `V_phase`, `V_phase_quarter` | On `phaseP`, with the imaginary multiplier −1 at frequency 1, `B P 0 0 17 = −I`, the interface's term at `600 + 17` is −1, `V phaseP harm x = tanh (sin(2πx)/4)`, and the value at `x = 1/4` is `tanh (1/4) > 0`. |
+| `V_mirror_quarter`, `V_swap_quarter`, `V_flip_quarter`, `phase_separates` | The same word at frequency −1, in the real part, or with the opposite sign gives `−tanh (1/4)`, 0, and `−tanh (1/4)` at `x = 1/4`. |
 
-The sharpness theorems concern the estimate as a function of the coefficients over all arrays: no factor below 1/4 holds for every array, and the joint row and column are each necessary.  They say nothing about a particular array, whose largest change of the output over admissible inputs can lie far below the bound.  No theorem of this directory bounds that change from below for any array other than `sharpP`.
+The sharpness theorems concern the estimate as a function of the coefficients over all arrays: no factor below 1/4 holds for every array, and the joint row and column are each necessary.  They say nothing about a particular array, whose largest change of the output over admissible inputs can lie far below the bound.  No theorem of this directory bounds that change from below for any array other than `sharpP`.  For the even input `harm`, the coefficients at the frequencies 1 and −1 are equal, so a reversal of the frequency and a conjugation of the multiplier give the same output, and the tests detect each without telling them apart.
 
 ## Composition
 
-A numerical proof for a fixed array applies `perturbation_le` with its own `H` and `K`.  It proves `0 ≤ H j i`, the inequality of the squared `term`s for `j, i < 9`, and the bound of the double sum by `4 K`.  `par P n` is `scaledValue (P[n]!.toBits) / 2^1074` by the definition of `CodeLib.IEEE64.value`, and `LeanExe.ProofKit.F64Bits.toBits_ofBits` returns the word of `Float.ofBits w` for every `w` that is not a NaN, so each `term` is a sum of products of five integers over `2^5370`.  The modules import `Demos.LearnedPerturbation` modules, the library, Mathlib, and `LeanExe.ProofKit.F64Bits` (`Example.lean` only).  The namespace `LearnedPerturbation` does not depend on the directory, so a copy of the modules under another root changes only the module names of these imports.
+A numerical proof for a fixed array applies `perturbation_le` with its own `H` and `K`.  It proves `0 ≤ H j i`, the inequality of the squared `term`s for `j, i < 9`, and the bound of the double sum by `4 K`.  `par P n` is `scaledValue (P[n]!.toBits) / 2^1074` by the definition of `CodeLib.IEEE64.value`, and `LeanExe.ProofKit.F64Bits.toBits_ofBits` returns the word of `Float.ofBits w` for every `w` that is not a NaN, so each `term` is a sum of products of five integers over `2^5370`.  The modules import `Demos.LearnedPerturbation` modules, the library, Mathlib, `LeanExe.ProofKit.F64Bits` (`Example.lean`), and `Library.Numerics.Fourier.Layer.Example` for `integral_mode` (`Phase.lean`).  The namespace `LearnedPerturbation` does not depend on the directory, so a copy of the modules under another root changes only the module names of these imports.
 
 ## Evidence
 
@@ -54,9 +58,9 @@ The commands below ran on an AArch64 Linux host with Lean v4.36.0 and two Lean t
 
 | Command | Result |
 |---|---|
-| `lake -R -K leanThreads=2 build Demos.LearnedPerturbation.Example Demos` | The seven modules and the `Demos` root build without warnings; `Example.lean` takes 6 to 12 s, the others at most 4 s each. |
-| `make replay-modules REPLAY_MODULES="…"` with the seven modules | LeanChecker replays every module, in 15 s at a peak of 4.9 GB. |
-| `make axioms-modules AUDIT_MODULES=Demos.LearnedPerturbation.Example` | The walk reaches 36,616 declarations of the repository and finds only `propext`, `Classical.choice`, and `Quot.sound`, in 11 s at 6.8 GB. |
+| `lake -R -K leanThreads=2 build Demos.LearnedPerturbation.Phase Demos` | The eight modules and the `Demos` root build without warnings; `Example.lean` takes 6 to 12 s, the others at most 4 s each. |
+| `make replay-modules REPLAY_MODULES="…"` with the eight modules | LeanChecker replays every module, in 18 s at a peak of 4.9 GB. |
+| `make axioms-modules AUDIT_MODULES=Demos.LearnedPerturbation.Phase` | The walk reaches 38,632 declarations of the repository and finds only `propext`, `Classical.choice`, and `Quot.sound`, in 11 s at 6.9 GB. |
 | `make layout doc-links` | Both pass. |
 
 ## Limits
@@ -73,5 +77,6 @@ The theorem gives an upper bound of the change of the exact continuum model, not
 | [`Network.lean`](Network.lean) | The layers of `V` for every input. |
 | [`Proof.lean`](Proof.lean) | `opC`, the path identity, the rows, and `perturbation`. |
 | [`Interface.lean`](Interface.lean) | The factored forms and the corollaries. |
-| [`Example.lean`](Example.lean) | The tests and the axiom report. |
+| [`Example.lean`](Example.lean) | The tests of the factor, the rows, and the inputs, and the axiom report. |
+| [`Phase.lean`](Phase.lean) | The test of an imaginary multiplier at a nonzero frequency, and its axiom report. |
 | [`journal.md`](journal.md) | The record of the development. |

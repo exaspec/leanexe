@@ -13,3 +13,4 @@ public import DirectX86.FrameProof
 public import DirectX86.FrameSave
 public import DirectX86.HostCall
 public import DirectX86.StackArtifact
+public import DirectX86.UpdateWord

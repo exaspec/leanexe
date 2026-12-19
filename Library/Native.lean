@@ -49,6 +49,7 @@ public import Library.Numerics.Poisson.Fno.Program
 public import Library.Numerics.Fourier.Layer.Program
 public import Library.Numerics.Fourier.Fno.Program
 public import Library.Numerics.Poisson.Comparison.Program
+public import Library.Numerics.Poisson.Learned.Program
 public import Library.Numerics.Interval.Jets.Program
 public import Library.Numerics.Interval.Jets.Layer
 public import Library.Numerics.Interval.Jets.Sharp

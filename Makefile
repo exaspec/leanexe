@@ -34,7 +34,7 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 # The tests of make check, the longest first, since make -j starts them in this order.
 CHECK = runner-check float-bits burgers-benchmark clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral fourierlayer fno cells \
-  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno poissoncmp helmholtz conjunction talos script-host \
+  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno poissoncmp poissonlearned helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
@@ -50,7 +50,7 @@ check: build
 # fno, forms, fourierlayer, fouriercoeff, fourierlift, gausslegendre, heat, helmholtz, integration,
 # integration-adaptive, jets, ks, linalgaffine, linalgchannel, linalgcontraction, linalginflated,
 # linalginflatedaffine, linalginflatedmatmul, linalginflatedmidrad, linalginterval, poisson,
-# poisson2, poissoncmp, poissonfno, poissonnet, relax, and simpson run WORKERS calls of the Wasmtime host at a
+# poisson2, poissoncmp, poissonfno, poissonlearned, poissonnet, relax, and simpson run WORKERS calls of the Wasmtime host at a
 # time, linerating runs WORKERS of the
 # console's test files at a time, and with WORKERS at 1 the Wasmtime host compiles each module on
 # one thread.  make errorfree WORKERS=6 runs one test with six workers.
@@ -398,6 +398,19 @@ poissoncmp: emit-libpoissoncmp
 	uv run tests/poissoncmp/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissoncmp.wasm
 	for f in bound nodal residual status valid accept unconfirmed node; do \
 	  uv run tests/poissoncmp/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissoncmp.wasm --fault $$f; \
+	done
+
+# The learned operator's checker in Wasmtime on the stored operator with the supplied proposals:
+# the reports against the replies stored with the proposals and against the separate exports
+# composed in Node, the clauses of status 0 or 2 in exact rational arithmetic with the nodal bracket
+# of the exact solution, malformed input, unconfirmed proposals, and failed calculations; then with
+# five seeded faults, each of which the check must detect.  Needs uv, Node, and the Wasmtime host.
+poissonlearned: emit-libpoissonlearned emit-fourierlift emit-spectral emit-libjets emit-libpoissoncmp
+	uv run tests/poissonlearned/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	  build/verified/libpoissonlearned.wasm build/verified
+	for f in status bound node words accept; do \
+	  uv run tests/poissonlearned/check.py --jobs $(WORKERS) --fault $$f build/tools/leanexe-wasmtime-host \
+	    build/verified/libpoissonlearned.wasm build/verified || exit 1; \
 	done
 
 # The Helmholtz checker's reports in Wasmtime against its specification, in rational
@@ -1373,7 +1386,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral fourierlayer fno cells \
-  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno poissoncmp helmholtz conjunction talos script-host \
+  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno poissoncmp poissonlearned helmholtz conjunction talos script-host \
   slew-edges isla m7-isla $(ISLA:%=isla-%) \
   $(M7ISLA:%=m7-isla-%) \
   rv32-isla $(RV32ISLA:%=rv32-isla-%) running-sum running-sumfp pump-build pump wasi-process orderbook native-verified \

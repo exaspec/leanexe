@@ -368,6 +368,10 @@ lean_exe «verified-cases-poissoncmp» where
   srcDir := "tests"
   root := `TestSupport.PoissonCompare.CasesMain
 
+lean_exe «verified-cases-poissonlearned» where
+  srcDir := "tests"
+  root := `TestSupport.PoissonLearned.CasesMain
+
 lean_exe «verified-cases-jets» where
   srcDir := "tests"
   root := `TestSupport.Jets.CasesMain

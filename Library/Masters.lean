@@ -85,6 +85,7 @@ public import Library.Numerics.Helmholtz.Checker.Master
 public import Library.Numerics.Poisson.Network.Master
 public import Library.Numerics.Poisson.Fno.Master
 public import Library.Numerics.Poisson.Comparison.Master
+public import Library.Numerics.Poisson.Learned.Master
 public import Library.Numerics.Interval.Jets.Master
 public import Library.Numerics.Interval.AffineForms.Master
 public import Library.Numerics.Interval.Relaxation.Master
@@ -375,6 +376,7 @@ master_registry [
   Library.Numerics.Poisson.Fno.fnoPoissonCheck_master,
   Library.Numerics.Poisson.Fno.trigJets_master,
   Library.Numerics.Poisson.Comparison.poissonCompare_master,
+  Library.Numerics.Poisson.Learned.learnedPoisson_master,
   Library.Numerics.Interval.Cells.spread_master,
   Library.Numerics.Interval.Jets.jetConst_master,
   Library.Numerics.Interval.Jets.jetAdd_master,

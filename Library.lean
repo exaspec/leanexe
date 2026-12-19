@@ -323,6 +323,7 @@ public import Library.Numerics.Helmholtz.Checker.Compiled
 public import Library.Numerics.Poisson.Network.Compiled
 public import Library.Numerics.Poisson.Fno.Compiled
 public import Library.Numerics.Poisson.Comparison.Compiled
+public import Library.Numerics.Poisson.Learned.Compiled
 public import Library.Numerics.Interval.Jets.Compiled
 public import Library.Numerics.Interval.AffineForms.Compiled
 public import Library.Numerics.Interval.Relaxation.Compiled
@@ -390,6 +391,15 @@ public import Library.Numerics.Poisson.Comparison.Real
 public import Library.Numerics.Poisson.Comparison.Proof
 public import Library.Numerics.Poisson.Comparison.Example
 public import Library.Numerics.Poisson.Comparison.Meshes
+public import Library.Numerics.Poisson.Learned.Real
+public import Library.Numerics.Poisson.Learned.Mesh
+public import Library.Numerics.Poisson.Learned.Field
+public import Library.Numerics.Poisson.Learned.Proof
+public import Library.Numerics.Poisson.Learned.Bound
+public import Library.Numerics.Poisson.Learned.Validity
+public import Library.Numerics.Poisson.Learned.Binary
+public import Library.Numerics.Poisson.Learned.Example
+public import Library.Numerics.Poisson.Learned.Stored
 public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact

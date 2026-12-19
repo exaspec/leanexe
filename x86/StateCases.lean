@@ -3,11 +3,19 @@ import LeanExe.Encoding
 
 open Wasm LeanExe.X86.Native
 
-/-- Imports occupy indices 0 through 2. The recursive function is index 3. -/
+/-- Imports occupy indices 0 through 2, recur is 3 and mixed is 4. -/
 def fixtures : List (String × Wasm.Function) :=
   [("recur", { params := [.i64], results := [.i64], body :=
     [.localGet 0, .eqzI64, .iff 0 1 [.constI64 10]
       [.localGet 0, .constI64 1, .subI64, .call 3, .constI64 1, .addI64] [] [.i64]] }),
+   -- The taken branch slides three results down by one overlapping slot
+   -- across two nested blocks. Fallthrough retains the outer i64 instead.
+   ("mixed", { params := [.i32], results := [.i64,.i32,.f64], body :=
+    [.constI64 111, .block 0 0 [.block 0 0
+      [.constI64 222, .const 333, .f64Const 0x7ff8123456789abc, .localGet 0,
+       .br_if 2, .drop, .drop, .drop] [] []] [] [], .const 444, .f64Const 0x8000000000000000] }),
+   ("prefix", { params := [.i32], results := [.i64,.i64,.i32,.f64], body :=
+    [.constI64 88, .localGet 0, .call 4] }),
    ("touch", { params := [.i64], results := [.i64], body :=
     [.localGet 0, .globalGet 0, .addI64, .localTee 0, .globalSet 0, .localGet 0] }),
    ("read", { params := [.i32], results := [.i64], body := [.localGet 0, .load64 0] }),
@@ -52,7 +60,7 @@ def sample : Module := Id.run do
            tables := [{ min := 0 }]
            tableExports := [("__indirect_function_table",0)]
            exports := ⟨"bits",2⟩ :: (fixtures.zipIdx.map fun ((name,_), i) => ⟨name,i+imports.length⟩)
-           memory := some { pagesMin := 1, pagesMax := some 2, data :=
+           memory := some { pagesMin := 1, pagesMax := some 65536, data :=
              [{ offset := some 3, bytes := [1,2,3] }, { offset := some 4, bytes := [42] }] } }
 
 def main (argv : List String) : IO Unit := do

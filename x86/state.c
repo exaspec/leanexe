@@ -17,6 +17,14 @@ static int host(lx_instance *s, uint64_t *v, uint64_t index) {
     }
     CHECK(lx_equal(s->imports[index].name, "times2"));
     if (!v[0]) _mm_setcsr(0x1f80 | _MM_ROUND_UP | _MM_FLUSH_ZERO_ON);
+    if (v[0] == UINT64_MAX) {
+        uint64_t nested[2], budget = s->stack_left;
+        unsigned mode = 0x1f80 | _MM_ROUND_DOWN;
+        _mm_setcsr(mode);
+        CHECK(!lx_call(s, lx_find(s, "afterHost"), nested, 2));
+        CHECK(nested[0] == 0x3f800000 && nested[1] == 2);
+        CHECK(_mm_getcsr() == mode && s->stack_left == budget);
+    }
     v[0] *= 2;
     return LX_OK;
 }
@@ -66,8 +74,15 @@ int main(void) {
     uint64_t v[] = {0,1,2,3,4,5,6,7};
     CHECK(lx_call(&s, lx_find(&s, "pair"), v, 7) == LX_ARGUMENT);
     CHECK(!lx_call(&s, lx_find(&s, "pair"), v, 8) && v[0] == 7 && v[1] == 0);
+    v[0] = 0;
+    CHECK(!lx_call(&s, lx_find(&s, "prefix"), v, 4));
+    CHECK(v[0] == 88 && v[1] == 111 && v[2] == 444 && v[3] == 0x8000000000000000ull);
+    v[0] = 1;
+    CHECK(!lx_call(&s, lx_find(&s, "prefix"), v, 4));
+    CHECK(v[0] == 88 && v[1] == 222 && v[2] == 333 && v[3] == 0x7ff8123456789abcull);
     CHECK(run(&s, "host", 23, 0, 0) == 47);
     unsigned caller = _mm_getcsr();
+    CHECK(run(&s, "host", UINT64_MAX, 0, 0) == UINT64_MAX && _mm_getcsr() == caller);
     CHECK(!lx_call(&s, lx_find(&s, "afterHost"), v, 2));
     CHECK(_mm_getcsr() == caller);
     CHECK(v[0] == 0x3f800000 && v[1] == 2);
@@ -93,7 +108,16 @@ int main(void) {
     CHECK(run(&s, "grow", 1, 0, 0) == 1 && s.pages == 2);
     CHECK(run(&s, "read", 65536, 0, 0) == 0);
     CHECK(run(&s, "grow", 0, 0, 0) == 2);
-    CHECK(run(&s, "grow", 1, 0, 0) == UINT32_MAX && s.pages == 2);
+    CHECK(run(&s, "grow", 65535, 0, 0) == UINT32_MAX && s.pages == 2);
+    CHECK(run(&s, "grow", 65534, 0, 0) == 2 && s.pages == 65536);
+    CHECK(run(&s, "grow", 1, 0, 0) == UINT32_MAX && s.pages == 65536);
+    CHECK(run(&s, "read", 0xfffffff8, 0, 0) == 0);
+    run(&s, "write", 0xfffffff7, UINT64_MAX, 0);
+    run(&s, "write", 0xfffffff8, 0, LX_BOUNDS);
+    CHECK(run(&s, "read", 0xfffffff8, 0, 0) == UINT64_MAX);
+    CHECK(run(&s, "byte", UINT32_MAX, 42, 0) == 42);
+    CHECK(run(&s, "overflow", 0, 0, 0) == 42);
+    run(&s, "overflow", 1, 0, LX_BOUNDS);
     CHECK(other.pages == 1);
     lx_destroy(&s);
     lx_destroy(&other);

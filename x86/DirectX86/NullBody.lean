@@ -23,8 +23,9 @@ def Nullable (m : Wasm.Module) (l : Layout) : Prop :=
 def Through (X : Setting) (l : Layout) (t : Snapshot α) (r : IntRegs) (v : MachineView) :=
   fun b w => l.Here X 1190 t.ws b w ∧ preserve r b ∧ Outside X l.sp l.n v w
 
-theorem read_path (h : Valid m l) (f : EmptyFields X l s r v)
-    (lt : s.ws 9 < s.ws 6) (setBit : bit (s.ws 7) (s.ws 9) ≠ 0)
+theorem read_path (h : Valid m l)
+    (ptr : External X v (r.gpr.get .r12) (sum (loadIndex s.ws) 0) l.sp l.n s.st.mem.pages 0)
+    (low : l.start + l.pre.length + 6307 < 2^47)
     (init : l.Here X 86 (tested s.ws) r v)
     (read : Reads l.n (tested s.ws) s.nullRead.ws l.middle 70
       (sum (loadIndex s.ws) 0) s.st.mem.pages 0 6201) :
@@ -34,7 +35,7 @@ theorem read_path (h : Valid m l) (f : EmptyFields X l s r v)
   unfold Through
   simp only [Layout.Here, Layout.text, List.map_append, List.append_assoc,
     List.length_append, List.length_map, h.first, h.body, Nat.add_assoc] at run init ⊢
-  exact run init (f.fields _ (UInt64.le_refl _) lt setBit).2.2 (by simpa only [Nat.add_assoc] using f.low)
+  exact run init ptr (by simpa only [Nat.add_assoc] using low)
 
 theorem skip_path (h : Valid m l) (shape : ScalarCode l)
     (clear : bit (s.ws 7) (s.ws 9) = 0) (init : l.Here X 86 (tested s.ws) r v) :
@@ -63,7 +64,7 @@ theorem body_empty (h : Valid m l) (scalar : ScalarCode l) (layout : Nullable m 
     · intro rest
       exact idx.unmarked m env _ rest fuel fields.mask clear
   · obtain ⟨one, two, three, updateCode, size, middle, step⟩ := layout
-    obtain ⟨safe, nil, _⟩ := fields.fields _ (UInt64.le_refl _) lt clear
+    obtain ⟨safe, nil, ptr⟩ := fields.fields _ (UInt64.le_refl _) lt clear
     have run := step s.ps s.ls s.skip.ws idx.params idx.locals fields.object idx.index
     cases fuel with
     | zero => omega
@@ -71,7 +72,7 @@ theorem body_empty (h : Valid m l) (scalar : ScalarCode l) (layout : Nullable m 
       obtain ⟨source, read⟩ := null_read idx fields.mask clear run size room env k drop
         fields.pages safe nil
       rw [← middle] at read
-      refine .more (read_path h fields lt clear init read) ?_
+      refine .more (read_path h ptr fields.low init read) ?_
       rintro c u ⟨atEnd, keep, out⟩
       refine .done ⟨s.nullRead, idx.nullRead, rfl, rfl, ?_, atEnd, source⟩
       exact ⟨(fields.nullRead.frame keep out).next lt, (eff.nullRead idx).inc,

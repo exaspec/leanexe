@@ -592,8 +592,8 @@ expected counts, non-overlap and containment in the linked text.
 
 #### Composing two blocks
 
-Each file also has a `composed` theorem. The two adjacent intervals at
-offsets 7,828 and 7,856 from the start of `lx_code` form a 55-byte
+Each file also has a `composed` theorem. Rows 44 and 45 of the checked
+arithmetic table locate two adjacent intervals that form a 55-byte
 multiply-add. For arbitrary 64-bit words `x`, `y` and `z` in slots 13
 through 15, [the proof](../x86/DirectX86/SlotPairFile.lean) compares
 eight fetched instructions with Talos execution of
@@ -663,8 +663,8 @@ Run `make x86-record-proofs` to check [the three `childAddress`
 theorems](../x86/DirectX86/RecordFiles.lean). Each starts from a Wasm
 file, an object and a linked command. [The file rule](../x86/DirectX86/RecordFile.lean)
 locates the release helper at definition index 1, function index 4 after
-the three imports. Its entry and the next entry are at offsets 5,769
-and 13,849 in `lx_code`. In the branch for a set mask bit, the first five
+the three imports. It reads the entry and its successor from the descriptor
+and checks that all 105 bytes lie between them. In the branch for a set mask bit, the first five
 Wasm instructions compute the address of a record's child.
 
 ```wat
@@ -686,8 +686,8 @@ rule](../x86/DirectX86/PlainList.lean) reduces the iterative compiler to
 individual stack operations. The file theorem checks the prefix in
 isolation. It does not derive the offset by compiling the enclosing loops.
 
-[The execution proof](../x86/DirectX86/RecordSlot.lean) starts at offset
-7,778. Six instructions copy the payload address, the index and the
+[The execution proof](../x86/DirectX86/RecordSlot.lean) starts 50 bytes
+before the multiply in row 44. Six instructions copy the payload address, the index and the
 constant 8 into slots 13, 14 and 15. The eight instructions above then
 leave `payload + index * 8` in slot 13, modulo 2⁶⁴. The Talos result is
 the same word on top of the original operand stack.

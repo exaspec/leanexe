@@ -53,7 +53,9 @@ theorem arithmetic : Slot.Sites obj exe arithmeticTable candidates 100 :=
 
 #print axioms arithmetic
 
-theorem composed : Slot.MultiplyAdd obj exe 7828 13 :=
+def childStart := Slot.offset candidates 44 - 50
+
+theorem composed : Slot.MultiplyAdd obj exe (childStart+50) 13 :=
   arithmetic.multiplyAdd 44 (by decide) (by decide +kernel) (by decide +kernel) rfl rfl
 
 #print axioms composed
@@ -76,7 +78,9 @@ theorem arithmetic : Slot.Sites obj exe arithmeticTable candidates 391 :=
 
 #print axioms arithmetic
 
-theorem composed : Slot.MultiplyAdd obj exe 7828 13 :=
+def childStart := Slot.offset candidates 44 - 50
+
+theorem composed : Slot.MultiplyAdd obj exe (childStart+50) 13 :=
   arithmetic.multiplyAdd 44 (by decide) (by decide +kernel) (by decide +kernel) rfl rfl
 
 #print axioms composed
@@ -99,7 +103,9 @@ theorem arithmetic : Slot.Sites obj exe arithmeticTable candidates 1192 :=
 
 #print axioms arithmetic
 
-theorem composed : Slot.MultiplyAdd obj exe 7828 13 :=
+def childStart := Slot.offset candidates 44 - 50
+
+theorem composed : Slot.MultiplyAdd obj exe (childStart+50) 13 :=
   arithmetic.multiplyAdd 44 (by decide) (by decide +kernel) (by decide +kernel) rfl rfl
 
 #print axioms composed

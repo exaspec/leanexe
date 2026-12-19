@@ -46,29 +46,29 @@ theorem lower_address (m : Wasm.Module) (f : Frame)
 
 open LeanExe.X86.Link
 
-def emittedAt (o e : Disk) : Bool :=
+def emittedAt (o e : Disk) (start : Nat) : Bool :=
   match locate o e .code with
   | none => false
-  | some code => e.agrees (code+7778) 105 addressBytes.toByteArray
+  | some code => e.agrees (code+start) 105 addressBytes.toByteArray
 
 /-- The code used in Child is exactly what the stack compiler emits
 for this prefix, with the locals declared by the source function. -/
-def LoweredChild (src : ByteArray) (m : Wasm.Module) (o e : Disk) : Prop :=
-  Child src m o e ∧
+def LoweredChild (src : ByteArray) (m : Wasm.Module) (o e : Disk) (start : Nat) : Prop :=
+  Child src m o e start ∧
   ∃ code, locate o e .code = some code ∧
-    addressBytes = e.bytes (code+7778) 105 ∧
+    addressBytes = e.bytes (code+start) 105 ∧
     (m.funcs[1]?).map (fun fn => fn.params ++ fn.locals) = some (List.replicate 13 .i64) ∧
     ∀ (f : Frame) (b : Builder) (depth : Nat) (targets : List Target),
       (m.funcs[1]?).map (fun fn => fn.params ++ fn.locals) = some f.locals →
       (Native.sequence m f (depth+1) targets [] addressProgram).run b =
         .ok (some [.i64], {b with
           slots := max b.slots 16
-          code := (e.bytes (code+7778) 105).foldl ByteArray.push b.code})
+          code := (e.bytes (code+start) 105).foldl ByteArray.push b.code})
 
-theorem lowered_child {src : ByteArray} {m : Wasm.Module} {o e : Disk}
-    (exec : Child src m o e)
+theorem lowered_child {src : ByteArray} {m : Wasm.Module} {o e : Disk} {start : Nat}
+    (exec : Child src m o e start)
     (shape : (m.funcs[1]?).map (fun fn => fn.params ++ fn.locals) = some (List.replicate 13 .i64))
-    (bytes : emittedAt o e = true) : LoweredChild src m o e := by
+    (bytes : emittedAt o e start = true) : LoweredChild src m o e start := by
   unfold emittedAt at bytes
   split at bytes
   · contradiction

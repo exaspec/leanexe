@@ -43,8 +43,8 @@ theorem record_segment (c : Context) (ws : Words)
 
 #print axioms record_segment
 
-def ChildSegment (src : ByteArray) (m : Wasm.Module) (o e : Disk) : Prop :=
-  LoweredChild src m o e ∧
+def ChildSegment (src : ByteArray) (m : Wasm.Module) (o e : Disk) (start : Nat) : Prop :=
+  LoweredChild src m o e start ∧
   ∃ code, locate o e .code = some code ∧
     ∀ (f : Native.Frame) (ps ls : List Wasm.Value) (n : Nat) (ws : Words),
       (m.funcs[1]?).map (fun fn => fn.params ++ fn.locals) = some f.locals →
@@ -52,10 +52,10 @@ def ChildSegment (src : ByteArray) (m : Wasm.Module) (o e : Disk) : Prop :=
       (Wasm.Locals.mk ps ls []).get 3 = some (.i64 (ws 3)) →
       (Wasm.Locals.mk ps ls []).get 9 = some (.i64 (ws 9)) →
       Segment ⟨m, f, 0, n, ps, ls⟩ (initialPoint ws) (finalPoint ws)
-        addressProgram (e.bytes (code+7778) 105) 16 14
+        addressProgram (e.bytes (code+start) 105) 16 14
 
-theorem LoweredChild.segment {src : ByteArray} {m : Wasm.Module} {o e : Disk}
-    (h : LoweredChild src m o e) : ChildSegment src m o e := by
+theorem LoweredChild.segment {src : ByteArray} {m : Wasm.Module} {o e : Disk} {start : Nat}
+    (h : LoweredChild src m o e start) : ChildSegment src m o e start := by
   obtain ⟨code, found, same, shape, _⟩ := h.2
   refine ⟨h, code, found, fun f ps ls n ws locals room obj idx => ?_⟩
   rw [← same]

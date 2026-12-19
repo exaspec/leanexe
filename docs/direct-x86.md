@@ -512,8 +512,8 @@ words, for a charge of 80 bytes.
 
 [The register proof](../x86/DirectX86/RuntimeProof.lean) uses this same
 temporary bound in the Rattle execution rule. The frame contract
-provides separate execution proofs for the budget decision, the two
-register saves and the final register restores and return.
+checks the patched stack and refund instructions against all portable
+encodings, including the longer forms used for small frame sizes.
 
 [Budget.guards](../x86/DirectX86/Budget.lean) starts at the first
 instruction with an aligned, readable 64-bit budget at `RDI + 32` and
@@ -544,9 +544,20 @@ budget proof.
 `FrameEntry.resume` uses the saved words to recover the caller's
 registers with `RSP` eight bytes above its value on entry. To compose
 the rules, the intervening computation must preserve the three saved
-words and restore the stack pointer to the saved `R13` slot. The
-budget writes, local stack allocation and release, register setup,
-and argument and result copies still need execution proofs.
+words and restore the stack pointer to the saved `R13` slot.
+
+[The adjustment rules](../x86/DirectX86/FrameAdjust.lean) execute the
+two moves from `RDI` and `RSI` to `R12` and `R13`, then subtract the
+checked frame size from `RSP`. The exit rule adds that size back.
+Both preserve memory and allow the arithmetic flags to change.
+
+[The budget instruction rules](../x86/DirectX86/FrameBudget.lean)
+prove subtraction and addition on the aligned, readable and writable
+word at offset 32. They handle both choices of repeating address
+translation. They require a Rattle CPU profile that rules out persisting
+new flags on a late store fault. The current restart rule assumes
+unchanged saved registers. Argument and result copies and composition
+of the complete call still need execution proofs.
 
 ### What the command file proofs establish
 

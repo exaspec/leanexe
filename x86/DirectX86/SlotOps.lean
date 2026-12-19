@@ -61,12 +61,6 @@ theorem binary (op : BinOp) :
 
 open LeanExe.X86.Dispatch
 
-/-- Use any portable encoding. The shortest encoding may omit the
-displacement or use a signed byte. The stack emitter always uses disp32. -/
-def matchesOp (code : List Byte) (off len : Nat) (i : Instr) : Bool :=
-  off + len ≤ code.length &&
-    (portableEncodings (Encode.baseline .long64 []) i).contains ((code.drop off).take len)
-
 theorem step {X : Setting} {v : MachineView} {start off len n : Nat} {code : List Byte}
     {i : Instr} {post : IntRegs → MachineView → Prop}
     (held : PointsTo v.kernel.space X.footprint v.mem .execute start code)

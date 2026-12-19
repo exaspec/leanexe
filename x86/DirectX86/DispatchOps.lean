@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.Return
+public import DirectX86.NearReturn
 /-! Rules for the import stubs. The register-indirect jump includes the
 CET tracking check. The callback load uses DS, while the word load in
 Rattle's stack rules uses SS. Both segments are flat in long mode. -/

@@ -125,7 +125,7 @@ theorem peak_le {e : Expr} {types : Native.Stack} {n dst : Nat}
     exact ok.1.1
   | bin op l r ihl ihr =>
     simp only [accepts, Bool.and_eq_true, decide_eq_true_eq] at ok
-    exact max_le (max_le (ihl ok.1.1.1) (ihr ok.1.1.2)) ok.1.2
+    exact Nat.max_le.mpr ⟨Nat.max_le.mpr ⟨ihl ok.1.1.1, ihr ok.1.1.2⟩, ok.1.2⟩
 
 /-- One certificate yields the exact lowering and the two executions.
 Only the initial locals need agree. The program may be embedded at
@@ -142,7 +142,7 @@ theorem correct (e : Expr) (c : Context) (a : Point) (dst : Nat)
         .Fallthrough st ⟨c.params, c.locals, .i64 (e.eval a.words) :: a.values⟩) ∧
     ∃ ws, ws dst = e.eval a.words ∧ (∀ i, i < dst → ws i = a.words i) ∧
       Interval c.n a.words ws (e.bytes dst) e.steps := by
-  obtain ⟨b, out, run⟩ := simulate e c a.words env a dst base.le pos (fun _ _ => rfl) ok
+  obtain ⟨b, out, run⟩ := simulate e c a.words env a dst (Nat.le_of_eq base) pos (fun _ _ => rfl) ok
   refine ⟨peak_le ok, ?_, ?_, b.words, out.word, out.earlier, run.native⟩
   · intro depth targets builder
     rw [run.lower base, out.types]

@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.ImportProof
+public import Interpreter.Wasm.Semantics
 
 /-! Match the call delivered to the native dispatch callback to the
 corresponding host invocation in Talos. The callback implementation is

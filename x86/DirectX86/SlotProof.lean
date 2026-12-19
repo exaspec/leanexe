@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.SlotOps
+public import Interpreter.Wasm.Semantics
 
 /-! A four-instruction rule for the general operand-stack lowering of
 word arithmetic. The two operands reside at adjacent addresses. -/

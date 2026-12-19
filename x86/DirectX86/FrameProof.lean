@@ -20,14 +20,15 @@ structure FrameContract (fn : Function) (extra size charge : Nat)
   admission : Budget.Guards charge (guardBytes.map UInt8.toBitVec)
   allocation : reserve = reserveBytes size
   refund : restore = restoreBytes charge size
+  encodings : frameOps size charge = true
 
 theorem frameContract {fn : Function} {extra size charge : Nat}
     {guardBytes reserve restore : List UInt8}
     (h : checkFrame fn extra size charge guardBytes reserve restore = true) :
     FrameContract fn extra size charge guardBytes reserve restore := by
   simp only [checkFrame, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨align, cap⟩, amount⟩, ok⟩, alloc⟩, back⟩ := h
-  refine ⟨align, cap, amount, ?_, Budget.guards ok, alloc, back⟩
+  obtain ⟨⟨⟨⟨⟨⟨align, cap⟩, amount⟩, ok⟩, alloc⟩, back⟩, ops⟩ := h
+  refine ⟨align, cap, amount, ?_, Budget.guards ok, alloc, back, ops⟩
   simp only [Budget.check, Bool.and_eq_true, decide_eq_true_eq] at ok
   exact ok.1.1
 

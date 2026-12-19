@@ -36,4 +36,4 @@ public import DirectX86.Backend
 public import DirectX86.NestedFailure
 public import DirectX86.ExecutionWindow
 public import DirectX86.LoopCompile
-public import DirectX86.CountedCertificate
+public import DirectX86.StageCounted

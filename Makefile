@@ -1675,7 +1675,7 @@ x86-ref-proofs: x86-store-proofs
 # Tie the initialized scan to an arbitrary continuation.
 .PHONY: x86-counted-proofs
 x86-counted-proofs: x86-ref-proofs
-	lake -d x86 -R -K leanThreads=1 build DirectX86.CountedCertificate
+	lake -d x86 -R -K leanThreads=1 build DirectX86.StageCounted
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/CountedFiles.olean x86/DirectX86/CountedFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.CountedFiles
 

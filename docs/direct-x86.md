@@ -10,7 +10,8 @@ The resulting process needs neither Lean nor a Wasm runtime.
 Wasm decoding through output and exit in Rattle. Four callable word
 functions have all-input proofs through the machine return. For the
 general compiler, the proofs cover instruction boundaries, relative
-targets, the ELF payload and import dispatch. The general compiler
+targets, the ELF payload, import dispatch and selected register bodies.
+The general compiler
 does not yet have a theorem that every generated function implements
 its Wasm source. See [the command file proofs](#what-the-command-file-proofs-establish)
 before relying on a native command's behavior.
@@ -191,6 +192,53 @@ label, also an instruction start. The proof partitions the bytes on both
 sides of the instruction. It does not establish that the compiler chose
 the right Wasm label or recorded every branch.
 
+### Worked example with complete compiler equality
+
+`make x86-madd-proof` builds and links [a three-argument multiply-add
+module](../x86/DirectX86/Madd.lean), checks the following file proofs,
+audits their dependencies, and executes two calls.
+
+```sh
+make x86-madd-proof
+./build/x86/madd/madd madd 6 7 5
+./build/x86/madd/madd madd 18446744073709551615 2 3
+```
+
+The results are 47 and 1. Arithmetic wraps modulo 2⁶⁴.
+
+[The file proof](../x86/DirectX86/MaddFile.lean) is a small example of
+composing the compiler and artifact theorems.
+
+1. `decoded` identifies the Wasm input from its encoding and the decoder
+   round trip. `image` evaluates generation, patching and instruction
+   validation in the kernel and compares the entire text and entry array.
+2. `files` reconstructs the metadata and ELF layout, and verifies the
+   linked code and descriptor. `exact_object` concludes
+   `Object.compileObject wasm = .ok obj.contents`. This covers the header,
+   frame instructions, trap paths, padding and tables too.
+3. `linked_body` locates the register body in the linked executable.
+   `correct` combines that fact with compiler equality and the all-input
+   theorem for `a * b + c`. It proves execution of the expression under
+   the register continuation contract. The generated call frame, dynamic
+   loader and C driver remain outside this execution result.
+
+### Locating a verified expression in compiler output
+
+[Object.compiled_body](../x86/DirectX86/SelectedProof.lean) applies to a
+function for which [selection](../x86/DirectX86/SelectBody.lean) succeeds.
+Supply the source decoding, compilation equality, function lookup and
+selection equality. The theorem identifies the inner code by its entry,
+the length of the prologue and argument loads, and the length of the
+chosen body. The interval must fit before the next entry or the end of
+the code. The compiler validates it on the final patched text.
+
+For every tuple of words the theorem supplies one result shared by a
+Talos execution and a Rattle register continuation. The initial Wasm
+store and host are arbitrary. The machine rule assumes arguments in
+registers and enough stack for the expression. It ends before the store
+of the result into the frame. Functions that use the general stack
+translation need separate semantic proofs.
+
 ### Composing an import with a continuation
 
 [Object.compiled_imports](../x86/DirectX86/ImportProof.lean) starts with
@@ -220,6 +268,36 @@ enforcement. `Reaches.halts` composes the fetched instructions with a
 proof of the continuation at the callback or the caller. A proof of
 dispatch alone says nothing about the host's implementation of a read,
 write or exit.
+
+[Object.compiled_transfers](../x86/DirectX86/HostCall.lean) relates the
+nonzero path to the Talos host invocation. Supply the resolved host
+function and a readable vector representing the source arguments at
+`RSI`. Each slot occupies eight bytes. For i32 and f32 the low 32 bits
+matter. The relation preserves raw floating-point bits. At the callback,
+the index in `RDX` selects the same declaration and host function. Talos
+takes the same arguments in source order and resumes on return, trap or
+throw. [The three file proofs](../x86/DirectX86/CallFiles.lean) instantiate
+this rule at each linked command's three import stubs. The caller must
+still establish the vector relation, and the native host must implement
+the modeled operation.
+
+### Budget checks in the executable
+
+Run `make x86-budget-proofs` to check every defined function in the
+multiply-add, polynomial, calls, select, copy and two running-sum
+executables. [The file rule](../x86/DirectX86/BudgetFile.lean) uses
+the recovered entries, the code symbol and the 17 bytes at each entry.
+This includes internal helpers. Imports use the separate dispatch rule.
+
+[Budget.guards](../x86/DirectX86/Budget.lean) starts at the first
+instruction with an aligned, readable 64-bit budget at `RDI + 32` and
+executable code in the low address range. No budget has yet been deducted
+when either path below ends.
+
+| Initial budget | Rattle execution |
+| --- | --- |
+| Smaller than the charge | Five instructions return status 4, popping a readable aligned return address. Memory is unchanged. |
+| Equal to or larger than the charge | Three instructions transfer control to offset 17 with the charge in `RAX`. Memory is unchanged. |
 
 ### What the command file proofs establish
 
@@ -252,11 +330,24 @@ Each `dispatch` theorem applies the execution proof above to those
 linked bytes for indices 0 (`fd_read`), 1 (`fd_write`) and 2 (`proc_exit`).
 This argument works independently of the relocation address.
 
-The proofs leave two gaps for these three commands. The kernel has no
-proof equating the complete on-disk object with the result of evaluating
-`compileObject` on its input. The general translation, call frames and
-C host also lack an execution refinement from x86 to Wasm. The native
-command runs provide empirical coverage of these steps.
+Each `files` theorem uses [Link.Artifacts](../x86/DirectX86/ObjectFile.lean)
+to relate the Wasm file, object and executable. It recovers the text
+and entry offsets from the object, then reruns the compiler's descriptor
+and ELF writers. The kernel compares every other byte, including globals,
+active data, signatures, imports, exports, alignment, symbols and section
+headers. It also checks the resulting text and descriptor against the
+linked symbols.
+
+Two obligations remain for the three commands.
+
+1. `files.compile_of_image` gives exact `compileObject` equality **if**
+   code generation produces the recovered text and entry offsets.
+   Reconstruction alone cannot detect an arbitrary error in a function
+   body when that body is used as an input to reconstruction.
+2. To derive the native stream and exit behavior one needs an execution
+   proof of the general Wasm translation, the call frames and the C
+   host. The Wasm theorems in the table and the dispatch proofs stop
+   on opposite sides of that gap.
 
 ## Checks
 
@@ -267,6 +358,8 @@ are also available.
 | Target | Coverage |
 | --- | --- |
 | `x86-rattle`, `x86-object` | Checked Lean build, decoder and assembler tests, proof audit |
+| `x86-madd-proof` | Complete general compiler equality on a small file, linked register body and all-input word result |
+| `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |
 | `x86-modules` | 2,033 comparisons with Lean across eight modules, 9,216 with Node’s Wasm engine across six of them, and array tests in a ninth module |

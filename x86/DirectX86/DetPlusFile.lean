@@ -1,3 +1,5 @@
+import DirectX86.CompiledFrame
+import DirectX86.DetPlusInvoke
 import DirectX86.DetPlusObject
 import DirectX86.DetPlusInput
 
@@ -69,5 +71,99 @@ theorem native_body :
       body_run invoke start fits context ready policy funds
 
 #print axioms native_body
+
+private theorem wrapper_frame {o e : Disk} {pos : Nat} (loc : locate o e .code = some pos)
+    (installedFiles : Artifacts wasm source o e)
+    (compiled : compile source = .ok ⟨o.text, #[0,305]⟩)
+    (len : o.length 1 = 596) (size : readWord o.text 339 = 72)
+    (charge : readWord o.text 306 = 96) :
+    FrameContract wrapper (extraWords source 1 wrapper) 72 96 (e.bytes (pos+305) 17)
+      (e.bytes (pos+322) 21) (e.bytes (pos+575) 21) ∧
+    RejectsLinked e (pos+305) 291 72 96 := by
+  obtain ⟨code, off, here, entry, _, _, result⟩ :=
+    installedFiles.compiled_frame compiled (i := 1) (fn := wrapper) rfl
+  rw [loc] at here
+  cases here
+  change some 305 = some off at entry
+  cases entry
+  change FrameContract wrapper (extraWords source 1 wrapper)
+      (readWord o.text 339) (readWord o.text 306) (e.bytes (pos+305) 17)
+      (e.bytes (pos+322) 21) (e.bytes (pos+(o.length 1-21)) 21) ∧
+    RejectsLinked e (pos+305) (o.length 1-305) (readWord o.text 339) (readWord o.text 306) at result
+  rw [size, charge, len] at result
+  exact result
+
+
+private theorem callee_reject {o e : Disk} {pos : Nat} (loc : locate o e .code = some pos)
+    (installedFiles : Artifacts wasm source o e)
+    (compiled : compile source = .ok ⟨o.text, #[0,305]⟩)
+    (size : readWord o.text 34 = 56) (charge : readWord o.text 1 = 80) :
+    RejectsLinked e pos 305 56 80 := by
+  obtain ⟨code, off, here, entry, _, _, _, short⟩ :=
+    installedFiles.compiled_frame compiled (i := 0) (fn := Det.fn) rfl
+  rw [loc] at here
+  cases here
+  change some 0 = some off at entry
+  cases entry
+  change RejectsLinked e pos 305 (readWord o.text 34) (readWord o.text 1) at short
+  rw [size, charge] at short
+  exact short
+
+private def checkWindow (o e : Disk) : Bool :=
+  match locate o e .code with
+  | none => false
+  | some pos => e.codeSlice (pos+343) (Copy.window 4 payload).length == Copy.window 4 payload
+
+private theorem fullWindow {o e : Disk} {pos : Nat} (loc : locate o e .code = some pos)
+    (ok : checkWindow o e = true) :
+    e.codeSlice (pos+343) (Copy.window 4 payload).length = Copy.window 4 payload := by
+  simpa only [checkWindow, loc, beq_iff_eq] using ok
+
+/-- The outer function, from ABI entry through the final return to the
+original caller. The two allocated frames have disjoint stack ranges. -/
+theorem native_call :
+    Object.compileObject wasm = .ok obj.contents ∧ Artifacts wasm source obj exe ∧
+    source.findExport "detPlusOne" = some 1 ∧
+    ∃ pos, locate obj exe .code = some pos ∧ RejectsLinked exe (pos+305) 291 72 96 ∧
+      ∀ args : Words,
+        (∀ {α : Type} (fuel : Nat) (st : Store α) (env : HostEnv α),
+          Wasm.run (fuel+2) source 1 st
+            [.i64 (args 3), .i64 (args 2), .i64 (args 1), .i64 (args 0)] env =
+            .Success [.i64 (answer args)] st) ∧
+        ∀ (X : Setting) (a : IntRegs) (v : MachineView) (base m : Nat)
+          (sp bp innerSp low p q balance : U64) (caller scratch saves temp : Words),
+          MappedCall exe (pos+305) 291 72 9 X a v (base+305) m sp bp p q balance
+            caller args scratch →
+          Subframe exe pos 305 56 7 X v base innerSp low bp p saves temp →
+          base+596 ≤ low.toNat →
+          (q.toNat + 8*m ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat) →
+          Budget.restartSafe X.config → 4 ≤ m →
+          (176 ≤ balance.toNat → Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance low sp m args
+            (answer args)) 91 a v) ∧
+          (96 ≤ balance.toNat → balance.toNat < 176 →
+            Reaches X (fun b w =>
+              Copy.Failure X a v (caller 2).toBitVec 4 p balance low sp b w ∧
+              Cells X (base+305) (exe.codeSlice (pos+305) 291) q m args w) 42 a v) := by
+  obtain ⟨pos, loc, innerCall⟩ := callee
+  obtain ⟨outer, short⟩ := wrapper_frame loc files image
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  have bytes := fullWindow loc (by decide +kernel)
+  refine ⟨exact_object, files, rfl, pos, loc, short, fun args => ⟨?_, ?_⟩⟩
+  · exact fun fuel st env => run (args 0) (args 1) (args 2) (args 3) fuel st env
+  · intro X a v base m sp bp innerSp low p q balance caller scratch saves temp
+      setup deeper before vector policy count
+    constructor
+    · exact fun enough => invoke innerCall outer bytes setup deeper before vector policy enough count
+    · intro paid insufficientFunds
+      have rejected : RejectsLinked exe pos 305 56 80 :=
+        callee_reject loc files image (by decide +kernel) (by decide +kernel)
+      refine (decline rejected outer bytes setup deeper before policy paid insufficientFunds count).mono ?_
+      intro b w failed
+      have mem := failed.2.2.2.2.2.2.2
+      refine ⟨failed, mem.cells setup.vector ?_ ?_ (by omega) setup.vectorField⟩
+      · rw [Disk.codeSliceLength]; exact before
+      · rw [Disk.codeSliceLength]; exact setup.codeField
+
+#print axioms native_call
 
 end LeanExe.X86.DetPlus

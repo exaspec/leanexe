@@ -15,7 +15,9 @@ calls on the register path](#verified-calls-on-the-register-path). [The stack pr
 compose i64 local reads, constants and six binary operations. The
 [determinant](#a-whole-function-body-on-the-stack-path) uses these rules
 from its linked entry through return, including the copies and the
-budget updates. A general theorem that every generated
+budget updates. [A two-function example](#a-value-live-across-a-native-call)
+proves the result, return and both budget failure paths of a caller
+with a live operand across an out-of-line call. A general theorem that every generated
 function implements its Wasm source remains open. See [the command
 file proofs](#what-the-command-file-proofs-establish) before relying on
 a native command's behavior.
@@ -454,6 +456,38 @@ whole slot array. Its [source counterpart](../x86/DirectX86/CallContinuation.lea
 allows arbitrary operands below the arguments and arbitrary subsequent
 Wasm instructions. The step count of 65 includes the nested invocation
 and ends at offset 536, before the wrapper copies its result out.
+
+[DetPlus.native_call](../x86/DirectX86/DetPlusFile.lean) extends the
+result to **91 instructions from entry through return**. The other
+26 instructions are nine for frame entry, eight to copy arguments,
+four to deliver the result and jump, and five to refund the budget
+and return. The theorem covers every input vector of at least four
+words. It requires a mapped wrapper, a mapped [callee stack
+area](../x86/DirectX86/Subframe.lean), the stated separation and
+restart assumptions and an initial budget of at least 176. The
+wrapper reserves 96 and the determinant needs the remaining 80.
+
+The result is in word zero of the original vector, with all other
+vector words intact. The caller gets status zero, its return address,
+the post-return stack pointer, preserved nonvolatile registers,
+unchanged kernel and trace, and the whole budget back.
+[Copy.invokeNested](../x86/DirectX86/NestedCall.lean) proves these
+facts using [the memory preserved across nested calls](../x86/DirectX86/NestedMemory.lean).
+The return proof uses the actual output and exit bytes. The same
+file theorem covers all three ranges of the initial budget.
+
+| Budget | Instructions | Outcome |
+| --- | ---: | --- |
+| 0–95 | 5 | The outer guard returns status 4 with memory unchanged. |
+| 96–175 | 42 | The determinant rejects the call. The wrapper skips its result copy, refunds 96 and returns status 4 with the entire external vector intact. |
+| 176 or more | 91 | Both functions succeed, the result replaces word zero and the caller gets status zero. |
+
+[The failure rule](../x86/DirectX86/NestedFailure.lean) preserves
+memory outside the active stack and budget field. The [specialization](../x86/DirectX86/DetPlusInvoke.lean)
+uses the actual taken branch from the status test to the outer exit.
+[The native check](../x86/nested.c) exercises budgets 0 through 177
+and the largest 64-bit value. It compares every vector word, including
+a fifth word beyond the arguments, and the final budget.
 
 ### Locating a verified expression in compiler output
 

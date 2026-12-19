@@ -1354,13 +1354,15 @@ x86-det-plus:
 	$(X86_CC) x86/native.c x86/invoke.c $(X86_PLUS)/plus.o -o $(X86_PLUS)/plus
 
 x86-det-plus-proof: x86-det-plus
-	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.DetPlusInput \
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.DetPlusInvoke DirectX86.CompiledFrame \
 	  DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusObject.olean x86/DirectX86/DetPlusObject.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusFile.olean x86/DirectX86/DetPlusFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DetPlusObject DirectX86.DetPlusFile
 	test "$$($(X86_PLUS)/plus detPlusOne 5 2 3 4)" = 15
 	test "$$($(X86_PLUS)/plus detPlusOne 1 2 3 4)" = 18446744073709551615
+	$(X86_CC) x86/native.c x86/nested.c $(X86_PLUS)/plus.o -o $(X86_PLUS)/budgets
+	$(X86_PLUS)/budgets
 
 # A complete general compiler equality over a small module, followed by
 # linked body location and all-input register semantics.

@@ -29,3 +29,6 @@ public import DirectX86.CommandSites
 public import DirectX86.CallAudit
 public import DirectX86.AuditedWindow
 public import DirectX86.CallerRun
+public import DirectX86.NestedCall
+public import DirectX86.Subframe
+public import DirectX86.CompileStages

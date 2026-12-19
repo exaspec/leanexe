@@ -72,5 +72,6 @@ public import TestSupport.A64.Mss
 public import TestSupport.Bignum.Cases
 public import TestSupport.BignumCalc.Cases
 public import TestSupport.ErrorFree.Cases
+public import TestSupport.Bytes.Binary64Array
 
 @[expose] public section

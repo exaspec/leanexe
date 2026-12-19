@@ -1491,7 +1491,7 @@ x86-mutable-sum-proof: x86-mutable-sum
 x86-compile-verified:
 	test -n "$(WASM)"
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.VerifiedProof
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ObjectCalls
 	mkdir -p "$(dir $(X86_OUT))"
 	$(X86_LEAN) --run x86/Verified.lean "$(WASM)" "$(X86_OUT).o"
 
@@ -1521,7 +1521,7 @@ x86-installed-proofs: x86-pure-check
 
 .PHONY: x86-verified-check
 x86-verified-check: x86-pure-check x86-mutable-sum-proof
-	lake -d x86 -R -K leanThreads=1 build DirectX86.LinearPass DirectX86.VerifiedCoverage DirectX86.ExportRule
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LinearPass DirectX86.VerifiedCoverage DirectX86.ExportRule DirectX86.ObjectCalls
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/VerifiedFiles.olean x86/DirectX86/VerifiedFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.VerifiedFiles
 	$(X86_LEAN) --run x86/VerifiedCases.lean

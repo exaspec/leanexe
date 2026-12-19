@@ -91,7 +91,8 @@ theorem wired {m : Wasm.Module} {o e : Disk} {start : Nat}
 /-- The compiler emits the instruction bytes proved in Dispatch for each
 of the three Preview 1 imports. -/
 theorem slice (idx : Fin 3) :
-    stubs.map (fun block => (block.drop (22 * idx.val)).take 22) = some (Dispatch.stub idx) := by
+    stubs.map (fun block => dispatchOK idx.val ((block.drop (22 * idx.val)).take 22)) =
+      some true := by
   revert idx
   decide +kernel
 
@@ -99,7 +100,7 @@ theorem slice (idx : Fin 3) :
 22-byte slice for any of the three imports. -/
 def Dispatches (o e : Disk) (start : Nat) : Prop :=
   ∃ code entry, interfaceAt o e start = some (code, entry) ∧
-    ∀ idx : Fin 3, Dispatch.Handles idx
+    ∀ idx : Fin 3, Dispatch.Handles idx.val
       (((fileBytes (e.read code 66) 66).drop (22 * idx.val)).take 22)
 
 theorem Wired.dispatch {m : Wasm.Module} {o e : Disk} {start : Nat}
@@ -108,8 +109,7 @@ theorem Wired.dispatch {m : Wasm.Module} {o e : Disk} {start : Nat}
   refine ⟨code, entry, here, fun idx => ?_⟩
   have found := slice idx
   rw [eq, Option.map_some, Option.some.injEq] at found
-  rw [found]
-  exact Dispatch.handles idx
+  exact Dispatch.handles found
 
 #print axioms Wired.dispatch
 

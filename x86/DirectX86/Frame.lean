@@ -75,10 +75,12 @@ def invoke (f : Frame) (index start count : Nat) : Build Unit := do
   raw [0x85,0xc0]
   jcc 5 f.exit
 
+def callbackBytes : List UInt8 :=
+  [0x48,0x8b,0x47,40,0x48,0x85,0xc0,0x74,2,0xff,0xe0,0xb8,5,0,0,0,0xc3]
+
 /-- Pass the import index as a third argument to the host callback.
 Missing callbacks trap without performing an indirect call. -/
 def importStub (index : Nat) : Build Unit := do
-  raw ([0xba] ++ word index ++ [0x48,0x8b,0x47,40,0x48,0x85,0xc0,0x74,2,0xff,0xe0,
-    0xb8,5,0,0,0,0xc3])
+  raw ([0xba] ++ word index ++ callbackBytes)
 
 end LeanExe.X86.Native

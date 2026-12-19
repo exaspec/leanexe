@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.DispatchOps
+public import DirectX86.Module
 
 /-! Execute import stubs in the Rattle program logic. A successful step
 includes instruction fetch, with the actual bytes mapped at the current
@@ -66,28 +67,39 @@ theorem next {start off len : Nat} {code : List Byte} {i : Instr}
   rw [Nat.add_assoc]
   exact k
 
-def stub (idx : Fin 3) : List Byte :=
-  [0xba, Bits.ofNat 8 idx.val, 0, 0, 0, 0x48, 0x8b, 0x47, 40, 0x48, 0x85, 0xc0,
-   0x74, 2, 0xff, 0xe0, 0xb8, 5, 0, 0, 0, 0xc3]
+theorem Encoded.after {code : List Byte} {off len : Nat} {i : Instr}
+    (size : code.length = 22) (tail : code.drop 5 = Native.callbackBytes.map UInt8.toBitVec)
+    (h : Encoded (Native.callbackBytes.map UInt8.toBitVec) off len i) :
+    Encoded code (5 + off) len i := by
+  rw [← tail] at h
+  obtain ⟨inside, op⟩ := h
+  rw [List.length_drop] at inside
+  rw [List.drop_drop] at op
+  exact ⟨by omega, op⟩
 
-theorem encoded (idx : Fin 3) :
-    Encoded (stub idx) 0 5 (imm .rdx (Bits.ofNat 32 idx.val)) ∧
-    Encoded (stub idx) 5 4 callback ∧
-    Encoded (stub idx) 9 3 (testSelf .rax) ∧
-    Encoded (stub idx) 12 2 absent ∧
-    Encoded (stub idx) 14 2 tailCall ∧
-    Encoded (stub idx) 16 5 (imm .rax 5) ∧
-    Encoded (stub idx) 21 1 ret := by
-  unfold Encoded
-  revert idx
-  decide +kernel
+theorem encoded {idx : Nat} {code : List Byte} (ok : Native.dispatchOK idx code = true) :
+    idx < 2^32 ∧ code.length = 22 ∧
+    Encoded code 0 5 (imm .rdx (Bits.ofNat 32 idx)) ∧
+    Encoded code 5 4 callback ∧
+    Encoded code 9 3 (testSelf .rax) ∧
+    Encoded code 12 2 absent ∧
+    Encoded code 14 2 tailCall ∧
+    Encoded code 16 5 (imm .rax 5) ∧
+    Encoded code 21 1 ret := by
+  simp only [Native.dispatchOK, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at ok
+  obtain ⟨⟨⟨bound, len⟩, mov⟩, rest⟩ := ok
+  refine ⟨bound, len, ⟨by omega, by rw [List.drop_zero]; exact mov⟩,
+    .after (off := 0) len rest ?_, .after (off := 4) len rest ?_,
+    .after (off := 7) len rest ?_, .after (off := 9) len rest ?_,
+    .after (off := 11) len rest ?_, .after (off := 16) len rest ?_⟩
+  all_goals unfold Encoded; decide +kernel
 
 /-- At the callback boundary the caller's stack and arguments are intact.
 A null callback instead returns LX_IMPORT to the saved address. In both
 cases the kernel state, trace and memory are unchanged. -/
-def Result (idx : Fin 3) (before : IntRegs) (initial : MachineView) (fn target : U64)
+def Result (idx : Nat) (before : IntRegs) (initial : MachineView) (fn target : U64)
     (after : IntRegs) (final : MachineView) : Prop :=
-  let args := before.gpr.set .rdx (Bits.ofNat 64 idx.val)
+  let args := before.gpr.set .rdx (Bits.ofNat 64 idx)
   final = initial ∧
     if fn = 0 then
       after.rip = target ∧
@@ -95,7 +107,7 @@ def Result (idx : Fin 3) (before : IntRegs) (initial : MachineView) (fn target :
     else after.rip = fn ∧ after.gpr = args.set .rax fn
 
 /-- The return slot is needed only when the dispatch pointer is null. -/
-def Handles (idx : Fin 3) (code : List Byte) : Prop :=
+def Handles (idx : Nat) (code : List Byte) : Prop :=
   ∀ (X : Setting) (v : MachineView) (a : IntRegs) (start : Nat) (fn target : U64),
     a.rip = pc start 0 →
     start + 22 < 2 ^ 47 →
@@ -110,19 +122,21 @@ def Handles (idx : Fin 3) (code : List Byte) : Prop :=
       target.toNat < 2 ^ 47) →
     Reaches X (Result idx a v fn target) ((if fn = 0 then 2 else 1) + 4) a v
 
-theorem handles (idx : Fin 3) : Handles idx (stub idx) := by
+theorem handles {idx : Nat} {bytes : List Byte} (ok : Native.dispatchOK idx bytes = true) :
+    Handles idx bytes := by
   intro X v a start fn target rip low code fits aligned held valid stack
-  obtain ⟨index, load, test, jump, call, status, pop⟩ := encoded idx
-  have room : start + (stub idx).length < 2 ^ 47 := low
+  obtain ⟨bound, size, index, load, test, jump, call, status, pop⟩ := encoded ok
+  have room : start + bytes.length < 2 ^ 47 := by omega
   let addr := a.gpr.get .rdi + 40#64
   have atSlot : addr.toNat = (a.gpr.get .rdi).toNat + 40 := by
     simp [addr, BitVec.toNat_add]
     change BitVec.toNat (a.gpr.get .rdi) + 48 ≤ 2 ^ 47 at fits
     omega
-  have slotEq : (a.gpr.set .rdx (Bits.ofNat 64 idx.val)).get .rdi + 40 = addr := by
+  have slotEq : (a.gpr.set .rdx (Bits.ofNat 64 idx)).get .rdi + 40 = addr := by
     simp [Table.get_set, addr]
-  have extend : (Bits.ofNat 32 idx.val).setWidth 64 = Bits.ofNat 64 idx.val := by
-    exact (by decide +kernel : ∀ i : Fin 3, (Bits.ofNat 32 i.val).setWidth 64 = Bits.ofNat 64 i.val) idx
+  have extend : (Bits.ofNat 32 idx).setWidth 64 = Bits.ofNat 64 idx := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [Bits.ofNat, BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt bound]
   have dest : pc start 14 + 2 = pc start 16 := (BitVec.ofNat_add ..).symm
   have destLow : (pc start 14 + 2).toNat < 2 ^ 47 := by
     rw [dest]

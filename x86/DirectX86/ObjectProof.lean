@@ -159,6 +159,25 @@ theorem checkedLink_decoded {s : Builder} {bytes : ByteArray}
     (h : checkedLink s = .ok bytes) : Decoded (bytes.data.toList.map UInt8.toBitVec) :=
   (checkedLink_ok h).1
 
+theorem checkImports_ok {count : Nat} {before image : Image}
+    (h : checkImports count before = .ok image) :
+    before = image ∧ ∀ i, i < count → image.importOK i = true := by
+  unfold checkImports at h
+  split at h
+  next ok =>
+    cases h
+    exact ⟨rfl, fun i lt => List.all_eq_true.mp ok i (List.mem_range.mpr lt)⟩
+  next => contradiction
+
+theorem compile_imports {m : Wasm.Module} {depth : Nat} {image : Image}
+    (h : compile m depth = .ok image) :
+    ∀ i, i < m.imports.length → image.importOK i = true := by
+  unfold compile at h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  obtain ⟨_, _, h⟩ := bind_ok h
+  exact (checkImports_ok h).2
+
 theorem compile_control {m : Wasm.Module} {depth : Nat} {image : Image}
     (h : compile m depth = .ok image) :
     ∃ b, (generate m depth).run
@@ -170,7 +189,7 @@ theorem compile_control {m : Wasm.Module} {depth : Nat} {image : Image}
   obtain ⟨⟨_, b⟩, gen, h⟩ := bind_ok h
   obtain ⟨entries, he, h⟩ := bind_ok h
   obtain ⟨code, hc, h⟩ := bind_ok h
-  have eq : Image.mk code entries = image := Except.ok.inj h
+  have eq : Image.mk code entries = image := (checkImports_ok h).1
   subst image
   exact ⟨b, gen, he, checkedLink_ok hc⟩
 

@@ -37,7 +37,13 @@ def sample : Module := Id.run do
   let types := imports.map (fun im => FuncType.mk im.params im.results) ++
     funcs.map Encoding.Spec.signature
   return { imports, funcs, types, gcTypes := types.map fun t => { comp := .func t }
-           globals := [{ init := .i64 9, declaredType := some .i64, sourceInit := some [.constI64 9] }]
+           globals := [{ init := .i64 9, declaredType := some .i64, sourceInit := some [.constI64 9] },
+             { init := .i32 7, isMut := false, declaredType := some .i32, sourceInit := some [.const 7] },
+             { init := .i32 0, declaredType := some .i32, sourceInit := some [.const 0] }]
+           globalExports := [("counter",0),("limit",1),("narrow",2)]
+           memoryExports := [("memory",0)]
+           tables := [{ min := 0 }]
+           tableExports := [("__indirect_function_table",0)]
            exports := fixtures.zipIdx.map fun ((name,_), i) => ⟨name,i+2⟩
            memory := some { pagesMin := 1, pagesMax := some 2, data :=
              [{ offset := some 3, bytes := [1,2,3] }, { offset := some 4, bytes := [42] }] } }
@@ -56,3 +62,10 @@ def main (argv : List String) : IO Unit := do
     let bad := { sample with funcs := [{ body }], globals := [{init := .i64 0, isMut := false}] }
     if (LeanExe.X86.Native.compile bad).isOk then
       throw <| IO.userError s!"accepted malformed program {repr body}"
+  let (_, image) ← IO.ofExcept (LeanExe.X86.Native.fromWasm bytes)
+  for bad in [{ sample with globalExports := [("pair", 0)] },
+      { sample with memoryExports := [("wrong", 1)] },
+      { sample with globalExports := [("wrong", 3)] },
+      { sample with tableExports := [("wrong", 1)] }] do
+    if (Object.describe bad image).isOk then
+      throw <| IO.userError "accepted duplicate or invalid export"

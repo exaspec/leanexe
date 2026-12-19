@@ -46,8 +46,12 @@ def describe (m : Module) (image : Image) : Except String ByteArray := do
   let cap := (mem.pagesMax.getD 65536).toNat
   if mem.is64 || cap > 65536 || pages > cap then throw "invalid memory limits"
   let count := m.funcs.length + m.imports.length
-  let mut out := (longs [1, pages, cap, m.globals.length, mem.data.length, m.imports.length,
-    count, m.exports.length]).toByteArray
+  let exports := m.exports.map (fun e => (e.name, 0, e.funcIdx)) ++
+    m.tableExports.map (fun (name, i) => (name, 1, i)) ++
+    m.memoryExports.map (fun (name, i) => (name, 2, i)) ++
+    m.globalExports.map (fun (name, i) => (name, 3, i))
+  let mut out := (longs [2, pages, cap, m.globals.length, mem.data.length, m.imports.length,
+    count, exports.length]).toByteArray
   for g in m.globals do
     out := append out (q (← globalWord g))
   for seg in mem.data do
@@ -63,11 +67,22 @@ def describe (m : Module) (image : Image) : Except String ByteArray := do
   for im in m.imports do
     out := blob (blob out im.module.toUTF8) im.name.toUTF8
   let mut names : Std.HashSet String := {}
-  for e in m.exports do
-    unless e.funcIdx < count do throw s!"bad export {e.name}"
-    if names.contains e.name then throw s!"duplicate export {e.name}"
-    names := names.insert e.name
-    out := blob (append out (q e.funcIdx)) e.name.toUTF8
+  for (name, kind, i) in exports do
+    let limit := match kind with
+      | 0 => count
+      | 1 => m.tables.length
+      | 2 => if m.memory.isSome then 1 else 0
+      | _ => m.globals.length
+    unless i < limit do throw s!"bad export {name}"
+    if names.contains name then throw s!"duplicate export {name}"
+    names := names.insert name
+    let mut ty := 0
+    let mut writable := 0
+    if kind == 3 then
+      let some g := m.globals[i]? | throw s!"missing global {name}"
+      ty := (← tag (← globalType g)).toNat
+      writable := if g.isMut then 1 else 0
+    out := blob (append out (longs [i,kind,ty,writable])) name.toUTF8
   return out
 
 def shdr (name kind flags offset len align : Nat) (link info entry : Nat := 0) : List UInt8 :=

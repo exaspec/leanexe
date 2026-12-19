@@ -11,7 +11,12 @@ typedef int (*lx_entry)(lx_instance *, uint64_t *);
 typedef int (*lx_import)(lx_instance *, uint64_t *, uint64_t);
 typedef struct { const uint8_t *data; size_t len; } lx_name;
 typedef struct { lx_name module, name; } lx_import_name;
-typedef struct { lx_name name; size_t index; } lx_export;
+enum { LX_FUNCTION, LX_TABLE, LX_MEMORY, LX_GLOBAL };
+typedef struct {
+    lx_name name;
+    size_t index;
+    unsigned kind, type, writable;
+} lx_export;
 typedef struct {
     lx_entry entry;
     size_t params, results;
@@ -39,6 +44,9 @@ enum {
 int lx_init(lx_instance *s, lx_import host, void *user);
 void lx_destroy(lx_instance *s);
 int lx_equal(lx_name name, const char *text);
+const lx_export *lx_lookup(const lx_instance *s, lx_name name);
+int lx_get_global(const lx_instance *s, const char *name, uint64_t *out);
+int lx_set_global(lx_instance *s, const char *name, uint64_t value);
 const lx_function *lx_find(const lx_instance *s, const char *name);
 /* Use a buffer of max(params, results) words in source order. Floats
    use their raw IEEE bits. Results overwrite the arguments on success. */

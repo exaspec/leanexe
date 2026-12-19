@@ -40,7 +40,8 @@ void lx_destroy(lx_instance *s) {
 int lx_init(lx_instance *s, lx_import host, void *user) {
     const uint8_t *p = lx_info;
     *s = (lx_instance){.host = host, .user = user, .stack_left = 1024 * 1024};
-    if (word(&p) != 1) return LX_ARGUMENT;
+    uint64_t version = word(&p);
+    if (version != 1 && version != 2) return LX_ARGUMENT;
     s->pages = word(&p);
     s->cap = word(&p);
     size_t ng = word(&p), segments = word(&p);
@@ -87,6 +88,11 @@ int lx_init(lx_instance *s, lx_import host, void *user) {
     }
     for (size_t i = 0; i < s->nexports; i++) {
         s->exports[i].index = word(&p);
+        if (version == 2) {
+            s->exports[i].kind = word(&p);
+            s->exports[i].type = word(&p);
+            s->exports[i].writable = word(&p);
+        }
         s->exports[i].name = blob(&p);
     }
     return LX_OK;
@@ -96,10 +102,37 @@ int lx_equal(lx_name name, const char *text) {
     return name.len == strlen(text) && !memcmp(name.data, text, name.len);
 }
 
-const lx_function *lx_find(const lx_instance *s, const char *name) {
-    for (size_t i = 0; i < s->nexports; i++)
-        if (lx_equal(s->exports[i].name, name)) return s->functions + s->exports[i].index;
+const lx_export *lx_lookup(const lx_instance *s, lx_name name) {
+    for (size_t i = 0; i < s->nexports; i++) {
+        lx_name key = s->exports[i].name;
+        if (key.len == name.len && (!key.len || !memcmp(key.data, name.data, key.len)))
+            return &s->exports[i];
+    }
     return NULL;
+}
+
+static const lx_export *named(const lx_instance *s, const char *name) {
+    return lx_lookup(s, (lx_name){(const uint8_t *)name, strlen(name)});
+}
+
+const lx_function *lx_find(const lx_instance *s, const char *name) {
+    const lx_export *e = named(s, name);
+    return e && e->kind == LX_FUNCTION ? &s->functions[e->index] : NULL;
+}
+
+int lx_get_global(const lx_instance *s, const char *name, uint64_t *out) {
+    const lx_export *e = named(s, name);
+    if (!e || e->kind != LX_GLOBAL || !out) return LX_ARGUMENT;
+    *out = s->globals[e->index];
+    return LX_OK;
+}
+
+int lx_set_global(lx_instance *s, const char *name, uint64_t value) {
+    const lx_export *e = named(s, name);
+    if (!e || e->kind != LX_GLOBAL || !e->writable) return LX_ARGUMENT;
+    if (e->type == 0x7f || e->type == 0x7d) value &= UINT32_MAX;
+    s->globals[e->index] = value;
+    return LX_OK;
 }
 
 int lx_call(lx_instance *s, const lx_function *f, uint64_t *values, size_t space) {

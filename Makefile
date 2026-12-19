@@ -1324,6 +1324,25 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 # Optional direct x86-64 Linux backend. Run the checked build in its own
 # workspace so other targets do not need a checkout of Rattle.
 X86_LEAN := lake -d x86 env tests/verified/checked-env.sh lean -j1
+# A complete general compiler equality over a small module, followed by
+# linked body location and all-input register semantics.
+.PHONY: x86-madd x86-madd-proof
+X86_MADD := build/x86/madd
+x86-madd:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Madd DirectX86.Object LeanExe.Encoding
+	mkdir -p $(X86_MADD)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.Madd LeanExe.X86.Madd.source $(X86_MADD)/madd.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MADD)/madd.wasm $(X86_MADD)/madd.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_MADD)/madd.o -o $(X86_MADD)/madd
+
+x86-madd-proof: x86-madd
+	lake -d x86 -R -K leanThreads=1 build DirectX86.SelectedProof DirectX86.ObjectFile LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MaddFile.olean x86/DirectX86/MaddFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MaddFile
+	test "$$($(X86_MADD)/madd madd 6 7 5)" = 47
+	test "$$($(X86_MADD)/madd madd 18446744073709551615 2 3)" = 1
+
 .PHONY: x86-lower x86-rattle x86-poly
 x86-lower:
 	cmp lean-toolchain x86/lean-toolchain
@@ -1504,6 +1523,7 @@ x86-wasi-check:
 .PHONY: x86-check
 x86-check:
 	$(MAKE) x86-rattle
+	$(MAKE) x86-madd-proof
 	$(MAKE) x86-object x86-scalars x86-state x86-module-proofs x86-wasi-check -j1
 	$(MAKE) x86-commands-check
 	$(MAKE) x86-functions

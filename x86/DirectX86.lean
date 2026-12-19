@@ -37,3 +37,4 @@ public import DirectX86.NestedFailure
 public import DirectX86.ExecutionWindow
 public import DirectX86.LoopCompile
 public import DirectX86.StageCounted
+public import DirectX86.Origin

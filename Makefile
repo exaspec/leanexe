@@ -1526,6 +1526,13 @@ x86-slot-proofs: x86-commands
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/SlotFiles.olean x86/DirectX86/SlotFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.SlotFiles
 
+# Compose source decoding, stack arithmetic and the linked operand loads.
+.PHONY: x86-record-proofs
+x86-record-proofs: x86-slot-proofs x86-command-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RecordFile
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecordFiles.olean x86/DirectX86/RecordFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RecordFiles
+
 # Read the file theorem modules only after refreshing their artifacts.
 .PHONY: x86-budget-proofs
 x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
@@ -1540,7 +1547,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-budget-proofs x86-slot-proofs x86-commands-check -j1
+	$(MAKE) x86-budget-proofs x86-record-proofs x86-commands-check -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

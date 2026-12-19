@@ -9,7 +9,7 @@ extern const uint8_t lx_code[], lx_info[];
 
 _Static_assert(offsetof(lx_instance, mem) == 0 && offsetof(lx_instance, pages) == 8 &&
                offsetof(lx_instance, cap) == 16 && offsetof(lx_instance, globals) == 24 &&
-               offsetof(lx_instance, stack_left) == 32 && offsetof(lx_instance, host) == 40,
+               offsetof(lx_instance, stack_left) == 32 && offsetof(lx_instance, dispatch) == 40,
                "instance layout disagrees with the x86 emitter");
 
 static uint64_t word(const uint8_t **p) {
@@ -35,11 +35,23 @@ void lx_destroy(lx_instance *s) {
     *s = (lx_instance){0};
 }
 
+/* An import can change rounding, exception masks or subnormal handling.
+   Restore the guest state before returning to any generated instructions.
+   Keep the snapshot local so reentrant calls have their own copy. */
+static int dispatch_import(lx_instance *s, uint64_t *values, uint64_t index) {
+    if (!s->host) return LX_IMPORT;
+    unsigned guest = _mm_getcsr();
+    int status = s->host(s, values, index);
+    _mm_setcsr(guest);
+    return status;
+}
+
 /* lx_info is produced alongside the executable instructions by Object.lean.
    Reserve zero pages lazily so memory.grow never moves the base pointer. */
 int lx_init(lx_instance *s, lx_import host, void *user) {
     const uint8_t *p = lx_info;
-    *s = (lx_instance){.host = host, .user = user, .stack_left = 1024 * 1024};
+    *s = (lx_instance){.dispatch = dispatch_import, .host = host, .user = user,
+                       .stack_left = 1024 * 1024};
     uint64_t version = word(&p);
     if (version != 1 && version != 2) return LX_ARGUMENT;
     s->pages = word(&p);

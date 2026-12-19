@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <xmmintrin.h>
 
 #define CHECK(cond) do { if (!(cond)) { fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #cond); exit(1); } } while (0)
 
@@ -15,6 +16,7 @@ static int host(lx_instance *s, uint64_t *v, uint64_t index) {
         return LX_OK;
     }
     CHECK(lx_equal(s->imports[index].name, "times2"));
+    if (!v[0]) _mm_setcsr(0x1f80 | _MM_ROUND_UP | _MM_FLUSH_ZERO_ON);
     v[0] *= 2;
     return LX_OK;
 }
@@ -65,6 +67,10 @@ int main(void) {
     CHECK(lx_call(&s, lx_find(&s, "pair"), v, 7) == LX_ARGUMENT);
     CHECK(!lx_call(&s, lx_find(&s, "pair"), v, 8) && v[0] == 7 && v[1] == 0);
     CHECK(run(&s, "host", 23, 0, 0) == 47);
+    unsigned caller = _mm_getcsr();
+    CHECK(!lx_call(&s, lx_find(&s, "afterHost"), v, 2));
+    CHECK(_mm_getcsr() == caller);
+    CHECK(v[0] == 0x3f800000 && v[1] == 2);
     v[0] = UINT64_MAX;
     CHECK(!lx_call(&s, lx_find(&s, "bits"), v, 2));
     CHECK(v[0] == 0x00112233 && v[1] == 0x3f800000);

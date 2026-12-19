@@ -28,12 +28,13 @@ struct lx_instance {
     uint64_t pages, cap;
     uint64_t *globals;
     uint64_t stack_left;
-    lx_import host;
+    lx_import dispatch; /* fixed ABI slot used by generated import stubs */
     void *user;
     size_t nimports, nfunctions, nexports;
     lx_import_name *imports;
     lx_function *functions;
     lx_export *exports;
+    lx_import host;
 };
 
 enum {

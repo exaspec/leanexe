@@ -26,6 +26,10 @@ def fixtures : List (String × Wasm.Function) :=
    ("trap", { body := [.nop, .constI64 77, .globalSet 0, .unreachable] }),
    ("host", { params := [.i64], results := [.i64], body :=
     [.constI64 1, .localGet 0, .call 0, .addI64] }),
+   ("afterHost", { results := [.i32,.i32], body :=
+     [.constI64 0, .call 0, .drop,
+      .f32Const 0x3f800000, .f32Const 0x33800000, .f32Add, .i32ReinterpretF32,
+      .f32Const 1, .f32Const 1, .f32Add, .i32ReinterpretF32] }),
    ("wrapBits", { params := [.i32], results := [.i64], body :=
      [.localGet 0, .call 2, .drop, .extendUI32] }),
    ("fail", { body := [.call 1, .unreachable] }),

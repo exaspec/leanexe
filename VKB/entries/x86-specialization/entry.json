@@ -25,7 +25,11 @@
     "x86/DirectX86/RuntimeCorrect.lean": ["LeanExe.X86.Runtime.emitted_of_isSome", "LeanExe.X86.Runtime.computes_of_pure"],
     "x86/DirectX86/RuntimeProof.lean": ["LeanExe.X86.Runtime.body_correct"],
     "x86/DirectX86/Return.lean": ["LeanExe.X86.Runtime.nearReturn", "LeanExe.X86.Runtime.returnTo", "LeanExe.X86.Runtime.returns_of_computes", "LeanExe.X86.Native.selected_correct"],
-    "x86/DirectX86/ObjectProof.lean": ["LeanExe.X86.Native.scanOne_ok", "LeanExe.X86.Native.walk_ok", "LeanExe.X86.Native.Object.compileObject_decoded"],
+    "x86/DirectX86/ObjectProof.lean": ["LeanExe.X86.Native.scanOne_ok", "LeanExe.X86.Native.walk_ok", "LeanExe.X86.Native.walk_starts", "LeanExe.X86.Native.compile_control", "LeanExe.X86.Native.Object.compileObject_decoded"],
+    "x86/DirectX86/Artifact.lean": ["LeanExe.X86.Native.Object.elf_payload", "LeanExe.X86.Native.Object.compiled_payload", "LeanExe.X86.Native.Object.compiled_control"],
+    "x86/DirectX86/LinkProof.lean": ["LeanExe.X86.Link.read_byte", "LeanExe.X86.Link.preserved"],
+    "x86/DirectX86/ModuleFiles.lean": ["LeanExe.X86.Modules.located", "LeanExe.X86.Modules.Calls.sumSq_computes"],
+    "x86/DirectX86/CommandProof.lean": ["LeanExe.X86.Command.wired"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

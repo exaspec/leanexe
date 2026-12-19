@@ -14,7 +14,8 @@ targets, the ELF payload, frame checks, import dispatch and selected
 register bodies. [The stack proofs](#composing-straight-line-stack-code)
 compose i64 local reads, constants and six binary operations. The
 [determinant](#a-whole-function-body-on-the-stack-path) uses these rules
-for an entire function body. A general theorem that every generated
+from its linked entry through return, including the copies and the
+budget updates. A general theorem that every generated
 function implements its Wasm source remains open. See [the command
 file proofs](#what-the-command-file-proofs-establish) before relying on
 a native command's behavior.
@@ -258,9 +259,33 @@ The compiler uses individual loads and stores for up to eight arguments
 when the function has no extra locals, and for a single result. Larger
 argument lists, local initialization and multiple results retain the
 compact string instructions.
-The native execution rule starts after the argument copy and stops
-before the result copy. It assumes the mapped code and aligned frame
-described in [the composition rules](#composing-straight-line-stack-code).
+
+**Through return.** `Det.native_determinant` combines complete compiler
+equality with execution from the linked entry to the saved return
+address. The caller maps the 305 bytes at any suitable address and
+supplies the [machine preconditions](../x86/DirectX86/CallFile.lean).
+The instance budget, argument vector, stack frame and saved words must
+be aligned, mapped below 2⁴⁷ and disjoint. The proof uses the
+[store-fault policy](#saving-and-restoring-the-callers-registers)
+for the budget writes.
+
+| Successful path | Fetched instructions |
+| --- | ---: |
+| Compare the budget, charge it, save registers and reserve space | 9 |
+| Copy four argument words from the vector to the frame | 8 |
+| Compute the determinant | 20 |
+| Write the result, clear the status and skip the trap handlers | 4 |
+| Refund, release, restore and return | 5 |
+| **Total** | **46** |
+
+With at least 80 budget bytes, the caller receives status zero and the
+determinant in vector word 0. The remaining vector words, budget, saved
+registers, kernel state and trace are preserved. The instruction count
+excludes interrupts and restarts. With less than 80 bytes, `Det.rejected`
+proves return with status 4 in five instructions and no memory changes.
+That path requires no store-fault policy. These theorems start with code
+mapped in the Rattle machine. The C driver, ELF loader and decimal
+formatting remain outside their scope.
 
 #### A reusable function certificate
 
@@ -279,6 +304,16 @@ that interval to `Wasm.run` for every argument vector. Its current
 signature is any number of i64 parameters, no additional locals and
 one i64 result. [The expression checker](#checking-an-expression-once-for-all-inputs)
 determines which bodies it covers.
+
+[StackArtifact.call](../x86/DirectX86/StackInvoke.lean) extends this
+certificate through the return. Prove `checkCall` by kernel reduction.
+It checks the function extent, size and charge, each scalar copy
+encoding and the exact linked interval through the normal exit jump.
+The resulting `RunsLinked` theorem gives the same output word for the
+machine call and `Wasm.run`. It takes the entire mapped function as
+input and needs no separate semantic premise for the copies. The
+[composition proof](../x86/DirectX86/StackCall.lean) uses the arithmetic
+interval's guarantee that memory outside its slots is preserved.
 
 ### Locating a verified expression in compiler output
 
@@ -642,7 +677,7 @@ are also available.
 | --- | --- |
 | `x86-rattle`, `x86-object` | Checked Lean build, decoder and assembler tests, proof audit |
 | `x86-madd-proof` | Complete general compiler equality on a small file, linked register body and all-input word result |
-| `x86-det-proof` | Complete compiler equality and all-input execution of the entire stack body of a four-argument determinant |
+| `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |

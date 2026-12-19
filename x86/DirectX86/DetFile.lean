@@ -1,6 +1,7 @@
 import DirectX86.DetBody
 import DirectX86.ImageProof
 import DirectX86.StackInvoke
+import DirectX86.CallReject
 import LeanExe.Pipeline.FileBytes
 
 /-! An unconditional compiler-to-object equality. The image check covers
@@ -151,5 +152,27 @@ theorem native_determinant :
 
 #print axioms linked_call
 #print axioms native_determinant
+
+/-- No frame writes or CPU policy assumption on the short-budget path. -/
+theorem rejected :
+    ∃ pos, locate obj exe .code = some pos ∧
+    ∀ {X : Setting} {a : IntRegs} {v : MachineView} {start m : Nat}
+      {sp base p q balance : U64} {caller words scratch : Slot.Words},
+      MappedCall exe pos 305 56 7 X a v start m sp base p q balance caller words scratch →
+      balance.toNat < 80 →
+      Reaches X (fun b w => w = v ∧ b.rip = (caller 2).toBitVec ∧
+        b.gpr = (a.gpr.set .rax 4).set .rsp (a.gpr.get .rsp + 8)) 5 a v := by
+  let pos := (locate obj exe .code).getD 0
+  have location : locate obj exe .code = some pos := by unfold pos; decide +kernel
+  have guardCode : Budget.Guards 80 (exe.codeSlice pos 17) := by
+    apply Budget.guards
+    unfold Disk.codeSlice pos
+    rw [← Budget.part_eq]
+    decide +kernel
+  refine ⟨pos, location, ?_⟩
+  intro X a v start m sp base p q balance caller words scratch layout short
+  exact layout.reject (by decide) guardCode short
+
+#print axioms rejected
 
 end LeanExe.X86.Det

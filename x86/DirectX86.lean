@@ -18,3 +18,4 @@ public import DirectX86.FrameBudget
 public import DirectX86.FrameStart
 public import DirectX86.FrameCall
 public import DirectX86.StackInvoke
+public import DirectX86.CallReject

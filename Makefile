@@ -1658,6 +1658,13 @@ x86-null-loop-proofs: x86-loop-compiler-proofs
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/NullFiles.olean x86/DirectX86/NullFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.NullFiles
 
+# Connect the guarded heap update to the release helper.
+.PHONY: x86-store-proofs
+x86-store-proofs: x86-null-loop-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.StoreCertificate
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StoreFiles.olean x86/DirectX86/StoreFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.StoreFiles
+
 # Read the file theorem modules only after refreshing their artifacts.
 .PHONY: x86-budget-proofs
 x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
@@ -1672,7 +1679,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-null-loop-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof -j1
+	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-store-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

@@ -35,3 +35,4 @@ public import DirectX86.CompileStages
 public import DirectX86.Backend
 public import DirectX86.NestedFailure
 public import DirectX86.ExecutionWindow
+public import DirectX86.LoopCompile

@@ -949,6 +949,31 @@ can depend on intermediate states. [`Path.halts`](../x86/DirectX86/LoopPath.lean
 composes those finite paths with a terminating continuation. For a general
 mask, the child-release paths still need a body proof.
 
+#### Recompiling the complete loop
+
+[`Loop.verify_loop`](../x86/DirectX86/LoopCompile.lean) links two
+results at a common file position. The first gives the concrete
+compiler and linker outputs. The second gives the execution result for
+the scalar fields described below.
+
+The compiler step runs `Native.sequence` on the whole decoded loop
+with thirteen i64 locals, an empty operand stack and a nesting limit
+of eight. The enclosing block ends at +1,272, the bounds handler starts
+at +6,287 and the shared exit starts at +6,307. The theorem gives a
+successful result with an empty stack, sixteen slots and 1,272 bytes.
+The native linker resolves the branches using the linked file's suffix
+through the shared exit. All 1,272 output bytes must equal the file
+slice, including bytes on paths skipped by the scalar-field proof.
+This recompiles one statement in a specified enclosing layout. Relating
+the layout to a run of the compiler on the entire module is a larger
+obligation.
+
+The [assembler](../x86/DirectX86/Assembler.lean) appends one chunk at a
+time during kernel reduction. The compiler simplification theorem
+`emitChunk_runtime` proves equality to a fold of byte pushes on any
+initial buffer, allowing the executable compiler to retain its existing
+array implementation.
+
 #### Complete loop execution for scalar fields
 
 The [three `scalarLoop` theorems](../x86/DirectX86/ScalarFiles.lean)

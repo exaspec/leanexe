@@ -159,24 +159,37 @@ theorem checkedLink_decoded {s : Builder} {bytes : ByteArray}
     (h : checkedLink s = .ok bytes) : Decoded (bytes.data.toList.map UInt8.toBitVec) :=
   (checkedLink_ok h).1
 
-theorem checkImports_ok {count : Nat} {before image : Image}
-    (h : checkImports count before = .ok image) :
-    before = image ∧ ∀ i, i < count → image.importOK i = true := by
-  unfold checkImports at h
+theorem checkImage_ok {m : Wasm.Module} {before image : Image}
+    (h : checkImage m before = .ok image) :
+    before = image ∧
+    (∀ i, i < m.imports.length → image.importOK i = true) ∧
+    (∀ item ∈ m.funcs.zipIdx, image.functionOK m item = true) := by
+  unfold checkImage at h
   split at h
-  next ok =>
-    cases h
-    exact ⟨rfl, fun i lt => List.all_eq_true.mp ok i (List.mem_range.mpr lt)⟩
-  next => contradiction
+  · contradiction
+  next imports =>
+    split at h
+    · contradiction
+    next bodies =>
+      cases h
+      have yes (b : Bool) (h : ¬ (!b) = true) : b = true := by cases b <;> trivial
+      exact ⟨rfl, fun i lt => List.all_eq_true.mp (yes _ imports) i (List.mem_range.mpr lt),
+        List.all_eq_true.mp (yes _ bodies)⟩
 
-theorem compile_imports {m : Wasm.Module} {depth : Nat} {image : Image}
+theorem compile_checks {m : Wasm.Module} {depth : Nat} {image : Image}
     (h : compile m depth = .ok image) :
-    ∀ i, i < m.imports.length → image.importOK i = true := by
+    (∀ i, i < m.imports.length → image.importOK i = true) ∧
+    (∀ item ∈ m.funcs.zipIdx, image.functionOK m item = true) := by
   unfold compile at h
   obtain ⟨_, _, h⟩ := bind_ok h
   obtain ⟨_, _, h⟩ := bind_ok h
   obtain ⟨_, _, h⟩ := bind_ok h
-  exact (checkImports_ok h).2
+  exact (checkImage_ok h).2
+
+theorem compile_imports {m : Wasm.Module} {depth : Nat} {image : Image}
+    (h : compile m depth = .ok image) :
+    ∀ i, i < m.imports.length → image.importOK i = true :=
+  (compile_checks h).1
 
 theorem compile_control {m : Wasm.Module} {depth : Nat} {image : Image}
     (h : compile m depth = .ok image) :
@@ -189,7 +202,7 @@ theorem compile_control {m : Wasm.Module} {depth : Nat} {image : Image}
   obtain ⟨⟨_, b⟩, gen, h⟩ := bind_ok h
   obtain ⟨entries, he, h⟩ := bind_ok h
   obtain ⟨code, hc, h⟩ := bind_ok h
-  have eq : Image.mk code entries = image := (checkImports_ok h).1
+  have eq : Image.mk code entries = image := (checkImage_ok h).1
   subst image
   exact ⟨b, gen, he, checkedLink_ok hc⟩
 

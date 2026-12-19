@@ -41,17 +41,43 @@ def Image.importOK (image : Image) (idx : Nat) : Bool :=
   image.entries[idx]? == some off &&
     dispatchOK idx ((image.code.extract off (off + 22)).data.toList.map UInt8.toBitVec)
 
-/-- Check entry locations and the final, patched bytes before returning
-the module image. -/
-def checkImports (count : Nat) (image : Image) : Except String Image :=
-  if (List.range count).all image.importOK then .ok image
-  else .error "incorrect import entry or stub"
+/-- Account for the frame and incoming argument loads at a selected
+function's entry. The linker may patch immediates but never their sizes. -/
+def bodyOffset (fn : Function) : Option Nat := do
+  let (_, b) ← ((do let _ ← enter fn; loadArgs fn.numParams : Build Unit).run {}).toOption
+  return b.code.size
+
+def Image.bodyOK (image : Image) (index : Nat) (fn : Function)
+    (t : Runtime.Tree fn.numParams) : Bool :=
+  match image.entries[index]?, bodyOffset fn with
+  | some entry, some skip =>
+    let next := image.entries[index+1]?.getD image.code.size
+    let pos := entry + skip
+    let expected := bodyBytes t
+    let stop := pos + expected.length
+    stop ≤ next && next ≤ image.code.size &&
+      (image.code.extract pos stop).data.toList == expected
+  | _, _ => false
+
+def Image.functionOK (image : Image) (m : Module) (item : Function × Nat) : Bool :=
+  let index := m.imports.length + item.2
+  match selected m index item.1.numParams with
+  | none => true
+  | some t => image.bodyOK index item.1 t
+
+/-- Validate import stubs and selected register bodies in the patched text. -/
+def checkImage (m : Module) (image : Image) : Except String Image :=
+  if !(List.range m.imports.length).all image.importOK then
+    .error "incorrect import entry or stub"
+  else if !m.funcs.zipIdx.all (image.functionOK m) then
+    .error "incorrect register body"
+  else .ok image
 
 def compile (m : Module) (depth : Nat := 4096) : Except String Image := do
   let count := m.imports.length + m.funcs.length
   let (_, b) ← (generate m depth).run { labels := Array.replicate count none }
   let entries ← entryOffsets b count
-  checkImports m.imports.length ⟨← checkedLink b entries, entries⟩
+  checkImage m ⟨← checkedLink b entries, entries⟩
 
 def fromWasm (bytes : ByteArray) : Except String (Module × Image) := do
   let m ← (Wasm.Encoding.decode bytes).mapError fun e => s!"Wasm decode error: {repr e}"

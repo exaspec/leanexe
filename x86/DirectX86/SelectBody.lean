@@ -41,10 +41,13 @@ def peak : Runtime.Tree n → Nat
 def bodyBytes (t : Runtime.Tree n) : List UInt8 :=
   (assemble t.code).map UInt8.ofBitVec
 
-def registerBody (f : Frame) (t : Runtime.Tree n) : Build Unit := do
+def loadArgs (n : Nat) : Build Unit := do
   if n > 0 then raw [0x48,0x8b,0x3c,0x24]      -- mov rdi,[rsp]
   if n > 1 then raw [0x48,0x8b,0x74,0x24,8]    -- mov rsi,[rsp+8]
   if n > 2 then raw [0x48,0x8b,0x54,0x24,16]   -- mov rdx,[rsp+16]
+
+def registerBody (f : Frame) (t : Runtime.Tree n) : Build Unit := do
+  loadArgs n
   raw (bodyBytes t)
   saveA f.locals.length
   leave f (peak t)

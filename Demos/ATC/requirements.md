@@ -109,3 +109,17 @@ have different force. No pilot waiver is modeled for these pairs.
 
 The two queries are independent. A departure may still be blocked by an
 outstanding crossing when the wake interval has elapsed, or conversely.
+
+## Fixed-size checks
+
+[Words.lean](Words.lean) gives two positive predicates for use at a
+machine-word interface. The host must supply the same identity and validity
+comparisons as in the theorems and the flags of a represented state. A caller
+must not transfer the state to a different plan or airport. The typed checker
+retains the reasons for a negative result.
+
+Clock bounds use unsigned 64-bit seconds in a common epoch, with lower bounds
+rounded down and upper bounds rounded up. Require a fresh epoch before a
+clock resets. The implementation tests the ordering of all four endpoints
+before subtracting. It never adds the minimum to a word-sized timestamp.
+The proof covers the entire input range, including malformed intervals.

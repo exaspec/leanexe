@@ -1,9 +1,9 @@
 module
 
 public import Demos.ATC.Evidence
-public import Demos.ATC.Wake
+public import Demos.ATC.Words
 public meta import Demos.ATC.Evidence
-public meta import Demos.ATC.Wake
+public meta import Demos.ATC.Words
 
 @[expose] public section
 
@@ -107,5 +107,17 @@ def pair : Wake.Pair :=
 #guard Wake.assess {pair with following := {next with runway := r4R}} == .refer
 #guard Wake.assess {pair with rollStart := ⟨101, 100⟩} == .refer
 #guard Wake.assess {pair with now := ⟨100, 102⟩} == .refer
+
+def endOfClock : UInt64 := 18446744073709551615
+
+def met (start now : UInt64) : Bool :=
+  Words.wakeMet true true true true true .A .B start start now now
+
+#guard met (endOfClock - 180) endOfClock
+#guard !met (endOfClock - 179) endOfClock
+#guard !met (endOfClock - 1) 1
+#guard !Words.wakeMet true true true true true .F .I 0 0 endOfClock endOfClock
+#guard Words.crossingMet true false true false true true false false false
+#guard !Words.crossingMet true true true false true true false false false
 
 end Demos.ATC.Cases

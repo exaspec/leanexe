@@ -57,6 +57,7 @@ inconclusive for release. The conservative deadline is 281 seconds.
 | [Safety](Safety.lean) | `run_sound`, `crossing_authorized`, `no_conflicting_authorizations`, `departure_identity`, `completion_order`, `readback_obligations` and `crossing_possible`. |
 | [Passage](Passage.lean) and [Evidence](Evidence.lean) | `passage_iff` characterizes robust passage. `crossing_evidence` traces a positive decision in the optional simulation adapter to a matching sample. |
 | [Wake](Wake.lean) | `interval_iff`, `assess_iff` and `hold_exact` relate the table and timing checks to the four modeled clauses. |
+| [Words](Words.lean) | `crossingMet_iff` and `wakeMet_iff` relate the fixed-size checks to the policy and the exact clock model. |
 | [Cases](Cases.lean) and [Replay](Replay.lean) | Concrete fixtures and the runnable demonstration. |
 
 Keep the airport and plan fixed for a stream. `run` consumes oldest-first inputs.

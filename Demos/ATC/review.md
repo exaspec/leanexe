@@ -51,3 +51,13 @@ for arbitrary candidate durations. The timing proof then quantifies over two
 clock intervals. The latest admissible roll start and the earliest admissible
 current time witness the necessity of the comparison. This also explains why
 the start of a clearance or a nominal clock value would give a weaker test.
+
+## Fixed-size checks
+
+The [word budget entry](../../VKB/entries/word-cost-bounds/README.md) suggested
+checking order before arithmetic. I used subtraction to compare the elapsed
+time with the minimum so the maximum timestamp does not need an extra word.
+The zero-duration fallback for an unsupported pair requires its own guard.
+The positive flag and the exact reference agree including that case.
+`UInt64.toNat_inj` handles the zero word directly. Asking arithmetic
+automation to derive a word equality from the cast alone did not close it.

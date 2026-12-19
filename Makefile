@@ -1420,3 +1420,16 @@ x86-modules:
 .PHONY: x86-wasi
 x86-wasi: x86-compile
 	$(X86_CC) x86/native.c x86/wasi.c "$(X86_OUT).o" -o "$(X86_OUT)"
+
+.PHONY: x86-wasi-check
+X86_WASI := build/x86/wasi
+x86-wasi-check:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding \
+	  $(addprefix Verified.Examples.Wasi,ReadAll ClockRandom Files Prestat Sys SysEnviron)
+	$(X86_LEAN) --run x86/WasiCases.lean $(X86_WASI)
+	set -e; for module in readall clockrandom files prestat args environ fault signature stat escape; do \
+	  file="$(X86_WASI)/$$module"; \
+	  $(X86_CC) x86/native.c x86/wasi.c "$$file.o" -o "$$file"; \
+	done
+	node x86/wasi.mjs $(X86_WASI)

@@ -111,6 +111,11 @@
     "x86/DirectX86/ImportCall.lean": ["LeanExe.X86.Link.siteTransfers"],
     "x86/DirectX86/CommandSites.lean": ["LeanExe.X86.Command.Delivers.calls"],
     "x86/DirectX86/CallAudit.lean": ["LeanExe.X86.Native.compile_audited", "LeanExe.X86.Native.Object.compiled_direct"],
+    "x86/DirectX86/CallStatus.lean": ["LeanExe.X86.Link.status"],
+    "x86/DirectX86/CallWindow.lean": ["LeanExe.X86.Link.Window.run", "LeanExe.X86.Link.RejectsLinked.through"],
+    "x86/DirectX86/CallThrough.lean": ["LeanExe.X86.Link.RunsLinked.through", "LeanExe.X86.Link.RunsRegister.through"],
+    "x86/DirectX86/AuditedWindow.lean": ["LeanExe.X86.Native.Audited.window", "LeanExe.X86.Native.exitFacts"],
+    "x86/DirectX86/LinkedWindow.lean": ["LeanExe.X86.Link.windows", "LeanExe.X86.Link.Windows.append"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

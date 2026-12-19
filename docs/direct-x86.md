@@ -616,6 +616,31 @@ These rules require the callee contract and layout. Validating a call
 destination alone cannot establish that a caller supplied the intended
 Wasm operands.
 
+[Audited.window](../x86/DirectX86/AuditedWindow.lean) takes the
+compiler's audit and a mapping of the entire emitted text. It derives
+the [Window](../x86/DirectX86/CallWindow.lean) covering all 24 caller
+bytes, including the two instructions following the return address.
+The linker checks that the error branch goes to the start of the
+21-byte exit sequence before the next entry or the end of text. It
+also checks that both branch destinations are instruction boundaries.
+
+| Caller instruction | Effect |
+| --- | --- |
+| `mov rdi, r12` | Pass the instance. |
+| `lea rsi, [rsp + 8 * slot]` | Pass the address of the argument vector. |
+| `call rel32` | Push the address of the test and enter the callee. |
+| `test eax, eax` | Set the zero flag from the low 32 bits of the returned status. |
+| `jne rel32` | Continue past the sequence on success or jump to the caller's exit on failure. |
+
+[RunsLinked.through and RunsRegister.through](../x86/DirectX86/CallThrough.lean)
+start before the move and finish after the conditional branch. They
+add five caller instructions to the verified callee's count.
+`RejectsLinked.through` takes ten instructions in total and keeps the
+failure status intact. To preserve the instructions after the call,
+these rules require the code to lie below the affected stack, budget
+and result regions. The success rules still require the input vector
+to match the source arguments.
+
 For an import entry the compiler theorem also gives
 [SiteTransfers](../x86/DirectX86/ImportCall.lean). Given the represented
 arguments at the computed frame address, mapped instructions, stack

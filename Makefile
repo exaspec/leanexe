@@ -1323,7 +1323,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 
 # Native Kalman traces, arithmetic and UART regressions, and an independent
 # Fraction/Decimal reference. See Demos/Navigation/README.md for focused builds.
-.PHONY: kalman kalman-wasm kalman-m7 kalman-qemu
+.PHONY: kalman kalman-wasm kalman-m7 kalman-qemu kalman-replay
 kalman:
 	mkdir -p build/kalman
 	$(LEAN) --run tests/kalman/Cases.lean
@@ -1334,16 +1334,22 @@ kalman:
 
 kalman-wasm:
 	mkdir -p build/kalman
-	lake -R -K leanThreads=1 build Library.Numerics.Filters.Kalman.Master Demos.Navigation.Verified
+	lake -R -K leanThreads=1 build Library.Numerics.Filters.Kalman.Master Demos.Navigation.Master
 	$(LEAN) --run tests/kalman/Emit.lean
 	$(LEAN) tests/kalman/Files.lean
-	$(MAKE) axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Master Demos.Navigation.Verified"
+	$(MAKE) axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Master Demos.Navigation.Master"
+
+# Compare the binary64 words of the two native traces and the Wasm exports with Node.
+kalman-replay: kalman-wasm
+	lake -R -K leanThreads=1 build Library.Numerics.Filters.Kalman.UartProof
+	$(MAKE) kalman
+	node tests/kalman/replay.mjs
 
 kalman-m7:
 	mkdir -p build/kalman
-	lake -R -K leanThreads=1 build TestSupport.M7.Kalman
+	lake -R -K leanThreads=1 build TestSupport.M7.KalmanStep
 	$(LEAN) --run tests/kalman/Images.lean
-	$(MAKE) axioms-modules AUDIT_MODULES="TestSupport.M7.Kalman"
+	$(MAKE) axioms-modules AUDIT_MODULES="TestSupport.M7.KalmanStep"
 
 kalman-qemu: kalman-m7
 	uv run tests/baremetal/uart_kalman.py --image build/kalman/cmsdk.bin

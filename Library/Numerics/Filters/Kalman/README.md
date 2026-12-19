@@ -66,11 +66,11 @@ The proof relates the weighted sum to the usual innovation update.
 | [Controller.lean](Controller.lean) | For all unsigned 64-bit inputs, `tick_error` bounds the result's distance from the exact average by half a tick, including at the word limits. |
 | [UartProof.lean](UartProof.lean) | For an estimate in byte range, the four polling phases issue the specified requests, waiting repeats the correct status request, and the next estimate still fits in one byte. |
 
-These proofs passed kernel checking and the focused axiom audit. The UART proof concerns
-the Lean request function. [Master.lean](Master.lean) targets the compiled block export
-under the verified compiler's store and memory premises. That compiled result still needs
-a successful checked build and axiom audit. There is no theorem that every finite trace succeeds, that the
-interval stays narrow, or that any particular sensor obeys the model.
+[Master.lean](Master.lean) proves the same enclosure for the compiled WebAssembly
+`run` export. The caller needs the verified compiler's ready store, argument representation,
+separation and memory premises. Under those premises the call returns without a trap.
+A returned error status is still possible. There is no theorem that every finite trace
+succeeds, that the interval stays narrow or that a particular sensor obeys the model.
 
 ## The integer controller and the two UARTs
 
@@ -81,14 +81,25 @@ is again 2. `tick` moves halfway to the reading, rounding ties toward the old es
 one register request. The initial state is 51203, which packs estimate 200 and phase 3.
 
 `make kalman-m7` targets the CMSDK UART0 of the QEMU mps2-an500 and USART3 on the
-NUCLEO-F767ZI. The intended images are `build/kalman/cmsdk.bin` and
+NUCLEO-F767ZI. It generates `build/kalman/cmsdk.bin` and
 `build/kalman/usart3.bin`. A sender should wait for the reply before writing another byte.
 The native register tests exercised both maps including busy states. Each map returned
 267 correct replies, including a sweep through every byte value. The [UART check](../../../../tests/baremetal/uart_kalman.py)
 uses the same inputs for the emulator and physical board. Run `make kalman-qemu` with
 `qemu-system-arm` installed, or, after loading the USART3 image and resetting the board,
 run `uv run tests/baremetal/uart_kalman.py --device /dev/ttyACM0` with the actual port.
-The image generation path, emulator and hardware have not been validated on this branch.
+The 4,886-byte CMSDK image passed all 267 exchanges on QEMU 10.0.13.
+The 5,602-byte USART3 image was generated but has not been tested on a physical board.
+The [compiled request functions](../../../../tests/TestSupport/M7/Kalman.lean) have
+checked implementation theorems for both register maps.
+
+[KalmanStep.lean](../../../../tests/TestSupport/M7/KalmanStep.lean) proves that a call
+of the generated Thumb code returns the two specified words in at most **1,487 model
+steps**, with a **328-byte stack bound** for either map. This assumes the generated
+code is loaded, the call arguments and control registers are set up correctly, and the
+theorem's memory and stack conditions hold. It covers one request at a time. Boot,
+peripheral behavior and the number of polls before a byte arrives are outside that
+bound. No hardware cycle count was measured.
 
 ## Reproduce the checks
 
@@ -103,4 +114,5 @@ P₀ = Q = R = 1 and repeated measurement 2. Its variance interval stayed positi
 narrower than 10⁻¹³. The [oracle](../../../../tests/kalman/reference.py) compares all eight
 updates above with exact fractions. The same target exercises the
 [six-state tracker](../../../../Demos/Navigation/README.md). The separate `make kalman-wasm`
-target requests checked compilation, file theorems and an axiom audit.
+target checks compilation, emitted bytes and axioms. With Node installed, `make kalman-replay`
+also compares the WebAssembly and native results bit for bit.

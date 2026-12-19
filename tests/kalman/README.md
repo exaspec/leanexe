@@ -66,10 +66,34 @@ coefficient table a sequence of tactic splits repeatedly simplified all later ca
 A single lemma transporting an enclosure through a shared condition allowed one
 proof per entry without that expansion.
 
-## Additional build targets
+## Compiled programs
 
-`make kalman-wasm` targets two files, `libkalman.wasm` and `navigation.wasm`.
-[Emit.lean](Emit.lean) writes them and [Files.lean](Files.lean) requests kernel
-checks of their bytes. `make kalman-m7` targets the two images in [Images.lean](Images.lean).
-`make kalman-qemu` adds a UART replay on the emulated Cortex-M7. These separate targets
-are outside the native replay. See each example for the validation status.
+| Command | Checked result |
+|---|---|
+| `make kalman-wasm` | [Emit.lean](Emit.lean) writes the 4,884-byte `libkalman.wasm` and 26,547-byte `navigation.wasm`. [Files.lean](Files.lean) proves that the bytes are the verified encodings and decode to the compiled modules. |
+| `make kalman-replay` | With Node installed, [replay.mjs](replay.mjs) compares the exported functions with the native traces. All eight scalar prefixes and 1,000 navigation steps matched bit for bit, including both matrices, all six mean intervals and the gate report. |
+| `make kalman-m7` | [Images.lean](Images.lean) emits the CMSDK and USART3 images. [KalmanStep.lean](../TestSupport/M7/KalmanStep.lean) proves that either generated request function returns the specified pair of words under the call assumptions. |
+| `make kalman-qemu` | The CMSDK image ran on the QEMU mps2-an500. All 267 byte exchanges passed. The Nucleo board image has not been run on hardware. |
+
+A WebAssembly host allocates each array as a length word followed by binary64
+values in little-endian order. The scalar `run` borrows its sample array. In navigation,
+`initial` consumes the prior array and `navigate` consumes the previous track. The host
+releases the borrowed impulse and observation arrays after each call and reuses the
+noise matrix. The host can read all six coordinates from the same track because
+`coordinate` only borrows it. Releasing a moved array again caused a trap in the
+first host test. Following the generated ownership modes fixed the replay.
+
+## Axiom checks
+
+The focused walk starting at `Demos.Navigation.Trace`, `Demos.Gate.GateSoundness`
+and `Library.Numerics.Filters.Kalman.UartProof` checked 4,281 repository declarations.
+The walk starting at both compiled filter masters and `TestSupport.M7.KalmanStep`
+checked 42,574 repository declarations. Both walks reached only `propext`,
+`Classical.choice` and `Quot.sound`. Their imports overlap. These counts describe
+the checked build of this branch and can change as the dependencies evolve.
+
+To repeat the compiled walk after the builds above, run
+
+```sh
+make axioms-modules AUDIT_MODULES="Demos.Navigation.Master Library.Numerics.Filters.Kalman.Master TestSupport.M7.KalmanStep"
+```

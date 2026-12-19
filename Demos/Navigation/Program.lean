@@ -85,7 +85,7 @@ def predict (f : Array Interval) (w kick : Array Float) (q : Float) : Array Inte
     let j := t % 7
     let a := LeanExe.loop 7 (point 0.0) fun k acc =>
       add acc (mul (at7 fw i k) (at7 f j k))
-    if t == 48 then point w[48]!
+    if t == 48 then point w[(48 : UInt64).toNat]!
     else if i == j && 3 ≤ i then add a (point q)
     else if i == 6 && 3 ≤ j then add a (point kick[(j - 3).toNat]!)
     else if j == 6 && 3 ≤ i then add a (point kick[(i - 3).toNat]!)
@@ -151,7 +151,7 @@ def observe (old : Track) (l u : Array Interval) (r z : Array Float) (g : Float)
   if a.status == 0 && b.status == 0 then
     let x := posterior l a
     let y := posterior u b
-    let d0 := sub (make old.lower[48]! old.upper[48]!)
+    let d0 := sub (make old.lower[(48 : UInt64).toNat]! old.upper[(48 : UInt64).toNat]!)
       (make (at7 x 6 6).lo (at7 y 6 6).hi)
     let d := clamp d0 0.0 d0.hi
     if accepted x && accepted y && d.status == 0 && d.lo ≤ d.hi then
@@ -199,7 +199,7 @@ use half the geometric mean of the two diagonal widths as the radius. -/
 def coordinate (s : Track) (i : UInt64) : Interval :=
   if s.status == 0 && i < 6 && s.lower.size.toUInt64 == 49 && s.upper.size.toUInt64 == 49 then
     let a := sub (point s.upper[(8*i).toNat]!) (point s.lower[(8*i).toNat]!)
-    let b := sub (point s.upper[48]!) (point s.lower[48]!)
+    let b := sub (point s.upper[(48 : UInt64).toNat]!) (point s.lower[(48 : UInt64).toNat]!)
     let width := mul (clamp a 0.0 a.hi) (clamp b 0.0 b.hi)
     let root := Library.Numerics.Interval.sqrt (clamp width 0.0 width.hi)
     let total := add (point s.lower[(7*i+6).toNat]!) (point s.upper[(7*i+6).toNat]!)

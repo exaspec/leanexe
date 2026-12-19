@@ -1,4 +1,9 @@
-import TestSupport.M7.Kalman
+module
+
+public import TestSupport.M7.Kalman
+public meta import TestSupport.M7.Kalman
+
+@[expose] public section
 
 open TestSupport.M7.Kalman
 

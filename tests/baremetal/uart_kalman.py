@@ -5,9 +5,11 @@
 """Check each one-byte estimate starting from a freshly reset Kalman image."""
 
 import argparse
+import select
+import subprocess
 from pathlib import Path
 
-from uart_echo import Failure, receive, report, serve, serve_device
+from uart_echo import Failure, receive, serve_device
 
 SAMPLES = bytes([202, 201, 199, 204, 206, 205, 207, 208, 0, 255, 0]) + bytes(range(256))
 
@@ -55,10 +57,25 @@ def main():
     else:
         cmd = ["qemu-system-arm", "-M", "mps2-an500", "-display", "none",
                "-monitor", "none", "-kernel", args.image]
-        _, error, _, early, status = serve(cmd, None, args.timeout, exchange, trace=False)
-        failure = report(error, early, status)
-        if failure:
-            raise SystemExit(failure)
+        # Keep at most one sample in flight. QEMU connects UART0 directly
+        # to the pipes and leaves diagnostic messages on stderr.
+        with subprocess.Popen(cmd + ["-serial", "stdio"], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, bufsize=0) as qemu:
+            try:
+                for i, reply in enumerate(expected()):
+                    qemu.stdin.write(SAMPLES[i:i + 1])
+                    if not select.select([qemu.stdout], [], [], args.timeout)[0]:
+                        raise Failure(f"No reply to sample {i + 1} within {args.timeout} s")
+                    data = qemu.stdout.read(1)
+                    if not data:
+                        raise Failure(f"QEMU stopped before reply {i + 1}")
+                    check(i, data[0], reply)
+            finally:
+                qemu.terminate()
+                try:
+                    qemu.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    qemu.kill()
     print(f"Kalman UART passed {len(SAMPLES)} sample/reply pairs per port.")
 
 

@@ -107,9 +107,9 @@ impulse and threshold can vary from one frame to the next. The theorem also appl
 to any prefix, including the empty list.
 
 The real recurrence uses the HCW transition above. On a successful step with a fix,
-`navigate_sound` proves the innovation covariance positive definite, the reported
-interval contains the real squared Mahalanobis distance and the verdict uses the real
-comparison with the threshold. Equality belongs to the update branch. A successful
+`navigate_sound` proves that the innovation covariance is positive definite, the reported
+interval contains the real squared Mahalanobis distance and the verdict agrees with
+the exact threshold comparison. Equality belongs to the update branch. A successful
 step without a fix returns the prediction.
 
 | Source | What the proof establishes |
@@ -146,8 +146,25 @@ lake -R build Demos.Navigation.Trace Library.Numerics.Filters.Kalman.Soundness L
 make kalman
 ```
 
-[Verified.lean](Verified.lean) defines a separate `verified_compile` target. Use
-`make kalman-wasm` for the two module builds, byte checks and axiom audit. The numerical replay above runs native Lean.
+## Run the compiled program
+
+With Node installed, run `make kalman-replay` from the repository root. This runs the
+native examples, builds the modules, checks their emitted bytes in Lean and runs the
+[WebAssembly host](../../tests/kalman/replay.mjs). The checked navigation module
+is 26,547 bytes. All 1,000 calls matched the native trace bit for bit.
+
+[Verified.lean](Verified.lean) exports `initial`, `navigate` and `coordinate`. The
+host transfers ownership of the initial mean array to `initial`. Each `navigate`
+call takes ownership of the old track and returns a new one. The host retains the
+velocity increment, covariance and measurement arrays. It can call `coordinate`
+six times on the returned track and then pass that track to the next step.
+
+[Master.lean](Master.lean) proves that the three compiled exports initialize the
+bracket, preserve it with the correct gate report and enclose the requested mean
+coordinate on success. These theorems require the compiler's ready-store, ownership,
+separation and memory premises. A trap-free call may still return an error status.
+Always check it before using an estimate.
+
 The covariance cannot be substituted for a guaranteed navigation-error box in PassiveSafety.
 No mission data, hardware timing or sensor calibration is assumed here.
 The [verification notes](../../tests/kalman/README.md) explain the choices behind these tests.

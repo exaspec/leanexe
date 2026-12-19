@@ -1,5 +1,11 @@
-import Library.Numerics.Filters.Kalman.Master
-import Demos.Navigation.Verified
+module
+
+public import Library.Numerics.Filters.Kalman.Master
+public import Demos.Navigation.Verified
+public meta import Library.Numerics.Filters.Kalman.Compiled
+public meta import Demos.Navigation.Verified
+
+@[expose] public section
 
 def main : IO Unit := do
   for (name, m) in [("libkalman", Library.Numerics.Filters.Kalman.compiled.module),

@@ -713,6 +713,16 @@ disassembly. Exhaustiveness of the scanner is outside these file proofs.
 | `sumfp` | 301 | 4 |
 | `copy` | 12 | 6 |
 
+[SumFile.calls, SumFpFile.calls and CopyFile.calls](../x86/DirectX86/CallFiles.lean)
+apply the eight-instruction transfer rule to the 14 locations in the
+last column. The certificates fix the setup offset, import index and
+first vector slot at each site. For example, `sum` passes slot 3 at
+offset `0x10829` to import 0. A proof starting there must establish
+the argument representation and the mapping premises above. Its
+continuation gets the actual pushed return address and the source
+host invocation. Proving the callback implementation and reaching
+those sites from command entry remain separate obligations.
+
 ### Composing an import with a continuation
 
 [Object.compiled_imports](../x86/DirectX86/ImportProof.lean) starts with

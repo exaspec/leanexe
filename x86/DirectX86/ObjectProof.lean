@@ -47,18 +47,32 @@ theorem scanOne_ok {p : Parser Instr} {bytes : ByteArray} {pos next : Nat}
 theorem suffix_end (bytes : ByteArray) : suffix bytes bytes.size = [] := by
   simp [suffix]
 
-theorem walk_ok {bytes : ByteArray} {fuel pos : Nat} {marks result : Array Bool}
-    (h : walk bytes fuel pos marks = .ok result) : Decoded (suffix bytes pos) := by
+/-- A real instruction begins here. Both the bytes before it and those
+after it partition into Rattle instructions. The end of text is excluded. -/
+def Starts (text : List Byte) (offset : Nat) : Prop :=
+  ∃ pre chunk tail i, text = pre ++ (chunk ++ tail) ∧ pre.length = offset ∧
+    Decoded pre ∧ chunk ≠ [] ∧ decodeBytes dialect chunk = some i ∧ Decoded tail
+
+theorem walk_starts {bytes : ByteArray} {fuel pos : Nat} {marks result : Array Bool}
+    (h : walk bytes fuel pos marks = .ok result) :
+    Decoded (suffix bytes pos) ∧ ∀ j, marks[j]? ≠ some true → result[j]? = some true →
+      ∃ k, pos + k = j ∧ Starts (suffix bytes pos) k := by
   induction fuel generalizing pos marks with
   | zero =>
     rw [walk] at h
     split at h
-    next eq => rw [eq, suffix_end]; exact .nil
+    next eq =>
+      cases h
+      rw [eq, suffix_end]
+      exact ⟨.nil, fun _ n y => (n y).elim⟩
     next => contradiction
   | succ fuel ih =>
     rw [walk] at h
     split at h
-    next eq => rw [eq, suffix_end]; exact .nil
+    next eq =>
+      cases h
+      rw [eq, suffix_end]
+      exact ⟨.nil, fun _ n y => (n y).elim⟩
     next =>
       split at h
       next => contradiction
@@ -67,11 +81,36 @@ theorem walk_ok {bytes : ByteArray} {fuel pos : Nat} {marks result : Array Bool}
         next => contradiction
         next gt =>
           obtain ⟨chunk, i, he, hl, hi⟩ := scanOne_ok hs
+          have nz : chunk ≠ [] := by
+            intro e
+            rw [e, List.length_nil] at hl
+            omega
+          obtain ⟨rest, starts⟩ := ih h
           rw [he]
-          refine .cons (i := i) ?_ hi (ih h)
-          intro e
-          rw [e, List.length_nil] at hl
-          omega
+          refine ⟨.cons (i := i) nz hi rest, ?_⟩
+          intro j before after
+          by_cases eq : pos = j
+          · exact ⟨0, by omega, [], chunk, _, i, rfl, rfl, .nil, nz, hi, rest⟩
+          have off : (marks.setIfInBounds pos true)[j]? ≠ some true := by
+            rwa [Array.getElem?_setIfInBounds_ne eq]
+          obtain ⟨k, hk, pre, inst, tail, op, htext, len, hp, hn, hop, ht⟩ :=
+            starts j off after
+          refine ⟨chunk.length + k, by omega, chunk ++ pre, inst, tail, op,
+            ?_, by simp [len], .cons (i := i) nz hi hp, hn, hop, ht⟩
+          rw [htext, List.append_assoc]
+
+theorem walk_ok {bytes : ByteArray} {fuel pos : Nat} {marks result : Array Bool}
+    (h : walk bytes fuel pos marks = .ok result) : Decoded (suffix bytes pos) :=
+  (walk_starts h).1
+
+theorem boundaries_starts {bytes : ByteArray} {marks : Array Bool}
+    (h : boundaries bytes = .ok marks) {pos : Nat} (hit : marked marks pos = true) :
+    Starts (bytes.data.toList.map UInt8.toBitVec) pos := by
+  obtain ⟨k, eq, start⟩ := (walk_starts h).2 pos
+    (by simp [Array.getElem?_replicate]) (beq_iff_eq.mp hit)
+  rw [Nat.zero_add] at eq
+  subst pos
+  exact start
 
 theorem boundaries_ok {bytes : ByteArray} {marks : Array Bool}
     (h : boundaries bytes = .ok marks) : Decoded (bytes.data.toList.map UInt8.toBitVec) :=
@@ -83,25 +122,64 @@ private theorem bind_ok {α β ε : Type} {x : Except ε α} {f : α → Except 
   | error e => contradiction
   | ok a => exact ⟨a, rfl, h⟩
 
-theorem checkedLink_decoded {s : Builder} {bytes : ByteArray}
-    (h : checkedLink s = .ok bytes) : Decoded (bytes.data.toList.map UInt8.toBitVec) := by
+/-- A recorded fixup has four bytes in the final text. Interpreting them
+as a signed little-endian displacement from the next instruction gives
+the assigned label, which begins an instruction. -/
+def Fixups (s : Builder) (bytes : ByteArray) : Prop :=
+  ∀ p l, (p, l) ∈ s.links → ∃ pos, s.labels[l]? = some (some pos) ∧
+    p + 4 ≤ bytes.size ∧ relativeTarget bytes p = (pos : Int) ∧
+    Starts (bytes.data.toList.map UInt8.toBitVec) pos
+
+theorem checkedLink_ok {s : Builder} {bytes : ByteArray} {entries : Array Nat}
+    (h : checkedLink s entries = .ok bytes) :
+    Decoded (bytes.data.toList.map UInt8.toBitVec) ∧ Fixups s bytes ∧
+      ∀ pos ∈ entries, Starts (bytes.data.toList.map UInt8.toBitVec) pos := by
   unfold checkedLink at h
   obtain ⟨code, _, h⟩ := bind_ok h
   obtain ⟨marks, hb, h⟩ := bind_ok h
-  obtain ⟨_, _, h⟩ := bind_ok h
+  cases hf : s.links.all (targetOK s code marks) <;> rw [hf] at h
+  · contradiction
+  cases he : entries.all (marked marks) <;> rw [he] at h
+  · contradiction
   have eq : code = bytes := Except.ok.inj h
+  clear h
   subst bytes
-  exact boundaries_ok hb
+  refine ⟨boundaries_ok hb, ?_, fun pos mem =>
+    boundaries_starts hb (Array.all_eq_true_iff_forall_mem.mp he pos mem)⟩
+  intro p l mem
+  have ok := Array.all_eq_true_iff_forall_mem.mp hf (p, l) mem
+  simp only [targetOK] at ok
+  split at ok
+  next pos label =>
+    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at ok
+    exact ⟨pos, label, ok.1.1, ok.1.2, boundaries_starts hb ok.2⟩
+  next => contradiction
+
+theorem checkedLink_decoded {s : Builder} {bytes : ByteArray}
+    (h : checkedLink s = .ok bytes) : Decoded (bytes.data.toList.map UInt8.toBitVec) :=
+  (checkedLink_ok h).1
+
+theorem compile_control {m : Wasm.Module} {depth : Nat} {image : Image}
+    (h : compile m depth = .ok image) :
+    ∃ b, (generate m depth).run
+        { labels := Array.replicate (m.imports.length + m.funcs.length) none } = .ok ((), b) ∧
+      entryOffsets b (m.imports.length + m.funcs.length) = .ok image.entries ∧
+      Decoded (image.code.data.toList.map UInt8.toBitVec) ∧ Fixups b image.code ∧
+      ∀ pos ∈ image.entries, Starts (image.code.data.toList.map UInt8.toBitVec) pos := by
+  unfold compile at h
+  obtain ⟨⟨_, b⟩, gen, h⟩ := bind_ok h
+  obtain ⟨entries, he, h⟩ := bind_ok h
+  obtain ⟨code, hc, h⟩ := bind_ok h
+  have eq : Image.mk code entries = image := Except.ok.inj h
+  subst image
+  exact ⟨b, gen, he, checkedLink_ok hc⟩
 
 theorem compile_decoded {m : Wasm.Module} {depth : Nat} {image : Image}
     (h : compile m depth = .ok image) : Decoded (image.code.data.toList.map UInt8.toBitVec) := by
-  unfold compile at h
-  obtain ⟨⟨_, b⟩, _, h⟩ := bind_ok h
-  obtain ⟨code, hc, h⟩ := bind_ok h
-  obtain ⟨entries, _, h⟩ := bind_ok h
-  have eq : Image.mk code entries = image := Except.ok.inj h
-  subst image
-  exact checkedLink_decoded hc
+  obtain ⟨_, _, _, decoded, _⟩ := compile_control h
+  exact decoded
+
+#print axioms compile_control
 
 /-- A successful object is generated from the module decoded from these
 exact bytes. Its complete text, including prologues and import stubs,

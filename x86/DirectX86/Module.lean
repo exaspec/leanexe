@@ -30,8 +30,8 @@ def entryOffsets (b : Builder) (count : Nat) : Except String (Array Nat) := do
 def compile (m : Module) (depth : Nat := 4096) : Except String Image := do
   let count := m.imports.length + m.funcs.length
   let (_, b) ← (generate m depth).run { labels := Array.replicate count none }
-  let code ← checkedLink b
-  return ⟨code, ← entryOffsets b count⟩
+  let entries ← entryOffsets b count
+  return ⟨← checkedLink b entries, entries⟩
 
 def fromWasm (bytes : ByteArray) : Except String (Module × Image) := do
   let m ← (Wasm.Encoding.decode bytes).mapError fun e => s!"Wasm decode error: {repr e}"

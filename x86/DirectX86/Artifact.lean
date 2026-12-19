@@ -59,4 +59,25 @@ theorem compiled_payload {src obj : ByteArray} {m : Wasm.Module}
 
 #print axioms compiled_payload
 
+/-- The properties checked by the linker also hold of the corresponding
+slice of the returned ELF, with offsets relative to its text section. -/
+theorem compiled_control {src obj : ByteArray} {m : Wasm.Module}
+    (hd : Wasm.Encoding.decode src = .ok m) (hc : compileObject src = .ok obj) :
+    ∃ image b, compile m = .ok image ∧
+      (generate m 4096).run
+        { labels := Array.replicate (m.imports.length + m.funcs.length) none } = .ok ((), b) ∧
+      let text := (obj.data.toList.drop 64).take image.code.size
+      Decoded (text.map UInt8.toBitVec) ∧ Fixups b text.toByteArray ∧
+      ∀ pos ∈ image.entries, Starts (text.map UInt8.toBitVec) pos := by
+  obtain ⟨image, _, hi, _, _, eq, decoded⟩ := compiled_payload hd hc
+  obtain ⟨b, gen, _, _, fixes, entries⟩ := compile_control hi
+  refine ⟨image, b, hi, gen, decoded, ?_, ?_⟩
+  · rw [eq, show image.code.data.toList.toByteArray = image.code from
+      ByteArray.ext (by simp)]
+    exact fixes
+  · rw [eq]
+    exact entries
+
+#print axioms compiled_control
+
 end LeanExe.X86.Native.Object

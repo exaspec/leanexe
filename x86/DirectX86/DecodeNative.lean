@@ -30,20 +30,37 @@ def walk (bytes : ByteArray) : Nat → Nat → Array Bool → Except String (Arr
       | none => .error s!"Rattle rejected offset {pos}: {repr (bytes.extract pos (pos+15)).data}"
       | some next =>
         if next ≤ pos then .error "decoder made no progress"
-        else walk bytes fuel next (marks.set! pos true)
+        else walk bytes fuel next (marks.setIfInBounds pos true)
 
 def boundaries (bytes : ByteArray) : Except String (Array Bool) :=
   walk bytes bytes.size 0 (Array.replicate bytes.size false)
 
-def checkTargets (s : Builder) (marks : Array Bool) : Except String Unit := do
-  for (_, target) in s.links do
-    let some (some pos) := s.labels[target]? | throw "missing label"
-    unless marks[pos]? == some true do throw s!"misaligned target at {pos}"
+/-- Read a signed rel32 from the final text. The caller checks all four
+bytes are present. The base for an x86 rel32 is the end of its field. -/
+def relativeTarget (bytes : ByteArray) (p : Nat) : Int :=
+  let byte := fun i => (bytes.data[p+i]?.getD 0).toNat
+  let word := byte 0 + 256 * (byte 1 + 256 * (byte 2 + 256 * byte 3))
+  (p + 4 : Nat) + (BitVec.ofNat 32 word).toInt
 
-def checkedLink (s : Builder) : Except String ByteArray := do
+def marked (marks : Array Bool) (pos : Nat) : Bool :=
+  marks[pos]? == some true
+
+/-- After *all* patches, read back each displacement. This catches e.g.
+overlapping fixups even if both labels name instruction starts. -/
+def targetOK (s : Builder) (bytes : ByteArray) (marks : Array Bool)
+    (fixup : Nat × Label) : Bool :=
+  let (p, l) := fixup
+  match s.labels[l]? with
+  | some (some pos) =>
+    decide (p + 4 ≤ bytes.size) && relativeTarget bytes p == (pos : Int) && marked marks pos
+  | _ => false
+
+def checkedLink (s : Builder) (entries : Array Nat := #[]) : Except String ByteArray := do
   let bytes ← link s
   let marks ← boundaries bytes
-  checkTargets s marks
+  if !(s.links.all (targetOK s bytes marks)) then
+    throw "incorrect displacement or misaligned branch target"
+  if !(entries.all (marked marks)) then throw "misaligned function entry"
   return bytes
 
 end LeanExe.X86.Native

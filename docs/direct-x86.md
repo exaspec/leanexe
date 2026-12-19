@@ -918,8 +918,7 @@ same i32 result that Talos consumes at `br_if 1`.
 carries the updated local into the source break and the compiler
 fixup. [The machine rule](../x86/DirectX86/LoopBack.lean) computes
 the negative displacement from the end of the jump. This checks both
-ends of the loop. The paths through the mask test and the remaining
-child-release work between them still require a body invariant.
+ends of the loop. The induction below accounts for the work between them.
 
 #### Induction over the linked loop
 
@@ -947,9 +946,38 @@ and establish the invariant for the next iteration. Given a body
 fuel threshold, that threshold plus the remaining iteration count
 plus two suffices for the Talos loop. The number of x86 instructions
 can depend on intermediate states. [`Path.halts`](../x86/DirectX86/LoopPath.lean)
-composes those finite paths with a terminating continuation. The
-three applications supply the verified edges and the 210-byte read.
-They leave the full body proof as a premise.
+composes those finite paths with a terminating continuation. For a general
+mask, the child-release paths still need a body proof.
+
+#### Complete loop execution for scalar fields
+
+The [three `scalarLoop` theorems](../x86/DirectX86/ScalarFiles.lean)
+discharge the body premise when the remaining record fields are scalar.
+Each ties the same Wasm loop to the 1,272 bytes in its own linked file.
+For example, `SumFile.scalarLoop` gives [`ScalarRun`](../x86/DirectX86/ScalarRun.lean)
+for the loop in the running sum's release helper.
+
+Start with an empty operand stack, a parameter and twelve locals.
+The index, width and mask in locals 9, 6 and 7 must match their frame
+words. The frame needs at least fifteen words and the usual code and
+memory permissions. Assume the index is at most the width. For each
+remaining index `k`, bit `k % 64` of the mask must be clear. A zero mask
+suffices for every width, although the enclosing helper skips the loop
+entirely for a zero mask. A nonzero mask can have a clear suffix.
+No premise about the child pointer or the heap
+is needed. Talos needs at least the number of remaining iterations plus
+two units of fuel.
+
+[The body proof](../x86/DirectX86/ScalarLoop.lean) follows the two local
+reads, variable shift, mask, comparison and branch. Each pass skips the
+933-byte child arm in 25 instructions after the header. The proof
+allows every flag outcome permitted by the model. At the exit the index
+equals the original width. The Wasm store, parameters and other locals
+are unchanged. The machine preserves the other frame words except
+scratch words 13 and 14, the general registers except RAX and RCX, and
+memory outside the frame. The conclusion holds for every initial
+index and width satisfying the assumptions. It says nothing about
+whether a particular command will enter the loop with such a mask.
 
 ### From a caller to a function entry and back
 
@@ -1245,6 +1273,7 @@ are also available.
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |
 | `x86-local-proofs` | Narrow the address to i32, reuse the loaded word and increment the index |
 | `x86-load-proofs` | Compile and execute the 210-byte record read and check the load’s trap path |
+| `x86-scalar-loop-proofs` | Execute the full linked slot loop when all remaining mask bits are clear |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |

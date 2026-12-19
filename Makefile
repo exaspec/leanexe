@@ -1637,6 +1637,13 @@ x86-load-proofs: x86-local-proofs
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoadFiles.olean x86/DirectX86/LoadFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoadFiles
 
+# Discharge the loop body for scalar fields in each of the three executables.
+.PHONY: x86-scalar-loop-proofs
+x86-scalar-loop-proofs: x86-load-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScalarCertificate
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScalarFiles.olean x86/DirectX86/ScalarFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ScalarFiles
+
 # Read the file theorem modules only after refreshing their artifacts.
 .PHONY: x86-budget-proofs
 x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
@@ -1651,7 +1658,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-load-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof -j1
+	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-scalar-loop-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

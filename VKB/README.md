@@ -35,6 +35,7 @@ An entry names existing declarations instead of restating them.  When several pr
 | [Write ranges](entries/memory-write-range/README.md) | Confines a sequence of stores to one interval of memory, keeps every other byte and field of the store, and states the bytes of a block whose zeroing and field stores overlap. |
 | [Binary64 error bounds](entries/float-error-tracking/README.md) | Propagates input and rounding errors through a chain of operations. |
 | [Interval inclusion proofs](entries/interval-enclosures/README.md) | Proves that an accepted result of an interval program contains a real quantity, with enclosures of monotone library functions and of integrals over panels. |
+| [Comparing Schur complements](entries/schur-order/README.md) | Compares the risk at a common gain and lifts the inequality to an augmented matrix. |
 | [One source for a real formula and its interval program](entries/enclosure-def/README.md) | Declares a real function, its interval program, and the inclusion theorem from one body with `enclosure_def`, and proves what the statuses of the surrounding program imply. |
 | [Searches over interval enclosures](entries/interval-searches/README.md) | Proves bracketing loops, bisections, marches, subdivisions, and queues of cells over interval evaluations once for any evaluator, and encloses roots from a residual and a bound on the slope. |
 | [Accuracy against real functions](entries/real-function-accuracy/README.md) | Bounds a binary64 function's distance from the rounding of a Mathlib function and transfers the bound to the module. |

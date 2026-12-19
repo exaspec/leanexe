@@ -32,7 +32,7 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 	  $(AXIOM_MODULES)
 
 # The tests of make check, the longest first, since make -j starts them in this order.
-CHECK = runner-check float-bits burgers-benchmark clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
+CHECK = kalman runner-check float-bits burgers-benchmark clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \
   jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
@@ -1320,3 +1320,30 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \
   m7-board-cosim-check m7-board-compare m7-board-replay esp32-images esp32-board \
   $(ESP32BOARD:%=esp32-board-%)
+
+# Native Kalman traces, arithmetic and UART regressions, and an independent
+# Fraction/Decimal reference. See Demos/Navigation/README.md for focused builds.
+.PHONY: kalman kalman-wasm kalman-m7 kalman-qemu
+kalman:
+	mkdir -p build/kalman
+	$(LEAN) --run tests/kalman/Cases.lean
+	uv run tests/baremetal/uart_kalman.py --trace build/kalman/uart.txt
+	$(LEAN) --run Library/Numerics/Filters/Kalman/Main.lean --bits >build/kalman/scalar.txt
+	$(LEAN) --run Demos/Navigation/Main.lean --bits >build/kalman/navigation.txt
+	uv run tests/kalman/reference.py build/kalman/scalar.txt build/kalman/navigation.txt
+
+kalman-wasm:
+	mkdir -p build/kalman
+	lake -R -K leanThreads=1 build Library.Numerics.Filters.Kalman.Master Demos.Navigation.Verified
+	$(LEAN) --run tests/kalman/Emit.lean
+	$(LEAN) tests/kalman/Files.lean
+	$(MAKE) axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Master Demos.Navigation.Verified"
+
+kalman-m7:
+	mkdir -p build/kalman
+	lake -R -K leanThreads=1 build TestSupport.M7.Kalman
+	$(LEAN) --run tests/kalman/Images.lean
+	$(MAKE) axioms-modules AUDIT_MODULES="TestSupport.M7.Kalman"
+
+kalman-qemu: kalman-m7
+	uv run tests/baremetal/uart_kalman.py --image build/kalman/cmsdk.bin

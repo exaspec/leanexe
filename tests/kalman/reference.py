@@ -106,12 +106,6 @@ def augment(p, x, b):
     return [row + xi for row, xi in zip(p, x, strict=True)] + [transpose(x)[0] + [b]]
 
 
-def block(s, cross, w):
-    """Assemble [[s, cross^T], [cross, w]]."""
-    return [row + col for row, col in zip(s + cross, transpose(cross) + w, strict=True)]
-
-
-
 def diagonal(values):
     return [[v if i == j else Decimal(0) for j in range(6)] for i, v in enumerate(values)]
 
@@ -178,6 +172,8 @@ def replay(path):
             expected = 0
         else:
             z = [[v] for v in vector(sample)]
+            assert z == [[40 if k % 149 == 0 or k == 6 else (k % 7) * 0.25 - 0.75],
+                         [79.5 + (k % 5) * 0.25], [(k % 3) * 0.5 - 0.5]]
             pp, xx, distance = reference_update(p, x, h, r, z)
             assert real(dl) <= distance <= real(du), (k, "gate", distance)
             if distance <= 16:

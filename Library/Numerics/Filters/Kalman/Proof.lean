@@ -83,4 +83,30 @@ theorem steady (x z : ℝ) :
 #print axioms step_sound
 #print axioms run_sound
 #print axioms steady
+/-- Quantization errors contract by 1/2 at every tick. This is the
+distance from the unrounded filter on *the same* stream, not a bound
+on the distance from the signal. -/
+theorem controller_error (s : UInt64) (zs : List UInt64) :
+    |((zs.foldl tick s).toNat : ℝ) -
+      (Model.run 2 4 ⟨s.toNat, 2⟩ (zs.map fun z => (z.toNat : ℝ))).mean| < 1 := by
+  suffices ∀ (l : List UInt64) (a : UInt64) (x : ℝ), |(a.toNat : ℝ) - x| < 1 →
+      |((l.foldl tick a).toNat : ℝ) -
+        (Model.run 2 4 ⟨x, 2⟩ (l.map fun z => (z.toNat : ℝ))).mean| < 1 by
+    exact this zs s s.toNat (by simp)
+  intro l
+  induction l with
+  | nil => exact fun _ _ h => h
+  | cons z zs ih =>
+    intro a x h
+    simp only [Model.run, List.foldl_cons, List.map_cons, steady]
+    apply ih
+    obtain ⟨a1, a2⟩ := tick_error a z
+    have h1 : 2 * ((tick a z).toNat : ℝ) ≤ (a.toNat : ℝ) + z.toNat + 1 := by
+      exact_mod_cast a1
+    have h2 : (a.toNat : ℝ) + z.toNat ≤ 2 * ((tick a z).toNat : ℝ) + 1 := by
+      exact_mod_cast a2
+    rw [abs_lt] at h ⊢
+    constructor <;> linarith
+
+#print axioms controller_error
 end Library.Numerics.Filters.Kalman

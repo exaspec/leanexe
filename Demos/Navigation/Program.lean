@@ -186,12 +186,15 @@ def advance (s : Track) (f : Array Interval) (q : Float) (kick r z : Array Float
     else ⟨1, 0, s.lower, s.upper, rejected⟩
   else s
 
-def navigate (s : Track) (rate dt q : Float) (kick r z : Array Float) (g : Float) : Track :=
+def navigateWith (inv half : Array UInt64) (s : Track) (rate dt q : Float) (kick r z : Array Float) (g : Float) : Track :=
   if finite rate && 0.0 < rate && finite dt && 0.0 < dt then
-    advance s (transition rate dt) q kick r z g
+    advance s (transitionWith inv half rate dt) q kick r z g
   else ⟨1, 0, s.lower, s.upper, rejected⟩
 
-/-- Diagonal variances and off-diagonal mean enclosures. For the mean,
+def navigate (s : Track) (rate dt q : Float) (kick r z : Array Float) (g : Float) : Track :=
+  navigateWith Trig.invPi Trig.halfPi s rate dt q kick r z g
+
+/-- For an off-diagonal mean enclosure,
 use half the geometric mean of the two diagonal widths as the radius. -/
 def coordinate (s : Track) (i : UInt64) : Interval :=
   if s.status == 0 && i < 6 && s.lower.size.toUInt64 == 49 && s.upper.size.toUInt64 == 49 then

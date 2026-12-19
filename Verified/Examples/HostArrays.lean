@@ -48,18 +48,25 @@ placed arguments.
 
 The theorems describe the model's stores, and a host that uses them must do the following, which
 lies outside them.
-- Start from a store that meets the premises of the theorem it uses, such as the store in which a
-  fresh instance of the module starts for `hostCall_initial`, whose heap has no free block.
+- Start from a store that meets the premises of the theorem it uses.  The store in which a fresh
+  instance of a module starts has a heap without free blocks and meets the premises of
+  `hostCall_initial` when the module's tables and literal pool end at 4288, as they do for
+  `testModule`.
 - For `P`, then `lo`, then `up`, call the export `alloc` on `8 * (n + 1)` for an array of `n`
-  words, then write the length and the `n` words, little-endian and contiguous, from the returned
-  address, with no other call of an export and no other write to memory until the entry's call.
+  words, as an `i64`, then write the length and the `n` words, little-endian and contiguous, from
+  the returned address.  Between the first call of `alloc` and the entry's call, make no other call
+  of an export, no other write to memory, no write to the exported globals `allocCount` and
+  `freeCount`, and no growth of the exported memory.  Each of these gives a store other than the
+  one that `hostCall` computes, and `LeanExe.Pipeline.Heap.At` ties those globals to the
+  allocator's counters.
 - Write as the words of each array the bit patterns of Lean floats, which `floatWords_iff`
   characterizes: every NaN among them is the canonical NaN `0x7FF8000000000000`.
   `floatWords_ofBits` gives the array of floats that such words represent.
 - Keep the sizes within the premises of the theorem, such as 1177, 257, and 257 for
   `hostCall_initial`.
 - Call the entry's export with the `i64` arguments `P`'s address, `lo`'s address, `up`'s address,
-  and `k`, in that order, which `hostCall` lists as its parameters.
+  and `k`, in that order, which `hostCall` lists as its parameters, passing the addresses that
+  `alloc` returned unchanged.
 
 `testModule`, the module of a program without functions and with one table of 23 words, starts in a
 store that meets the premises of `hostCall_initial`, as `test_conditions` states, and the `#guard`

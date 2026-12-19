@@ -1,4 +1,4 @@
-import DirectX86.RecordFile
+import DirectX86.RecordLower
 import DirectX86.SlotFiles
 import DirectX86.SumFile
 import DirectX86.SumFpFile
@@ -20,6 +20,12 @@ theorem childAddress : Slot.Child (binary_file% "../../build/x86/commands/copy.w
 
 #print axioms childAddress
 
+theorem compiledChild : Slot.LoweredChild (binary_file% "../../build/x86/commands/copy.wasm")
+    Verified.Examples.WasiReadAll.command.module objectFile executable :=
+  Slot.lowered_child childAddress rfl (by decide +kernel)
+
+#print axioms compiledChild
+
 end CopyFile
 
 namespace SumFile
@@ -30,6 +36,12 @@ theorem childAddress : Slot.Child (binary_file% "../../build/x86/commands/sum.wa
 
 #print axioms childAddress
 
+theorem compiledChild : Slot.LoweredChild (binary_file% "../../build/x86/commands/sum.wasm")
+    Demos.RunningSum.module objectFile executable :=
+  Slot.lowered_child childAddress rfl (by decide +kernel)
+
+#print axioms compiledChild
+
 end SumFile
 
 namespace SumFpFile
@@ -39,6 +51,12 @@ theorem childAddress : Slot.Child (binary_file% "../../build/x86/commands/sumfp.
   Slot.child files rfl rfl Slots.composed (by decide +kernel)
 
 #print axioms childAddress
+
+theorem compiledChild : Slot.LoweredChild (binary_file% "../../build/x86/commands/sumfp.wasm")
+    Demos.RunningSumFp.module objectFile executable :=
+  Slot.lowered_child childAddress rfl (by decide +kernel)
+
+#print axioms compiledChild
 
 end SumFpFile
 

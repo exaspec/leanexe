@@ -76,8 +76,10 @@ make x86-copy
 printf 'hello\n' | ./build/x86/commands/copy
 ```
 
-Use `make x86-copy-proof` for the copy proofs. Run `make x86-commands-check`
-for batch cases, interactive pipes and write errors. The target also links [test wrappers](../x86/short-io.c) with GNU
+Use `make x86-copy-proof` or `make x86-sumfp-proof` to check either of
+these commands independently. Run `make x86-commands-check` for all three
+proofs, batch cases, interactive pipes and write errors. The target also
+links [test wrappers](../x86/short-io.c) with GNU
 ld's `--wrap` option to force short transfers and interruptions. On a Linux
 x86-64 build host with QEMU user mode installed, rerun
 the linked programs under emulation with
@@ -182,7 +184,7 @@ the right Wasm label or recorded every branch.
 
 ### What the command file proofs establish
 
-`make x86-sum-proof x86-copy-proof` builds both commands and reruns the kernel
+`make x86-command-proofs` builds the three commands and reruns the kernel
 checks against the files on disk. Reading those files during elaboration
 is a trust boundary. Each proof identifies the module by decoding the
 Wasm input, then uses the corresponding command theorem. The links in
@@ -191,6 +193,7 @@ the table lead to the proofs that read each file.
 | Wasm file | Behavioral conclusion and assumptions |
 | --- | --- |
 | [sum.wasm](../x86/DirectX86/SumFile.lean) | `wasm_stdout` proves eventual accepted exit and the cumulative decimal totals of the valid input prefix. It uses the stream host specification, input bounds, heap room and accepted exits of [the integer theorem](../Demos/RunningSum/Correct.lean). |
+| [sumfp.wasm](../x86/DirectX86/SumFpFile.lean) | `wasm_process` relates each completed run to the binary64 stream process and its ordered host effects. It requires the host contract and excludes fuel exhaustion. |
 | [copy.wasm](../x86/DirectX86/CopyFile.lean) | `wasm_copy` proves the copy and exit status under the modeled Linux shim with sufficient allocation budget, successful reads and writes that make progress. |
 
 Each `linked` theorem also compares the actual relocatable object with
@@ -207,7 +210,7 @@ segments, the function table, the three import signatures and names,
 and the nullary entry. Each `wired` theorem also compares the first 66
 bytes at `lx_code` with the compiler’s three import stubs in order.
 
-The proofs leave two gaps for these commands. The kernel has no
+The proofs leave two gaps for these three commands. The kernel has no
 proof equating the complete on-disk object with the result of evaluating
 `compileObject` on its input. The general translation, call frames and
 C host also lack an execution refinement from x86 to Wasm. The native
@@ -227,7 +230,8 @@ are also available.
 | `x86-modules` | 2,033 comparisons with Lean across eight modules, 9,216 with Node’s Wasm engine across six of them, and array tests in a ninth module |
 | `x86-module-proofs` | Recompilation of four named exports, linked function and body bytes, all-input register semantics and axiom audit |
 | `x86-wasi-check` | Six LeanExe commands plus bounds, signature, descriptor and path checks |
-| `x86-sum-proof`, `x86-copy-proof` | File proofs for each command with axiom audits |
+| `x86-sum-proof`, `x86-copy-proof`, `x86-sumfp-proof` | File proofs for each command with axiom audits |
+| `x86-command-proofs` | Combined file proofs and axiom audit for all three commands |
 | `x86-commands-check` | 45 running-sum cases under both ordinary and interrupted short I/O, interactive replies, write errors and a binary copy |
 | `x86-functions` | All-input return proofs for four function files and their linked symbols, 538 native calls and a proof audit |
 | `x86-examples` | Fixed-input ELF execution, file theorems and proof audits |

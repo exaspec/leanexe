@@ -1453,21 +1453,27 @@ x86-commands:
 	$(MAKE) x86-sum x86-sumfp x86-copy -j1
 
 # These modules read the artifact files at elaboration, so always recheck.
-.PHONY: x86-sum-proof x86-copy-proof
+.PHONY: x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs
 x86-sum-proof: x86-sum
 x86-sum-proof: X86_PROOF_DEPS := Demos.RunningSum.Correct
 x86-sum-proof: X86_FILE_PROOFS := SumFile
 x86-copy-proof: x86-copy
 x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllMessage
 x86-copy-proof: X86_FILE_PROOFS := CopyFile
-x86-sum-proof x86-copy-proof:
+x86-sumfp-proof: x86-sumfp
+x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Proof
+x86-sumfp-proof: X86_FILE_PROOFS := SumFpFile
+x86-command-proofs: x86-commands
+x86-command-proofs: X86_PROOF_DEPS := Demos.RunningSum.Correct Demos.RunningSumFp.Proof Verified.Examples.WasiReadAllMessage
+x86-command-proofs: X86_FILE_PROOFS := SumFile SumFpFile CopyFile
+x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
 	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
 	set -e; for mod in $(X86_FILE_PROOFS); do \
 	  $(X86_LEAN) -R x86 -o "x86/.lake/build/lib/lean/DirectX86/$$mod.olean" "x86/DirectX86/$$mod.lean"; \
 	done
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only $(addprefix DirectX86.,$(X86_FILE_PROOFS))
 
-x86-commands-check: x86-commands
+x86-commands-check: x86-command-proofs
 	$(X86_LEAN) --run tests/running-sum/Cases.lean $(X86_COMMANDS)/sum-cases
 	$(X86_LEAN) --run tests/running-sumfp/Cases.lean $(X86_COMMANDS)/sumfp-cases
 	set -e; for name in sum sumfp copy; do \

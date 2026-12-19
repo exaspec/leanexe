@@ -106,6 +106,7 @@ would be lost by propagating 49 unrelated intervals.
 | [Bounds.lean](Bounds.lean) | Lean checked the row-sum padding inequality, the off-diagonal width inequality for a principal block, and the gate comparisons given a distance enclosure. |
 | [Extraction.lean](Extraction.lean) | Lean checked that padding by the row sums of a symmetric error budget brackets the ideal matrix, and that two ordered symmetric bounds imply the coordinate and diagonal-difference inequalities. |
 | [Control.lean](Control.lean) | Lean checked that failure leaves both stored matrices unchanged. For a nonempty fix, successful updates and rejections agree with the reported distance interval. A rejection returns exactly the same matrices as coasting. |
+| [Readout.lean](Readout.lean) | Given a symmetric matrix bracket, every successful call to the binary64 `coordinate` routine encloses the exact mean in that coordinate. Given a distance enclosure and a finite threshold, the branch agrees with the real comparison. |
 | [Cases.lean](../../tests/kalman/Cases.lean) | Native tests include a singular covariance, an asymmetric covariance, invalid fixes, a threshold crossing and an outlier that must give the same prediction as a missing fix. |
 | [reference.py](../../tests/kalman/reference.py) | A 65-digit Decimal replay checks the entire augmented matrix in both directions, all six coordinates, distances and decisions. |
 
@@ -116,14 +117,14 @@ position error can be much larger. The reference evaluates the trigonometric fun
 by Taylor series, inverts the innovation matrix and uses the Joseph covariance update.
 
 ```sh
-lake -R build Demos.Navigation.Extraction Demos.Navigation.Control Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart
+lake -R build Demos.Navigation.Readout Demos.Navigation.Control Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.Uart
 make kalman
 ```
 
 [Verified.lean](Verified.lean) defines a separate `verified_compile` target. Use
 `make kalman-wasm` for the two module builds, byte checks and axiom audit. These builds
 remain unconfirmed. An end-to-end proof connecting the executable transition, partial
-elimination, padding and extraction to the real filter over a trace is still open.
+elimination and rounding budgets to the real filter over a trace is still open.
 The covariance cannot be substituted for a guaranteed navigation-error box in PassiveSafety.
 No mission data, hardware timing or sensor calibration is assumed here.
 The [verification notes](../../tests/kalman/README.md) explain the choices behind these tests.

@@ -8,4 +8,4 @@ def main : IO Unit := do
     | .ok bytes =>
       IO.FS.writeBinFile s!"build/kalman/{name}.wasm" bytes
       IO.println s!"{name} module has {bytes.size} bytes"
-    | .error e => throw (IO.userError e)
+    | .error e => throw (IO.userError s!"Failed to encode {name} ({e})")

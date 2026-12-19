@@ -6,9 +6,9 @@ their printed output and the scope of each theorem. To run the two traces and al
 regressions from the repository root, use
 
 ```sh
-lake -R build Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart Demos.Navigation.Control Demos.Navigation.Extraction
+lake -R build Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.UartProof Demos.Navigation.Control Demos.Navigation.Readout
 make kalman
-make axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart Demos.Navigation.Control Demos.Navigation.Extraction"
+make axioms-modules AUDIT_MODULES="Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.UartProof Demos.Navigation.Control Demos.Navigation.Readout"
 ```
 
 The test uses Lean and uv with Python 3.12 or newer. It writes decimal **bit patterns** for
@@ -47,8 +47,10 @@ successive predictions. The augmented matrix keeps a common order for the mean,
 covariance and accumulated distance. Comparing the risks at a common gain allowed
 the measurement shift to cancel. The [Schur comparison](../../VKB/entries/schur-order/README.md)
 records the argument. The remaining proof obligations include relating the partial
-elimination arrays to this matrix map, proving the numerical padding and coordinate
+elimination arrays to this matrix map, proving the transition and diagonal padding
 bounds for the implemented arithmetic, and composing those facts through gate decisions.
+The [coordinate proof](../../Demos/Navigation/Readout.lean) now covers the rounding in the
+readout once the symmetric order is established.
 
 ## Additional build targets
 

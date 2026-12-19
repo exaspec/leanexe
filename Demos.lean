@@ -135,6 +135,7 @@ public import Demos.Navigation.Control
 public import Demos.Navigation.Extraction
 public import Demos.Navigation.Model
 public import Demos.Navigation.Program
+public import Demos.Navigation.Readout
 public import Demos.Orbit.Flat
 public import Demos.Orbit.Gibbs
 public import Demos.Orbit.GibbsBox

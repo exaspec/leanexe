@@ -55,18 +55,21 @@ The proof relates the weighted sum to the usual innovation update.
 
 ## What Lean checks
 
+**If the block returns status zero, its two intervals contain the exact real mean and variance of the filter on the supplied binary64 inputs.** No separate sign assumptions are required of the caller. A successful empty block encloses the prior.
+
 | Source | Mathematical statement |
 |---|---|
 | [Spec.lean](Spec.lean) | For p ≥ 0 and r > 0, the gain lies in [0,1), and the correction gives variance between 0 and p. The nonnegativity result iterates over lists. |
 | [Spec.lean](Spec.lean) | `risk_gap` gives the excess quadratic risk of any linear gain a as (p+r)(a−k)². `gain_optimal` follows. Interpreting this risk as error variance requires uncorrelated errors with those variances. |
 | [Proof.lean](Proof.lean) | `step_sound` and `run_sound` propagate enclosures through the executable step and array fold under the five explicit arithmetic laws. `steady` specializes the real recurrence to the controller. The cumulative controller error stays strictly below one tick for every finite trace starting at the same integer mean. |
+| [Soundness.lean](Soundness.lean) | The five arithmetic laws hold for the library’s binary64 intervals. The input checks establish the hypotheses of each update. The theorem `accepted_contains` proves the block result above. |
 | [Controller.lean](Controller.lean) | For all unsigned 64-bit inputs, `tick_error` bounds the result's distance from the exact average by half a tick, including at the word limits. |
+| [UartProof.lean](UartProof.lean) | For an estimate in byte range, the four polling phases issue the specified requests, waiting repeats the correct status request, and the next estimate still fits in one byte. |
 
-These proofs passed kernel checking. [Soundness.lean](Soundness.lean) supplies the binary64
-arithmetic instance and states `run_contains`. [Master.lean](Master.lean) targets the
-compiled block export under the verified compiler's store and memory premises.
-The binary64 instance and compiled result still need a successful checked build and axiom
-audit before relying on them. There is no theorem that every finite trace succeeds, that the
+These proofs passed kernel checking and the focused axiom audit. The UART proof concerns
+the Lean request function. [Master.lean](Master.lean) targets the compiled block export
+under the verified compiler's store and memory premises. That compiled result still needs
+a successful checked build and axiom audit. There is no theorem that every finite trace succeeds, that the
 interval stays narrow, or that any particular sensor obeys the model.
 
 ## The integer controller and the two UARTs
@@ -90,7 +93,7 @@ The image generation path, emulator and hardware have not been validated on this
 ## Reproduce the checks
 
 ```sh
-lake -R build Library.Numerics.Filters.Kalman.Proof Library.Numerics.Filters.Kalman.Uart Demos.Navigation.Program
+lake -R build Library.Numerics.Filters.Kalman.Soundness Library.Numerics.Filters.Kalman.UartProof Demos.Navigation.Program
 make kalman
 ```
 

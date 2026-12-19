@@ -15,8 +15,7 @@ theorem run_export :
 /-- The accepted result of an entire block encloses the real final state. -/
 theorem kalman_master :
     Verified.Master compiled.module compiled.tables "run" compiled.run.bound
-      (fun a : Float × Float × Float × Float × Array Float =>
-        0 ≤ realOf a.2.1 ∧ 0 ≤ realOf a.2.2.1 ∧ 0 < realOf a.2.2.2.1)
+      (fun _ : Float × Float × Float × Float × Array Float => True)
       (fun a (s : State) =>
         let m := Model.run (realOf a.2.2.1) (realOf a.2.2.2.1)
           ⟨realOf a.1, realOf a.2.1⟩ (a.2.2.2.2.toList.map realOf)
@@ -24,7 +23,7 @@ theorem kalman_master :
           0 ≤ m.variance) :=
   .of_trapFree (.ofA compiled.run.trapFree) nofun run_export
     (fun _ _ _ _ _ => trivial) (fun _ _ _ _ _ h => h)
-    fun _ _ _ a _ h => run_contains a.1 a.2.1 a.2.2.1 a.2.2.2.1 a.2.2.2.2 h.1 h.2.1 h.2.2
+    fun _ _ _ a _ _ => accepted_contains a.1 a.2.1 a.2.2.1 a.2.2.2.1 a.2.2.2.2
 
 #print axioms kalman_master
 end Library.Numerics.Filters.Kalman

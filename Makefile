@@ -1423,6 +1423,37 @@ x86-modules:
 x86-wasi: x86-compile
 	$(X86_CC) x86/native.c x86/wasi.c "$(X86_OUT).o" -o "$(X86_OUT)"
 
+# Emit the existing demos, then use the same compiler entry point as x86-wasi.
+X86_COMMANDS := build/x86/commands
+X86_PROGRAM = $(X86_COMMANDS)/$(patsubst x86-%,%,$@)
+.PHONY: x86-sum x86-sumfp x86-copy x86-commands x86-commands-check
+x86-sum: X86_SOURCE := Demos.RunningSum.Module
+x86-sum: X86_VALUE := Demos.RunningSum.module
+x86-sumfp: X86_SOURCE := Demos.RunningSumFp.Module
+x86-sumfp: X86_VALUE := Demos.RunningSumFp.module
+x86-copy: X86_SOURCE := Verified.Examples.WasiReadAll
+x86-copy: X86_VALUE := Verified.Examples.WasiReadAll.command.module
+x86-sum x86-sumfp x86-copy:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding $(X86_SOURCE)
+	mkdir -p $(X86_COMMANDS)
+	$(X86_LEAN) --run tools/Emit.lean $(X86_SOURCE) $(X86_VALUE) $(X86_PROGRAM).wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_PROGRAM).wasm $(X86_PROGRAM).o
+	$(X86_CC) x86/native.c x86/wasi.c $(X86_PROGRAM).o -o $(X86_PROGRAM)
+
+x86-commands:
+	$(MAKE) x86-sum x86-sumfp x86-copy -j1
+
+x86-commands-check: x86-commands
+	$(X86_LEAN) --run tests/running-sum/Cases.lean $(X86_COMMANDS)/sum-cases
+	$(X86_LEAN) --run tests/running-sumfp/Cases.lean $(X86_COMMANDS)/sumfp-cases
+	set -e; for name in sum sumfp copy; do \
+	  file="$(X86_COMMANDS)/$$name"; \
+	  $(X86_CC) x86/native.c x86/wasi.c x86/short-io.c "$$file.o" \
+	    -Wl,--wrap=readv,--wrap=writev -o "$$file-short"; \
+	done
+	node x86/commands.mjs $(X86_COMMANDS)
+
 .PHONY: x86-wasi-check
 X86_WASI := build/x86/wasi
 x86-wasi-check:
@@ -1445,6 +1476,7 @@ x86-wasi-check:
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-modules x86-wasi-check -j1
+	$(MAKE) x86-commands-check
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

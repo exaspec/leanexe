@@ -30,10 +30,6 @@ end LeanExe.X86.Slot
 namespace LeanExe.X86.Copy
 open LeanExe.X86.Native LeanExe.X86.Dispatch LeanExe.X86.Slot
 
-def checkArg (i : Nat) : Bool :=
-  let code := (argumentBytes i).map UInt8.toBitVec
-  matchesOp code 0 7 (readArg (disp i)) && matchesOp code 7 8 (store (disp i))
-
 def placed (ws args : Words) (count : Nat) : Words :=
   fun i => if i < count then args i else ws i
 

@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Dispatch
+public import DirectX86.StackCheck
 
 /-! Instruction rules for the stack translation. The assembler always
 uses a signed 32-bit displacement from RSP, even at offset zero. -/
@@ -10,12 +11,6 @@ uses a signed 32-bit displacement from RSP, even at offset zero. -/
 open X86 X86.Insn X86.User X86.User.WpEnv X86.Demo
 
 namespace LeanExe.X86.Slot
-
-def load (g : Gpr) (d : U64) : Instr :=
-  .move (.mov .b64 (.reg (.low g) (.mem ⟨.ss, .regs (some .rsp) none, d, .b64⟩)))
-
-def store (d : U64) : Instr :=
-  .move (.mov .b64 (.mem ⟨.ss, .regs (some .rsp) none, d, .b64⟩ (.reg (.low .rax))))
 
 variable {s : WpEnv} {a : IntRegs} {x : InstrState} {Q : IntRegs → Contents → Prop}
   {addr value d : U64} {g : Gpr}

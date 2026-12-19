@@ -10,48 +10,12 @@ The execution theorem quantifies over argument and scratch words. -/
 
 open X86.Demo
 namespace LeanExe.X86.Slot
-
-inductive Expr where
-  | read (i : Nat)
-  | lit (x : UInt64)
-  | bin (op : BinOp) (left right : Expr)
-
 namespace Expr
 
 def eval (ws : Words) : Expr → UInt64
   | .read i => ws i
   | .lit x => x
   | .bin op l r => result op (l.eval ws) (r.eval ws)
-
-def program : Expr → Wasm.Program
-  | .read i => [.localGet i]
-  | .lit x => [.constI64 x]
-  | .bin op l r => l.program ++ r.program ++ [source op]
-
-def bytes (dst : Nat) : Expr → List UInt8
-  | .read i => pushLocal i dst
-  | .lit x => pushLiteral x dst
-  | .bin op l r => l.bytes dst ++ r.bytes (dst+1) ++ block op dst
-
-def steps : Expr → Nat
-  | .read _ | .lit _ => 2
-  | .bin _ l r => l.steps + r.steps + 4
-
-def peak (dst : Nat) : Expr → Nat
-  | .read _ | .lit _ => dst + 1
-  | .bin _ l r => max (max (l.peak dst) (r.peak (dst+1))) (dst+2)
-
-def accepts (types : Native.Stack) (n dst : Nat) : Expr → Bool
-  | .read i =>
-    (match types[i]? with | some .i64 => true | _ => false) &&
-    dst < n && 8*(dst+1) < 2^31 &&
-    checkFill ((pushLocal i dst).map UInt8.toBitVec) 0 dst (.localWord i)
-  | .lit x =>
-    dst < n && 8*(dst+1) < 2^31 &&
-    checkFill ((pushLiteral x dst).map UInt8.toBitVec) 0 dst (.literal x)
-  | .bin op l r =>
-    l.accepts types n dst && r.accepts types n (dst+1) &&
-    dst+1 < n && verified op dst
 
 def Locals (c : Context) (ws : Words) : Prop :=
   ∀ i, c.f.locals[i]? = some .i64 →

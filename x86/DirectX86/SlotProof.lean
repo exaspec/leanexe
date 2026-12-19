@@ -12,14 +12,6 @@ open X86 X86.Insn X86.User X86.Demo
 namespace LeanExe.X86.Slot
 open LeanExe.X86.Dispatch
 
-def source : BinOp → Wasm.Instruction
-  | .add => .addI64
-  | .sub => .subI64
-  | .mul => .mulI64
-  | .and => .andI64
-  | .or => .orI64
-  | .xor => .xorI64
-
 def result (op : BinOp) (lhs rhs : UInt64) : UInt64 :=
   (op.eval (.ofBitVec lhs.toBitVec) (.ofBitVec rhs.toBitVec)).toUInt64
 
@@ -28,16 +20,6 @@ theorem source_step (op : BinOp) (lhs rhs : UInt64) {α} (fuel : Nat) (m : Wasm.
     Wasm.execOne (fuel+1) m st ⟨ps, ls, .i64 rhs :: .i64 lhs :: rest⟩ (source op) env =
       .Fallthrough st ⟨ps, ls, .i64 (result op lhs rhs) :: rest⟩ := by
   cases op <;> simp only [source, Wasm.execOne.eq_def] <;> rfl
-
-def disp (slot : Nat) : U64 := Bits.ofNat 64 (8 * slot)
-
-def check (op : BinOp) (slot : Nat) (bytes : List Byte) : Bool :=
-  let len := (assemble [op.instr .rax .rcx]).length
-  bytes.length == 16 + len + 8 &&
-    matchesOp bytes 0 8 (load .rax (disp slot)) &&
-    matchesOp bytes 8 8 (load .rcx (disp (slot+1))) &&
-    matchesOp bytes 16 len (op.instr .rax .rcx) &&
-    matchesOp bytes (16+len) 8 (store (disp slot))
 
 def Outcome (y rhs : UInt64) (start len : Nat) (addr : U64)
     (a : IntRegs) (v : MachineView) (b : IntRegs) (w : MachineView) : Prop :=

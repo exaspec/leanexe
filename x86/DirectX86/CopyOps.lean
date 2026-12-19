@@ -10,9 +10,6 @@ open X86 X86.Insn X86.User X86.User.WpEnv X86.Demo
 namespace LeanExe.X86.Copy
 open LeanExe.X86.Dispatch LeanExe.X86.Slot
 
-def readArg (d : U64) : Instr :=
-  .move (.mov .b64 (.reg (.low .rax) (.mem ⟨.ds, .regs (some .rsi) none, d, .b64⟩)))
-
 def writeResult : Instr :=
   .move (.mov .b64 (.mem ⟨.ds, .regs (some .r13) none, 0, .b64⟩ (.reg (.low .rax))))
 

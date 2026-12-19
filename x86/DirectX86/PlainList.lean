@@ -22,14 +22,6 @@ theorem plain_cons {m : Wasm.Module} {f : Frame} {base : Nat} {s t : Stack}
   rw [plainList, StateT.run_bind, h]
   rfl
 
-def pushLocal (i dst : Nat) : List UInt8 :=
-  ([0x48,0x8b,0x84,0x24] : List UInt8) ++ word (8*i) ++
-    (([0x48,0x89,0x84,0x24] : List UInt8) ++ word (8*dst))
-
-def pushLiteral (x : UInt64) (dst : Nat) : List UInt8 :=
-  ([0x48,0xb8] : List UInt8) ++ le 8 x.toNat ++
-    (([0x48,0x89,0x84,0x24] : List UInt8) ++ word (8*dst))
-
 theorem emit_local (m : Wasm.Module) (f : Frame) (base : Nat) (s : Stack) (b : Builder)
     {i dst : Nat} (valid : f.locals[i]? = some .i64) (atDst : f.locals.length + s.length = dst)
     (fits : 8 * (dst+1) < 2^31) :

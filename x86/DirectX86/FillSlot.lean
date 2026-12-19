@@ -10,29 +10,13 @@ open X86 X86.User X86.User.WpEnv X86.Demo
 namespace LeanExe.X86.Slot
 open LeanExe.X86.Dispatch
 
-inductive Input
-  | localWord (i : Nat)
-  | literal (x : UInt64)
-
-def Input.instr : Input → Instr
-  | .localWord i => load .rax (disp i)
-  | .literal x => movImm .rax x.toBitVec
-
 def Input.value (ws : Words) : Input → UInt64
   | .localWord i => ws i
   | .literal x => x
 
-def Input.width : Input → Nat
-  | .localWord _ => 8
-  | .literal _ => 10
-
 def Input.valid (n : Nat) : Input → Prop
   | .localWord i => i < n
   | .literal _ => True
-
-def checkFill (code : List Byte) (off dst : Nat) (arg : Input) : Bool :=
-  matchesOp code off arg.width arg.instr &&
-    matchesOp code (off+arg.width) 8 (store (disp dst))
 
 variable {X : Setting} {start n off dst : Nat} {code : List Byte} {sp : U64} {ws : Words}
   {a : IntRegs} {v : MachineView} {arg : Input}

@@ -12,11 +12,6 @@ open X86 X86.Demo
 namespace LeanExe.X86.Slot
 open LeanExe.X86.Native
 
-def block (op : BinOp) (pos : Nat) : List UInt8 :=
-  ([0x48,0x8b,0x84,0x24] : List UInt8) ++ Native.word (8*pos) ++
-  (([0x48,0x8b,0x8c,0x24] : List UInt8) ++ Native.word (8*(pos+1))) ++
-  binaryBytes op ++ (([0x48,0x89,0x84,0x24] : List UInt8) ++ Native.word (8*pos))
-
 theorem plain_eq (op : BinOp) (m : Wasm.Module) (f : Frame) (base : Nat) (stack : Stack) :
     plain m f base stack (source op) = numeric f base stack (alu64 op) := by
   cases op <;> rfl
@@ -52,9 +47,6 @@ def Implements (op : BinOp) (pos : Nat) (bytes : List UInt8) : Prop :=
       (env : Wasm.HostEnv α) (ps ls rest : List Wasm.Value),
       Wasm.execOne (fuel+1) m st ⟨ps, ls, .i64 rhs :: .i64 lhs :: rest⟩ (source op) env =
         .Fallthrough st ⟨ps, ls, .i64 y :: rest⟩
-
-def verified (op : BinOp) (pos : Nat) : Bool :=
-  8 * (pos+2) < 2^31 && check op pos ((block op pos).map UInt8.toBitVec)
 
 theorem implements {op : BinOp} {pos : Nat} (h : verified op pos = true) :
     Implements op pos (block op pos) := by

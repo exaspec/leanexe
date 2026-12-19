@@ -11,12 +11,6 @@ open X86 X86.User X86.Demo
 namespace LeanExe.X86.Copy
 open LeanExe.X86.Native LeanExe.X86.Dispatch LeanExe.X86.Slot
 
-def normalBytes (i : Nat) : List UInt8 :=
-  resultBytes i ++ [0x31,0xc0,0xe9,20,0,0,0]
-
-def checkResult (i : Nat) : Bool :=
-  matchesOp ((normalBytes i).map UInt8.toBitVec) 0 8 (load .rax (disp i))
-
 theorem resultOps (i : Nat) :
     let out := (normalBytes i).map UInt8.toBitVec
     matchesOp out 8 4 writeResult = true ∧

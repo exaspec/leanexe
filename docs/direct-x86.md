@@ -287,6 +287,38 @@ That path requires no store-fault policy. These theorems start with code
 mapped in the Rattle machine. The C driver, ELF loader and decimal
 formatting remain outside their scope.
 
+#### From compiler success to a complete call
+
+For an i64 expression on the stack path, use
+[Object.compiled_stack_call](../x86/DirectX86/CompiledCall.lean).
+It takes the decoding and compilation equalities, a function lookup,
+the stack selection and a successful [source recognition](../x86/DirectX86/Recognize.lean).
+The proof is generic in the input file, module and function index.
+The recognizer accepts at most eight i64 arguments, no additional
+locals, a single i64 result and expressions made from arguments,
+constants, add, subtract, multiply, AND, OR and XOR.
+[Slot.recognized](../x86/DirectX86/RecognizeProof.lean) recovers the
+original instruction stream, including operand order.
+
+Compilation checks the patched bytes from the first argument copy
+through the jump to the epilogue. The
+[proof of those checks](../x86/DirectX86/CheckedExpression.lean)
+recovers the required capacity, copy rules and expression semantics.
+For any unchanged installation of the object text the theorem gives
+the entry, extent, frame size and charge, and relates every successful
+machine call to the source result. For `k` arguments the instruction
+count is `18 + 2*k + t.steps`.
+
+Use `Artifacts.compiled_call` when the installed file and exact compiler
+image are known. See `Det.linked_call` for an application. It needs no
+second byte check for this function. For **every defined function**,
+including unrecognized bodies and register code,
+[Artifacts.compiled_frame](../x86/DirectX86/CompiledFrame.lean) proves
+the frame contract and the complete short-budget return. The frame size
+comes from offset 34 and the charge from offset 1. The latter includes
+temporary stack space used by the register code. `Det.rejected` uses
+this rule. Imported functions have separate dispatch stubs.
+
 #### A reusable function certificate
 
 `Det.certified` applies [`Artifacts.stack_function`](../x86/DirectX86/StackArtifact.lean).

@@ -83,6 +83,10 @@
     "x86/DirectX86/CallFile.lean": ["LeanExe.X86.Link.MappedCall.layout"],
     "x86/DirectX86/StackInvoke.lean": ["LeanExe.X86.Link.StackArtifact.call"],
     "x86/DirectX86/CallReject.lean": ["LeanExe.X86.Link.MappedCall.reject"],
+    "x86/DirectX86/RecognizeProof.lean": ["LeanExe.X86.Slot.recognized"],
+    "x86/DirectX86/CheckedExpression.lean": ["LeanExe.X86.Native.compile_checked_expression"],
+    "x86/DirectX86/CompiledCall.lean": ["LeanExe.X86.Native.CheckedExpression.runs", "LeanExe.X86.Native.Object.compiled_stack_call", "LeanExe.X86.Link.Artifacts.compiled_call"],
+    "x86/DirectX86/CompiledFrame.lean": ["LeanExe.X86.Link.Artifacts.compiled_frame"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

@@ -1,7 +1,6 @@
 import DirectX86.DetBody
 import DirectX86.ImageProof
-import DirectX86.StackInvoke
-import DirectX86.CallReject
+import DirectX86.CompiledFrame
 import LeanExe.Pipeline.FileBytes
 
 /-! An unconditional compiler-to-object equality. The image check covers
@@ -11,6 +10,7 @@ namespace LeanExe.X86.Det
 open LeanExe.X86.Link LeanExe.X86.Native Wasm
 
 set_option maxRecDepth 100000
+set_option exponentiation.threshold 1024
 set_option maxHeartbeats 4000000
 
 def wasm := binary_file% "../../build/x86/det/det.wasm"
@@ -118,12 +118,16 @@ eight argument-copy instructions, twenty body instructions and four
 result instructions between the nine entry and five exit instructions. -/
 theorem linked_call :
     ∃ pos, locate obj exe .code = some pos ∧ RunsLinked exe pos 305 56 80 4 7 46 source 0 := by
-  obtain ⟨entries, pos, off, table, loc, entry, _, complete⟩ :=
-    certified.call (size := 56) (charge := 80) (by decide) (by decide +kernel)
-  rw [show obj.entries = some #[0] by decide +kernel] at table
-  cases table
+  obtain ⟨pos, off, loc, entry, _, _, _, _, _, complete⟩ :=
+    files.compiled_call exact_object image (i := 0) (fn := fn) (t := expression) rfl
+      stack_path rfl
   change some 0 = some off at entry
   cases entry
+  have bytes : readWord obj.text 34 = 56 := by decide +kernel
+  have funds : readWord obj.text 1 = 80 := by decide +kernel
+  change RunsLinked exe pos 305 (readWord obj.text 34) (readWord obj.text 1) 4
+    (readWord obj.text 34 / 8) 46 source 0 at complete
+  rw [bytes, funds] at complete
   exact ⟨pos, loc, complete⟩
 
 open _root_.X86 _root_.X86.User _root_.X86.Demo LeanExe.X86.Dispatch
@@ -162,16 +166,14 @@ theorem rejected :
       balance.toNat < 80 →
       Reaches X (fun b w => w = v ∧ b.rip = (caller 2).toBitVec ∧
         b.gpr = (a.gpr.set .rax 4).set .rsp (a.gpr.get .rsp + 8)) 5 a v := by
-  let pos := (locate obj exe .code).getD 0
-  have location : locate obj exe .code = some pos := by unfold pos; decide +kernel
-  have guardCode : Budget.Guards 80 (exe.codeSlice pos 17) := by
-    apply Budget.guards
-    unfold Disk.codeSlice pos
-    rw [← Budget.part_eq]
-    decide +kernel
-  refine ⟨pos, location, ?_⟩
-  intro X a v start m sp base p q balance caller words scratch layout short
-  exact layout.reject (by decide) guardCode short
+  obtain ⟨pos, off, loc, entry, _, _, _, reject⟩ :=
+    files.compiled_frame image (i := 0) (fn := fn) rfl
+  change some 0 = some off at entry
+  cases entry
+  change RejectsLinked exe pos (obj.length 1) (readWord obj.text 34) (readWord obj.text 1) at reject
+  rw [show obj.length 1 = 305 by decide +kernel, show readWord obj.text 34 = 56 by decide +kernel,
+    show readWord obj.text 1 = 80 by decide +kernel] at reject
+  exact ⟨pos, loc, fun layout short => reject layout short⟩
 
 #print axioms rejected
 

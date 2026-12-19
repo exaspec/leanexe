@@ -10,8 +10,8 @@ The resulting process needs neither Lean nor a Wasm runtime.
 Wasm decoding through output and exit in Rattle. Four callable word
 functions have all-input proofs through the machine return. For the
 general compiler, the proofs cover instruction boundaries, relative
-targets, the ELF payload, frame checks, import dispatch and selected
-register bodies. [The stack proofs](#composing-straight-line-stack-code)
+targets, the ELF payload, frame checks, import dispatch and [complete
+calls on the register path](#verified-calls-on-the-register-path). [The stack proofs](#composing-straight-line-stack-code)
 compose i64 local reads, constants and six binary operations. The
 [determinant](#a-whole-function-body-on-the-stack-path) uses these rules
 from its linked entry through return, including the copies and the
@@ -223,8 +223,51 @@ composing the compiler and artifact theorems.
 3. `linked_body` locates the register body in the linked executable.
    `correct` combines that fact with compiler equality and the all-input
    theorem for `a * b + c`. It proves execution of the expression under
-   the register continuation contract. The generated call frame, dynamic
-   loader and C driver remain outside this execution result.
+   the register continuation contract.
+4. `linked_call` and `native_madd` cover execution from the linked entry
+   through return. The 185-byte function requires 40 bytes for the frame,
+   24 for the saved registers and return address, and 16 for temporary
+   words. With at least 80 budget bytes it executes 37 instructions and
+   returns status zero. With less it returns status 4 in five instructions
+   and leaves memory unchanged. The dynamic loader and C driver remain
+   outside these theorems.
+
+#### Verified calls on the register path
+
+[Artifacts.compiled_register](../x86/DirectX86/CompiledRegister.lean)
+applies to every selected register tree. Supply the file theorem, entry
+table, compiler image equality, definition lookup and selection equality.
+It yields exact object equality, the linked function extent, the frame
+size and charge, and rules for both the short-budget and successful paths.
+
+The result word is the evaluation of the selected expression on the
+incoming vector. The same word occurs in the `Wasm.run` result and in the
+updated vector after the machine return. The Wasm fuel increment can
+depend on the function. It is independent of the input words, store and
+host. The machine instruction count includes the moves executed by taken
+expression arms.
+
+1. [Selection](../x86/DirectX86/SelectBody.lean) produces a tree over
+   parameters and constants. The compiler still checks the instructions
+   against the full local types. It reserves the declared capacity but
+   skips initialization of locals that the register tree never reads.
+2. [The linked window](../x86/DirectX86/RegisterFile.lean) includes
+   argument copies, loads into RDI, RSI and RDX as needed, the assembled
+   expression, the result store and the normal path to the epilogue.
+3. [Register.run](../x86/DirectX86/RegisterRun.lean) handles a tree
+   starting at any suitable offset in an executable mapping. For a binary
+   operation it evaluates the right side first, saves the result, then
+   evaluates the left side. The [induction](../x86/DirectX86/RegisterTree.lean)
+   preserves all previously saved words. A selection evaluates both arms
+   and the test, then executes a conditional jump and possibly a move.
+4. [Register.interval](../x86/DirectX86/RegisterInterval.lean) includes
+   the parameter loads and the store into the first slot after the
+   parameters. [The call rule](../x86/DirectX86/RegisterCall.lean)
+   adds the copies, frame admission and return. In addition to the
+   ordinary mapped frame, the caller supplies `peak t` mapped words
+   immediately below it. The charge includes these words. They may
+   initially hold any values and must be disjoint from the instance
+   field, vector and code.
 
 ### A whole function body on the stack path
 
@@ -708,7 +751,7 @@ are also available.
 | Target | Coverage |
 | --- | --- |
 | `x86-rattle`, `x86-object` | Checked Lean build, decoder and assembler tests, proof audit |
-| `x86-madd-proof` | Complete general compiler equality on a small file, linked register body and all-input word result |
+| `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
 | `x86-record-proofs` | Record child address from the Wasm and linked files of all three commands |
@@ -845,8 +888,10 @@ The proof locates the inner register code by the length of the prologue
 and parameter loads. A second copy elsewhere cannot satisfy this check.
 
 The all-input `Computes` theorem applies to the inner sequence with its
-arguments in registers and the modeled stack and continuation. The
-surrounding frame and C runtime have no such execution proof.
+arguments in registers and the modeled stack and continuation. These four file proofs
+check isolated functions. Applying the [complete call theorem](#verified-calls-on-the-register-path)
+requires an equality for the whole compiler image. The C runtime remains
+outside the execution proof.
 [The independent byte comparison](../x86/check-bodies.mjs) checks the
 same register bodies in the relocatable objects.
 

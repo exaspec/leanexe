@@ -1355,7 +1355,7 @@ x86-madd:
 	$(X86_CC) x86/native.c x86/invoke.c $(X86_MADD)/madd.o -o $(X86_MADD)/madd
 
 x86-madd-proof: x86-madd
-	lake -d x86 -R -K leanThreads=1 build DirectX86.SelectedProof DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.SelectedProof DirectX86.CompiledRegister LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MaddFile.olean x86/DirectX86/MaddFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MaddFile
 	test "$$($(X86_MADD)/madd madd 6 7 5)" = 47

@@ -1,6 +1,6 @@
 import DirectX86.Madd
 import DirectX86.SelectedProof
-import DirectX86.ImageProof
+import DirectX86.CompiledRegister
 import LeanExe.Pipeline.FileBytes
 
 /-! An unconditional compiler-to-object equality. The image check covers
@@ -10,6 +10,7 @@ namespace LeanExe.X86.Madd
 open LeanExe.X86.Link LeanExe.X86.Native LeanExe.X86.Runtime Wasm
 
 set_option maxRecDepth 100000
+set_option exponentiation.threshold 1024
 set_option maxHeartbeats 4000000
 
 def wasm := binary_file% "../../build/x86/madd/madd.wasm"
@@ -78,5 +79,43 @@ theorem correct :
 
 #print axioms exact_object
 #print axioms correct
+
+/-- All paths from the actual linked entry. The register tree requires
+two words immediately below the five-word local allocation. -/
+theorem linked_call :
+    Object.compileObject wasm = .ok obj.contents ∧
+    ∃ pos, locate obj exe .code = some pos ∧
+      RejectsLinked exe pos 185 40 80 ∧ RunsRegister exe pos 40 80 body source 0 := by
+  obtain ⟨exactObj, pos, off, loc, entry, _, _, _, _, _, _, reject, complete⟩ :=
+    files.compiled_register (by decide +kernel) image (i := 0) (fn := fn) rfl Madd.selected
+  change some 0 = some off at entry
+  cases entry
+  have bytes : readWord obj.text 34 = 40 := by decide +kernel
+  have funds : readWord obj.text 1 = 80 := by decide +kernel
+  change RejectsLinked exe pos 185 (readWord obj.text 34) (readWord obj.text 1) at reject
+  change RunsRegister exe pos (readWord obj.text 34) (readWord obj.text 1) body source 0 at complete
+  rw [bytes, funds] at reject complete
+  exact ⟨exactObj, pos, loc, reject, complete⟩
+
+open _root_.X86 _root_.X86.User _root_.X86.Demo LeanExe.X86.Dispatch
+
+/-- All arguments and scratch values, including arithmetic overflow. -/
+theorem native_madd :
+    Object.compileObject wasm = .ok obj.contents ∧
+    ∃ pos, locate obj exe .code = some pos ∧
+    ∀ {X : Setting} {a : IntRegs} {v : MachineView} {start m : Nat}
+      {sp base p q balance low : U64} {caller words scratch tmp : Slot.Words},
+      MappedCall exe pos 185 40 5 X a v start m sp base p q balance caller words scratch →
+      Temporaries exe pos 185 2 X v start m sp base p q low tmp →
+      Budget.restartSafe X.config → 80 ≤ balance.toNat → 3 ≤ m →
+      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance m words
+        (words 0 * words 1 + words 2)) 37 a v := by
+  obtain ⟨exactObj, pos, loc, _, _, complete⟩ := linked_call
+  refine ⟨exactObj, pos, loc, ?_⟩
+  intro X a v start m sp base p q balance low caller words scratch tmp layout temp policy funds room
+  exact (complete words).2 layout temp policy funds room (by omega)
+
+#print axioms linked_call
+#print axioms native_madd
 
 end LeanExe.X86.Madd

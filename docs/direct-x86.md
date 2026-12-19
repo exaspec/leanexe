@@ -581,6 +581,50 @@ uses the three constructors above. It accepts any frame of at least
 Afterwards slot 13 holds the address, slot 14 the product and slot 15
 the constant 8. All other frame words are preserved.
 
+### From a caller to a function entry and back
+
+[Object.compiled_direct](../x86/DirectX86/CallAudit.lean) starts with a
+successful decode and a successful `compileObject`. For every instruction
+start marked by the decoder walk whose first byte is `E8`, the theorem
+finds the preceding setup and the destination in the entry table. It
+reads the bytes from the object's text. The check runs on the patched
+image and scans instruction starts independently of the fixup list.
+An `E8` byte in an immediate is irrelevant. The guarantee covers the
+unprefixed direct calls used by this emitter.
+
+[setup](../x86/DirectX86/CallSetup.lean) executes the three-byte move
+from `R12` to `RDI` and the eight-byte `lea` that sets `RSI` to
+`RSP + 8 * slot`. The next five bytes encode a relative call. Its target
+is relative to the end of the 16-byte sequence, for any suitable load
+address. [DirectCall.enter](../x86/DirectX86/CallSite.lean) pushes that
+return address into a writable word with arbitrary initial contents and
+establishes the callee state. The rule needs ordinary execution with
+shadow stacks disabled. It handles both Rattle orderings of the check
+for an invalid target.
+
+For a defined function, use [PreparedCall](../x86/DirectX86/PreparedCall.lean)
+to state the permissions before the push. Apply
+[RunsLinked.invoke](../x86/DirectX86/CallResume.lean) for a recognized
+stack expression or [RunsRegister.invoke](../x86/DirectX86/CallCompose.lean)
+for a selected register tree. On success both return to the instruction
+after the call with the original stack pointer, nonvolatile registers,
+budget and disjoint caller memory. They relate the result slot to
+`Wasm.run`. The count includes one instruction for the call in addition
+to the callee. With insufficient budget, `RejectsLinked.invoke` takes
+six instructions, returns status 4 and leaves the pushed word in memory.
+These rules require the callee contract and layout. Validating a call
+destination alone cannot establish that a caller supplied the intended
+Wasm operands.
+
+For an import entry the compiler theorem also gives
+[SiteTransfers](../x86/DirectX86/ImportCall.lean). Given the represented
+arguments at the computed frame address, mapped instructions, stack
+permissions and a valid callback field in the instance, Rattle reaches
+the callback after eight instructions. Two set up the arguments, one
+pushes and jumps, and five execute the import stub. The continuation
+gets the new return word, the original arguments and the Talos host
+invocation for the index in `RDX`.
+
 ### Composing an import with a continuation
 
 [Object.compiled_imports](../x86/DirectX86/ImportProof.lean) starts with

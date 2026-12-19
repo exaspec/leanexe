@@ -101,6 +101,16 @@
     "x86/DirectX86/RegisterCall.lean": ["LeanExe.X86.Link.register_call"],
     "x86/DirectX86/RegisterFile.lean": ["LeanExe.X86.Link.Artifacts.register_code"],
     "x86/DirectX86/CompiledRegister.lean": ["LeanExe.X86.Register.selected_run", "LeanExe.X86.Register.selected_signature", "LeanExe.X86.Link.Artifacts.compiled_register"],
+    "x86/DirectX86/NearCall.lean": ["LeanExe.X86.Runtime.callGuard", "LeanExe.X86.Runtime.nearCall"],
+    "x86/DirectX86/CallSite.lean": ["LeanExe.X86.Link.DirectCall.enter"],
+    "x86/DirectX86/PreparedCall.lean": ["LeanExe.X86.Link.PreparedCall.enter", "LeanExe.X86.Link.Temporaries.enter"],
+    "x86/DirectX86/CallResume.lean": ["LeanExe.X86.Link.PreparedCall.resume", "LeanExe.X86.Link.RunsLinked.invoke"],
+    "x86/DirectX86/CallCompose.lean": ["LeanExe.X86.Link.RunsRegister.invoke", "LeanExe.X86.Link.RejectsLinked.invoke"],
+    "x86/DirectX86/SiteCheck.lean": ["LeanExe.X86.Link.checkSite"],
+    "x86/DirectX86/CallSetup.lean": ["LeanExe.X86.Link.setup"],
+    "x86/DirectX86/ImportCall.lean": ["LeanExe.X86.Link.siteTransfers"],
+    "x86/DirectX86/CommandSites.lean": ["LeanExe.X86.Command.Delivers.calls"],
+    "x86/DirectX86/CallAudit.lean": ["LeanExe.X86.Native.compile_audited", "LeanExe.X86.Native.Object.compiled_direct"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

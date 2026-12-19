@@ -1363,12 +1363,13 @@ x86-examples: x86-poly
 .PHONY: x86-functions
 x86-functions:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeExamples DirectX86.RuntimeCheck LeanExe.Encoding \
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeExamples DirectX86.RuntimeCheck LeanExe.Encoding LeanExe.Pipeline.FileBytes \
 	  Verified.Examples.Poly Verified.Examples.Calls Verified.Examples.Select Verified.Examples.WordCases
 	$(X86_LEAN) --run x86/RuntimeCases.lean build/x86
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror x86/functions.c x86/functions.S -o build/x86/functions
 	build/x86/functions < build/x86/functions.txt
-	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RuntimeExamples
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/FunctionFiles.olean x86/DirectX86/FunctionFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.FunctionFiles
 
 # Compile one complete LeanExe Wasm module into a System V ELF64 object.
 .PHONY: x86-object x86-compile x86-invoke
@@ -1376,7 +1377,7 @@ X86_CC = $(CC) -std=c11 -O2 -Wall -Wextra -Werror
 X86_OUT ?= build/x86/module
 x86-object:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.Object DirectX86.AssemblerCheck DirectX86.ScalarCheck
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Artifact DirectX86.AssemblerCheck DirectX86.ScalarCheck
 
 x86-compile: x86-object
 	test -n "$(WASM)"

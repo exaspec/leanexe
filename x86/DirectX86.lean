@@ -6,4 +6,4 @@ public import DirectX86.Return
 public import DirectX86.Size
 public import DirectX86.Select
 public import DirectX86.File
-public import DirectX86.ObjectProof
+public import DirectX86.Artifact

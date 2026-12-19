@@ -25,6 +25,8 @@ public import Examples.PairSum.Cases
 public import Examples.PairSum.Program
 public import Examples.Piecewise.Cases
 public import Examples.Piecewise.Program
+public import Examples.PoissonRefine.Grid
+public import Examples.PoissonRefine.Learned
 public import Examples.RemoveZero.Cases
 public import Examples.RemoveZero.Program
 public import Examples.Scale.Cases

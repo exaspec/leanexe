@@ -117,8 +117,11 @@ static int fill(lx_instance *s, size_t p, size_t len) {
     return 0;
 }
 
-static uint64_t nanos(struct timespec t) {
-    return (uint64_t)t.tv_sec * 1000000000 + t.tv_nsec;
+static int nanos(int64_t sec, uint64_t nsec, uint64_t *out) {
+    if (sec < 0 || nsec >= 1000000000 || (uint64_t)sec > (UINT64_MAX - nsec) / 1000000000)
+        return 61;
+    *out = (uint64_t)sec * 1000000000 + nsec;
+    return 0;
 }
 
 static int read_time(lx_instance *s, uint64_t id, size_t p) {
@@ -126,7 +129,9 @@ static int read_time(lx_instance *s, uint64_t id, size_t p) {
     if (id >= 2) return id < 4 ? 8 : 28;
     struct timespec t;
     if (clock_gettime(id ? CLOCK_MONOTONIC : CLOCK_REALTIME, &t)) return wasi_errno(errno);
-    put64(s, p, nanos(t));
+    uint64_t ns;
+    if (nanos(t.tv_sec, t.tv_nsec, &ns)) return 61;
+    put64(s, p, ns);
     return 0;
 }
 
@@ -141,17 +146,36 @@ static int preopen(lx_instance *s, uint64_t *v, int name) {
     return 0;
 }
 
+/* Preview 1 paths are UTF-8 even when the host locale is C. Limit the
+   second byte to exclude overlong forms, surrogates and values above U+10FFFF. */
+static int valid_utf8(const uint8_t *p, size_t len) {
+    for (size_t i = 0; i < len;) {
+        unsigned c = p[i++];
+        if (c < 0x80) continue;
+        if (c < 0xc2 || c > 0xf4) return 0;
+        unsigned n = c < 0xe0 ? 1 : c < 0xf0 ? 2 : 3;
+        if (n > len - i) return 0;
+        if ((c == 0xe0 && p[i] < 0xa0) || (c == 0xed && p[i] >= 0xa0) ||
+            (c == 0xf0 && p[i] < 0x90) || (c == 0xf4 && p[i] >= 0x90)) return 0;
+        while (n--) if ((p[i++] & 0xc0) != 0x80) return 0;
+    }
+    return 1;
+}
+
 /* Use openat2 relative to the explicit directory grant. Never fall back
    to unrestricted open when the kernel cannot enforce the resolution. */
 static int open_file(lx_instance *s, uint64_t *v) {
     context *c = s->user;
-    if (v[0] != 3 || c->files[3].fd < 0) return 8;
     size_t p = v[2], len = v[3], slot = 4;
     if (!region(s, p, len) || !region(s, v[8], 4)) return 21;
+    if (len && !valid_utf8(s->mem+p, len)) return 25;
+    if (v[0] != 3 || c->files[3].fd < 0) return 8;
+    if (v[7] & 0x1a) return 58;
+    if ((v[4] & 2) && (v[4] & 13)) return 28;
     if (!len) return 44;
     char path[4096];
-    if (len >= sizeof path) return 37;
     if (memchr(s->mem+p, 0, len)) return 28;
+    if (len >= sizeof path) return 37;
     memcpy(path, s->mem+p, len);
     path[len] = 0;
     if (v[1] > 1 || v[4] > 15 || v[7] > 31) return 28;
@@ -165,15 +189,17 @@ static int open_file(lx_instance *s, uint64_t *v) {
     if (v[4] & 4) flags |= O_EXCL;
     if (v[4] & 8) flags |= O_TRUNC;
     if (v[7] & 1) flags |= O_APPEND;
-    if (v[7] & 2) flags |= O_DSYNC;
     if (v[7] & 4) flags |= O_NONBLOCK;
-    if (v[7] & 24) flags |= O_SYNC;
     struct open_how how = {
         .flags = flags | O_CLOEXEC,
         .mode = flags & O_CREAT ? 0600 : 0,
         .resolve = RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS | RESOLVE_NO_XDEV
     };
-    int fd = syscall(SYS_openat2, c->files[3].fd, path, &how, sizeof how);
+    int fd;
+    for (int attempt = 0; ; ++attempt) {
+        fd = syscall(SYS_openat2, c->files[3].fd, path, &how, sizeof how);
+        if (fd >= 0 || errno != EAGAIN || attempt == 3) break;
+    }
     if (fd < 0) return wasi_errno(errno);
     c->files[slot] = (handle){fd, v[5]};
     put32(s, v[8], slot);
@@ -185,17 +211,25 @@ static int filestat(lx_instance *s, size_t fd, size_t p) {
     if (fd >= LIMIT || c->files[fd].fd < 0) return 8;
     if (!(c->files[fd].rights & STAT)) return 76;
     if (!region(s, p, 64)) return 21;
-    struct stat st;
-    if (fstat(c->files[fd].fd, &st)) return wasi_errno(errno);
-    put64(s, p, st.st_dev);
-    put64(s, p+8, st.st_ino);
-    put64(s, p+16, S_ISREG(st.st_mode) ? 4 : S_ISDIR(st.st_mode) ? 3 :
-          S_ISCHR(st.st_mode) ? 2 : S_ISBLK(st.st_mode) ? 1 : 0);
-    put64(s, p+24, st.st_nlink);
-    put64(s, p+32, st.st_size);
-    put64(s, p+40, nanos(st.st_atim));
-    put64(s, p+48, nanos(st.st_mtim));
-    put64(s, p+56, nanos(st.st_ctim));
+    struct statx st;
+    if (statx(c->files[fd].fd, "", AT_EMPTY_PATH, STATX_BASIC_STATS | STATX_BTIME, &st))
+        return wasi_errno(errno);
+    /* Match Verified.Shim.filestatBytes. Validate every timestamp before
+       writing anything, including creation time when available. */
+    uint64_t atime, mtime, birth = 0;
+    if (nanos(st.stx_atime.tv_sec, st.stx_atime.tv_nsec, &atime) ||
+        nanos(st.stx_mtime.tv_sec, st.stx_mtime.tv_nsec, &mtime) ||
+        ((st.stx_mask & STATX_BTIME) && nanos(st.stx_btime.tv_sec, st.stx_btime.tv_nsec, &birth)))
+        return 61;
+    put64(s, p, 1);
+    put64(s, p+8, st.stx_ino);
+    put64(s, p+16, S_ISREG(st.stx_mode) ? 4 : S_ISDIR(st.stx_mode) ? 3 :
+          S_ISCHR(st.stx_mode) ? 2 : S_ISBLK(st.stx_mode) ? 1 : S_ISLNK(st.stx_mode) ? 7 : 0);
+    put64(s, p+24, st.stx_nlink);
+    put64(s, p+32, st.stx_size);
+    put64(s, p+40, atime);
+    put64(s, p+48, mtime);
+    put64(s, p+56, birth);
     return 0;
 }
 
@@ -250,7 +284,7 @@ static int dispatch(lx_instance *s, uint64_t *v, uint64_t index) {
     case PATH_OPEN: result = open_file(s, v); break;
     case FILE_STAT: result = filestat(s, v[0], v[1]); break;
     case FD_CLOSE:
-        if (v[0] < 4 || v[0] >= LIMIT || c->files[v[0]].fd < 0) result = 8;
+        if (v[0] < 3 || v[0] >= LIMIT || c->files[v[0]].fd < 0) result = 8;
         else {
             result = close(c->files[v[0]].fd) ? wasi_errno(errno) : 0;
             c->files[v[0]].fd = -1;

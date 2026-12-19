@@ -50,6 +50,7 @@ Verified.Examples.Recursion:Verified.Examples.Recursion.compiled.module:recursio
 Verified.Examples.Fields:Verified.Examples.Fields.compiled.module:fields
 Library.Numerics.Float64.Trig.Compiled:Library.Numerics.Float64.Trig.compiled.module:trig
 Library.Numerics.Fourier.Compiled:Library.Numerics.Fourier.compiled.module:fourier
+Library.Numerics.Fourier.Functional.Compiled:Library.Numerics.Fourier.Functional.compiled.module:fourierfunctional
 Verified.Examples.Insert:Verified.Examples.Insert.compiled.module:insert
 Verified.Examples.Tables:Verified.Examples.Tables.compiled.module:tables
 Library.Numerics.Float64.Exp.Compiled:Library.Numerics.Float64.Exp.compiled.module:exp

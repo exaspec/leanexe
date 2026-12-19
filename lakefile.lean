@@ -384,6 +384,10 @@ lean_exe «verified-cases-relax» where
   srcDir := "tests"
   root := `TestSupport.Relax.CasesMain
 
+lean_exe «verified-cases-fourierfunctional» where
+  srcDir := "tests"
+  root := `TestSupport.FourierFunctional.CasesMain
+
 lean_exe «verified-cases-linalgchannel32» where
   srcDir := "tests"
   root := `TestSupport.LinalgChannel32.CasesMain

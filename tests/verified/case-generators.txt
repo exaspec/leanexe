@@ -38,6 +38,7 @@ libpoissonlearned:verified-cases-poissonlearned
 libjets:verified-cases-jets
 libintegration:verified-cases-integration
 libfouriercoeff:verified-cases-fouriercoeff
+fourierfunctional:verified-cases-fourierfunctional
 libgausslegendre:verified-cases-gausslegendre
 liblinalgchannel32:verified-cases-linalgchannel32
 liblinalgchannel32host:verified-cases-linalgchannel32host

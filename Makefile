@@ -40,14 +40,14 @@ CHECK = runner-check float-bits burgers-benchmark clightn references bignum axio
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
   bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
-  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift \
+  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
 check: build
 	$(MAKE) $(CHECK)
 
 # The busy processes or threads that one test may use, 1 unless set, so that make -j N check keeps
 # about N busy: float64-check, errorfree, polynomial, elementary, burgers, cells, crown, fftbridge,
-# fno, forms, fourierlayer, fouriercoeff, fourierlift, gausslegendre, heat, helmholtz, integration,
+# fno, forms, fourierlayer, fouriercoeff, fourierfunctional, fourierlift, gausslegendre, heat, helmholtz, integration,
 # integration-adaptive, jets, ks, linalgaffine, linalgchannel, linalgcontraction, linalginflated,
 # linalginflatedaffine, linalginflatedmatmul, linalginflatedmidrad, linalginterval, poisson,
 # poisson2, poissoncmp, poissonfno, poissonlearned, poissonnet, relax, and simpson run WORKERS calls of the Wasmtime host at a
@@ -500,6 +500,20 @@ fourierlift: emit-fourierlift
 	for f in shrink swap shift conj alias; do \
 	  uv run tests/fourierlift/check.py --jobs $(WORKERS) --fault $$f build/tools/leanexe-wasmtime-host \
 	    build/verified/fourierlift.wasm "$(COMPANION)" || exit 1; \
+	done
+
+# The linear functional of a Fourier layer, module fourierfunctional, in Wasmtime against exact
+# rational arithmetic: the substitution identity over Q[1/(2 pi)], the words of an independent
+# model of the program, the statuses, the ideal interval and the slack, the first slack expression's
+# failure, the inclusion of exact values, and the widths against the direct evaluation and the exact
+# range; then with seeded faults in the composed coefficients, each of which the check must detect.
+# Needs uv and the Wasmtime host.
+fourierfunctional: emit-fourierfunctional
+	uv run tests/fourierfunctional/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	  build/verified/fourierfunctional.wasm
+	for f in half sign-pc sign-cross swap drop-bq0; do \
+	  uv run tests/fourierfunctional/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	    build/verified/fourierfunctional.wasm --fault $$f; \
 	done
 
 # The two-point Gauss-Legendre rule of the module libgausslegendre in Wasmtime against exact
@@ -1397,7 +1411,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks $(WASI:%=wasi-%) wasi-host random-histogram \
   random-choice manifest-check bignum bignum-native wgsl ptx ptx-nearest gpt32-wasm gpt32-swiftshader gpt32-llvmpipe \
   gpt32-cuda layout doc-links vkb orbit attitude attitude-q gate-assignment gate-distribution gate passivesafety frames \
-  elementary integration fouriercoeff fftbridge linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgtanhnet simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
+  elementary integration fouriercoeff fftbridge fourierfunctional linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgtanhnet simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
   conjunction-benchmark conjunction-cara conjunction-accuracy conjunction-sweep drone-oracle rcv-native rcv-maine-native \
   a64-encode m7-encode rv32-encode delim-mirror m7-image m7 req usart3 m7-cosim a64-cosim rv32-cosim rv32-gen rv32-windows rv32-bounds rv32-pump rv32-pumpwin a64-fpvectors a64-fpexhaust \
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \

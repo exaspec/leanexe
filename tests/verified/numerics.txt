@@ -193,6 +193,7 @@ fourierlift:Library.Numerics.Fourier.Lift.Compiled:Library/Numerics/Fourier/Lift
 spectral:Library.Numerics.Fourier.Spectral.Compiled:Library/Numerics/Fourier/Spectral/File.lean
 fourierlayer:Library.Numerics.Fourier.Layer.Compiled:Library/Numerics/Fourier/Layer/File.lean
 fno:Library.Numerics.Fourier.Fno.Compiled:Library/Numerics/Fourier/Fno/File.lean
+fourierfunctional:Library.Numerics.Fourier.Functional.Compiled:Library/Numerics/Fourier/Functional/File.lean
 trajectory:Library.Numerics.Trajectory.Compiled:Library/Numerics/Trajectory/File.lean
 positivity:Library.Numerics.Positivity.Compiled:Library/Numerics/Positivity/File.lean
 heat:Library.Numerics.Heat.Compiled:Library/Numerics/Heat/File.lean

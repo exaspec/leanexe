@@ -76,6 +76,7 @@ public import Library.Numerics.Fourier.Layer.Master
 public import Library.Numerics.Fourier.Fno.Master
 public import Library.Numerics.Fourier.Bridge.Master
 public import Library.Numerics.Fourier.Lift.Master
+public import Library.Numerics.Fourier.Functional.Master
 public import Library.Numerics.Interval.Master
 public import Library.Numerics.Interval.Elementary.Master
 public import Library.Numerics.Interval.Cells.Master
@@ -319,6 +320,7 @@ master_registry [
   Library.Numerics.Fourier.Lift.forcingJet_master,
   Library.Numerics.Fourier.Lift.liftJet_master,
   Library.Numerics.Fourier.Lift.liftCoeffs_master,
+  Library.Numerics.Fourier.Functional.layerFunctional_master,
   Library.Numerics.Heat.heatCheck_master,
   Library.Numerics.Interval.fmin_master,
   Library.Numerics.Interval.fmax_master,

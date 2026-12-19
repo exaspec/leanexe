@@ -1336,7 +1336,7 @@ x86-det:
 	$(X86_CC) x86/native.c x86/invoke.c $(X86_DET)/det.o -o $(X86_DET)/det
 
 x86-det-proof: x86-det
-	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.ImageProof DirectX86.StackArtifact LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.ImageProof DirectX86.StackInvoke LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetFile.olean x86/DirectX86/DetFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DetFile
 	test "$$($(X86_DET)/det det 5 2 3 4)" = 14

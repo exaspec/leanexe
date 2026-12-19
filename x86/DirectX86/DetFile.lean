@@ -1,6 +1,6 @@
 import DirectX86.DetBody
 import DirectX86.ImageProof
-import DirectX86.StackArtifact
+import DirectX86.StackInvoke
 import LeanExe.Pipeline.FileBytes
 
 /-! An unconditional compiler-to-object equality. The image check covers
@@ -111,5 +111,45 @@ theorem computes :
 
 #print axioms exact_object
 #print axioms correct
+
+/-- The linked bytes implement the entire call through RET, including
+eight argument-copy instructions, twenty body instructions and four
+result instructions between the nine entry and five exit instructions. -/
+theorem linked_call :
+    ∃ pos, locate obj exe .code = some pos ∧ RunsLinked exe pos 305 56 80 4 7 46 source 0 := by
+  obtain ⟨entries, pos, off, table, loc, entry, _, complete⟩ :=
+    certified.call (size := 56) (charge := 80) (by decide) (by decide +kernel)
+  rw [show obj.entries = some #[0] by decide +kernel] at table
+  cases table
+  change some 0 = some off at entry
+  cases entry
+  exact ⟨pos, loc, complete⟩
+
+open _root_.X86 _root_.X86.User _root_.X86.Demo LeanExe.X86.Dispatch
+
+/-- Every possible input and every initial scratch vector. -/
+theorem native_determinant :
+    Object.compileObject wasm = .ok obj.contents ∧
+    ∃ pos, locate obj exe .code = some pos ∧
+    ∀ {X : Setting} {a : IntRegs} {v : MachineView} {start m : Nat}
+      {sp base p q balance : U64} {caller words scratch : Slot.Words},
+      MappedCall exe pos 305 56 7 X a v start m sp base p q balance caller words scratch →
+      Budget.restartSafe X.config → 80 ≤ balance.toNat → 4 ≤ m →
+      Reaches X (Copy.Success X a v (caller 2).toBitVec p q balance m words
+        (words 0 * words 3 - words 1 * words 2)) 46 a v := by
+  obtain ⟨pos, loc, complete⟩ := linked_call
+  refine ⟨exact_object, pos, loc, ?_⟩
+  intro X a v start m sp base p q balance caller words scratch layout policy funds room
+  obtain ⟨y, native, wasmRun⟩ := complete layout policy funds room (by omega)
+  have same := @wasmRun Unit 0 source.initialStore .empty
+  change Wasm.run 1 source 0 source.initialStore
+    [.i64 (words 3), .i64 (words 2), .i64 (words 1), .i64 (words 0)]
+    (HostEnv.empty (α := Unit)) = .Success [.i64 y] _ at same
+  rw [run] at same
+  cases same
+  exact native
+
+#print axioms linked_call
+#print axioms native_determinant
 
 end LeanExe.X86.Det

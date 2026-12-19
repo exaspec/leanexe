@@ -8,6 +8,12 @@
 static int host(lx_instance *s, uint64_t *v, uint64_t index) {
     CHECK(index < s->nimports && lx_equal(s->imports[index].module, "test"));
     if (lx_equal(s->imports[index].name, "fail")) return 33;
+    if (lx_equal(s->imports[index].name, "bits")) {
+        CHECK(v[0] == UINT32_MAX);
+        v[0] = 0xaabbccdd00112233ull;
+        v[1] = 0xdeadbeef3f800000ull;
+        return LX_OK;
+    }
     CHECK(lx_equal(s->imports[index].name, "times2"));
     v[0] *= 2;
     return LX_OK;
@@ -59,6 +65,10 @@ int main(void) {
     CHECK(lx_call(&s, lx_find(&s, "pair"), v, 7) == LX_ARGUMENT);
     CHECK(!lx_call(&s, lx_find(&s, "pair"), v, 8) && v[0] == 7 && v[1] == 0);
     CHECK(run(&s, "host", 23, 0, 0) == 47);
+    v[0] = UINT64_MAX;
+    CHECK(!lx_call(&s, lx_find(&s, "bits"), v, 2));
+    CHECK(v[0] == 0x00112233 && v[1] == 0x3f800000);
+    CHECK(run(&s, "wrapBits", UINT64_MAX, 0, 0) == 0x00112233);
     run(&s, "fail", 0, 0, 33);
     run(&other, "host", 2, 0, LX_IMPORT);
     run(&s, "trap", 0, 0, LX_UNREACHABLE);

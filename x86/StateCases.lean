@@ -3,11 +3,11 @@ import LeanExe.Encoding
 
 open Wasm LeanExe.X86.Native
 
-/-- Imports occupy indices 0 and 1. The recursive function is index 2. -/
+/-- Imports occupy indices 0 through 2. The recursive function is index 3. -/
 def fixtures : List (String × Wasm.Function) :=
   [("recur", { params := [.i64], results := [.i64], body :=
     [.localGet 0, .eqzI64, .iff 0 1 [.constI64 10]
-      [.localGet 0, .constI64 1, .subI64, .call 2, .constI64 1, .addI64] [] [.i64]] }),
+      [.localGet 0, .constI64 1, .subI64, .call 3, .constI64 1, .addI64] [] [.i64]] }),
    ("touch", { params := [.i64], results := [.i64], body :=
     [.localGet 0, .globalGet 0, .addI64, .localTee 0, .globalSet 0, .localGet 0] }),
    ("read", { params := [.i32], results := [.i64], body := [.localGet 0, .load64 0] }),
@@ -26,14 +26,17 @@ def fixtures : List (String × Wasm.Function) :=
    ("trap", { body := [.nop, .constI64 77, .globalSet 0, .unreachable] }),
    ("host", { params := [.i64], results := [.i64], body :=
     [.constI64 1, .localGet 0, .call 0, .addI64] }),
+   ("wrapBits", { params := [.i32], results := [.i64], body :=
+     [.localGet 0, .call 2, .drop, .extendUI32] }),
    ("fail", { body := [.call 1, .unreachable] }),
    ("back", { params := [.i32], results := [.i32], body :=
     [.block 0 0 [.loop 0 0 [.localGet 0, .eqz, .br_if 1, .localGet 0,
       .const 0xffffffff, .add, .localSet 0, .br 0] [] []] [] [], .localGet 0] })]
 
 def sample : Module := Id.run do
-  let imports : List ImportDecl := [⟨"test","times2",[.i64],[.i64]⟩,⟨"test","fail",[],[]⟩]
-  let funcs := fixtures.zipIdx.map fun ((_, f), i) => { f with typeIdx := some (i+2) }
+  let imports : List ImportDecl := [⟨"test","times2",[.i64],[.i64]⟩,⟨"test","fail",[],[]⟩,
+    ⟨"test","bits",[.i32],[.i32,.f32]⟩]
+  let funcs := fixtures.zipIdx.map fun ((_, f), i) => { f with typeIdx := some (i+imports.length) }
   let types := imports.map (fun im => FuncType.mk im.params im.results) ++
     funcs.map Encoding.Spec.signature
   return { imports, funcs, types, gcTypes := types.map fun t => { comp := .func t }
@@ -44,7 +47,7 @@ def sample : Module := Id.run do
            memoryExports := [("memory",0)]
            tables := [{ min := 0 }]
            tableExports := [("__indirect_function_table",0)]
-           exports := fixtures.zipIdx.map fun ((name,_), i) => ⟨name,i+2⟩
+           exports := ⟨"bits",2⟩ :: (fixtures.zipIdx.map fun ((name,_), i) => ⟨name,i+imports.length⟩)
            memory := some { pagesMin := 1, pagesMax := some 2, data :=
              [{ offset := some 3, bytes := [1,2,3] }, { offset := some 4, bytes := [42] }] } }
 

@@ -144,5 +144,12 @@ int lx_call(lx_instance *s, const lx_function *f, uint64_t *values, size_t space
     _mm_setcsr(0x1f80);
     int status = f->entry(s, values);
     _mm_setcsr(saved);
+    if (!status) {
+        /* An exported import can return directly from the host callback. */
+        for (size_t i = 0; i < f->results; ++i) {
+            unsigned type = f->types[f->params + i];
+            if (type == 0x7f || type == 0x7d) values[i] &= UINT32_MAX;
+        }
+    }
     return status;
 }

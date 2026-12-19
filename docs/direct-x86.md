@@ -17,8 +17,9 @@ compose i64 local reads, constants and six binary operations. The
 from its linked entry through return, including the copies and the
 budget updates. [A two-function example](#a-value-live-across-a-native-call)
 proves the result, return and both budget failure paths of a caller
-with a live operand across an out-of-line call. A general theorem that every generated
-function implements its Wasm source remains open. See [the command
+with a live operand across an out-of-line call. The [restricted compiler](#which-call-proofs-come-with-an-object) requires
+a complete execution rule for every function it accepts. A general theorem
+for every function accepted by the ordinary compiler remains open. See [the command
 file proofs](#what-the-command-file-proofs-establish) before relying on
 a native command's behavior.
 
@@ -241,6 +242,68 @@ Run `make x86-pure-check` for [certificates on real artifacts](../x86/DirectX86/
 uses the stack path. `DetPlus.needs_composition` proves the automatic
 mode declines the out-of-line wrapper. Its [separate proof](#a-value-live-across-a-native-call)
 composes the inner and outer function contracts.
+
+### What reaches the linked executable?
+
+For a module with a file certificate, start with
+[Artifacts.compile_iff](../x86/DirectX86/DiskTable.lean). Assume that
+the object fits in a 64-bit file and that the source, object and
+executable satisfy [Artifacts](../x86/DirectX86/ObjectFile.lean).
+Under those hypotheses the two checks below are equivalent.
+
+- Ordinary compilation of the source bytes yields exactly the object file.
+- Compiling the decoded module yields the text **and the entry table**
+  recovered from that object.
+
+The reverse direction reconstructs the object. The forward direction
+uses [elf_injective](../x86/DirectX86/ElfText.lean) to recover both
+payloads from the section lengths. Given the same module,
+[describe_entries](../x86/DirectX86/Descriptor.lean) shows that equal
+descriptor bytes determine all the bounded function offsets. The
+reader checks that the offsets are strictly increasing and inside the
+text. The [installed contracts](../x86/DirectX86/InstalledContracts.lean)
+identify the copies of both payloads at their named symbols in the
+executable's file-backed segments. The proof checks the actual files.
+It assumes the loader maps the relevant bytes as specified, and leaves
+the C runtime's own descriptor parser outside the proof.
+
+[compile_entries](../x86/DirectX86/EntryTable.lean) identifies the
+target of each recorded function displacement with the entry of its
+index. For an invocation whose two fixups survive to the final builder,
+`indexed_call` combines this result with a decoder hit on the call. It
+recovers the callee, the caller's error exit and the check on the
+argument setup. This needs evidence of the emitter invocation and of
+preservation of the fixups. It does not infer them from a byte scan.
+
+### How to use a verified function in a caller
+
+Run `make x86-installed-proofs` to check
+[three linked programs](../x86/DirectX86/InstalledFiles.lean). The
+[execution rules](../x86/DirectX86/Execution.lean) use the same interface
+for both code generators.
+
+| Start with | Result |
+| --- | --- |
+| `Artifacts.all_calls` and successful `compilePure` | `CorrectAt` for every defined function, including private helpers |
+| `Artifacts.calls` and successful `compileObject` | `CorrectAt` at any definition satisfying `hasCallProof` |
+| `CorrectAt` and the matching function entry in the table | [CorrectAt.window](../x86/DirectX86/ExecutionWindow.lean) for a call inside a live caller |
+
+For every argument vector the proof supplies a result word independently
+of the machine setup. `WordResult.unique` identifies it at any sufficient
+Wasm fuel. The source store is unchanged. `Continues` lets the caller
+replace the call by that word above any previous operand stack tail,
+with arbitrary remaining instructions. Given a mapped frame, argument
+buffer, temporary space, restart assumptions and sufficient budget,
+Rattle reaches the caller with that same result in slot zero. A short
+budget leads to status 4 in five instructions at the function entry.
+
+The window rule starts two instructions earlier than the call instruction.
+It includes argument setup, the call, the callee, the status test and
+the following branch. On success it preserves the caller's remaining
+slots and gives the source continuation. On insufficient budget it
+reaches the error branch destination in ten instructions. An application
+still has to provide the window and its mapping, the ABI preconditions,
+and the source function lookup.
 
 ### Worked example with complete compiler equality
 
@@ -992,6 +1055,7 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
+| `x86-installed-proofs` | Recover both ELF payloads and all function entries, then derive the linked call rules |
 | `x86-pure-check` | Automatic all-function contracts and byte equality for the two proof paths |
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |

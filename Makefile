@@ -1467,7 +1467,7 @@ x86-pure-check: x86-det-proof x86-madd-proof x86-det-plus-proof
 
 .PHONY: x86-installed-proofs
 x86-installed-proofs: x86-pure-check
-	lake -d x86 -R -K leanThreads=1 build DirectX86.InstalledContracts
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ExecutionWindow
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/InstalledFiles.olean x86/DirectX86/InstalledFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.InstalledFiles
 

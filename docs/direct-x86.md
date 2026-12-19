@@ -32,9 +32,62 @@ executable, with as many independent instances as needed.
 
 ### Linux commands
 
+Run `make x86-commands` for all three programs or build them individually
+as below. The [integer running sum](../Demos/RunningSum/README.md) reads
+signed decimal integers and prints a cumulative total after each line.
+You can pipe in a whole file or type a line and see the reply before EOF.
+
 ```sh
-make x86-wasi-check
-make x86-wasi WASM=build/x86/wasi/readall.wasm X86_OUT=build/x86/copy
+make x86-sum-proof
+printf '12\n-5\n20\n' | ./build/x86/commands/sum
+```
+
+```text
+12
+7
+27
+```
+
+The [binary64 running sum](../Demos/RunningSumFp/README.md) accepts decimal
+and hexadecimal floats and prints the shortest round-tripping scientific
+notation. This example makes sequential rounding visible.
+
+```sh
+make x86-sumfp
+printf '0.1\n0.2\n-0.3\n' | ./build/x86/commands/sumfp
+```
+
+```text
+1e-1
+3.0000000000000004e-1
+5.551115123125783e-17
+```
+
+`make x86-sum-proof` builds the integer program and checks its file
+theorems. `make x86-sum` just builds the program. Both running sums
+process a final line without a newline. Invalid input stops
+the command with exit status 28 and preserves previous output. The third
+command, `./build/x86/commands/copy`, copies binary stdin to stdout using
+[WasiReadAll](../Verified/Examples/WasiReadAll.lean), with a 1,000,000-byte
+input limit.
+
+```sh
+make x86-copy
+printf 'hello\n' | ./build/x86/commands/copy
+```
+
+Use `make x86-copy-proof` for the copy proofs. Run `make x86-commands-check`
+for batch cases, interactive pipes and write errors. The target also links [test wrappers](../x86/short-io.c) with GNU
+ld's `--wrap` option to force short transfers and interruptions. On a Linux
+x86-64 build host with QEMU user mode installed, rerun
+the linked programs under emulation with
+`X86_RUNNER=qemu-x86_64 node x86/commands.mjs build/x86/commands`.
+The tests execute the binaries directly by default.
+
+To build a single command from a Wasm file, use `x86-wasi`.
+
+```sh
+make x86-wasi WASM=build/x86/commands/copy.wasm X86_OUT=build/x86/copy
 printf 'hello\n' | ./build/x86/copy
 ```
 
@@ -45,7 +98,10 @@ The guest sees its program name and the arguments following `--`. The
 default environment is empty and the default descriptors are the inherited
 standard streams. Only grant a directory whose contents the guest may
 read and change. File operations require Linux `openat2` with resolution
-beneath the directory, no symbolic links and no mount crossings.
+beneath the directory, no symbolic links and no mount crossings. Paths
+must be UTF-8. Closing descriptor 3 releases the grant. File metadata
+uses Linux `statx` and reports errno 61 for timestamps outside the
+unsigned nanosecond range.
 
 The host checks the module name and signature of each Preview 1 import.
 It implements the Linux command subset used in this repository.
@@ -86,6 +142,8 @@ limit as an anonymous mapping and exposes only the current pages. The
 [access checks](../x86/DirectX86/Memory.lean) use 64-bit effective ends
 before any load or store. Memory growth returns the previous page count
 or the i32 failure value. The call wrapper saves and restores MXCSR.
+The import bridge also restores guest rounding and subnormal handling
+after each host call, including reentrant calls.
 
 ## Supported Wasm and verification scope
 
@@ -109,22 +167,69 @@ that successful compilation uses the decoded module and that the whole
 text passed to the ELF writer partitions into instructions accepted by
 Rattle's strict decoder. This is a decoding guarantee. Semantic proofs
 cover the selected register bodies and fixed-input examples below.
-The remaining lowering rules, object layout, system linker, general
-function frames, callbacks and Linux host are tested on native hardware.
+[Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
+decoded instructions occupy exactly the slice starting at offset 64 of
+the returned object, up to the length of the generated code. Its layout
+lemma also accounts for padding before the descriptor.
+
+[Object.compiled_control](../x86/DirectX86/Artifact.lean) proves that each
+function entry in the image begins a Rattle instruction in that slice.
+For every recorded fixup, the four final bytes interpreted as a signed
+little-endian displacement from the end of the field reach the assigned
+label, also an instruction start. The proof partitions the bytes on both
+sides of the instruction. It does not establish that the compiler chose
+the right Wasm label or recorded every branch.
+
+### What the command file proofs establish
+
+`make x86-sum-proof x86-copy-proof` builds both commands and reruns the kernel
+checks against the files on disk. Reading those files during elaboration
+is a trust boundary. Each proof identifies the module by decoding the
+Wasm input, then uses the corresponding command theorem. The links in
+the table lead to the proofs that read each file.
+
+| Wasm file | Behavioral conclusion and assumptions |
+| --- | --- |
+| [sum.wasm](../x86/DirectX86/SumFile.lean) | `wasm_stdout` proves eventual accepted exit and the cumulative decimal totals of the valid input prefix. It uses the stream host specification, input bounds, heap room and accepted exits of [the integer theorem](../Demos/RunningSum/Correct.lean). |
+| [copy.wasm](../x86/DirectX86/CopyFile.lean) | `wasm_copy` proves the copy and exit status under the modeled Linux shim with sufficient allocation budget, successful reads and writes that make progress. |
+
+Each `linked` theorem also compares the actual relocatable object with
+its linked Linux executable. The [link proof](../x86/DirectX86/LinkProof.lean)
+reads ELF64 headers and global symbols. It establishes byte equality for
+the entire code and descriptor at `lx_code` and `lx_info` in file-backed
+read/execute and read-only load segments. It requires an unstripped ELF
+with those symbols. It makes no claim about subsequent loader actions.
+
+[The interface proof](../x86/DirectX86/CommandProof.lean) checks each
+command’s Preview 1 import order and exported `_start` index against the
+linked descriptor. It accounts for the variable-length active data
+segments, the function table, the three import signatures and names,
+and the nullary entry. Each `wired` theorem also compares the first 66
+bytes at `lx_code` with the compiler’s three import stubs in order.
+
+The proofs leave two gaps for these commands. The kernel has no
+proof equating the complete on-disk object with the result of evaluating
+`compileObject` on its input. The general translation, call frames and
+C host also lack an execution refinement from x86 to Wasm. The native
+command runs provide empirical coverage of these steps.
 
 ## Checks
 
 Run `make x86-check` for the complete x86 suite. It needs Node.js for
-the WASI and object-byte checks. The individual targets are also available.
+the differential, command and object-byte checks. The individual targets
+are also available.
 
 | Target | Coverage |
 | --- | --- |
 | `x86-rattle`, `x86-object` | Checked Lean build, decoder and assembler tests, proof audit |
-| `x86-scalars` | 13,565 native outcomes against Talos, including traps, rounding, infinities, signed zeros and NaNs |
-| `x86-state` | Control flow, imports, exports, recursion, stack exhaustion, memory, globals, isolation and malformed inputs |
+| `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
+| `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |
 | `x86-modules` | 2,033 comparisons with Lean across eight modules, 9,216 with Node’s Wasm engine across six of them, and array tests in a ninth module |
+| `x86-module-proofs` | Recompilation of four named exports, linked function and body bytes, all-input register semantics and axiom audit |
 | `x86-wasi-check` | Six LeanExe commands plus bounds, signature, descriptor and path checks |
-| `x86-functions` | 538 calls to four standalone register functions and a proof audit |
+| `x86-sum-proof`, `x86-copy-proof` | File proofs for each command with axiom audits |
+| `x86-commands-check` | 45 running-sum cases under both ordinary and interrupted short I/O, interactive replies, write errors and a binary copy |
+| `x86-functions` | All-input return proofs for four function files and their linked symbols, 538 native calls and a proof audit |
 | `x86-examples` | Fixed-input ELF execution, file theorems and proof audits |
 
 ## Specializing word functions
@@ -232,9 +337,26 @@ user-mode settings. The rule does not verify an arbitrary C caller.
 `Native.selected_correct` in that file connects each selected module body
 to the standalone bytes preceding the final `ret` and to the Talos result.
 The four runtime theorems prove selection on the corresponding source
-modules. [The byte comparison](../x86/check-bodies.mjs) also checks the
-actual object text against the four standalone bodies. The module uses its
-own result-copying epilogue after that shared instruction sequence.
+modules. [The file theorems](../x86/DirectX86/FunctionFiles.lean) identify
+the actual Wasm input, standalone binary and corresponding function
+symbol of the linked `functions` executable. Each theorem fixes one
+instruction sequence, including the return, for all input words. The
+calling assumptions still apply.
+
+For the multi-function executables, run `make x86-module-proofs`.
+[The module file proofs](../x86/DirectX86/ModuleFiles.lean) read the Wasm,
+object and linked executable. They use the export name, index, scalar
+signature and adjacent function offsets in the linked descriptor to
+isolate the whole function. Lean recompiles that function in isolation
+and checks all its bytes, including its frame, result copy and exit paths.
+The proof locates the inner register code by the length of the prologue
+and parameter loads. A second copy elsewhere cannot satisfy this check.
+
+The all-input `Computes` theorem applies to the inner sequence with its
+arguments in registers and the modeled stack and continuation. The
+surrounding frame and C runtime have no such execution proof.
+[The independent byte comparison](../x86/check-bodies.mjs) checks the
+same register bodies in the relocatable objects.
 
 ### Static executables
 
@@ -246,8 +368,10 @@ by 15 bytes even when the immediate values are symbolic.
 successful translation of Wasm bytes. For Poly at zero,
 [the file theorem](../x86/DirectX86/PolyFile.lean) connects the actual
 `build/x86/poly.wasm` and `build/x86/poly.elf` to the translation and
-the output `-7` followed by a newline. The target rechecks both files on
-every run. Reading the files at elaboration is a trust boundary.
+the output `-7` followed by a newline. [The other file theorems](../x86/DirectX86/ChoiceFiles.lean)
+cover `sq 7`, `sumSq 3 4` and `clamp 7 2 6`. They prove that the ELF files
+print `49`, `25` and `6` respectively, each followed by a newline.
+The targets recheck the files on every run.
 
 Rattle's [Ready and PrintsWhenRun](https://github.com/jsmorph/rattle/blob/5d183d901ed6d3ff197fd88c2165311472d484e1/x86-model/x86-demo/X86Demo/Compiler.lean)
 require valid host settings and launch parameters, permission for `write`

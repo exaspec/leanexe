@@ -140,6 +140,10 @@ Use `LeanExe.X86.Native.checked_region` to pair a successful balanced compilatio
 
 ## From an ordinary compilation to all the calls
 
+For a module-wide check, use `LeanExe.X86.Native.Image.verifyCalls_iff` to specialize to any index with a function lookup. It also gives the converse when proving acceptance. This avoids repeating the argument about pairing definitions with their indices.
+
+For long bodies, keep the structural recursion in the proof. The invariant in `LeanExe.X86.Slot.Linear.collect_eq` composes a reversed prefix with the analysis of the remaining program at the prefix's final height. This covers rejection anywhere in the suffix. As in [compiled folds](../linear-compiled-folds/README.md), register `LeanExe.X86.Slot.Linear.analyze_eq_analyzeTR` before the first compiled caller.
+
 Find the actual builder at function entry with `LeanExe.X86.Native.Object.compiled_origins`. The register path checks the Wasm body but emits different code. On the stack path `LeanExe.X86.Native.Origin.resume` lets a balanced stage continue at exactly the builder reached in the compiler proof. For an example of composing a local write with an enclosing block, see `LeanExe.X86.Loop.composed_scan`.
 
 For a function that overwrites its parameters, the scratch vector also represents the current parameter list. `LeanExe.X86.Slot.Linear.arguments_put` handles a parameter update and `LeanExe.X86.Slot.Linear.values_put` shows when the live operands survive. The binary rule reads the left operand below the right operand. Use `LeanExe.X86.Slot.Linear.analyze_ok` for prefixes or `LeanExe.X86.Slot.Linear.validate_ok` for an entire function. These proofs quantify over the initial vector. When the incoming values in non-parameter slots differ, use `LeanExe.X86.Slot.WordFlow.call` and uniqueness of the source result as in `LeanExe.X86.Link.image_flow`.

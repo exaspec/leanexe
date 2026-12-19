@@ -25,6 +25,18 @@ def Image.verifyCall (im : Image) (m : Wasm.Module) (i : Nat) (fn : Wasm.Functio
 def Image.verifyCalls (im : Image) (m : Wasm.Module) : Bool :=
   m.imports.isEmpty && m.funcs.zipIdx.all fun (fn, i) => im.verifyCall m i fn
 
+/-- Every definition is checked, independently of the export table. -/
+theorem Image.verifyCalls_iff {m : Wasm.Module} {im : Image} :
+    im.verifyCalls m = true ↔ m.imports = [] ∧
+      ∀ i fn, m.funcs[i]? = some fn → im.verifyCall m i fn = true := by
+  rw [verifyCalls, Bool.and_eq_true, List.isEmpty_iff, List.all_eq_true]
+  refine and_congr_right fun _ => ⟨fun all i fn h => ?_, ?_⟩
+  · exact all (fn, i) (List.mk_mem_zipIdx_iff_getElem?.mpr h)
+  · rintro each ⟨fn, i⟩ mem
+    exact each i fn (List.mk_mem_zipIdx_iff_getElem?.mp mem)
+
+#print axioms Image.verifyCalls_iff
+
 def Object.compileVerified (src : ByteArray) : Except String ByteArray := do
   let (m, im) ← fromWasm src
   if im.verifyCalls m then
@@ -56,8 +68,7 @@ theorem Image.all_calls {m : Wasm.Module} {im : Image} {exe : Disk} {code : Nat}
     ∀ i fn, m.funcs[i]? = some fn → ImageCall m im.code im.entries exe code i fn := by
   intro i fn lookup
   exact Image.call image same lookup
-    (List.all_eq_true.mp (Bool.and_eq_true _ _ |>.mp ok).2 (fn, i)
-      (List.mk_mem_zipIdx_iff_getElem?.mpr lookup))
+    ((Image.verifyCalls_iff.mp ok).2 i fn lookup)
 
 #print axioms Image.call
 #print axioms Image.all_calls

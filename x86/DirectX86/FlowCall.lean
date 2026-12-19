@@ -55,7 +55,7 @@ def checkFlow (text : ByteArray) (entries : Array Nat) (idx k n : Nat) (body : L
     off + (exitAt k body + 21) == stop &&
       readWord text (off+34) / 8 == n && k < n &&
       (List.range k).all Copy.checkArg && Copy.checkResult k &&
-      ((text.data.toList.drop (off+38)).take bytes.length == bytes)
+      ((text.extract (off+38) (off+38+bytes.length)).data.toList == bytes)
   | none => false
 
 def ImageCall (m : Wasm.Module) (text : ByteArray) (entries : Array Nat) (e : Disk)
@@ -78,7 +78,9 @@ theorem image_flow {m : Wasm.Module} {text : ByteArray} {e : Disk} {code : Nat}
     ImageCall m text entries e code i fn := by
   obtain ⟨off, entry, room, fit, frame, reject⟩ := image_frame image installed lookup
   refine ⟨off, entry, room, fit, reject, ?_⟩
-  simp only [checkFlow, entry, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at ok
+  simp only [checkFlow, entry, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq,
+    ByteArray.data_extract, Array.toList_extract, List.extract_eq_take_drop,
+    Nat.add_sub_cancel_left] at ok
   obtain ⟨⟨⟨⟨⟨stop, size⟩, space⟩, get⟩, put⟩, same⟩ := ok
   have within : off+38 + (argumentsBytes k ++ (body ++ Copy.normalBytes k)).length ≤ text.size := by
     have extent : exitAt k body = 38 + (15*k + body.length + 39) := rfl

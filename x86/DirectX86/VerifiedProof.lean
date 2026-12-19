@@ -63,7 +63,7 @@ theorem compileVerified_correct {src obj : ByteArray} (result : compileVerified 
   obtain ⟨m, _, _, decoded, _⟩ := compileObject_decoded ordinary
   obtain ⟨im, info, image, desc, file, bytes, _⟩ := compiled_payload decoded ordinary
   have ok := all m im decoded image
-  have empty := List.isEmpty_iff.mp (Bool.and_eq_true _ _ |>.mp ok).1
+  have empty := (Image.verifyCalls_iff.mp ok).1
   exact ⟨ordinary, m, im, info, decoded, empty, image, desc, file, bytes,
     fun _ _ installed => Image.all_calls image ok (bytes.symm.trans installed.symm)⟩
 
@@ -85,7 +85,7 @@ theorem Artifacts.verified_calls {src : ByteArray} {m : Wasm.Module} {o e : Disk
   obtain ⟨_, _, code, _, _, _, _, loc, _, same, _⟩ := files.installed
   have len : o.text.size = o.length 1 := by simp [Disk.text, Disk.bytes]
   rw [← len] at same
-  exact ⟨List.isEmpty_iff.mp (Bool.and_eq_true _ _ |>.mp ok).1, entries, code, table, loc,
+  exact ⟨(Image.verifyCalls_iff.mp ok).1, entries, code, table, loc,
     fun i fn lookup _ => (Image.all_calls image ok same i fn lookup).correct⟩
 
 #print axioms Artifacts.verified_calls

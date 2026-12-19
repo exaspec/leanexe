@@ -20,6 +20,46 @@ def analyze (k n : Nat) : Nat → Wasm.Program → Option Effect
     let b ← analyze k n a.height p
     return a.thenDo b
 
+/-- The accumulator stores code in reverse order so a long sequence needs
+neither pending calls nor repeated appends to the growing prefix. -/
+def collect (k n : Nat) : Effect → Wasm.Program → Option Effect
+  | a, [] => some { a with code := a.code.reverse }
+  | a, i :: p =>
+    match parse i with
+    | none => none
+    | some op =>
+      match check k n op a.height with
+      | none => none
+      | some b => collect k n ⟨b.height, List.reverseAux b.code a.code, max a.peak b.peak,
+          a.steps + b.steps⟩ p
+
+theorem collect_eq (k n : Nat) (a : Effect) (p : Wasm.Program) :
+    collect k n a p =
+      (analyze k n a.height p).map ({ a with code := a.code.reverse }.thenDo ·) := by
+  induction p generalizing a with
+  | nil => simp [collect, analyze, Effect.thenDo]
+  | cons i p ih =>
+    cases found : parse i with
+    | none => simp [collect, analyze, found]
+    | some op =>
+      cases checked : check k n op a.height with
+      | none => simp [collect, analyze, found, checked]
+      | some b =>
+        simp only [collect, analyze, found, checked, bind, Option.bind, ih]
+        cases analyze k n b.height p <;>
+          simp [Effect.thenDo, List.reverse_append, List.append_assoc, Nat.max_assoc, Nat.add_assoc]
+
+def analyzeTR (k n h : Nat) (p : Wasm.Program) : Option Effect :=
+  collect k n ⟨h, [], 0, 0⟩ p
+
+@[csimp] theorem analyze_eq_analyzeTR : @analyze = @analyzeTR := by
+  funext k n h p
+  rw [analyzeTR, collect_eq]
+  change analyze k n h p = (analyze k n h p).map _
+  cases analyze k n h p <;> simp [Effect.thenDo]
+
+#print axioms analyze_eq_analyzeTR
+
 variable {k n h : Nat} {p : Wasm.Program} {a : Effect}
 
 theorem analyze_ok (m : Wasm.Module) (ok : analyze k n h p = some a) :

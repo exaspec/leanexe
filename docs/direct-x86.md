@@ -320,7 +320,10 @@ tees, constants, addition, subtraction, multiplication, AND, OR, XOR,
 This rule requires i64 parameters, no extra locals and one i64 result.
 The analysis checks stack depth, local indices, slot bounds and instruction
 encodings. It compares the argument moves, entire body and result moves
-to the emitted text. A failed check rejects the module.
+to the corresponding slice of emitted text. A failed check rejects the
+module. [Image.verifyCalls_iff](../x86/DirectX86/Verified.lean) states
+the exact criterion using function indices. Hiding an unsupported
+definition from the export table cannot make the check pass.
 
 [Linear.analyze_ok](../x86/DirectX86/LinearProgram.lean) proves the
 analysis sound by induction on the program. The intermediate vector
@@ -331,6 +334,12 @@ contents. `Linear.validate_ok` uses the final stack height to obtain
 uses the checked window and the compiler's frame proof to extend this
 body theorem through the machine return. No test arguments or expected
 answers enter the validation.
+
+The compiled checker accumulates bytes in reverse order and reverses
+them once at the end. `Linear.analyze_eq_analyzeTR` proves that this
+tail-recursive implementation returns exactly the same optional effect
+as the recursive specification, including byte order, stack height,
+peak slot count, step count and failure.
 
 [Object.verified_passes](../x86/DirectX86/LinearPass.lean) states the
 result with the intermediate compiler states exposed. One successful

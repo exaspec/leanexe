@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Object
+public import DirectX86.Dispatch
 public import DirectX86.LinkProof
 public import DirectX86.File
 public import Verified.Wasi.ABI
@@ -86,5 +87,30 @@ theorem wired {m : Wasm.Module} {o e : Disk} {start : Nat}
   next => contradiction
 
 #print axioms wired
+
+/-- The compiler emits the instruction bytes proved in Dispatch for each
+of the three Preview 1 imports. -/
+theorem slice (idx : Fin 3) :
+    stubs.map (fun block => (block.drop (22 * idx.val)).take 22) = some (Dispatch.stub idx) := by
+  revert idx
+  decide +kernel
+
+/-- Resolve the linked code through the descriptor, then execute the exact
+22-byte slice for any of the three imports. -/
+def Dispatches (o e : Disk) (start : Nat) : Prop :=
+  ∃ code entry, interfaceAt o e start = some (code, entry) ∧
+    ∀ idx : Fin 3, Dispatch.Handles idx
+      (((fileBytes (e.read code 66) 66).drop (22 * idx.val)).take 22)
+
+theorem Wired.dispatch {m : Wasm.Module} {o e : Disk} {start : Nat}
+    (h : Wired m o e start) : Dispatches o e start := by
+  obtain ⟨_, _, code, entry, here, eq⟩ := h
+  refine ⟨code, entry, here, fun idx => ?_⟩
+  have found := slice idx
+  rw [eq, Option.map_some, Option.some.injEq] at found
+  rw [found]
+  exact Dispatch.handles idx
+
+#print axioms Wired.dispatch
 
 end LeanExe.X86.Command

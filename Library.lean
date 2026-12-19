@@ -321,6 +321,7 @@ public import Library.Numerics.Poisson.Rectangle.Checker.Compiled
 public import Library.Numerics.Helmholtz.Checker.Compiled
 public import Library.Numerics.Poisson.Network.Compiled
 public import Library.Numerics.Poisson.Fno.Compiled
+public import Library.Numerics.Poisson.Comparison.Compiled
 public import Library.Numerics.Interval.Jets.Compiled
 public import Library.Numerics.Interval.AffineForms.Compiled
 public import Library.Numerics.Interval.Relaxation.Compiled
@@ -384,6 +385,10 @@ public import Library.Numerics.Poisson.Network.Proof
 public import Library.Numerics.Poisson.Network.Accept
 public import Library.Numerics.Poisson.Network.Example
 public import Library.Numerics.Poisson.Fno.Example
+public import Library.Numerics.Poisson.Comparison.Real
+public import Library.Numerics.Poisson.Comparison.Proof
+public import Library.Numerics.Poisson.Comparison.Example
+public import Library.Numerics.Poisson.Comparison.Meshes
 public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact

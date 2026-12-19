@@ -32,6 +32,7 @@ libpoisson2:verified-cases-poisson2
 libhelmholtz:verified-cases-helmholtz
 libpoissonnet:verified-cases-poissonnet
 libpoissonfno:verified-cases-poissonfno
+libpoissoncmp:verified-cases-poissoncmp
 libjets:verified-cases-jets
 libintegration:verified-cases-integration
 libfouriercoeff:verified-cases-fouriercoeff

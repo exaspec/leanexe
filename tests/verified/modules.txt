@@ -175,6 +175,7 @@ Library.Numerics.Poisson.Rectangle.Checker.Compiled:Library.Numerics.Poisson.Rec
 Library.Numerics.Helmholtz.Checker.Compiled:Library.Numerics.Helmholtz.Checker.compiled.module:libhelmholtz
 Library.Numerics.Poisson.Network.Compiled:Library.Numerics.Poisson.Network.compiled.module:libpoissonnet
 Library.Numerics.Poisson.Fno.Compiled:Library.Numerics.Poisson.Fno.compiled.module:libpoissonfno
+Library.Numerics.Poisson.Comparison.Compiled:Library.Numerics.Poisson.Comparison.compiled.module:libpoissoncmp
 Library.Numerics.Interval.Jets.Compiled:Library.Numerics.Interval.Jets.compiled.module:libjets
 Library.Numerics.Interval.AffineForms.Compiled:Library.Numerics.Interval.AffineForms.compiled.module:libforms
 Library.Numerics.Interval.Relaxation.Compiled:Library.Numerics.Interval.Relaxation.compiled.module:librelax

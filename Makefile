@@ -34,7 +34,7 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 # The tests of make check, the longest first, since make -j starts them in this order.
 CHECK = runner-check float-bits burgers-benchmark clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral fourierlayer fno cells \
-  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno helmholtz conjunction talos script-host \
+  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno poissoncmp helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
@@ -50,7 +50,7 @@ check: build
 # fno, forms, fourierlayer, fouriercoeff, gausslegendre, heat, helmholtz, integration,
 # integration-adaptive, jets, ks, linalgaffine, linalgchannel, linalgcontraction, linalginflated,
 # linalginflatedaffine, linalginflatedmatmul, linalginflatedmidrad, linalginterval, poisson,
-# poisson2, poissonfno, poissonnet, relax, and simpson run WORKERS calls of the Wasmtime host at a
+# poisson2, poissoncmp, poissonfno, poissonnet, relax, and simpson run WORKERS calls of the Wasmtime host at a
 # time, linerating runs WORKERS of the
 # console's test files at a time, and with WORKERS at 1 the Wasmtime host compiles each module on
 # one thread.  make errorfree WORKERS=6 runs one test with six workers.
@@ -385,6 +385,19 @@ poissonfno: emit-libpoissonfno emit-fno
 	for f in bound residual boundary status valid; do \
 	  uv run tests/poissonfno/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
 	    build/verified/libpoissonfno.wasm build/verified/fno.wasm --fault $$f; \
+	done
+
+# The comparison checker's reports in Wasmtime against its specification: the outward-rounded
+# tests and words transcribed in binary64, and the other clauses in rational arithmetic, with the
+# exact solutions of polynomial forcings, on the example family on meshes of 1 to 1024 cells, random
+# quadratic forcings and polynomial candidates with proposals from the discrete systems, wrong
+# interior and boundary proposals, both sides of the exact threshold 1/50, scaled, overflowing,
+# subnormal, and signed-zero words, and invalid arrays of each kind; then with eight seeded faults,
+# each of which the check must detect.  Needs uv and the Wasmtime host.
+poissoncmp: emit-libpoissoncmp
+	uv run tests/poissoncmp/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissoncmp.wasm
+	for f in bound nodal residual status valid accept unconfirmed node; do \
+	  uv run tests/poissoncmp/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissoncmp.wasm --fault $$f; \
 	done
 
 # The Helmholtz checker's reports in Wasmtime against its specification, in rational
@@ -1345,7 +1358,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
   module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral fourierlayer fno cells \
-  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno helmholtz conjunction talos script-host \
+  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno poissoncmp helmholtz conjunction talos script-host \
   slew-edges isla m7-isla $(ISLA:%=isla-%) \
   $(M7ISLA:%=m7-isla-%) \
   rv32-isla $(RV32ISLA:%=rv32-isla-%) running-sum running-sumfp pump-build pump wasi-process orderbook native-verified \

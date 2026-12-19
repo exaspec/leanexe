@@ -180,6 +180,7 @@ libpoisson2:Library.Numerics.Poisson.Rectangle.Checker.Compiled:Library/Numerics
 libhelmholtz:Library.Numerics.Helmholtz.Checker.Compiled:Library/Numerics/Helmholtz/Checker/File.lean
 libpoissonnet:Library.Numerics.Poisson.Network.Compiled:Library/Numerics/Poisson/Network/File.lean
 libpoissonfno:Library.Numerics.Poisson.Fno.Compiled:Library/Numerics/Poisson/Fno/File.lean
+libpoissoncmp:Library.Numerics.Poisson.Comparison.Compiled:Library/Numerics/Poisson/Comparison/File.lean
 libjets:Library.Numerics.Interval.Jets.Compiled:Library/Numerics/Interval/Jets/File.lean
 libforms:Library.Numerics.Interval.AffineForms.Compiled:Library/Numerics/Interval/AffineForms/File.lean
 librelax:Library.Numerics.Interval.Relaxation.Compiled:Library/Numerics/Interval/Relaxation/File.lean

@@ -1,7 +1,6 @@
 module
 
 public import Demos.LearnedPerturbation.Example
-public import Library.Numerics.Fourier.Layer.Example
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 
 @[expose] public section
@@ -22,8 +21,12 @@ and imaginary parts or of the frequencies in `b` would make it false.
 `phaseP` has the imaginary multiplier -1 at frequency 1, and `V phaseP harm x = tanh (sin(2πx)/4)`,
 which is `tanh (1/4) > 0` at `x = 1/4`.  The arrays with the same word at frequency -1
 (`mirrorP`), in the real part (`swapP`), or with the opposite sign (`flipP`) give `-tanh (1/4)`, 0,
-and `-tanh (1/4)` there.  For this even input, the coefficients at the frequencies 1 and -1 are equal,
-so the frequency's reversal and the multiplier's conjugation have the same effect.
+and `-tanh (1/4)` there, and `B_altered` states their coefficients.  The coefficients of a real input
+satisfy `ζ_(-k) = conj ζ_k`, so the operator depends on the multipliers at the frequencies 1 and -1
+only through `R_1 + conj R_(-1)`, as `V_path` shows: for every real input, a reversal of the
+frequencies and a conjugation of the multiplier have the same effect, and `mirrorP` and `flipP`
+agree.  The input is even, so these tests do not check the sign of the exponent in `coeff`, which
+the library's tests of the coefficient fix.
 -/
 
 namespace LearnedPerturbation
@@ -57,6 +60,22 @@ theorem continuous_harm : Continuous harm := by
     fun t => (sub_pos.mpr (half_cos_mem t).2).ne').sqrt.log
     fun t => (Real.sqrt_pos.mpr (hpos t)).ne'
 
+/-- `∫₀¹ e^(2πims) ds` is 1 for `m = 0` and 0 for every other integer `m`. -/
+theorem integral_mode (m : ℤ) :
+    ∫ s in (0 : ℝ)..1, Complex.exp (2 * Real.pi * Complex.I * m * s) = if m = 0 then 1 else 0 := by
+  split_ifs with hm
+  · subst hm
+    simp
+  · have hc : (2 * Real.pi * Complex.I * m : ℂ) ≠ 0 := by
+      have : (m : ℂ) ≠ 0 := by exact_mod_cast hm
+      have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+      exact mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hpi) Complex.I_ne_zero) this
+    have h := integral_exp_mul_complex (a := 0) (b := 1) hc
+    rw [show (2 * Real.pi * Complex.I * m : ℂ) * ((1 : ℝ) : ℂ) = (m : ℂ) * (2 * Real.pi * Complex.I) by
+      push_cast; ring, Complex.exp_int_mul_two_pi_mul_I] at h
+    simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, sub_self, zero_div] at h
+    exact h
+
 /-- The coefficients of `cos(2πt)/2` on `[0, 1]`: 1/4 at the frequencies 1 and -1, 0 elsewhere. -/
 theorem coeff_half_cos (k : ℤ) :
     coeff (fun t => Real.cos (2 * Real.pi * t) / 2) 1 k = if k = 1 ∨ k = -1 then 1 / 4 else 0 := by
@@ -87,7 +106,7 @@ theorem coeff_half_cos (k : ℤ) :
   rw [intervalIntegral.integral_congr fun s _ => h s, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
       (Continuous.intervalIntegrable (by fun_prop) _ _),
-    Library.Numerics.Fourier.Layer.integral_mode, Library.Numerics.Fourier.Layer.integral_mode]
+    integral_mode, integral_mode]
   by_cases h1 : k = 1
   · subst h1
     norm_num
@@ -272,6 +291,30 @@ theorem term_phase : term phaseP 0 0 (600 + 17) 33 = -1 ∧ term phaseP 0 0 (72 
   simp only [phaseP, term_path hl hh, par_pathW (show 72 ≤ 617 ∧ 617 < 1128 by norm_num) nan_neg_one]
   norm_num [value_neg_one]
 
+/-- The coefficients of an array with one multiplier word `w` at `q`, at mode index `m < 33`: the
+real part is `w` exactly when `q = 72 + m`, and the imaginary part exactly when `q = 600 + m`. -/
+theorem B_pathW {q : ℕ} (hq : 72 ≤ q ∧ q < 1128) {w : UInt64} (hw : Wasm.IEEE64.isNaN w = false)
+    {m : ℕ} (hm : m < 33) :
+    (B (ofWords (pathW q w)) 0 0 m).re = (if 72 + m = q then value w else 0) ∧
+      (B (ofWords (pathW q w)) 0 0 m).im = (if 600 + m = q then value w else 0) := by
+  obtain ⟨hr, hi⟩ := B_path (low_pathW hq hw) (high_pathW hq hw) m
+  have h1 : ¬(72 + m = 0 ∨ 72 + m = 16 ∨ 72 + m = 1128 ∨ 72 + m = 1168) := by omega
+  have h2 : ¬(600 + m = 0 ∨ 600 + m = 16 ∨ 600 + m = 1128 ∨ 600 + m = 1168) := by omega
+  rw [hr, hi, par_pathW hq hw, par_pathW hq hw, ite_eq_right h1, ite_eq_right h2]
+  exact ⟨rfl, rfl⟩
+
+/-- The altered arrays' coefficients: the word -1 at frequency -1 (`mirrorP`), in the real part
+(`swapP`), and the word 1 (`flipP`). -/
+theorem B_altered : B mirrorP 0 0 15 = -Complex.I ∧ B mirrorP 0 0 17 = 0 ∧
+    B swapP 0 0 17 = -1 ∧ B flipP 0 0 17 = Complex.I := by
+  have m15 := B_pathW (q := 615) (by norm_num) nan_neg_one (m := 15) (by norm_num)
+  have m17 := B_pathW (q := 615) (by norm_num) nan_neg_one (m := 17) (by norm_num)
+  have s17 := B_pathW (q := 89) (by norm_num) nan_neg_one (m := 17) (by norm_num)
+  have f17 := B_pathW (q := 617) (by norm_num) nan_one (m := 17) (by norm_num)
+  norm_num [value_neg_one, value_one] at m15 m17 s17 f17
+  refine ⟨Complex.ext ?_ ?_, Complex.ext ?_ ?_, Complex.ext ?_ ?_, Complex.ext ?_ ?_⟩ <;>
+    simp [mirrorP, swapP, flipP, m15, m17, s17, f17]
+
 /-- `V phaseP harm x = tanh (sin(2πx)/4)`. -/
 theorem V_phase (x : ℝ) : V phaseP harm x = Real.tanh (Real.sin (2 * Real.pi * x) / 4) := by
   rw [phaseP, V_path (low_pathW (by norm_num) nan_neg_one) (high_pathW (by norm_num) nan_neg_one)]
@@ -322,6 +365,7 @@ theorem phase_separates :
   exact ⟨neg_neg_of_pos tanh_quarter_pos, rfl, neg_neg_of_pos tanh_quarter_pos,
     V_phase_quarter.2⟩
 
+#print axioms integral_mode
 #print axioms coeff_half_cos
 #print axioms spectralSum_half_cos
 #print axioms V_path
@@ -331,6 +375,8 @@ theorem phase_separates :
 #print axioms continuous_harm
 #print axioms B_phase
 #print axioms term_phase
+#print axioms B_pathW
+#print axioms B_altered
 #print axioms V_phase
 #print axioms V_phase_quarter
 #print axioms V_mirror_quarter

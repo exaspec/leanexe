@@ -24,7 +24,7 @@ Floating-point models of the network checked the bound, the author's before the 
 
 ## The phase test
 
-The first two reviews found that no test reached an imaginary multiplier or a nonzero frequency, and the theorem depends on the multipliers only through `Σ_m ‖B‖²`, which an exchange of the real and imaginary parts or of the frequencies leaves unchanged.  `Phase.lean` computes the network exactly on one path whose only multiplier is the imaginary part -1 at frequency 1.  The input `artanh (cos(2πt)/2)`, continuous since `|cos/2| ≤ 1/2`, becomes the harmonic `cos(2πt)/2` after the first tanh by Mathlib's `Real.tanh_artanh`, so the Fourier layer sees two coefficients, 1/4 at the frequencies 1 and -1.  `coeff_half_cos` follows the library's `coeff_sin` with `integral_mode`, and `Finset.sum_eq_add_of_mem` keeps the two modes of the spectral sum.
+The review of the final statements found that no test reached an imaginary multiplier or a nonzero frequency, and the theorem depends on the multipliers only through `Σ_m ‖B‖²`, which an exchange of the real and imaginary parts or of the frequencies leaves unchanged.  `Phase.lean` computes the network exactly on one path whose only multiplier is the imaginary part -1 at frequency 1.  The input `artanh (cos(2πt)/2)`, continuous since `|cos/2| ≤ 1/2`, becomes the harmonic `cos(2πt)/2` after the first tanh by Mathlib's `Real.tanh_artanh`, so the Fourier layer sees two coefficients, 1/4 at the frequencies 1 and -1.  `coeff_half_cos` follows the proof of the library's `coeff_sin`.  The module restates the mode integral of the library's example of the Fourier layer, so that it imports only the earlier modules of this directory and Mathlib, and `Finset.sum_eq_add_of_mem` keeps the two modes of the spectral sum.
 
 `V_path` holds for every array that has the path's weights and arbitrary multipliers, and states the operator as the tanh of `((p(89) + p(87)) cos 2πx - (p(617) - p(615)) sin 2πx)/4`, which fixes the roles of the real and imaginary parts and the signs of both frequencies.  `V_harm_B` restates it with the coefficients `B P 0 0 17` and `B P 0 0 15`, so the test reaches the perturbation theorem's definitions as well as the network.  At `x = 1/4` the cosine vanishes and the sine is 1, so the correct array gives `tanh (1/4) > 0`, the frequency -1 or the opposite sign gives `-tanh (1/4)`, and the real part gives 0.  A floating-point model with quadrature of the coefficients gave the same four values before the proof.
 
@@ -43,4 +43,14 @@ Two agents that did not write the proofs reviewed the statements against the req
 | The main theorem uses only `Σ_m ‖B‖²`, so it cannot detect reversed frequencies. | `b_eq_multAt` ties `b` to `multAt` at frequency `m - 16`. |
 | The hypothesis `m < 33` of `mult_eq_multAt` and `b_eq_multAt` was unnecessary. | Removed. |
 | The docstring of `Fourier.lean` called `coeff` the network's coefficient. | It names the integration library's `coeff`, which the network uses. |
-| No test exercises an imaginary multiplier or a nonzero frequency. | `Phase.lean` (below). |
+| No test exercises an imaginary multiplier or a nonzero frequency. | `Phase.lean` (above). |
+
+A third agent reviewed the statements of `Phase.lean` with the proofs removed, after deriving the network's value on the path arrays from the layer definitions and checking it with its own quadrature of the coefficients.  It found every statement correct and one explanation wrong.
+
+| Finding | Disposition |
+|---|---|
+| The docstring explained the equal effect of a reversed frequency and a conjugated multiplier by the evenness of the input; it holds for every real input, since `ζ_(-k) = conj ζ_k` makes the operator depend on `R_1 + conj R_(-1)` only. | The docstring and the README state the reason and that the even input leaves the sign of the exponent in `coeff` to the library's tests of the coefficient. |
+| The altered arrays' coefficients `B` were implied by `B_path` but not stated. | `B_pathW` and `B_altered`. |
+| The module imported the library's example of the Fourier layer for one lemma. | The mode integral is restated in the module. |
+| A transposition of the channels or an error in the joint entries at a nonzero frequency would pass, since the path uses channel 0 and the tests read `B P 0 0 m`. | Outside this test; `b_eq_multAt`, `B_joint_row`, and `B_corner` cover them for every array. |
+

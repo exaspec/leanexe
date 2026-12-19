@@ -1452,6 +1452,13 @@ x86-sum x86-sumfp x86-copy:
 x86-commands:
 	$(MAKE) x86-sum x86-sumfp x86-copy -j1
 
+# Recheck the proofs against the files written by this build.
+.PHONY: x86-sum-proof
+x86-sum-proof: x86-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof LeanExe.Pipeline.FileBytes Demos.RunningSum.Correct
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/SumFile.olean x86/DirectX86/SumFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.SumFile
+
 x86-commands-check: x86-commands
 	$(X86_LEAN) --run tests/running-sum/Cases.lean $(X86_COMMANDS)/sum-cases
 	$(X86_LEAN) --run tests/running-sumfp/Cases.lean $(X86_COMMANDS)/sumfp-cases

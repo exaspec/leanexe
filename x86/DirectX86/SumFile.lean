@@ -1,6 +1,10 @@
 import Demos.RunningSum.Correct
-import DirectX86.LinkProof
+import DirectX86.CommandProof
 import LeanExe.Pipeline.FileBytes
+
+-- Point file_theorems at the existing encoding lemmas so the kernel
+-- compares the file in parts without re-evaluating the whole encoder.
+abbrev Demos.RunningSum.command.module := Demos.RunningSum.module
 
 namespace LeanExe.X86.SumFile
 open LeanExe.X86.Link
@@ -8,7 +12,7 @@ open LeanExe.X86.Link
 set_option maxRecDepth 100000
 set_option maxHeartbeats 6000000
 
-file_theorems input Demos.RunningSum "../../build/x86/commands/sum.wasm" from Demos.RunningSum.integer_bytes
+file_theorems input Demos.RunningSum.command "../../build/x86/commands/sum.wasm" from Demos.RunningSum.integer_bytes
 
 open Wasm Verified Verified.Wasi LeanExe.Wasi LeanExe.Pipeline LeanExe.Runtime
 open Demos.RunningSum
@@ -48,5 +52,11 @@ theorem linked : Preserved objectFile executable .code ∧ Preserved objectFile 
   ⟨preserved (by decide +kernel), preserved (by decide +kernel)⟩
 
 #print axioms linked
+
+theorem wired : Command.Wired Demos.RunningSum.module objectFile executable
+    startIndex :=
+  Command.wired rfl rfl (by decide +kernel)
+
+#print axioms wired
 
 end LeanExe.X86.SumFile

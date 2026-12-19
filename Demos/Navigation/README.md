@@ -97,7 +97,7 @@ the gate interval. The program evaluates both matrix endpoints, mirrors one tria
 pads each diagonal by the sum of its row's error radii. This retains correlations that
 would be lost by propagating 49 unrelated intervals.
 
-## What Lean proves
+## State enclosures and gate decisions
 
 **After any finite list of calls from `initial`, a successful `coordinate` read
 encloses the corresponding component of the exact real filter.** In
@@ -112,7 +112,7 @@ interval contains the real squared Mahalanobis distance and the verdict agrees w
 the exact threshold comparison. Equality belongs to the update branch. A successful
 step without a fix returns the prediction.
 
-| Source | What the proof establishes |
+| Source | Result |
 |---|---|
 | [Prior.lean](Prior.lean) and [HCW.lean](HCW.lean) | The initial pair equals the prior. Each accepted transition entry encloses the specified HCW coefficient using the [interval sine and cosine bounds](../../Library/Numerics/Interval/Trigonometry.lean). |
 | [Enclosure.lean](Enclosure.lean) and [Correction.lean](Correction.lean) | Both seven-term matrix products, the impulse, process variance, joint system, partial elimination and posterior array enclose their real counterparts. |

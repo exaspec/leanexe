@@ -53,7 +53,7 @@ For predicted variance p and measurement variance r, [Program.lean](Program.lean
 This avoids the dependency introduced by subtracting two quantities that both contain p.
 The proof relates the weighted sum to the usual innovation update.
 
-## What Lean checks
+## Bounds on the filtered mean and variance
 
 **If the block returns status zero, its two intervals contain the exact real mean and variance of the filter on the supplied binary64 inputs.** No separate sign assumptions are required of the caller. A successful empty block encloses the prior.
 

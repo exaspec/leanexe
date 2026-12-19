@@ -25,27 +25,41 @@ the model: the final store and the result of `LeanExe.Pipeline.alloc_spec_runs`,
 writes of `writeArray`.  `hostCall` places the bit patterns of `P`, `lo`, and `up` in that order and
 lists the three addresses and `k` as the entry's parameters.
 
-`hostCall_ready` states that, from every ready store with room for the three blocks, the placement
-leaves a ready store in which the parameters represent `(P, lo, up, k)` as borrowed arguments that
-move no object.  The memory caps stay the same, `top` rises by at most the blocks, and every region,
-borrowed array, owned array, and table of the first store is kept.  `hostCall_layout` gives the
-addresses and the new `top` exactly when the free list is empty.  `hostCall_initial` instantiates
-both at a store whose `top` is 4288, with no free block and a cap of 65,535 pages, for arrays of at
-most 1177, 257, and 257 elements, and `hostCall_initial_ready`, `hostCall_initial_top`,
-`hostCall_initial_cap`, and `hostCall_initial_within` state its parts.
+`hostCall_ready` states that, from every ready store with room within its cap for the three
+blocks, the placement leaves a ready store in which the parameters represent `(P, lo, up, k)` as
+borrowed arguments that move no object.  The memory caps stay the same, `top` rises by at most the
+blocks, the three blocks are pairwise disjoint, and every region, borrowed array, owned array, and
+table of the first store is kept.  `hostCall_layout` gives the addresses and the new `top` exactly
+when the free list is empty.  `hostCall_initial` instantiates both at a store whose `top` is 4288,
+with no free block and a cap of 65,535 pages, for arrays of at most 1177, 257, and 257 elements,
+and `hostCall_initial_ready`, `hostCall_initial_top`, `hostCall_initial_cap`, and
+`hostCall_initial_within` state its parts.
 
 `hostCall_allocCalls` states the three calls of function 0 from the stores that the earlier
-writes leave.  `compileWith_alloc_export` and `selectExports_alloc_export` make function 0 the
-first export named `alloc` of every module of `Verified.compileWith`, with and without
-`Verified.selectExports`, and `selectExports_runtime` gives such a module the runtime.
-`hostCall_runs` and `hostCall_runs_initial` apply any `Verified.CallSpec` of an entry over this
-argument type to the placed arguments.
+writes leave, and `hostCall_eq` unfolds `hostCall` to the placements of those calls.
+`compileWith_alloc_export` and `selectExports_alloc_export` make function 0 the first export named
+`alloc` of every module of `Verified.compileWith`, with and without `Verified.selectExports`, and
+`selectExports_runtime` gives such a module the runtime.  `hostCall_allocCalls_initial` states the
+three calls of the export `alloc` of a module `Verified.selectExports names (Verified.compileWith
+…)`, as `verified_compile` with the option `exports` builds it, from a store that meets the premises
+of `hostCall_initial`, with the addresses that they return.  `hostCall_runs` and
+`hostCall_runs_initial` apply any `Verified.CallSpec` of an entry over this argument type to the
+placed arguments.
 
-The theorems describe the model's stores.  Two facts about a host lie outside them.  First, the
-host performs the calls and writes of `hostCall`: for `P`, then `lo`, then `up`, a call of `alloc`
-on `8 * (n + 1)`, then the length and the `n` words from the returned address, before the next
-call.  Second, the words that the host writes are the bit patterns of Lean floats, which
-`floatWords_iff` characterizes: every NaN among them is the canonical NaN `0x7FF8000000000000`.
+The theorems describe the model's stores, and a host that uses them must do the following, which
+lies outside them.
+- Start from a store that meets the premises of the theorem it uses, such as the store in which a
+  fresh instance of the module starts for `hostCall_initial`, whose heap has no free block.
+- For `P`, then `lo`, then `up`, call the export `alloc` on `8 * (n + 1)` for an array of `n`
+  words, then write the length and the `n` words, little-endian and contiguous, from the returned
+  address, with no other call of an export and no other write to memory until the entry's call.
+- Write as the words of each array the bit patterns of Lean floats, which `floatWords_iff`
+  characterizes: every NaN among them is the canonical NaN `0x7FF8000000000000`.
+  `floatWords_ofBits` gives the array of floats that such words represent.
+- Keep the sizes within the premises of the theorem, such as 1177, 257, and 257 for
+  `hostCall_initial`.
+- Call the entry's export with the `i64` arguments `P`'s address, `lo`'s address, `up`'s address,
+  and `k`, in that order, which `hostCall` lists as its parameters.
 
 `testModule`, the module of a program without functions and with one table of 23 words, starts in a
 store that meets the premises of `hostCall_initial`, as `test_conditions` states, and the `#guard`
@@ -153,6 +167,15 @@ def hostCall (heap : Heap) (store : Store Unit) (P lo up : Array Float) (k : UIn
   let b := place a.heap a.store (lo.map Float.toBits)
   let c := place b.heap b.store (up.map Float.toBits)
   ⟨c.heap, c.store, [.i64 a.ptr, .i64 b.ptr, .i64 c.ptr, .i64 k]⟩
+
+/-- `hostCall` is the third placement's heap and store, with the three placements' addresses and
+`k` as the parameters. -/
+theorem hostCall_eq (heap : Heap) (store : Store Unit) (P lo up : Array Float) (k : UInt64) :
+    let a := place heap store (P.map Float.toBits)
+    let b := place a.heap a.store (lo.map Float.toBits)
+    let c := place b.heap b.store (up.map Float.toBits)
+    hostCall heap store P lo up k = ⟨c.heap, c.store, [.i64 a.ptr, .i64 b.ptr, .i64 c.ptr, .i64 k]⟩ :=
+  rfl
 
 theorem fits_of_room {heap : Heap} {need : UInt64}
     (h : heap.top.toNat + 48 + need.toNat ≤ 4294901760) : heap.Fits need := fun _ => h
@@ -282,16 +305,41 @@ theorem hostCall_keeps {heap : Heap} {store : Store Unit} (hAt : heap.At store)
     exact hFresh _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _)))
   · exact hFresh _ (List.mem_append_right _ (List.mem_singleton_self _))
 
+/-- The blocks of the three placements are pairwise disjoint. -/
+theorem hostCall_apart {heap : Heap} {store : Store Unit} (hAt : heap.At store)
+    (P lo up : Array Float)
+    (hroom : heap.top.toNat + 8 * (P.size + lo.size + up.size) + 168 ≤ 4294901760) :
+    let a := place heap store (P.map Float.toBits)
+    let b := place a.heap a.store (lo.map Float.toBits)
+    let c := place b.heap b.store (up.map Float.toBits)
+    regionsDisjoint (block c.store a.ptr) (block c.store b.ptr) ∧
+      regionsDisjoint (block c.store a.ptr) (block c.store c.ptr) ∧
+      regionsDisjoint (block c.store b.ptr) (block c.store c.ptr) := by
+  intro a b c
+  obtain ⟨hA, hB, hC, -⟩ := hostCall_steps hAt P lo up hroom
+  have hOwnedA := hB.ownedKeep _ _ hA.owned
+  have hbA : block c.store a.ptr = block a.store a.ptr :=
+    block_eq ((hC.ownedKeep _ _ hOwnedA.1).2.trans hOwnedA.2)
+  have hbA' : block c.store a.ptr = block b.store a.ptr := block_eq (hC.ownedKeep _ _ hOwnedA.1).2
+  have hbB : block c.store b.ptr = block b.store b.ptr := block_eq (hC.ownedKeep _ _ hB.owned).2
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hbA, hbB]
+    exact hB.ownedApart _ _ hA.owned
+  · rw [hbA']
+    exact hC.ownedApart _ _ hOwnedA.1
+  · rw [hbB]
+    exact hC.ownedApart _ _ hB.owned
+
 /-! ## The store construction -/
 
-/-- From a ready store with room for the three blocks, `hostCall` leaves a ready store in which
-the parameters represent `(P, lo, up, k)` as borrowed arguments that move no object.  The memory
-caps stay the same, `top` rises by at most the blocks, every region of the first heap keeps its
-bytes, stays a region, and lies apart from the three blocks, and every array borrowed or owned in
-the first store stays borrowed or owned. -/
+/-- From a ready store with room within its cap for the three blocks, `hostCall` leaves a ready
+store in which the parameters represent `(P, lo, up, k)` as borrowed arguments that move no object.
+The memory caps stay the same, `top` rises by at most the blocks, every region of the first heap
+keeps its bytes, stays a region, and lies apart from the three blocks, the three blocks are
+pairwise disjoint, and every array borrowed or owned in the first store stays borrowed or owned. -/
 theorem hostCall_ready {m : Module} {tables : List (Array UInt64)} {heap : Heap}
     {store : Store Unit} (hR : Ready m tables heap store) (P lo up : Array Float) (k : UInt64)
-    (hroom : heap.top.toNat + 8 * (P.size + lo.size + up.size) + 168 ≤ 4294901760) :
+    (hroom : heap.Within store m (8 * (P.size + lo.size + up.size) + 168)) :
     let a := place heap store (P.map Float.toBits)
     let b := place a.heap a.store (lo.map Float.toBits)
     let c := place b.heap b.store (up.map Float.toBits)
@@ -303,11 +351,18 @@ theorem hostCall_ready {m : Module} {tables : List (Array UInt64)} {heap : Heap}
       h.heap.top.toNat ≤ heap.top.toNat + 8 * (P.size + lo.size + up.size) + 168 ∧
       heap.Keeps store [] h.heap h.store
         [block h.store a.ptr, block h.store b.ptr, block h.store c.ptr] ∧
+      (regionsDisjoint (block h.store a.ptr) (block h.store b.ptr) ∧
+        regionsDisjoint (block h.store a.ptr) (block h.store c.ptr) ∧
+        regionsDisjoint (block h.store b.ptr) (block h.store c.ptr)) ∧
       (∀ p ws, heap.Borrowed store p ws → h.heap.Borrowed h.store p ws) ∧
       (∀ p ws, heap.Owned store p ws → h.heap.Owned h.store p ws) := by
   intro a b c h
   obtain ⟨hAt, hCap, hTab⟩ := hR
-  obtain ⟨hA, hB, hC, hTop⟩ := hostCall_steps hAt P lo up hroom
+  have hWithin := hroom
+  unfold Heap.Within at hWithin
+  have hroom' : heap.top.toNat + 8 * (P.size + lo.size + up.size) + 168 ≤ 4294901760 := by
+    omega
+  obtain ⟨hA, hB, hC, hTop⟩ := hostCall_steps hAt P lo up hroom'
   have hBorrowed : ∀ p ws, heap.Borrowed store p ws → c.heap.Borrowed c.store p ws :=
     fun p ws hp => hC.borrowed p ws (hB.borrowed p ws (hA.borrowed p ws hp))
   have hOwnedA := hC.ownedKeep _ _ (hB.ownedKeep _ _ hA.owned).1
@@ -317,7 +372,8 @@ theorem hostCall_ready {m : Module} {tables : List (Array UInt64)} {heap : Heap}
     ⟨[.i64 a.ptr], [.i64 b.ptr, .i64 c.ptr, .i64 k], rfl, ⟨a.ptr, rfl, hOwnedA.1.borrowed⟩,
       [.i64 b.ptr], [.i64 c.ptr, .i64 k], rfl, ⟨b.ptr, rfl, hOwnedB.1.borrowed⟩,
       [.i64 c.ptr], [.i64 k], rfl, ⟨c.ptr, rfl, hC.owned.borrowed⟩, rfl⟩,
-    rfl, hCaps, hTop, hostCall_keeps hAt P lo up hroom, hBorrowed,
+    rfl, hCaps, hTop, hostCall_keeps hAt P lo up hroom', hostCall_apart hAt P lo up hroom',
+    hBorrowed,
     fun p ws hp => (hC.ownedKeep _ _ (hB.ownedKeep _ _ (hA.ownedKeep _ _ hp).1).1).1⟩
 
 /-- In a heap without free blocks, the placements lie one after the other from `top`: `P` at
@@ -404,15 +460,23 @@ theorem hostCall_initial {m : Module} {tables : List (Array UInt64)} {heap : Hea
       h.heap.top.toNat ≤ 17984 ∧ h.heap.top.toNat ≤ 3 * 2 ^ 30 ∧
       h.heap.Within h.store m (65535 * 65536 - 17984) ∧
       heap.Keeps store [] h.heap h.store [(4288, 8 * (P.size + lo.size + up.size) + 168)] ∧
-      (∀ p ws, heap.Borrowed store p ws → h.heap.Borrowed h.store p ws) := by
+      (∀ p ws, heap.Borrowed store p ws → h.heap.Borrowed h.store p ws) ∧
+      (∀ p ws, heap.Owned store p ws → h.heap.Owned h.store p ws) ∧
+      h.heap.free = [] ∧ h.store.memoryCaps = store.memoryCaps := by
   dsimp only
   have hroom : heap.top.toNat + 8 * (P.size + lo.size + up.size) + 168 ≤ 4294901760 := by omega
-  obtain ⟨hReady, hArgs, hMoves, hCaps, -, -, hBorrowed, -⟩ := hostCall_ready hR P lo up k hroom
-  obtain ⟨hParams, hTop, -, hKeeps⟩ := hostCall_layout hR.1 hfree P lo up k hroom
+  have hWithin : heap.Within store m (8 * (P.size + lo.size + up.size) + 168) := by
+    unfold Heap.Within
+    rw [hcap]
+    omega
+  obtain ⟨hReady, hArgs, hMoves, hCaps, -, -, -, hBorrowed, hOwned⟩ :=
+    hostCall_ready hR P lo up k hWithin
+  obtain ⟨hParams, hTop, hFree, hKeeps⟩ := hostCall_layout hR.1 hfree P lo up k hroom
   have hCap : (hostCall heap store P lo up k).store.memoryCap m 0 = 65535 :=
     (memoryCap_congr hCaps m 0).trans hcap
   rw [htop] at hParams hTop hKeeps
-  refine ⟨hReady, hArgs, hMoves, hCap, ?_, by omega, by omega, by omega, ?_, hKeeps, hBorrowed⟩
+  refine ⟨hReady, hArgs, hMoves, hCap, ?_, by omega, by omega, by omega, ?_, hKeeps, hBorrowed,
+    hOwned, hFree, hCaps⟩
   · rw [hParams, show 4288 + 8 * P.size + 104 = 4392 + 8 * P.size by omega,
       show 4288 + 8 * (P.size + lo.size) + 160 = 4448 + 8 * (P.size + lo.size) by omega]
     rfl
@@ -557,6 +621,63 @@ theorem hostCall_allocCalls {m : Module} {tables : List (Array UInt64)} {heap : 
     call b.heap b.store _ _ hU (by omega) hB.at_ (by rw [hCapB]; exact hCap)
       (by rw [hCapB]; omega)⟩
 
+/-- The three calls of the export `alloc` of a module of `Verified.compileWith` under
+`Verified.selectExports`, as `verified_compile` with the option `exports` builds it, from a store
+that meets the premises of `hostCall_initial`: function 0 is the module's first export named
+`alloc`, and the calls return 4336, `4392 + 8 * |P|`, and `4448 + 8 * (|P| + |lo|)`.  Each call
+starts from the store that the earlier writes leave, and the host's writes of the array from the
+returned address give the placement's store. -/
+theorem hostCall_allocCalls_initial {S : List Sig} {prog : Prog S}
+    {tables : List (Array UInt64)} {wrappers : List (Wrapper S tables.length)}
+    {pool : Bytes.LiteralPool} {minPages : Nat} {names : List String} (env : HostEnv Unit)
+    {heap : Heap} {store : Store Unit}
+    (hR : Ready (selectExports names (compileWith prog tables wrappers pool minPages)) tables heap
+      store)
+    (htop : heap.top.toNat = 4288) (hfree : heap.free = [])
+    (hcap : store.memoryCap (selectExports names (compileWith prog tables wrappers pool minPages))
+      0 = 65535)
+    (P lo up : Array Float) (hP : P.size ≤ 1177) (hlo : lo.size ≤ 257) (hup : up.size ≤ 257) :
+    let m := selectExports names (compileWith prog tables wrappers pool minPages)
+    let a := place heap store (P.map Float.toBits)
+    let b := place a.heap a.store (lo.map Float.toBits)
+    let c := place b.heap b.store (up.map Float.toBits)
+    m.exports.find? (·.name == "alloc") = some { name := "alloc", funcIdx := 0 } ∧
+      Runs false env m 0 store [.i64 (arrayBytes P.size)] (fun final out =>
+        final = heap.allocateStore store (allocSize (arrayBytes P.size)) 1 ∧
+          out = [.i64 4336] ∧ writeArray final 4336 (P.map Float.toBits) = a.store) ∧
+      Runs false env m 0 a.store [.i64 (arrayBytes lo.size)] (fun final out =>
+        final = a.heap.allocateStore a.store (allocSize (arrayBytes lo.size)) 1 ∧
+          out = [.i64 (UInt64.ofNat (4392 + 8 * P.size))] ∧
+          writeArray final (UInt64.ofNat (4392 + 8 * P.size)) (lo.map Float.toBits) = b.store) ∧
+      Runs false env m 0 b.store [.i64 (arrayBytes up.size)] (fun final out =>
+        final = b.heap.allocateStore b.store (allocSize (arrayBytes up.size)) 1 ∧
+          out = [.i64 (UInt64.ofNat (4448 + 8 * (P.size + lo.size)))] ∧
+          writeArray final (UInt64.ofNat (4448 + 8 * (P.size + lo.size))) (up.map Float.toBits) =
+            c.store) := by
+  intro m a b c
+  have hParams := (hostCall_initial hR htop hfree hcap P lo up 0 hP hlo hup).2.2.2.2.1
+  have hPtrs : [Value.i64 a.ptr, .i64 b.ptr, .i64 c.ptr, .i64 0] =
+      [.i64 4336, .i64 (UInt64.ofNat (4392 + 8 * P.size)),
+        .i64 (UInt64.ofNat (4448 + 8 * (P.size + lo.size))), .i64 0] := hParams
+  simp only [List.cons.injEq, Value.i64.injEq, and_true] at hPtrs
+  obtain ⟨ha, hb, hc⟩ := hPtrs
+  have hWithin : heap.Within store m (8 * (P.size + lo.size + up.size) + 168) := by
+    unfold Heap.Within
+    rw [hcap, htop]
+    omega
+  obtain ⟨h1, h2, h3⟩ := hostCall_allocCalls (selectExports_runtime prog tables wrappers pool
+    minPages names) env hR P lo up hWithin
+  refine ⟨(selectExports_alloc_export prog tables wrappers pool minPages names).1, ?_, ?_, ?_⟩
+  · refine h1.mono ?_
+    rintro final out ⟨hf, ho, hw⟩
+    exact ⟨hf, ho.trans (by rw [ha]), by rw [← ha]; exact hw⟩
+  · refine h2.mono ?_
+    rintro final out ⟨hf, ho, hw⟩
+    exact ⟨hf, ho.trans (by rw [hb]), by rw [← hb]; exact hw⟩
+  · refine h3.mono ?_
+    rintro final out ⟨hf, ho, hw⟩
+    exact ⟨hf, ho.trans (by rw [hc]), by rw [← hc]; exact hw⟩
+
 /-! ## The call of the entry -/
 
 /-- Any `Verified.CallSpec` of an entry over `(P, lo, up, k)` applies to the arguments that
@@ -581,12 +702,10 @@ theorem hostCall_runs {β : Type} [Represent β] {m : Module} {tables : List (Ar
           Represent.outside final values.reverse (f (P, lo, up, k)) r) ∧
         heap'.top.toNat ≤ h.heap.top.toNat + B (P, lo, up, k) := by
   dsimp only
-  have hCap := hR.2.1
   have hWithin := hroom
   unfold Heap.Within at hWithin
-  have hroom' : heap.top.toNat + 8 * (P.size + lo.size + up.size) + 168 ≤ 4294901760 := by
-    omega
-  obtain ⟨hReady, hArgs, hMoves, hCaps, hTop, -⟩ := hostCall_ready hR P lo up k hroom'
+  obtain ⟨hReady, hArgs, hMoves, hCaps, hTop, -⟩ :=
+    hostCall_ready hR P lo up k (hroom.mono (Nat.le_add_right _ _))
   refine hspec env (hostCall heap store P lo up k).heap (hostCall heap store P lo up k).store
     (hostCall heap store P lo up k).params (P, lo, up, k) hReady hArgs hMoves ?_
   simp only [Heap.Within]
@@ -627,9 +746,20 @@ theorem hostCall_runs_initial {β : Type} [Represent β] {m : Module}
 
 /-! ## The host's words -/
 
+/-- Words in which every NaN is the canonical NaN `0x7FF8000000000000` are the bit patterns of
+the floats `ws.map Float.ofBits`. -/
+theorem floatWords_ofBits (ws : Array UInt64)
+    (h : ∀ w ∈ ws, IEEE64.isNaN w = true → w = IEEE64.canonicalNaN) :
+    (ws.map Float.ofBits).map Float.toBits = ws := by
+  refine Array.ext (by simp) fun i h1 h2 => ?_
+  simp only [Array.getElem_map, F64Bits.toBits_ofBits]
+  split
+  · exact (h _ (Array.getElem_mem h2) ‹_›).symm
+  · rfl
+
 /-- The words of a host's array are the bit patterns of an array of floats exactly when every NaN
-among them is the canonical NaN `0x7FF8000000000000`.  The array is then
-`ws.map Float.ofBits`. -/
+among them is the canonical NaN `0x7FF8000000000000`, as `floatWords_ofBits` states with the
+array `ws.map Float.ofBits`. -/
 theorem floatWords_iff (ws : Array UInt64) :
     (∃ P : Array Float, P.map Float.toBits = ws) ↔
       ∀ w ∈ ws, IEEE64.isNaN w = true → w = IEEE64.canonicalNaN := by
@@ -639,12 +769,7 @@ theorem floatWords_iff (ws : Array UInt64) :
     have h := F64Bits.toBits_ofBits x.toBits
     simp only [F64Bits.ofBits_toBits, hnan, ↓reduceIte] at h
     exact h
-  · intro h
-    refine ⟨ws.map Float.ofBits, Array.ext (by simp) fun i h1 h2 => ?_⟩
-    simp only [Array.getElem_map, F64Bits.toBits_ofBits]
-    split
-    · exact (h _ (Array.getElem_mem h2) ‹_›).symm
-    · rfl
+  · exact fun h => ⟨ws.map Float.ofBits, floatWords_ofBits ws h⟩
 
 /-! ## Tests -/
 
@@ -671,18 +796,36 @@ theorem initial_nonvacuous : ∃ (m : Module) (tables : List (Array UInt64)) (he
       store.memoryCap m 0 = 65535 :=
   ⟨testModule, testTables, testHeap, testStore, test_conditions⟩
 
-/-- `hostCall_initial` at arrays of the largest sizes. -/
-example (k : UInt64) :=
-  hostCall_initial test_conditions.1 test_conditions.2.1 test_conditions.2.2.1
-    test_conditions.2.2.2 (Array.replicate 1177 0.0) (Array.replicate 257 0.0)
-    (Array.replicate 257 0.0) k (by simp) (by simp) (by simp)
+/-- `hostCall_initial` applies at arrays of the largest sizes, where `top` reaches its bound
+17,984 and the store is ready. -/
+example (k : UInt64) :
+    (hostCall testHeap testStore (Array.replicate 1177 0.0) (Array.replicate 257 0.0)
+        (Array.replicate 257 0.0) k).heap.top.toNat = 17984 ∧
+      Ready testModule testTables
+        (hostCall testHeap testStore (Array.replicate 1177 0.0) (Array.replicate 257 0.0)
+          (Array.replicate 257 0.0) k).heap
+        (hostCall testHeap testStore (Array.replicate 1177 0.0) (Array.replicate 257 0.0)
+          (Array.replicate 257 0.0) k).store := by
+  obtain ⟨hR, htop, hfree, hcap⟩ := test_conditions
+  have h := hostCall_initial hR htop hfree hcap (Array.replicate 1177 0.0)
+    (Array.replicate 257 0.0) (Array.replicate 257 0.0) k (by simp) (by simp) (by simp)
+  refine ⟨?_, h.1⟩
+  rw [h.2.2.2.2.2.1]
+  simp
 
-/-- `hostCall_allocCalls` at `testModule` and arrays of the largest sizes. -/
-example (env : HostEnv Unit) :=
-  hostCall_allocCalls (m := testModule) (compileWith_runtime Prog.nil testTables []) env
-    test_conditions.1
-    (Array.replicate 1177 0.0) (Array.replicate 257 0.0) (Array.replicate 257 0.0)
-    (by unfold Heap.Within; rw [test_conditions.2.1, test_conditions.2.2.2]; simp)
+/-- `hostCall_allocCalls_initial` applies at `testModule` under `Verified.selectExports`, with
+arrays of the largest sizes: its first call of `alloc` returns 4336. -/
+example (env : HostEnv Unit) (names : List String) :
+    Runs false env (selectExports names testModule) 0 testStore [.i64 (arrayBytes 1177)]
+      fun _ out => out = [.i64 4336] := by
+  obtain ⟨hR, htop, hfree, hcap⟩ := test_conditions
+  have hR' : Ready (selectExports names testModule) testTables testHeap testStore := hR
+  have h := (hostCall_allocCalls_initial (prog := Prog.nil) (wrappers := [])
+    (pool := Prog.nil.literalPool (tablesEnd testTables)) (minPages := 16) (names := names) env
+    hR' htop hfree hcap (Array.replicate 1177 0.0) (Array.replicate 257 0.0)
+    (Array.replicate 257 0.0) (by simp) (by simp) (by simp)).2.1
+  rw [Array.size_replicate] at h
+  exact h.mono fun _ _ hq => hq.2.1
 
 /-- The placement of `#[1.5, -2.0]`, `#[0.25]`, and `#[]` with the word 7 in the store in which
 `testModule` starts. -/
@@ -699,6 +842,10 @@ def testCall : HostCall := hostCall testHeap testStore #[1.5, -2.0] #[0.25] #[] 
 #guard testCall.store.mem.read64 4472 == 0
 #guard testCall.store.mem.read64 4288 == objectMagic
 #guard testCall.store.mem.read64 4304 == 24
+#guard testCall.store.mem.read64 4360 == objectMagic
+#guard testCall.store.mem.read64 4376 == 16
+#guard testCall.store.mem.read64 4424 == objectMagic
+#guard testCall.store.mem.read64 4440 == 8
 #guard testCall.store.mem.read64 4096 == 23
 #guard testModule.exports.find? (·.name == "alloc") == some { name := "alloc", funcIdx := 0 }
 
@@ -707,6 +854,8 @@ def testCall : HostCall := hostCall testHeap testStore #[1.5, -2.0] #[0.25] #[] 
 #print axioms place_bump
 #print axioms hostCall_steps
 #print axioms hostCall_keeps
+#print axioms hostCall_apart
+#print axioms hostCall_eq
 #print axioms hostCall_ready
 #print axioms hostCall_layout
 #print axioms room_eq
@@ -720,8 +869,10 @@ def testCall : HostCall := hostCall testHeap testStore #[1.5, -2.0] #[0.25] #[] 
 #print axioms runtime_selectExports
 #print axioms selectExports_runtime
 #print axioms hostCall_allocCalls
+#print axioms hostCall_allocCalls_initial
 #print axioms hostCall_runs
 #print axioms hostCall_runs_initial
+#print axioms floatWords_ofBits
 #print axioms floatWords_iff
 #print axioms test_conditions
 #print axioms initial_nonvacuous

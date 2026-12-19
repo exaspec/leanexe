@@ -66,6 +66,8 @@
     "x86/DirectX86/StackExpr.lean": ["LeanExe.X86.Slot.Expr.simulate", "LeanExe.X86.Slot.Expr.peak_le", "LeanExe.X86.Slot.Expr.correct"],
     "x86/DirectX86/StackFunction.lean": ["LeanExe.X86.Slot.incoming", "LeanExe.X86.Slot.Expr.function"],
     "x86/DirectX86/StackArtifact.lean": ["LeanExe.X86.Link.Artifacts.stack_function"],
+    "x86/DirectX86/FrameReturn.lean": ["LeanExe.X86.FrameExit.tail_returns", "LeanExe.X86.Native.FrameContract.returns", "LeanExe.X86.Budget.Guarded.returns"],
+    "x86/DirectX86/FrameSave.lean": ["LeanExe.X86.FrameEntry.saves", "LeanExe.X86.Native.FrameContract.saves", "LeanExe.X86.Budget.Guarded.saves", "LeanExe.X86.FrameEntry.resume"],
     "x86/DirectX86/RuntimeExamples.lean": ["LeanExe.X86.Poly.runtime"]
   }
 }

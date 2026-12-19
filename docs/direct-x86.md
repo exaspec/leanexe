@@ -511,10 +511,9 @@ For example, multiply-add reserves 40 bytes and uses two temporary
 words, for a charge of 80 bytes.
 
 [The register proof](../x86/DirectX86/RuntimeProof.lean) uses this same
-temporary bound in the Rattle execution rule. The decision below has a
-machine execution proof. The rest of the frame check identifies the
-actual instruction bytes and immediates. Execution of the allocation,
-argument copy and epilogue remains to be proved.
+temporary bound in the Rattle execution rule. The frame contract
+provides separate execution proofs for the budget decision, the two
+register saves and the final register restores and return.
 
 [Budget.guards](../x86/DirectX86/Budget.lean) starts at the first
 instruction with an aligned, readable 64-bit budget at `RDI + 32` and
@@ -525,6 +524,29 @@ when either path below ends.
 | --- | --- |
 | Smaller than the charge | Five instructions return status 4, popping a readable aligned return address. Memory is unchanged. |
 | Equal to or larger than the charge | Three instructions transfer control to offset 17 with the charge in `RAX`. Memory is unchanged. |
+
+#### Saving and restoring the caller's registers
+
+[`FrameContract.saves`](../x86/DirectX86/FrameSave.lean) starts at byte
+21 of the function, after the budget deduction. The two pushes save
+`R12` and `R13`, preserve flags and leave the return address intact.
+The rule assumes a mapped, aligned stack region and preserves all
+surrounding executable bytes and other frame words.
+
+[`FrameContract.returns`](../x86/DirectX86/FrameReturn.lean) starts five
+bytes before the end of the function, after the budget refund and
+stack adjustment. The two pops and near return restore `R13` and
+`R12` in that order and jump to the low, readable return address.
+`RAX`, flags and memory are unchanged. For the actual linked bytes,
+apply `Budget.Guarded.saves` and `Budget.Guarded.returns` to a file's
+budget proof.
+
+`FrameEntry.resume` uses the saved words to recover the caller's
+registers with `RSP` eight bytes above its value on entry. To compose
+the rules, the intervening computation must preserve the three saved
+words and restore the stack pointer to the saved `R13` slot. The
+budget writes, local stack allocation and release, register setup,
+and argument and result copies still need execution proofs.
 
 ### What the command file proofs establish
 

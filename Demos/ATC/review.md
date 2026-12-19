@@ -18,3 +18,18 @@ of nested decisions without relying on tactics outside those imports.
 `authorize_iff` compares replay with the independent policy, including refusal on
 a gap and refusal of the turn-only case. This is an equivalence over histories.
 It does not justify treating an arbitrary supplied history as a legal run.
+
+## Arbitrary input streams
+
+The inductive argument uses a separate, noncomputable journal. It records an
+action according to the history predicate while the executable calls the flag
+checker. Splitting on the executable decision and using both directions of
+`check_iff` avoids rewriting the decision procedure under a dependent conditional.
+`run_sound` compares their results for every finite input list. The conflict
+theorem inspects the actual flags. `completion_order` extracts an issue followed
+by a clear observation from the historical witnesses. In particular, the
+presence of both events in either order would have been too weak.
+
+A clean episode with the designated passage and authorization is a symbolic
+accepting witness for every valid plan. The layer cannot prove that a host will
+supply that evidence or that an observed aircraft obeys an issued clearance.

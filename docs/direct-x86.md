@@ -23,7 +23,9 @@ a complete execution rule for every function it accepts. A general theorem
 for every function accepted by the ordinary compiler remains open. See [the command
 file proofs](#what-the-command-file-proofs-establish) before relying on
 a native command's behavior. The [word-sum example](#a-running-sum-built-from-verified-calls)
-shows how to compose an arbitrary number of verified calls.
+shows how to compose an arbitrary number of verified calls. The
+[release loop](#marked-fields-and-heap-writes) illustrates compilation
+and execution of a loop that reads and writes the heap.
 
 ## Try it
 
@@ -892,9 +894,8 @@ The caller supplies entry to this branch, an addressable stack, at most
 65,536 pages and the matching page count at R12 + 8. Success also
 requires a mapped memory base at R12 and the corresponding readable
 data word. These reads are aligned, below 2⁴⁷ and separate from the
-frame. The trap rule needs the mapped handler. Unaligned accesses,
-executing the shared exit, and the rest of the release loop remain
-separate obligations.
+frame. The trap rule needs the mapped handler. The loop proof below composes the successful path. Unaligned
+accesses and executing the shared exit are separate obligations.
 
 #### Entering the slot loop and returning to its header
 
@@ -946,8 +947,7 @@ and establish the invariant for the next iteration. Given a body
 fuel threshold, that threshold plus the remaining iteration count
 plus two suffices for the Talos loop. The number of x86 instructions
 can depend on intermediate states. [`Path.halts`](../x86/DirectX86/LoopPath.lean)
-composes those finite paths with a terminating continuation. For a general
-mask, the child-release paths still need a body proof.
+composes those finite paths with a terminating continuation. The three body paths are proved below.
 
 #### Recompiling the complete loop
 
@@ -1003,6 +1003,62 @@ scratch words 13 and 14, the general registers except RAX and RCX, and
 memory outside the frame. The conclusion holds for every initial
 index and width satisfying the assumptions. It says nothing about
 whether a particular command will enter the loop with such a mask.
+
+#### Marked fields and heap writes
+
+The [three file specializations](../x86/DirectX86/RefFiles.lean)
+are `CopyFile.fieldScan`, `SumFile.fieldScan` and `SumFpFile.fieldScan`.
+Each [certificate](../x86/DirectX86/RefCertificate.lean) includes the
+source statement, compiler result, link result and execution rule at
+one file position. No proof about execution of the loop body is
+required from the caller.
+
+For a direct application, take the `ScanRun` from the certificate.
+Use [`Plan.run`](../x86/DirectX86/RefPlan.lean) with an initial
+register file, machine view and Wasm snapshot. Start at the header
+with sixteen or more frame words and an empty Wasm operand stack.
+The index and width must match their frame words, with index at most
+width. Supply enough Talos fuel for the difference plus four.
+For a marked field, the memory has at most 65,536 pages and the
+address of the shared exit must be below 2⁴⁷. The frame, context,
+code and accessed heap words must have the specified alignment,
+separation and permissions.
+
+| Current field | Required input | Body instructions | Effect before increment |
+| --- | --- | ---: | --- |
+| Mask bit clear | Matching mask | 25 | Skip the child arm |
+| Mask bit set and child zero | In-bounds slot containing zero | 70 | Set the child local to zero |
+| Mask bit set and child nonzero | In-bounds slot and valid child header with count one | 172 | Write the previous pending head to the count field and make the child the new head |
+
+The [functional walk](../x86/DirectX86/RefTrace.lean) uses bit
+`index % 64` of the mask. Each read wraps its address to 32 bits
+as in Wasm. The tag is at child minus 48 and the count at child
+minus 40. [The live path](../x86/DirectX86/RefPath.lean) reads the
+slot, tag and count before the write. The masked and null paths
+never write the heap. The [store certificate](../x86/DirectX86/StoreCertificate.lean)
+also relates the emitted store and its bounds fixup to the linked
+55-byte sequence. An out-of-bounds store reaches the status-2 exit
+without a heap write. The scan theorem covers successful iterations.
+Invalid tags, other counts and traps are outside its preconditions.
+
+`Plan` uses only initial memory facts. It requires later reads and
+writes to be disjoint from earlier writes. [`Ready`](../x86/DirectX86/RefReady.lean)
+allows the caller to reestablish the next field's resources after a
+specified store. For a suffix containing only scalar and null fields,
+[`nullLoop`](../x86/DirectX86/NullFiles.lean) gives a simpler rule
+from one range condition on the marked slots. It needs the remaining
+iteration count plus three units of fuel.
+
+[`scan_run`](../x86/DirectX86/RefRun.lean) reaches the exit at +1,272
+with the original width as index. The Wasm store, locals and x86 frame
+are given by the same walk. General registers other than RAX, RCX and
+RDX are preserved. `History.keep` carries memory assertions outside
+the frame and the exact write set through the scan.
+[`History.link`](../x86/DirectX86/RefResult.lean) recovers the
+stored word and write permission in the final state whenever no later
+write overlaps it. To use this inside a complete command proof, one
+must still reach this header with the stated resources and handle
+the continuation after the exit.
 
 ### From a caller to a function entry and back
 
@@ -1299,6 +1355,10 @@ are also available.
 | `x86-local-proofs` | Narrow the address to i32, reuse the loaded word and increment the index |
 | `x86-load-proofs` | Compile and execute the 210-byte record read and check the load’s trap path |
 | `x86-scalar-loop-proofs` | Execute the full linked slot loop when all remaining mask bits are clear |
+| `x86-loop-compiler-proofs` | Recompile and link all 1,272 bytes of the loop in each command |
+| `x86-null-loop-proofs` | Prove the complete scan for interleaved scalar fields and null references |
+| `x86-store-proofs` | Check the pending-list store, fixup and bounds handler |
+| `x86-ref-proofs` | Prove the scan for mixed fields including live children and recover its heap writes |
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |

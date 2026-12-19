@@ -20,15 +20,18 @@ def generate (m : Module) (depth : Nat) : Build Unit := do
   for fn in m.funcs, i in [:m.funcs.length] do
     compileFunction m (m.imports.length + i) fn depth
 
-def compile (m : Module) (depth : Nat := 4096) : Except String Image := do
-  let count := m.imports.length + m.funcs.length
-  let (_, b) ← (generate m depth).run { labels := Array.replicate count none }
-  let code ← checkedLink b
+def entryOffsets (b : Builder) (count : Nat) : Except String (Array Nat) := do
   let mut entries := #[]
   for i in [:count] do
     let some (some pos) := b.labels[i]? | throw s!"missing entry {i}"
     entries := entries.push pos
-  return ⟨code, entries⟩
+  return entries
+
+def compile (m : Module) (depth : Nat := 4096) : Except String Image := do
+  let count := m.imports.length + m.funcs.length
+  let (_, b) ← (generate m depth).run { labels := Array.replicate count none }
+  let code ← checkedLink b
+  return ⟨code, ← entryOffsets b count⟩
 
 def fromWasm (bytes : ByteArray) : Except String (Module × Image) := do
   let m ← (Wasm.Encoding.decode bytes).mapError fun e => s!"Wasm decode error: {repr e}"

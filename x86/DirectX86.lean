@@ -40,3 +40,5 @@ public import DirectX86.StageCounted
 public import DirectX86.Origin
 public import DirectX86.FlowCall
 public import DirectX86.VerifiedProof
+public import DirectX86.LinearPass
+public import DirectX86.VerifiedCoverage

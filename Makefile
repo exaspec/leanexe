@@ -1518,6 +1518,16 @@ x86-installed-proofs: x86-pure-check
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/InstalledFiles.olean x86/DirectX86/InstalledFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.InstalledFiles
 
+.PHONY: x86-verified-check
+x86-verified-check: x86-pure-check x86-mutable-sum-proof
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LinearPass DirectX86.VerifiedCoverage
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/VerifiedFiles.olean x86/DirectX86/VerifiedFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.VerifiedFiles
+	$(X86_LEAN) --run x86/Verified.lean $(X86_DET)/det.wasm $(X86_DET)/verified.o
+	cmp $(X86_DET)/det.o $(X86_DET)/verified.o
+	$(X86_LEAN) --run x86/Verified.lean $(X86_MADD)/madd.wasm $(X86_MADD)/verified.o
+	cmp $(X86_MADD)/madd.o $(X86_MADD)/verified.o
+
 .PHONY: x86-scalars
 x86-scalars:
 	cmp lean-toolchain x86/lean-toolchain
@@ -1722,7 +1732,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
-	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-mutable-sum-proof -j1
+	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

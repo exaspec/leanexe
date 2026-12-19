@@ -1,0 +1,62 @@
+import DirectX86.LinearPass
+import DirectX86.VerifiedCoverage
+import DirectX86.PureFiles
+import DirectX86.MutableSumFile
+
+/-! Exercise all three automatic paths and the boundary at a nested
+call. Reuse the same object and link proofs as the ordinary compiler. -/
+
+namespace LeanExe.X86
+open LeanExe.X86.Native LeanExe.X86.Link
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+theorem Madd.verified_object : Object.compileVerified Madd.wasm = .ok Madd.obj.contents :=
+  Object.verified_of_pure Madd.certified_object.1
+
+theorem Det.verified_object : Object.compileVerified Det.wasm = .ok Det.obj.contents :=
+  Object.verified_of_pure Det.certified_object.1
+
+namespace MutableSum
+
+theorem compiler_pass :
+    ∃ b a, (generate source 4096).run (initialBuilder source) = .ok ((), b) ∧
+      checkedLink b #[0] = .ok obj.text ∧ LinearPass source ⟨obj.text, #[0]⟩ 0 fn b a := by
+  obtain ⟨m, im, _, b, parse, _, built, _, _, gen, _, linked, _, each⟩ :=
+    Object.verified_passes certified
+  rw [decoded] at parse
+  cases parse
+  rw [image] at built
+  cases built
+  obtain ⟨a, pass⟩ := (each 0 fn rfl).2.1 (by decide +kernel)
+  exact ⟨b, a, gen, linked, pass⟩
+
+end MutableSum
+
+namespace DetPlus
+
+theorem needs_nested_proof (out : ByteArray) : Object.compileVerified wasm ≠ .ok out := by
+  intro accepted
+  have all := (Object.compileVerified_iff.mp accepted).2 source _ decoded image
+  have bad : Image.verifyCalls ⟨obj.text, #[0,305]⟩ source = false := by decide +kernel
+  rw [bad] at all
+  contradiction
+
+theorem checked_inner : ∃ code, locate obj exe .code = some code ∧
+    CorrectAt source obj exe #[0,305] code 0 Det.fn := by
+  obtain ⟨entries, code, _, loc, built, calls⟩ :=
+    files.checked_calls (by decide +kernel) exact_object
+  rw [image] at built
+  cases built
+  exact ⟨code, loc, calls 0 Det.fn rfl (by decide +kernel)⟩
+
+end DetPlus
+
+#print axioms Madd.verified_object
+#print axioms Det.verified_object
+#print axioms MutableSum.compiler_pass
+#print axioms DetPlus.needs_nested_proof
+#print axioms DetPlus.checked_inner
+
+end LeanExe.X86

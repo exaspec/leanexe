@@ -28,3 +28,4 @@ public import DirectX86.CallCompose
 public import DirectX86.CommandSites
 public import DirectX86.CallAudit
 public import DirectX86.AuditedWindow
+public import DirectX86.CallerRun

@@ -31,11 +31,14 @@ def checks : Except String Unit := do
   -- Deliberately bypass the fixup table. All of these decode, and
   -- even a non-entry target in this example is an instruction start.
   let code := ByteArray.mk #[0xc3,0xc3,0x4c,0x89,0xe7,0x48,0x8d,0xb4,0x24,8,0,0,0,
-    0xe8,0xee,0xff,0xff,0xff,0xc3]
+    0xe8,0xee,0xff,0xff,0xff,0x85,0xc0,0x0f,0x85,0,0,0,0] ++
+    ByteArray.mk (Array.replicate 21 0xc3)
   let _ ← checkedLink { code } #[0,2]
   if (checkedLink { code := code.set! 9 9 } #[0,2]).isOk then throw "unaligned vector"
   if (checkedLink { code := code.set! 4 0xe6 } #[0,2]).isOk then throw "wrong instance register"
   if (checkedLink { code := code.set! 14 0xef } #[0,2]).isOk then throw "non-entry call target"
+  if (checkedLink { code := code.set! 21 0x84 } #[0,2]).isOk then throw "inverted status test"
+  if (checkedLink { code := code.set! 22 1 } #[0,2]).isOk then throw "skipped refund instruction"
   if (checkedLink { code := ⟨#[0xe8,0,0,0,0,0xc3]⟩ } #[5]).isOk then throw "missing setup"
 
   let fn : Wasm.Function := { params := [.i64], results := [.i64], body := [.localGet 0] }

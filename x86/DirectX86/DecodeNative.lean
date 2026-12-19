@@ -56,6 +56,20 @@ def targetOK (s : Builder) (bytes : ByteArray) (marks : Array Bool)
     decide (p + 4 ≤ bytes.size) && relativeTarget bytes p == (pos : Int) && marked marks pos
   | _ => false
 
+/-- The generated exit sequence is the last 21 bytes before the next
+entry (or the end of the text for the last function). -/
+def enclosingEnd (entries : Array Nat) (size pos : Nat) : Nat :=
+  (entries.find? (fun entry => pos < entry)).getD size
+
+def afterCallOK (bytes : ByteArray) (marks : Array Bool) (entries : Array Nat) (pos : Nat) : Bool :=
+  let stop := enclosingEnd entries bytes.size pos
+  let status := pos + 5
+  let delta := Bits.ofNat 64 (stop - 21 - (status+8))
+  status+8+21 ≤ stop && stop ≤ bytes.size &&
+    marked marks status && marked marks (status+2) &&
+    marked marks (status+8) && marked marks (stop-21) &&
+    Link.statusOK ((bytes.extract status (status+8)).data.toList.map UInt8.toBitVec) delta
+
 /-- In the ordinary decoder walk the compiler emits direct calls with
 opcode E8. Check every such boundary, independently of the fixup list.
 Recover the vector slot from the LEA displacement, then recheck all
@@ -69,7 +83,7 @@ def directOK (bytes : ByteArray) (marks : Array Bool) (entries : Array Nat) (pos
       marked marks start && marked marks (start+3) &&
       decide (0 ≤ dest) && entries.contains dest.toNat &&
       Link.checkSite ((bytes.extract start (start+16)).data.toList.map UInt8.toBitVec)
-        start dest.toNat slot
+        start dest.toNat slot && afterCallOK bytes marks entries pos
   else true
 
 def directCallsOK (bytes : ByteArray) (marks : Array Bool) (entries : Array Nat) : Bool :=

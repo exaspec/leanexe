@@ -10,6 +10,25 @@ compiler's patch list is not a hypothesis of the call theorem. -/
 open X86
 namespace LeanExe.X86.Native
 
+def AfterCall (text : List UInt8) (entries : Array Nat) (pos : Nat) : Prop :=
+  let stop := enclosingEnd entries text.length pos
+  let status := pos+5
+  status+8+21 ≤ stop ∧ stop ≤ text.length ∧
+    Starts (text.map UInt8.toBitVec) status ∧ Starts (text.map UInt8.toBitVec) (status+2) ∧
+    Starts (text.map UInt8.toBitVec) (status+8) ∧ Starts (text.map UInt8.toBitVec) (stop-21) ∧
+    Link.statusOK (((text.drop status).take 8).map UInt8.toBitVec)
+      (Bits.ofNat 64 (stop-21-(status+8))) = true
+
+theorem afterCall {code : ByteArray} {marks : Array Bool} {entries : Array Nat} {p : Nat}
+    (scan : boundaries code = .ok marks) (ok : afterCallOK code marks entries p = true) :
+    AfterCall code.data.toList entries p := by
+  simp only [afterCallOK, Bool.and_eq_true, decide_eq_true_eq, ByteArray.data_extract,
+    Array.toList_extract, List.extract_eq_take_drop, Nat.add_sub_cancel_left] at ok
+  obtain ⟨⟨⟨⟨⟨⟨room, fits⟩, test⟩, jne⟩, next⟩, exit⟩, checked⟩ := ok
+  simp only [AfterCall, Array.length_toList]
+  exact ⟨room, fits, boundaries_starts scan test, boundaries_starts scan jne,
+    boundaries_starts scan next, boundaries_starts scan exit, checked⟩
+
 /-- A direct call in the decoder walk has an instance move and a
 stack-relative argument load immediately before it. Its destination is
 one of the entries and its relative displacement is checked after linking. -/
@@ -18,7 +37,8 @@ def Audited (text : List UInt8) (entries : Array Nat) (pos : Nat) : Prop :=
     Starts (text.map UInt8.toBitVec) start ∧ Starts (text.map UInt8.toBitVec) (start+3) ∧
     Starts (text.map UInt8.toBitVec) pos ∧ entries[i]? = some target ∧
     Starts (text.map UInt8.toBitVec) target ∧
-    Link.checkSite (((text.drop start).take 16).map UInt8.toBitVec) start target slot = true
+    Link.checkSite (((text.drop start).take 16).map UInt8.toBitVec) start target slot = true ∧
+    AfterCall text entries pos
 
 theorem directOK_audited {code : ByteArray} {marks : Array Bool} {entries : Array Nat} {p : Nat}
     (scan : boundaries code = .ok marks)
@@ -30,11 +50,12 @@ theorem directOK_audited {code : ByteArray} {marks : Array Bool} {entries : Arra
   have ok := Array.all_eq_true_iff_forall_mem.mp all p (Array.mem_range.mpr lt)
   simp only [directOK, hit, opcode, beq_self_eq_true, Bool.and_self, ↓reduceIte,
     Bool.and_eq_true, decide_eq_true_eq, Array.contains_iff_mem] at ok
-  obtain ⟨⟨⟨⟨⟨⟨room, fits⟩, move⟩, lea⟩, _⟩, member⟩, checked⟩ := ok
+  obtain ⟨⟨⟨⟨⟨⟨⟨room, fits⟩, move⟩, lea⟩, _⟩, member⟩, checked⟩, status⟩ := ok
   obtain ⟨i, entry⟩ := Array.mem_iff_getElem?.mp member
-  refine ⟨p-11, (relativeTarget code (p+1)).toNat, readWord code (p-11+7) / 8, i, by omega, ?_, boundaries_starts scan move, boundaries_starts scan lea,
+  refine ⟨p-11, (relativeTarget code (p+1)).toNat, readWord code (p-11+7) / 8, i, by omega, ?_,
+    boundaries_starts scan move, boundaries_starts scan lea,
     boundaries_starts scan hit, entry, boundaries_starts scan
-      (Array.all_eq_true_iff_forall_mem.mp targets _ member), ?_⟩
+      (Array.all_eq_true_iff_forall_mem.mp targets _ member), ?_, afterCall scan status⟩
   · rw [Array.length_toList]
     change p - 11 + 16 ≤ code.size
     omega
@@ -74,7 +95,7 @@ theorem Object.compiled_direct {src obj : ByteArray} {m : Wasm.Module}
   intro p hit opcode
   have site := audit p hit opcode
   refine ⟨site, ?_⟩
-  obtain ⟨start, target, slot, j, pos, _, _, _, _, entry, _, ok⟩ := site
+  obtain ⟨start, target, slot, j, pos, _, _, _, _, entry, _, ok, _⟩ := site
   refine ⟨start, target, slot, pos, Array.mem_iff_getElem?.mpr ⟨j, entry⟩, ok, ?_⟩
   intro i lt dest
   have check := compile_imports compiled i lt

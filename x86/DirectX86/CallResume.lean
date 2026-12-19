@@ -16,9 +16,9 @@ variable {X : Setting} {a b c : IntRegs} {v w u : MachineView} {site start : Nat
   {offset sp base p q balance low : U64} {code : List Byte} {caller args scratch : Words}
   {exe : Disk} {pos len size n m charge k steps idx : Nat} {mod : Wasm.Module} {y : UInt64}
 
-def Resumed (X : Setting) (a : IntRegs) (v : MachineView) (site : Nat) (p q balance low : U64)
+def Returned (X : Setting) (a : IntRegs) (v : MachineView) (next : U64) (p q balance low : U64)
     (m : Nat) (args : Words) (y : UInt64) (c : IntRegs) (u : MachineView) : Prop :=
-  c.rip = pc site 5 ∧ c.gpr.get .rsp = a.gpr.get .rsp ∧
+  c.rip = next ∧ c.gpr.get .rsp = a.gpr.get .rsp ∧
     c.gpr.get .r12 = a.gpr.get .r12 ∧ c.gpr.get .r13 = a.gpr.get .r13 ∧ Retains a c ∧
     c.gpr.get .rax = 0 ∧ u.kernel = v.kernel ∧ u.trace = v.trace ∧ Budget.Field X u p balance ∧
     (∀ i, i < m → ∀ access : AccessKind, access = .read ∨ access = .write →
@@ -30,6 +30,9 @@ def Resumed (X : Setting) (a : IntRegs) (v : MachineView) (site : Nat) (p q bala
       (loc + bytes.length ≤ p.toNat ∨ p.toNat + 8 ≤ loc) →
       (loc + bytes.length ≤ q.toNat ∨ q.toNat + 8 ≤ loc) →
       PointsTo u.kernel.space X.footprint u.mem access loc bytes
+
+def Resumed (X : Setting) (a : IntRegs) (v : MachineView) (site : Nat) :=
+  Returned X a v (pc site 5)
 
 theorem PreparedCall.resume (ready : PreparedCall exe pos len size n X a v start m sp base p q
     balance caller args scratch) (entered : EnteredCall X a v sp b w) (bottom : low.toNat ≤ base.toNat)

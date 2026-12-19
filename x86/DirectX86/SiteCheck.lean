@@ -24,4 +24,11 @@ def checkSite (bytes : List Byte) (atByte target slot : Nat) : Bool :=
     encodePortably (Encode.baseline .long64 [])
       (.branch (.call .b64 (displacement atByte target))) == some (bytes.drop 11)
 
+def testStatus : Instr :=
+  .arithmetic (.test .b32 (.reg (.low .rax)) (.reg (.low .rax)))
+
+def statusOK (bytes : List Byte) (offset : Bits 64) : Bool :=
+  bytes.length == 8 && matchesOp bytes 0 2 testStatus &&
+    matchesOp bytes 2 6 (.branch (.jcc .notEqual .b64 offset))
+
 end LeanExe.X86.Link

@@ -65,7 +65,8 @@ private theorem available : Control.dependencies source
 
 private theorem caller : candidate.fallback source 1 fn = true := by
   have directGraph : Control.recursive source fn = false := by decide +kernel
-  rw [Image.fallback, directGraph, ite_eq_right Bool.false_ne_true,
+  rw [Image.fallback, ite_eq_right (show Typed.mixed fn ≠ true by decide),
+    directGraph, ite_eq_right Bool.false_ne_true,
     ite_eq_left combined, Control.routed, ite_eq_left available]
   simp only [Control.inspectRoute, recovered, frame]
   decide +kernel

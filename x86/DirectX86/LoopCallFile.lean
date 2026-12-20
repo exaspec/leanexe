@@ -27,7 +27,8 @@ theorem installed {e : Disk} (files : Artifacts wasm source obj e) :
   have call : Implements source compiled e pos 1 fn (storage source compiled 1 fn) :=
     calls 1 fn rfl
   have directGraph : Control.recursive source fn = false := by decide +kernel
-  rw [storage, directGraph, Bool.false_and, ite_eq_right Bool.false_ne_true,
+  rw [storage, show Typed.mixed fn = false by decide, Bool.false_and,
+    ite_eq_right Bool.false_ne_true, directGraph, Bool.false_and, ite_eq_right Bool.false_ne_true,
     combined, routed, Bool.not_false, Bool.and_self, ite_eq_left rfl] at call
   exact ⟨pos, loc, call⟩
 

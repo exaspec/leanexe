@@ -353,7 +353,35 @@ private def widenedCases : IO Unit := do
     let fn := {Det.fn with body := [.localGet 2] ++ expr ++ [.localGet 1, .localGet 3, .call 0]}
     moving {Det.source with funcs := [Det.fn, fn], exports := [⟨"cmp", 1⟩]} 1
 
+private def scalarCase (ps : List Wasm.ValueType) (r : Wasm.ValueType)
+    (body : Wasm.Program) : Wasm.Module :=
+  let fn := {Madd.fn with params := ps, results := [r], body}
+  let ty := Wasm.FuncType.mk ps [r]
+  {funcs := [fn], types := [ty], gcTypes := [{comp := .func ty}], exports := [⟨"typed", 0⟩]}
+
+private def typedCases : IO Unit := do
+  let ps : List Wasm.ValueType := [.i32, .i64, .f32, .f64]
+  for (t, i) in ps.zipIdx do
+    let m := scalarCase ps t [.localGet i, .localTee i, .drop, .localGet i]
+    let im ← checked m
+    unless (Typed.inspect m im 0 m.funcs[0]!).isSome do
+      throw (IO.userError "typed argument rejected")
+    -- The first read follows the four fixed argument copies.
+    if (flipCodeBit im (38+15*4+4)).checkExecution m then
+      throw (IO.userError "wrong scalar input displacement accepted")
+    if Typed.short t && (flipCodeBit im (38+15*4+9)).checkExecution m then
+      throw (IO.userError "wrong narrow register move accepted")
+  for (t, op) in [(Wasm.ValueType.i32, Wasm.Instruction.const 4294967295),
+      (.f32, .f32Const 0x7fc00001), (.f64, .f64Const 0x8000000000000000)] do
+    discard <| checked (scalarCase [] t [op])
+  discard <| checked (scalarCase [.i32, .i64] .i32
+    [.localGet 0, .extendUI32, .localGet 1, .addI64, .wrapI64])
+  discard <| checked (scalarCase ps .i32 [.localGet 1, .eqzI64])
+  discard <| checked (scalarCase ps .i32
+    [.localGet 1, .constI64 17, .shrSI64, .localGet 1, .ltSI64, .localSet 0, .localGet 0])
+
 def main : IO Unit := do
+  typedCases
   widenedCases
   resumeCases
   repeatCases

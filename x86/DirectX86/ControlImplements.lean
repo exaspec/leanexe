@@ -63,10 +63,35 @@ theorem MovingCalls.implements {bound : Nat → Control.Depth}
     policy paid room nonempty
   exact path (args := args) (allows fuel) success setup space below depth vec policy paid room nonempty
 
+theorem scalar_implements (h : Typed.Call m im e pos i fn) :
+    Implements m im e pos i fn .scalar .typed := by
+  obtain ⟨off, _, entry, _, _, reject, runAll⟩ := h
+  refine ⟨off, entry, reject, ?_⟩
+  intro α st host fuel args y success X a v base count sp bp low p q balance caller scratch
+    setup space _ _ _ policy paid room nonempty
+  obtain ⟨z, _, eval, path⟩ := runAll args
+  obtain ⟨val, rfl, result⟩ := success
+  have enough := run_fuel_mono (Nat.le_succ fuel)
+    (show run fuel m (m.imports.length+i) st (Typed.params fn.params args).reverse host ≠
+      .OutOfFuel by rw [result]; simp)
+  have exactRun := eval fuel st host []
+  rw [List.append_nil] at exactRun
+  have eq : val = z := (List.cons.inj (Result.Success.inj
+    ((enough.trans result).symm.trans exactRun)).1).1
+  change low = bp at space
+  rw [space, eq]
+  exact path setup policy paid room nonempty
+
 theorem implements_of_contract (h : im.contract m e pos i fn) :
-    Implements m im e pos i fn (storage m im i fn) := by
+    Implements m im e pos i fn (storage m im i fn) (convention m im i fn) := by
   unfold Image.contract at h
-  unfold storage
+  unfold storage convention
+  split at h
+  · rename_i typed
+    rw [ite_eq_left typed, ite_eq_left typed]
+    exact scalar_implements h
+  rename_i words
+  rw [ite_eq_right words, ite_eq_right words]
   split at h
   · rename_i yes
     rw [ite_eq_left yes]
@@ -97,6 +122,7 @@ theorem implements_of_contract (h : im.contract m e pos i fn) :
 #print axioms OutOfLine.implements
 #print axioms ManyCalls.implements
 #print axioms MovingCalls.implements
+#print axioms scalar_implements
 #print axioms implements_of_contract
 
 end LeanExe.X86.Link

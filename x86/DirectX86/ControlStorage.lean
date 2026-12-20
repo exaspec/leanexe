@@ -12,12 +12,14 @@ namespace LeanExe.X86.Link
 open LeanExe.X86.Native LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 
 inductive Storage where
+  | scalar
   | temporaries
   | direct
   | descendants (calls : Program) (bound : Nat → Control.Depth)
 
 def storage (m : Module) (im : Native.Image) (i : Nat) (fn : Function) : Storage :=
-  if Control.recursive m fn && !im.verifyCall m i fn then
+  if Typed.mixed fn && !im.verifyCall m i fn then .scalar
+  else if Control.recursive m fn && !im.verifyCall m i fn then
     .descendants (Control.sites fn) Control.Depth.limit
   else if Control.usesRoute m fn && !im.verifyCall m i fn then
     .descendants (Control.sites fn) (fun _ => .unlimited)
@@ -32,6 +34,7 @@ def Storage.ready (plan : Storage) (m : Module) (im : Native.Image) (e : Disk)
   let stop := im.entries[idx+1]?.getD im.code.size
   let charge := readWord im.code (off+1)
   match plan with
+  | .scalar => low = bp
   | .temporaries =>
     ∃ tmp, Temporaries e (pos+off) (stop-off) (extraWords m idx fn)
       X v (base+off) count sp bp p q low tmp
@@ -47,11 +50,25 @@ def Storage.ready (plan : Storage) (m : Module) (im : Native.Image) (e : Disk)
     Control.Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge)
       calls (bound fuel)
 
+inductive Convention where
+  | words
+  | typed
+
+def convention (m : Module) (im : Native.Image) (i : Nat) (fn : Function) : Convention :=
+  if Typed.mixed fn && !im.verifyCall m i fn then .typed else .words
+
+abbrev Invocation (abi : Convention) (m : Module) (idx : Nat) (fn : Function) {α : Type}
+    (st : Store α) (host : HostEnv α) (fuel : Nat) (args : Words) (y : UInt64) : Prop :=
+  match abi with
+  | .words => run fuel m idx st (arguments fn.numParams args).reverse host = .Success [.i64 y] st
+  | .typed => ∃ v, Typed.bits v = y ∧
+      run fuel m idx st (Typed.params fn.params args).reverse host = .Success [v] st
+
 /-- The same path postcondition holds for every checked function.
 The arguments, source fuel, store and host are chosen by the caller.
 The budget-rejection rule is independent of source success. -/
 def Implements (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat)
-    (fn : Function) (plan : Storage) : Prop :=
+    (fn : Function) (plan : Storage) (abi : Convention := .words) : Prop :=
   let idx := m.imports.length+i
   let stop := im.entries[idx+1]?.getD im.code.size
   ∃ off, im.entries[idx]? = some off ∧
@@ -59,7 +76,7 @@ def Implements (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat)
     let charge := readWord im.code (off+1)
     RejectsLinked e (pos+off) (stop-off) size charge ∧
     ∀ {α : Type} {st : Store α} {host : HostEnv α} {fuel : Nat} {args : Words} {y : UInt64},
-      run fuel m idx st (arguments fn.numParams args).reverse host = .Success [.i64 y] st →
+      Invocation abi m idx fn st host fuel args y →
       ∀ {X : Setting} {a : IntRegs} {v : MachineView} {base count : Nat}
         {sp bp low p q balance : U64} {caller scratch : Words},
         MappedCall e (pos+off) (stop-off) size (size/8) X a v (base+off) count sp bp p q

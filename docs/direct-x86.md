@@ -597,7 +597,8 @@ caller's continuation using `Path.bind`.
 
 The driver first tries the total call checker. The theorem
 `Object.checked_of_verified` guarantees identical output on every
-success of `compileVerified`. The fallback [parser](../x86/DirectX86/ControlParse.lean)
+success of `compileVerified`. For a signature containing other scalar
+types, it tries the typed stack checker below. For word signatures the fallback [parser](../x86/DirectX86/ControlParse.lean)
 recovers the region and suffix from the Wasm instructions. Its search
 depth is 64, independent of the number of runtime loop iterations.
 The [image checker](../x86/DirectX86/ControlChecked.lean) checks the
@@ -617,14 +618,16 @@ every defined function, including each private callee, satisfies
 
 On linked files, use `Artifacts.checked_implements` with the successful
 compilation, section-preservation proof and file-size bound. To continue
-a proof after the call, apply `Implements.then_run`. The caller supplies
-a Wasm execution returning a single i64 without changing the store, the
+a proof after the call, apply `Implements.then_run` for word calls or
+`Implements.then_scalar` for typed scalar calls. The caller supplies
+a Wasm execution returning one value without changing the store, the
 mapped entry and ABI state, non-overlap and address bounds, restart policy
 and sufficient budget. [Storage.ready](../x86/DirectX86/ControlStorage.lean)
 describes the remaining memory requirement.
 
 | Lowering | Additional resources |
 | --- | --- |
+| Typed scalar body | The mapped frame alone, with its base as the low address |
 | Leaf or inlined expression | Temporary slots used by the register code, if any |
 | One direct stack child | The child's frame and combined budget |
 | Multiple or structured calls | Mapped descendants reachable from the call sites |
@@ -640,6 +643,29 @@ rule holds independently of the source result.
 
 The uniform rule is conditional on successful source execution. It
 does not establish termination or matching traps for every input.
+
+### Mixed scalar signatures
+
+[Typed.inspect](../x86/DirectX86/TypedCall.lean) handles straight-line
+functions with a single scalar result, up to eight parameters and no
+extra locals. The checked frame may contain i32, i64, f32 and f64 values.
+[Typed.params](../x86/DirectX86/TypedStack.lean) reads narrow arguments from
+the low 32 bits. [Span.get](../x86/DirectX86/TypedRead.lean) checks the
+32-bit register move that clears the upper half. Every narrow operand
+and result then has a zero upper half. Float reads, constants and copies
+preserve the IEEE bit pattern, including signed zero and NaN payloads.
+
+The [instruction checker](../x86/DirectX86/TypedCheck.lean) accepts scalar
+constants, parameter reads and writes, tee, drop, nop, wrapping an i64
+to i32, unsigned extension of i32, word arithmetic, shifts and comparisons.
+Floating-point arithmetic and calls between mixed signatures remain outside
+this rule. The [span proof](../x86/DirectX86/TypedSpan.lean) composes the
+type stack, PC, slot contents and memory changes of successive instructions.
+[Typed.Body.run](../x86/DirectX86/TypedBody.lean) evaluates a checked body
+for arbitrary argument and scratch words. Its source equation preserves
+an arbitrary suffix of older operands. [Typed.Checked.call](../x86/DirectX86/TypedCall.lean)
+proves the returned bits agree with this value for every permitted frame
+and includes the budget rejection rule.
 
 ### A linked export with nested source calls
 

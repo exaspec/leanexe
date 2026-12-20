@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.ControlParse
+public import DirectX86.TypedCall
 public import DirectX86.ControlExecution
 public import DirectX86.ControlCertified
 public import DirectX86.ControlCycle
@@ -62,8 +63,12 @@ def Control.usesRoute (m : Module) (fn : Function) : Bool :=
       m.funcs.zipIdx.map fun (f,i) => nodes[i]?.getD false || direct prev f) nodes
     direct reached fn
 
+def Typed.mixed (fn : Function) : Bool :=
+  !(fn.params.all (· == .i64) && fn.results == [.i64])
+
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
-  if Control.recursive m fn && !im.verifyCall m i fn then
+  if Typed.mixed fn && !im.verifyCall m i fn then Typed.Call m im e pos i fn
+  else if Control.recursive m fn && !im.verifyCall m i fn then
     ∀ d, MovingCalls m im e pos i fn (.limit d)
   else if Control.usesRoute m fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
   else if im.nested m i fn then
@@ -71,7 +76,8 @@ def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Func
   else Execution m im.code im.entries e pos i fn
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
-  if Control.recursive m fn then Control.allBodies m im
+  if Typed.mixed fn then (Typed.inspect m im i fn).isSome
+  else if Control.recursive m fn then Control.allBodies m im
   else if Control.usesRoute m fn then (Control.routed m im i fn).isSome
   else if (Control.callParts fn.body).isSome then
     if needsSeries m fn then Control.linked m im i fn else (Control.plan m im i fn).isSome
@@ -105,13 +111,20 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
     | none => rfl
     | some t => simp [verifyCall, hasCallProof, sel] at total
   have valid := ((checkExecution_iff.mp ok).2 i fn lookup).resolve_left total
+  by_cases mixed : Typed.mixed fn = true
+  · rw [fallback, ite_eq_left mixed] at valid
+    simp only [contract, mixed, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
+      ↓reduceIte]
+    exact (Option.get _ valid).call image same lookup
+  have words := Bool.eq_false_iff.mpr mixed
+  rw [fallback, ite_eq_right mixed] at valid
   by_cases cycle : Control.recursive m fn = true
-  · rw [fallback, ite_eq_left cycle] at valid
-    simp only [contract, cycle, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
+  · rw [ite_eq_left cycle] at valid
+    simp only [contract, words, Bool.false_and, Bool.false_eq_true, cycle, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
       ↓reduceIte]
     exact Control.recursiveCalls image same lookup total valid
-  rw [fallback, ite_eq_right cycle] at valid
-  simp only [contract, Bool.eq_false_iff.mpr cycle, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  rw [ite_eq_right cycle] at valid
+  simp only [contract, words, Bool.eq_false_iff.mpr cycle, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   by_cases moving : Control.usesRoute m fn = true
   · rw [ite_eq_left moving] at valid
     simp only [moving, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,

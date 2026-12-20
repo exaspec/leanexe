@@ -58,7 +58,7 @@ theorem installed : ∃ code, locate obj exe .code = some code ∧
   have plain : (Control.callParts fn.body).isSome = false := rfl
   have simple : Control.usesRoute source fn = false := by decide +kernel
   have directGraph : Control.recursive source fn = false := by decide +kernel
-  simp only [Image.contract, directGraph, simple, Image.nested, plain, Bool.false_and, Bool.false_eq_true,
+  simp only [Image.contract, show Typed.mixed fn = false by decide, directGraph, simple, Image.nested, plain, Bool.false_and, Bool.false_eq_true,
     ↓reduceIte] at call
   exact ⟨code, loc, call.stack native_path⟩
 

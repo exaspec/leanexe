@@ -65,7 +65,8 @@ theorem certified : Object.compileChecked wasm = .ok obj.contents := by
     rfl
   change (true && ((candidate.verifyCall source 0 fn || candidate.fallback source 0 fn)
     && true)) = true
-  rw [Image.fallback, ite_eq_left recursive_path, valid, Bool.or_true]
+  rw [Image.fallback, ite_eq_right (show Typed.mixed fn ≠ true by decide),
+    ite_eq_left recursive_path, valid, Bool.or_true]
   rfl
 
 theorem installed : ∃ code, locate obj exe .code = some code ∧
@@ -80,7 +81,8 @@ theorem installed : ∃ code, locate obj exe .code = some code ∧
   have stack : compiled.verifyCall source 0 fn = false := by
     rw [same]
     decide +kernel
-  simp only [storage, recursive_path, stack, Bool.not_false, Bool.and_self,
+  simp only [storage, show Typed.mixed fn = false by decide, Bool.false_and,
+    Bool.false_eq_true, recursive_path, stack, Bool.not_false, Bool.and_self,
     ↓reduceIte] at call
   exact ⟨code, loc, call⟩
 

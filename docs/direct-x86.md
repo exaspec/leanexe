@@ -410,6 +410,68 @@ uses the stack path. `DetPlus.needs_composition` proves the automatic
 mode declines the out-of-line wrapper. Its [separate proof](#a-value-live-across-a-native-call)
 composes the inner and outer function contracts.
 
+### Which native control transfers are proved?
+
+The ordinary compiler still needs an execution theorem covering every
+module in its input profile. The goal is to derive execution of the
+returned ELF bytes from compilation success, source execution and
+explicit machine and host assumptions. In particular, a proof of a
+whole function's behavior should not appear among the premises of its
+own compiler theorem.
+
+There are two different ways for structured source code to acquire a
+machine proof.
+
+* [Structured.lower_ok](../x86/DirectX86/SymbolicRun.lean) proves that
+  successful symbolic lowering preserves the result and store for every
+  input and every host environment. It tracks the operand stack, parameters
+  and mutable locals. A branch that exits a block carries the declared
+  results. A restart carries loop parameters. A nested call gets a fresh
+  frame and leaves operands below its arguments intact. Runtime predicates
+  require successful translation of both arms. The emitted register tree
+  implements a finite computation. This proof reaches the installed
+  executable through `lowerFunction_run`, `selected_run` and the usual
+  register call rule.
+* [Artifacts.path_calls](../x86/DirectX86/ControlObject.lean) works with
+  the **ordinary** object compiler. It recovers the entry table from the
+  object and the code position from the linked executable. Supply the
+  decomposition of a function body into a region and a result expression.
+  [Dynamic.validate](../x86/DirectX86/ControlObject.lean) recovers the
+  slot count and the actual interval between the argument and result
+  copies. It validates the copies, region, result expression and extent.
+  The theorem yields a `PathCall` on that executable. It handles the
+  budget rejection and, given a successful source invocation with
+  sufficient budget and a mapped frame, execution through the return.
+  [Copy.invokePath](../x86/DirectX86/ControlFrame.lean) proves the frame
+  transitions, saved registers, result write and restoration of the
+  budget. An application can continue the execution with `Path.bind`.
+
+The [region checker](../x86/DirectX86/ControlRegion.lean) accepts
+sequences of stack-balanced straight-line word programs and loops.
+Each [loop](../x86/DirectX86/ControlWhile.lean) computes two unsigned i64
+words, exits with `i64.ge_u` and `br_if 1`, executes its update and jumps
+back with `br 0`. Both the guard and the update use the linear analyzer.
+They may write parameter slots. The automatic invariant relates every
+live source parameter to its slot and preserves memory outside the frame.
+A source execution supplies the number of trips. The checker imposes no
+unrolling limit. These functions have i64 parameters, no extra locals,
+and one i64 result. This rule is separate from `compileVerified`, whose
+call theorem requires a successful total computation on all inputs.
+
+The [control rules](../x86/DirectX86/ControlRun.lean) can also be used
+individually. The [transfer checker](../x86/DirectX86/ControlTransfer.lean)
+accounts for the optional move of a word, the condition test and either
+sign of the relative displacement. A loop body must reach the invariant
+at its real restart target. A [native call window](../x86/DirectX86/ControlCall.lean)
+can be discharged with an installed callee rule and the call-site mapping.
+[Control.recurse](../x86/DirectX86/ControlRecursion.lean) allows recursive
+and mutually recursive proofs by exposing only calls at smaller source
+depth. It requires proofs of the bodies, the import interface and the
+validity of the function indices. Those obligations remain for arbitrary
+compiled programs, including general control flow, calls, memory, globals,
+floating point, traps and host I/O. No instruction scan, native test or
+individual file theorem discharges that general obligation.
+
 ### What reaches the linked executable?
 
 For a module with a file certificate, start with
@@ -1644,8 +1706,14 @@ not run module initialization. This is not a general Wasm validator.
   select a register value after both alternatives have been evaluated.
   This relies on each alternative being pure and total.
 
-The module compiler handles combinations of calls, branches, loops and
-memory through its general pass when neither specializer applies.
+The register selector also tries [symbolic lowering](../x86/DirectX86/Structured.lean)
+for import-free word functions with control instructions. It allows
+nested inlining, mutable locals, branches, returns and loops that finish
+during translation. The initial depth is 64. The work allowance is 4,096
+instructions, divided between arms of a symbolic branch, and the output
+may contain at most 4,096 tree nodes. The module compiler also applies
+[smallBody](../x86/DirectX86/SelectBody.lean) before trying this selector.
+When no tree is selected the module compiler uses its ordinary stack pass.
 
 ## Examples and proof boundaries
 

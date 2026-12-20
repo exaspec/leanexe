@@ -449,5 +449,6 @@ public import Library.Numerics.Float64.SinCos.SinCosTheorem
 public import Library.Numerics.Float64.LogSumExp.SpecTheorem
 public import Library.Hashing.Sha2.Equiv.AxiomCheck
 public import Library.Native
+public import Library.Bytes.Binary64Array
 
 @[expose] public section

@@ -48,9 +48,9 @@ inductive Series (m : Module) (im : Image) (entry arity k n : Nat) (body : List 
       (tail : Series m im entry arity k n body want last (off+e.code.length+24) (h+1) q) :
       Series m im entry arity k n body want last off height (p ++ .call idx :: q)
 
-def series (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8) (want : Nat) :
+def measure (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8) :
     Nat → (off height : Nat) → (p : Program) →
-      Option {last // Nonempty (Series m im entry arity k n body want last off height p)}
+      Option ((want : Nat) × {last // Nonempty (Series m im entry arity k n body want last off height p)})
   | 0, _, _, _ => none
   | fuel+1, off, height, p => do
     let text := Copy.window arity body k
@@ -59,10 +59,10 @@ def series (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8)
     let next := off+e.code.length
     match split : rest with
     | [] =>
-      if ok : e.height = want ∧ sliceOK text off e.code then
-        return ⟨next, by
+      if ok : sliceOK text off e.code then
+        return ⟨e.height, next, by
           rw [eq, split, List.append_nil]
-          exact ⟨.done e source ok.1 ok.2 rfl⟩⟩
+          exact ⟨.done e source rfl ok rfl⟩⟩
       else none
     | .call idx :: q =>
       let child ← directTarget m im idx
@@ -70,13 +70,19 @@ def series (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8)
       let h := e.height - count
       if ok : e.height = h+count ∧ k+h+max count 1 ≤ n ∧ sliceOK text off e.code ∧
           siteOK text (entry+38) next child.target (k+h) (entry+exitAt arity body) then
-        let ⟨last, tail⟩ ← series m im entry arity k n body want fuel (next+24) (h+1) q
-        return ⟨last, by
+        let ⟨want, last, tail⟩ ← measure m im entry arity k n body fuel (next+24) (h+1) q
+        return ⟨want, last, by
           rw [eq, split]
           obtain ⟨args, fit, bytes, site⟩ := ok
           obtain ⟨tail⟩ := tail
           exact ⟨.step e child h source args fit bytes site tail⟩⟩
       else none
     | _ => none
+
+def series (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8)
+    (want fuel off height : Nat) (p : Program) :
+    Option {last // Nonempty (Series m im entry arity k n body want last off height p)} := do
+  let ⟨got, cert⟩ ← measure m im entry arity k n body fuel off height p
+  if h : got = want then return h ▸ cert else none
 
 end LeanExe.X86.Native.Control

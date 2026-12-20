@@ -32,7 +32,7 @@ theorem Settles.scope (inner : Settles m k (depth+1) p lim) :
     cases final with
     | normal => exact .normal
     | ret => exact .ret
-    | @branch j h =>
+    | @branch _ j h =>
       cases j with
       | zero => exact .normal
       | succ j => exact .branch (Nat.le_of_succ_le_succ h)
@@ -50,7 +50,7 @@ theorem Delivers.scope
     rintro out d z ⟨us, result, atD⟩
     refine .done ⟨us, result.leave_one, ?_⟩
     cases result with
-    | @branch j h => cases j <;> exact atD
+    | @branch _ j h => cases j <;> exact atD
     | _ => exact atD
 
 #print axioms Settles.scope

@@ -48,7 +48,7 @@ theorem Settles.branch {depth : Nat} {m : Module} {k : Nat} {g yes no : Program}
     cases final with
     | normal => exact .normal
     | ret => exact .ret
-    | @branch j h =>
+    | @branch _ j h =>
       cases j with
       | zero => exact .normal
       | succ j => exact .branch (Nat.le_of_succ_le_succ h)
@@ -78,7 +78,7 @@ theorem Delivers.branch {labels : List Nat} {pred : Condition} {lim : Depth} {m 
       rintro l v ⟨land, regs, rfl⟩
       exact .done ⟨us, .normal, move ct atD ⟨land, fun _ _ _ => by rw [regs], .refl⟩⟩
     | ret => exact .done ⟨us, .ret, atD⟩
-    | @branch j h =>
+    | @branch _ j h =>
       cases j with
       | zero => exact .done ⟨us, .normal, atD⟩
       | succ j => exact .done ⟨us, .branch (Nat.le_of_succ_le_succ h), atD⟩
@@ -87,7 +87,7 @@ theorem Delivers.branch {labels : List Nat} {pred : Condition} {lim : Depth} {m 
     rintro out d z ⟨us, result, atD⟩
     refine .done ⟨us, result.leave_one, ?_⟩
     cases result with
-    | @branch j h => cases j <;> exact atD
+    | @branch _ j h => cases j <;> exact atD
     | _ => exact atD
 
 #print axioms Settles.branch

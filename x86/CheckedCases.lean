@@ -267,7 +267,28 @@ private def guardedCases : IO Unit := do
   let leaf := {Det.fn with body := nested.program ++ [.localGet 2]}
   discard <| checked {Det.source with funcs := [leaf]}
 
+-- The result is a callee's return above three older operands. Check the
+-- copy at the exit as well as the jump immediately after that copy.
+private def carryCases : IO Unit := do
+  let values : Wasm.Program := [.constI64 11, .localGet 0, .localGet 1, .localGet 0,
+    .localGet 1, .localGet 2, .localGet 3, .call 0]
+  for transfer in [Wasm.Instruction.ret, .br 0, .br 1] do
+    let inner := values ++ [transfer, .unreachable]
+    let fn := {Det.fn with body := [.block 0 1 inner [] [.i64]]}
+    let m := {Det.source with funcs := [Det.fn, fn], exports := [⟨"carry", 1⟩]}
+    let im ← checked m
+    unless (routed m im 1 fn).isSome do
+      throw (IO.userError "missing checked result transfer")
+    let move := im.code.size-60-5-16
+    let expected := Slot.pushLocal 7 4
+    unless (im.code.extract move (move+16)).data.toList == expected do
+      throw (IO.userError "expected result move from slot 7 to slot 4")
+    for i in [move+4, move+12, move+17] do
+      if (flipCodeBit im i).checkExecution m then
+        throw (IO.userError "changed result source, destination or target accepted")
+
 def main : IO Unit := do
+  carryCases
   guardedCases
   labelCases
   localCases

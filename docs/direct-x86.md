@@ -498,8 +498,13 @@ an immediate `br_if 0`. The [native path](../x86/DirectX86/ControlGuardPath.lean
 either jumps over the rest of the block or executes it. The guard and
 the remaining region may both make calls. The route still requires an
 empty operand stack on entry to these regions. Branches that must
-discard extra operands and general conditional transfers across multiple
-labels need additional rules.
+discard older operands before an explicit return or result-label transfer
+use the [result move](../x86/DirectX86/ControlCarry.lean). The checker
+computes the operand height after the last call or expression. For one
+word no copy is needed. Otherwise it verifies the load of the top word
+and store to the first operand slot before checking the jump. The source
+keeps the older values until the destination consumes its result. General
+conditional transfers across multiple labels still need additional rules.
 
 ### Compiling a checked native loop
 

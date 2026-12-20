@@ -74,8 +74,9 @@ theorem Returns.total (lookup : m.funcs[i]? = some fn)
 inductive Reply {α : Type} (k depth : Nat) (st : Store α) (us : Words) :
     Continuation α → Prop where
   | normal : Reply k depth st us (.Fallthrough st (frame k 1 us))
-  | ret : Reply k depth st us (.Return st [.i64 (us k)])
-  | branch {i : Nat} (valid : i ≤ depth) : Reply k depth st us (.Break i st (frame k 1 us))
+  | ret {older : List Value} : Reply k depth st us (.Return st (.i64 (us k) :: older))
+  | branch {older : List Value} {i : Nat} (valid : i ≤ depth) :
+      Reply k depth st us (.Break i st ⟨arguments k us, [], .i64 (us k) :: older⟩)
 
 def Settles (m : Module) (k depth : Nat) (p : Program) (d : Depth) : Prop :=
   ∀ {α : Type} {host : HostEnv α} {st : Store α} {fuel : Nat} {ws : Words},

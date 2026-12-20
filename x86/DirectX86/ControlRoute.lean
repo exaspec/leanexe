@@ -25,11 +25,11 @@ structure Route (m : Module) (im : Native.Image) (entry arity k n : Nat) (body :
 
 variable {m : Module} {im : Native.Image} {entry arity k n : Nat} {body : List UInt8}
 
-def stage (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8)
-    (off height : Nat) (p : Program) :
-    Option (Route m im entry arity k n body off height p p) := do
-  let ⟨last, s⟩ ← series m im entry arity k n body height (p.length+1) off 0 p
-  return ⟨last, s.elim (fun proof => Flat.series proof), by
+def stageResult (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8)
+    (off : Nat) (p : Program) :
+    Option ((height : Nat) × Route m im entry arity k n body off height p p) := do
+  let ⟨height, last, s⟩ ← measure m im entry arity k n body (p.length+1) off 0 p
+  return ⟨height, last, s.elim (fun proof => Flat.series proof), by
     intro e pos lim targets
     obtain ⟨proof⟩ := s
     constructor
@@ -42,6 +42,12 @@ def stage (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List 
       refine (native ct.1 ct.2 av start).bind ?_
       intro d z final
       exact .done ⟨rfl, us, rfl, final⟩⟩
+
+def stage (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8)
+    (off height : Nat) (p : Program) :
+    Option (Route m im entry arity k n body off height p p) := do
+  let ⟨h, a⟩ ← stageResult m im entry arity k n body off p
+  if eq : h = height then return eq ▸ a else none
 
 def Route.append {p q x y : Program} {off height : Nat}
     (left : Route m im entry arity k n body off 0 p x)
@@ -146,17 +152,19 @@ def routeOutput (m : Module) (im : Native.Image) (entry arity k n : Nat) (body :
       obtain ⟨safe, path⟩ := a.sound deps
       exact ⟨safe.settles, path.delivers⟩⟩
   | .exit p op _, off, depth => do
-    let a ← stage m im entry arity k n body off 1 p
+    let ⟨h+1, a⟩ ← stageResult m im entry arity k n body off p | none
     let ⟨transfer⟩ ← leaves depth op
-    return ⟨a.last+5, by
+    return ⟨carryPC a.last h+5, by
       rcases transfer with h | ⟨i, _, h⟩
       · exact Flat.exit (d := 0) a.uniform (.inl h)
       · exact Flat.exit (d := i) a.uniform (.inr h),
       fun labels =>
-        jmpOK (Copy.window arity body k) a.last (jumpTo labels (15*arity+body.length) op), by
+        checkCarry (Copy.window arity body k) k n a.last h &&
+        jmpOK (Copy.window arity body k) (carryPC a.last h) (jumpTo labels (15*arity+body.length) op), by
       intro e pos lim labels len ok deps
       obtain ⟨safe, path⟩ := a.sound deps
-      exact ⟨safe.exit transfer, path.exit (by rw [len]; exact transfer) ok⟩⟩
+      obtain ⟨copy, target⟩ := Bool.and_eq_true_iff.mp ok
+      exact ⟨safe.exit transfer, path.exit (by rw [len]; exact transfer) copy target⟩⟩
   | .scope inner, off, depth => do
     let s ← routeOutput m im entry arity k n body inner off (depth+1)
     return ⟨s.last, Flat.cons (Flat.block s.uniform) Flat.empty,

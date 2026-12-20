@@ -54,4 +54,5 @@ public import DirectX86.ControlCompiler
 public import DirectX86.ControlSimulation
 public import DirectX86.ControlStream
 public import DirectX86.TypedCall
+public import DirectX86.TypedArtifact
 public import DirectX86.ControlWindow

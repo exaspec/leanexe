@@ -701,6 +701,21 @@ the code location in the executable, budget rejection, and a continuation
 after the machine return under the mapped-frame and budget assumptions.
 The C argument parser and decimal printer are outside the theorem.
 
+For a conditional with a value already on the stack, run
+`make x86-max-plus-proof`. The command
+`build/x86/max-plus/sum maxPlus 3 2 9` prints `12`.
+[MaxPlus.eval](../x86/DirectX86/MaxPlus.lean) proves that the source
+returns `base + max(x, y)` modulo 2³². All three arguments use their low
+32 bits. The function saves `x` in a local, compares it with `y`, then
+adds the selected value to the base after the join.
+
+[MaxPlus.correct](../x86/DirectX86/MaxPlusFile.lean) and
+[MixedSum.correct](../x86/DirectX86/MixedSumFile.lean) instantiate
+[ScalarExport](../x86/DirectX86/TypedArtifact.lean). This rule combines
+the source equation with the exact checked object and the linked
+instructions of a single-entry image. It quantifies over the caller's
+postcondition so the proof can continue at the return address.
+
 ### A linked export with nested source calls
 
 `make x86-score-proof` builds and checks a [three-function module](../x86/DirectX86/Score.lean).
@@ -2027,6 +2042,7 @@ are also available.
 | `x86-rec-add-proof` | Prove and run a linked self-call with a live operand |
 | `x86-weighted-sum-proof` | Prove all prefixes of the linked weighted sum at the word interface |
 | `x86-mixed-sum-proof` | Prove the linked i32 + i64 sum for arbitrary argument words, including high bits |
+| `x86-max-plus-proof` | Prove the linked unsigned maximum and wrapping sum across a conditional and local assignment |
 | `x86-loop-call-proof` | Prove the linked multiply-add loop with a native call on each iteration |
 | `x86-double-det-proof` | Prove the linked caller across two native calls and reuse of the lower stack |
 | `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |

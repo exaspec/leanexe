@@ -1587,9 +1587,31 @@ x86-mixed-sum:
 	test "$$($(X86_MIXED_SUM)/sum sum32 9 10)" = 19
 
 x86-mixed-sum-proof: x86-mixed-sum
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.TypedArtifact DirectX86.ImageProof LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MixedSumFile.olean x86/DirectX86/MixedSumFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MixedSumFile
+
+.PHONY: x86-max-plus x86-max-plus-proof
+X86_MAX_PLUS := build/x86/max-plus
+x86-max-plus:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MaxPlus DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_MAX_PLUS)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.MaxPlus LeanExe.X86.MaxPlus.source $(X86_MAX_PLUS)/step.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MAX_PLUS)/step.wasm $(X86_MAX_PLUS)/step.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_MAX_PLUS)/step.wasm $(X86_MAX_PLUS)/checked.o
+	cmp $(X86_MAX_PLUS)/step.o $(X86_MAX_PLUS)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_MAX_PLUS)/step.o -o $(X86_MAX_PLUS)/sum
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 1 7 2)" = 8
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 3 2 9)" = 12
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 3 5 5)" = 8
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 1 4294967295 12)" = 0
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 18446744073709551615 4294967296 1)" = 0
+
+x86-max-plus-proof: x86-max-plus
+	lake -d x86 -R -K leanThreads=1 build DirectX86.TypedArtifact DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MaxPlusFile.olean x86/DirectX86/MaxPlusFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MaxPlusFile
 
 .PHONY: x86-loop-call x86-loop-call-object x86-loop-call-proof
 X86_LOOP_CALL := build/x86/loop-call
@@ -1917,7 +1939,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
-	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-mixed-sum-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
+	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-mixed-sum-proof x86-max-plus-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

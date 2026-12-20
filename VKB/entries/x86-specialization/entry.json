@@ -61,6 +61,7 @@
     "x86/DirectX86/TypedCheck.lean": ["LeanExe.X86.Native.Typed.check"],
     "x86/DirectX86/TypedBody.lean": ["LeanExe.X86.Native.Typed.Body.run"],
     "x86/DirectX86/TypedCall.lean": ["LeanExe.X86.Native.Typed.Checked.call"],
+    "x86/DirectX86/TypedArtifact.lean": ["LeanExe.X86.Link.ScalarExport", "LeanExe.X86.Link.Artifacts.scalar", "LeanExe.X86.Link.Artifacts.scalarExport"],
     "x86/DirectX86/ControlActive.lean": ["LeanExe.X86.Native.Control.Active.invoke"],
     "x86/DirectX86/ControlSequence.lean": ["LeanExe.X86.Native.Control.Series.eval"],
     "x86/DirectX86/ControlBatch.lean": ["LeanExe.X86.Native.Control.SegmentRun.invoke"],

@@ -19,6 +19,7 @@ case ${MODULE:-oakland} in
   oakland) image=rcv theorems=ImageFilesRcv native=build/rcv/native/rcv-tabulate-c process=build/rcv/process.wasm ;;
   maine) image=maine theorems=ImageFilesRcvMaine native=build/rcv/maine/native/rcv-maine-c process=build/rcv/maine/process.wasm ;;
 esac
+mkdir -p "$out"
 lake env .lake/build/bin/a64-rcv emit $out
 tests/baremetal/a64-loadcheck.sh $out/$image.img
 tests/axioms.sh tests/TestSupport/A64/$theorems.lean $out

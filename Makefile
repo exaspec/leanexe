@@ -1549,7 +1549,7 @@ x86-mul-loop-proof: x86-mul-loop
 .PHONY: x86-checked-cases
 x86-checked-cases:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.DetPlus DirectX86.MulLoop LeanExe.Encoding
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.DoubleDet DirectX86.MulLoop LeanExe.Encoding
 	$(X86_LEAN) --run x86/CheckedCases.lean
 
 # Require execution on every terminating word invocation, including native loops.

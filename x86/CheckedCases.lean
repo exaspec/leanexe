@@ -1,6 +1,6 @@
 import DirectX86.ControlCompiler
 import DirectX86.MulLoop
-import DirectX86.DetPlus
+import DirectX86.DoubleDet
 import LeanExe.Encoding
 
 open LeanExe.X86 LeanExe.X86.Native LeanExe.X86.Native.Control
@@ -41,4 +41,16 @@ def main : IO Unit := do
       throw (IO.userError s!"damaged call window accepted at {offset}")
   if {calls with entries := calls.entries.set! 0 1}.checkExecution DetPlus.source then
     throw (IO.userError "incorrect callee entry accepted")
-  IO.println "Checked nested control flow, live operands and damaged branch and call targets"
+  let twice ← checked DoubleDet.source
+  unless multiple DoubleDet.wrapper && (batch DoubleDet.source twice 1 DoubleDet.wrapper).isSome do
+    throw (IO.userError "second native call was not recovered")
+  -- Change only the second argument displacement, CALL or status branch.
+  for offset in [580, 585, 593] do
+    if (flipCodeBit twice offset).checkExecution DoubleDet.source then
+      throw (IO.userError s!"damaged second call accepted at {offset}")
+  let step := DoubleDet.callDet ++ [.addI64]
+  let many := {DoubleDet.wrapper with body := [.constI64 1] ++ (List.replicate 6 step).flatten}
+  let m := {DoubleDet.source with funcs := [Det.fn, many]}
+  let several ← checked m
+  unless (batch m several 1 many).isSome do throw (IO.userError "six successive calls rejected")
+  IO.println "Checked native control flow, successive calls and damaged branch and call targets"

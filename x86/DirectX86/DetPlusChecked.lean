@@ -11,6 +11,7 @@ open LeanExe.X86.Link LeanExe.X86.Native LeanExe.X86.Slot
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 6000000
+set_option exponentiation.threshold 2048
 
 private def compiled : Image := ⟨obj.text, #[0,305]⟩
 
@@ -27,7 +28,8 @@ theorem installed_wrapper :
   cases tab
   have usesCall : compiled.nested source 1 wrapper = true := by decide +kernel
   have call : compiled.contract source exe pos 1 wrapper := calls 1 wrapper rfl
-  rw [Image.contract, ite_eq_left usesCall] at call
+  have single : multiple wrapper ≠ true := by decide +kernel
+  rw [Image.contract, ite_eq_left usesCall, ite_eq_right single] at call
   exact ⟨pos, loc, call⟩
 
 theorem computed_value (ws : Words) {y : UInt64} (h : WordResult source 1 4 ws y) :

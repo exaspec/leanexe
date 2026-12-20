@@ -3,6 +3,7 @@ module
 public import DirectX86.ControlParse
 public import DirectX86.ControlExecution
 public import DirectX86.ControlCertified
+public import DirectX86.ControlMany
 
 /-! A single executable check for every definition. Use a total proof
 when available. Otherwise recover a decomposition of the source and
@@ -28,12 +29,19 @@ the stronger stack reservation for a second native frame. -/
 def Image.nested (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
   (Control.callParts fn.body).isSome && !im.verifyCall m i fn
 
+def multiple (fn : Function) : Bool :=
+  match Control.callParts fn.body with
+  | none => false
+  | some s => (Control.callParts s.post).isSome
+
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
-  if im.nested m i fn then OutOfLine m im e pos i fn
+  if im.nested m i fn then
+    if multiple fn then ManyCalls m im e pos i fn else OutOfLine m im e pos i fn
   else Execution m im.code im.entries e pos i fn
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
-  if (Control.callParts fn.body).isSome then (Control.plan m im i fn).isSome
+  if (Control.callParts fn.body).isSome then
+    if multiple fn then (Control.batch m im i fn).isSome else (Control.plan m im i fn).isSome
   else im.dynamic (m.imports.length+i) fn
 
 def Image.checkExecution (im : Image) (m : Module) : Bool :=
@@ -68,7 +76,11 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
   · simp only [fallback, call, ↓reduceIte] at valid
     simp only [contract, nested, call, Bool.eq_false_iff.mpr total, Bool.not_false,
       Bool.and_self, ↓reduceIte]
-    exact outOfLine image same lookup (Option.get _ valid)
+    by_cases more : multiple fn = true
+    · rw [ite_eq_left more] at valid ⊢
+      exact manyCalls image same lookup (Option.get _ valid)
+    · rw [ite_eq_right more] at valid ⊢
+      exact outOfLine image same lookup (Option.get _ valid)
   rw [fallback, ite_eq_right call] at valid
   simp only [contract, nested, Bool.eq_false_iff.mpr call, Bool.false_and, Bool.false_eq_true,
     ↓reduceIte]

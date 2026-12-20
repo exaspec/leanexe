@@ -1,0 +1,85 @@
+module
+
+public import DirectX86.ControlActive
+
+/-! Simultaneous source and machine semantics of a sequence of calls.
+The induction result is uniform in initial registers, memory, budget
+and placement. Each step gets its callee proof from the compiled image. -/
+
+@[expose] public section
+
+open X86 X86.User X86.Demo Wasm
+namespace LeanExe.X86.Native.Control
+open LeanExe.X86.Link LeanExe.X86.Dispatch LeanExe.X86.Slot LeanExe.X86.Loop
+
+variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n off height : Nat}
+    {body : List UInt8} {prog : Program}
+
+def SegmentRun (im : Native.Image) (e : Disk) (pos entry k n : Nat)
+    (body : List UInt8) (off : Nat) (prog : Program) (ws vs : Words) : Prop :=
+  ∀ {X : Setting} {a b : IntRegs} {v w : MachineView} {base : Nat}
+    {bp low p balance : U64},
+    let start := base+entry+38
+    let text := Copy.window k body
+    Context X a start n text bp low p →
+    base+entry+exitAt k body < 2^47 →
+    Available im e pos X v base bp low p balance prog →
+    Active X a v start n text bp low p balance ws off b w →
+    Path X (Active X a v start n text bp low p balance vs (15*k+body.length)) b w
+
+theorem Series.eval (s : Series m im entry k n body off height prog)
+    (image : compile m = .ok im) (same : im.code.data.toList = e.bytes pos im.code.size)
+    (ws : Words) :
+    ∃ (vs : Words) (extra : Nat),
+      (∀ {α : Type} (fuel : Nat) (st : Store α) (host : HostEnv α),
+        exec (fuel+extra+1) m st (frame k height ws) prog host =
+          .Fallthrough st (frame k 1 vs)) ∧
+      SegmentRun im e pos entry k n body off prog ws vs := by
+  induction s generalizing ws with
+  | @done off height pre eff source result bytes finish =>
+    obtain ⟨vs, last⟩ := Linear.analyze_ok m source ws
+    refine ⟨vs, 0, ?_, ?_⟩
+    · intro α fuel st host
+      have finish : exec (fuel+1) m st (frame k height ws) pre host =
+          .Fallthrough st (frame k eff.height vs) := last.exec fuel st host
+      rw [result] at finish
+      exact finish
+    · intro X a b v w base bp low p balance start text ct bound reserve atB
+      rw [← finish]
+      exact atB.advance ct last.native bytes
+  | @step off height pre idx q eff child h source args fit space bytes site tail ih =>
+    obtain ⟨us, first⟩ := Linear.analyze_ok m source ws
+    have callee := Image.call image same child.lookup child.ok
+    have value : ∃ y, WordResult m idx child.fn.numParams (fromSlot us (k+h)) y ∧
+        Continues m idx child.fn.numParams (fromSlot us (k+h)) y := by
+      obtain ⟨_, _, _, _, _, _, run⟩ := callee
+      obtain ⟨y, result, cont, _⟩ := run (fromSlot us (k+h))
+      rw [← child.index] at result cont
+      exact ⟨y, result, cont⟩
+    obtain ⟨y, result, extra, cont⟩ := value
+    obtain ⟨vs, more, rest, native⟩ := ih (put us (k+h) y)
+    refine ⟨vs, extra+1+more, ?_, ?_⟩
+    · intro α fuel st host
+      have before : exec (fuel+(extra+1+more)+1) m st (frame k height ws)
+          (pre ++ .call idx :: q) host = exec (fuel+(extra+1+more)+1) m st
+            (frame k eff.height us) (.call idx :: q) host :=
+        first.wasm (fuel+(extra+1+more)) st host (.call idx :: q)
+      rw [args] at before
+      have call : exec (fuel+(extra+1+more)+1) m st (frame k (h+child.fn.numParams) us)
+          (.call idx :: q) host =
+          exec (fuel+(extra+1+more)+1) m st (frame k (h+1) (put us (k+h) y)) q host := by
+        rw [slot_result, frame, slot_args, show fuel+(extra+1+more)+1 = fuel+more+extra+2 by omega]
+        exact cont (fuel+more) st host _ _ _ _
+      rw [before, call, show fuel+(extra+1+more)+1 = fuel+extra+1+more+1 by omega]
+      exact rest (fuel+extra+1) st host
+    · intro X a b v w base bp low p balance start text ct bound reserve atB
+      refine (atB.advance ct first.native bytes).bind ?_
+      intro c t atC
+      refine (atC.invoke ct bound reserve (by simp) child callee.execution fit space site result).bind ?_
+      intro d u atD
+      exact native ct bound (fun j mem => reserve j (List.mem_append_right _
+        (List.mem_cons_of_mem _ mem))) atD
+
+#print axioms Series.eval
+
+end LeanExe.X86.Native.Control

@@ -353,6 +353,38 @@ private def widenedCases : IO Unit := do
     let fn := {Det.fn with body := [.localGet 2] ++ expr ++ [.localGet 1, .localGet 3, .call 0]}
     moving {Det.source with funcs := [Det.fn, fn], exports := [⟨"cmp", 1⟩]} 1
 
+private def typedIntervals : IO Unit := do
+  let add : Wasm.Program := [.wrapI64, .extend8S, .const 1, .add, .extendUI32]
+  let mask : Wasm.Program := [.wrapI64, .const 255, .and, .extendUI32]
+  -- The first operand survives the typed interval and the real call.
+  let data := [Wasm.Instruction.localGet 0, .localGet 1] ++ add ++
+    [.localGet 1, .localGet 2, .localGet 3, .call 0] ++ mask ++ [.addI64]
+  let caller := {Det.fn with body := data}
+  let m := {Det.source with funcs := [Det.fn, caller], exports := [⟨"combine", 1⟩]}
+  moving m 1
+  let tick := [Wasm.Instruction.localGet 1] ++ add ++ [.constI64 1, .localGet 2, .call 0] ++
+    mask ++ [.localSet 2, .localGet 0, .constI64 1, .subI64, .localSet 0]
+  let loop := {LoopCall.fn with
+    body := (Region.loop MulLoop.guardCode tick).program ++ MulLoop.suffix}
+  let mixed := {LoopCall.source with funcs := [Madd.fn, loop]}
+  moving mixed 1
+  let im ← checked mixed
+  let starts ← IO.ofExcept (boundaries im.code)
+  let mut operators := 0
+  for i in [im.entries[1]!:im.code.size-1] do
+    if starts[i]! && (im.code[i]! == 1 || im.code[i]! == 0x21) && im.code[i+1]! == 0xc8 then
+      operators := operators + 1
+      if (flipCodeBit im i).checkExecution mixed then
+        throw (IO.userError "damaged arithmetic accepted inside loop")
+  unless operators == 2 do throw (IO.userError "missing arithmetic around call")
+  let self := [Wasm.Instruction.localGet 1] ++ add ++ [.localGet 0, .constI64 1,
+    .subI64, .localGet 1, .localGet 2, .call 0] ++ mask ++ [.addI64, .localSet 2]
+  let recursiveFn := {RecAdd.fn with body := choice MulLoop.guardCode [] self ++ MulLoop.suffix}
+  let recModule := {RecAdd.source with funcs := [recursiveFn]}
+  let recursiveImage ← checked recModule
+  unless allBodies recModule recursiveImage do
+    throw (IO.userError "missing recursive proof for typed intervals")
+
 private def scalarCase (ps : List Wasm.ValueType) (r : Wasm.ValueType)
     (body : Wasm.Program) (locals : List Wasm.ValueType := []) : Wasm.Module :=
   let fn := {Madd.fn with params := ps, results := [r], body, locals}
@@ -360,6 +392,20 @@ private def scalarCase (ps : List Wasm.ValueType) (r : Wasm.ValueType)
   {funcs := [fn], types := [ty], gcTypes := [{comp := .func ty}], exports := [⟨"typed", 0⟩]}
 
 private def typedCases : IO Unit := do
+  let a32 := scalarCase [.f32] .i32 [.localGet 0, .f32Abs, .i32ReinterpretF32]
+  let a64 := scalarCase [.f64] .i64 [.localGet 0, .f64Abs, .i64ReinterpretF64]
+  for (m, pos) in [(a32, 38+15+18+8+1), (a64, 38+15+16+8+4)] do
+    let binary ← checked m
+    if (flipCodeBit binary pos).checkExecution m then
+      throw (IO.userError "changed absolute-value mask or bit index accepted")
+  discard <| checked (scalarCase [.i32] .i32
+    [.localGet 0, .f32ReinterpretI32, .f32Abs, .i32ReinterpretF32])
+  discard <| checked (scalarCase [.i64] .i64
+    [.localGet 0, .f64ReinterpretI64, .f64Abs, .i64ReinterpretF64])
+  discard <| checked (scalarCase [.i64] .i64
+    [.localGet 0, .eqzI64, .iff 0 1
+      [.const 1, .const 2, .add, .extendUI32]
+      [.localGet 0, .f64ReinterpretI64, .f64Abs, .i64ReinterpretF64] [] [.i64]])
   let ps : List Wasm.ValueType := [.i32, .i64, .f32, .f64]
   let arm := Wasm.Instruction.iff 0 1 [.localGet 1] [.localGet 2] [] [.i32]
   let mx := scalarCase [.i32, .i32, .i32] .i32
@@ -425,6 +471,7 @@ private def typedCases : IO Unit := do
     [.localGet 1, .constI64 17, .shrSI64, .localGet 1, .ltSI64, .localSet 0, .localGet 0])
 
 def main : IO Unit := do
+  typedIntervals
   typedCases
   widenedCases
   resumeCases

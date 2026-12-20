@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.TypedPacked
+public import DirectX86.TypedAbs
 public import DirectX86.TypedScope
 
 /-! Executable recovery of the type stack and PC at each instruction. -/
@@ -90,10 +91,34 @@ def compare32 (r : Compare32) : (ts : List ValueType) → Option (Plan text ps n
     else none
   | _ => none
 
+def retag (r : Retag) : (ts : List ValueType) → Option (Plan text ps n off ts [r.op])
+  | t :: ts =>
+    let i := ps.length+ts.length
+    if ok : t = r.src ∧ i < n ∧ checkFill text off i (.localWord i) then
+      some (by
+        rw [ok.1]
+        exact .single (f := ts.length) (d := 0) (Span.retag r ok.2.1 ok.2.2) r.packed)
+    else none
+  | _ => none
+
 def one : (op : Instruction) → (ts : List ValueType) → Option (Plan text ps n off ts [op])
   | .const x, ts => push text ps n off ts (.i32 x)
   | .f32Const x, ts => push text ps n off ts (.f32 x)
   | .f64Const x, ts => push text ps n off ts (.f64 x)
+  | .i32ReinterpretF32, ts => retag text ps n off .toI32 ts
+  | .i64ReinterpretF64, ts => retag text ps n off .toI64 ts
+  | .f32ReinterpretI32, ts => retag text ps n off .toF32 ts
+  | .f64ReinterpretI64, ts => retag text ps n off .toF64 ts
+  | .f32Abs, .f32 :: ts =>
+    let i := ps.length+ts.length
+    if h : i < n ∧ unaryOK text off i i 5 abs32 then
+      some (.single (f := ts.length) (d := 0) (Span.abs32 h.1 h.2) abs32_one)
+    else none
+  | .f64Abs, .f64 :: ts =>
+    let i := ps.length+ts.length
+    if h : i < n ∧ unaryOK text off i i 5 abs64 then
+      some (.single (f := ts.length) (d := 0) (Span.abs64 h.1 h.2) abs64_one)
+    else none
   | .add, ts => narrow text ps n off .add ts
   | .and, ts => narrow text ps n off .and ts
   | .eq, ts => compare32 text ps n off .eq ts

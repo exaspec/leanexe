@@ -27,9 +27,8 @@ def unaryOK (text : List Byte) (off i j len : Nat) (inst : Instr) :=
   matchesOp text off 8 (load .rax (disp i)) &&
   matchesOp text (off+8) len inst && matchesOp text (off+8+len) 8 (store (disp j))
 
-theorem Runs.unary {len : Nat} {inst : Instr} (f : U64 → U64) (g : UInt64 → UInt64)
-    (sets : ∀ {s : WpEnv} {a : IntRegs} {x : InstrState} {Q : IntRegs → Contents → Prop},
-      Q (a.set .rax (f (a.gpr.get .rax))) x.mem → s.Computes inst a x Q)
+theorem Runs.unarySets {len : Nat} {inst : Instr} (f : U64 → U64) (g : UInt64 → UInt64)
+    (sets : Sets inst .rax (fun regs => f (regs.get .rax)))
     (correct : ∀ x : UInt64, f x.toBitVec = (g x).toBitVec)
     (src : i < n) (dst : j < n) (checked : unaryOK text off i j len inst = true) :
     Runs text n off (off+8+len+8) ws (put ws j (g (ws i))) := by
@@ -44,7 +43,7 @@ theorem Runs.unary {len : Nat} {inst : Instr} (f : U64 → U64) (g : UInt64 → 
   refine Slot.step cells.text cells.low read rip fun _ _ _ plain restarts =>
     loadWord (value := (ws i).toBitVec) plain restarts (by rw [rsp]; rfl) align low
       (cells.data i src _ (.inl rfl)) ?_
-  refine Slot.step cells.text cells.low cast rfl fun _ _ _ _ _ => sets ?_
+  refine Slot.step cells.text cells.low cast rfl fun _ _ _ _ _ => sets _ _ _ _ fun _ => ?_
   refine Slot.step cells.text cells.low write rfl fun _ _ _ plain restarts =>
     storeWord (value := (ws j).toBitVec) plain restarts ?_ align' low'
       (cells.data j dst _ (.inr rfl)) ?_
@@ -58,6 +57,16 @@ theorem Runs.unary {len : Nat} {inst : Instr} (f : U64 → U64) (g : UInt64 → 
     simp [IntRegs.set, Table.get_set, ne]
   · simpa only [IntRegs.set, Table.get_set_self, correct, updated] using
       cells.outside dst (g (ws i))
+
+theorem Runs.unary {len : Nat} {inst : Instr} (f : U64 → U64) (g : UInt64 → UInt64)
+    (sets : ∀ {s : WpEnv} {a : IntRegs} {x : InstrState} {Q : IntRegs → Contents → Prop},
+      Q (a.set .rax (f (a.gpr.get .rax))) x.mem → s.Computes inst a x Q)
+    (correct : ∀ x : UInt64, f x.toBitVec = (g x).toBitVec)
+    (src : i < n) (dst : j < n) (checked : unaryOK text off i j len inst = true) :
+    Runs text n off (off+8+len+8) ws (put ws j (g (ws i))) := by
+  refine Runs.unarySets f g ?_ correct src dst checked
+  intro s a x Q k
+  exact sets (k a.flags)
 
 theorem Runs.cast (src : i < n) (dst : j < n) (checked : castOK text off i j = true) :
     Runs text n off (off+18) ws (put ws j (low32 (ws i)).toUInt64) := by

@@ -63,12 +63,20 @@ def Control.usesRoute (m : Module) (fn : Function) : Bool :=
       m.funcs.zipIdx.map fun (f,i) => nodes[i]?.getD false || direct prev f) nodes
     direct reached fn
 
+/-- Classification only. A word function may have typed operations hidden
+inside an arm. Keep actual transfers on the control-flow path. -/
+def Typed.anyNested (test : Instruction → Bool) : Nat → Program → Bool
+  | 0, _ => false
+  | d+1, p => p.any fun op => match op with
+    | .block _ _ b _ _ | .loop _ _ b _ _ => Typed.anyNested test d b
+    | .iff _ _ a b _ _ => Typed.anyNested test d a || Typed.anyNested test d b
+    | _ => test op
+
 def Typed.mixed (fn : Function) : Bool :=
   !(fn.params.all (· == .i64) && fn.locals.all (· == .i64) && fn.results == [.i64]) ||
-    fn.body.any fun op => match op with
-      | .add | .and | .eq | .eqz | .ltU | .leU | .gtU | .geU | .extend8S
-      | .f32Const _ | .f64Const _ => true
-      | _ => false
+    (Typed.anyNested Control.scalarOp 4096 fn.body && !Typed.anyNested (fun op => match op with
+      | .br .. | .br_if .. | .ret | .call .. => true
+      | _ => false) 4096 fn.body)
 
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
   if Typed.mixed fn && !im.verifyCall m i fn then Typed.Call m im e pos i fn

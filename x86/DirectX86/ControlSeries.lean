@@ -1,7 +1,7 @@
 module
 
 public import DirectX86.ControlPlan
-public import DirectX86.ControlWiden
+public import DirectX86.TypedChunk
 public import DirectX86.Reuse
 
 /-! Recover successive calls and their intervening linear intervals.
@@ -56,6 +56,11 @@ inductive Series (m : Module) (im : Image) (entry arity k n : Nat) (body : List 
       (tail : Series m im entry arity k n body want last (off+e.code.length+24) (h+1) q) :
       Series m im entry arity k n body want last off height (p ++ .call idx :: q)
 
+/-- A typed interval must end in words before an interprocedural step. -/
+def beforeCall (p : Program) : Parts p :=
+  let data := fun op : Instruction => match op with | .call _ => false | _ => true
+  ⟨p.takeWhile data, p.dropWhile data, List.takeWhile_append_dropWhile.symm⟩
+
 def measure (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8) :
     Nat → (off height : Nat) → (p : Program) →
       Option ((want : Nat) × {last // Nonempty (Series m im entry arity k n body want last off height p)})
@@ -94,7 +99,16 @@ def measure (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8
           obtain ⟨tail⟩ := tail
           exact ⟨.step e child h source args fit bytes site tail⟩⟩
       else none
-    | _ => none
+    | other =>
+      let ⟨ops, q, parts⟩ := beforeCall other
+      let chunk ← Typed.chunk text k n next e.height ops
+      if ok : sliceOK text off e.code ∧ ops ≠ [] then
+        let ⟨want, last, tail⟩ ← measure m im entry arity k n body fuel chunk.last chunk.height q
+        return ⟨want, last, by
+          rw [eq, split, parts]
+          obtain ⟨cert⟩ := tail
+          exact ⟨.mixed e source ok.1 chunk ok.2 cert⟩⟩
+      else none
 
 def series (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8)
     (want fuel off height : Nat) (p : Program) :

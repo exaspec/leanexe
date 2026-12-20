@@ -52,7 +52,8 @@ def combined (fn : Function) : Bool :=
   match parse 64 fn.body with
   | none => false
   | some s => match s.last with
-    | .word _ => s.main.usesLabels || (s.structured && hasCalls s.segments) || hasWiden s.segments
+    | .word _ => s.main.usesLabels || (s.structured && hasCalls s.segments) ||
+      hasWiden s.segments || s.segments.any scalarOp
     | _ => true
 
 def sites (fn : Function) : Program :=

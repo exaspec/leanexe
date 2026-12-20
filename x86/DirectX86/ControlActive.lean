@@ -53,17 +53,16 @@ theorem Active.advance {us : Words} {bytes : List UInt8} {steps : Nat}
     Path X (Active X a v start n text bp low p balance us (off+bytes.length)) b w := by
   exact atB.chunk ct (inside run ok)
 
-theorem Active.invoke {lim : Depth} {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : Nat}
+theorem Active.invokeWith {lim : Depth} {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : Nat}
     {y : UInt64} {body : List UInt8} {prog : Wasm.Program}
     (atB : Active X a v (base+entry+38) n (Copy.window arity body k) bp low p balance ws off b w)
     (ct : Context X a (base+entry+38) n (Copy.window arity body k) bp low p)
     (bound : base+entry+exitAt arity body < 2^47)
     (reserve : Available m im e pos X v base bp low p balance prog lim) (live : lim.live)
     (mem : .call idx ∈ prog) (child : DirectTarget m im idx)
-    (correct : Usable m im e pos child.j child.fn lim.child)
     (fit : slot+max child.fn.numParams 1 ≤ n)
     (site : siteOK (Copy.window arity body k) (entry+38) off child.target slot (entry+exitAt arity body) = true)
-    (word : Yields m idx child.fn.numParams (fromSlot ws slot) y lim.child) :
+    (correct : WindowRun m im e pos child.j child.fn child.target slot ws y lim.child) :
     Path X (Active X a v (base+entry+38) n (Copy.window arity body k) bp low p balance
       (put ws slot y) (off+24)) b w := by
   obtain ⟨j, rfl, fn, lookup, target, dest⟩ := child
@@ -98,8 +97,7 @@ theorem Active.invoke {lim : Depth} {im : Image} {m : Wasm.Module} {e : Disk} {p
       (balance - Bits.ofNat 64 (readWord im.code (target+1))) (fn.body ++ sites fn) lim.child := by
     intro other
     exact ⟨r, more (by simpa using other), now⟩
-  refine (correct.window lookup dest window prep temp room ctx depth cover deeper ct.policy paid
-    word).bind ?_
+  refine (correct window prep temp room ctx depth cover deeper ct.policy paid).bind ?_
   rintro c u ⟨ret, cells⟩
   have under : low.toNat ≤ (b.gpr.get .rsp).toNat := by
     rw [atB.here.2.1]
@@ -115,6 +113,24 @@ theorem Active.invoke {lim : Depth} {im : Image} {m : Wasm.Module} {e : Disk} {p
   intro kind l bs held area apart
   exact touch.keep (atB.writes.keep held area apart) (by omega) apart
 
+theorem Active.invoke {lim : Depth} {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : Nat}
+    {y : UInt64} {body : List UInt8} {prog : Wasm.Program}
+    (atB : Active X a v (base+entry+38) n (Copy.window arity body k) bp low p balance ws off b w)
+    (ct : Context X a (base+entry+38) n (Copy.window arity body k) bp low p)
+    (bound : base+entry+exitAt arity body < 2^47)
+    (reserve : Available m im e pos X v base bp low p balance prog lim) (live : lim.live)
+    (mem : .call idx ∈ prog) (child : DirectTarget m im idx)
+    (correct : Usable m im e pos child.j child.fn lim.child)
+    (fit : slot+max child.fn.numParams 1 ≤ n)
+    (site : siteOK (Copy.window arity body k) (entry+38) off child.target slot (entry+exitAt arity body) = true)
+    (word : Yields m idx child.fn.numParams (fromSlot ws slot) y lim.child) :
+    Path X (Active X a v (base+entry+38) n (Copy.window arity body k) bp low p balance
+      (put ws slot y) (off+24)) b w := by
+  obtain ⟨j, rfl, fn, lookup, target, dest⟩ := child
+  exact atB.invokeWith ct bound reserve live mem ⟨j, rfl, fn, lookup, target, dest⟩ fit site
+    (correct.window lookup dest word)
+
+#print axioms Active.invokeWith
 #print axioms Active.advance
 #print axioms Active.invoke
 

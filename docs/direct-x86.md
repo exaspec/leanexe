@@ -671,7 +671,11 @@ the full words after the proof establishes that both high halves are zero.
 [Signed byte extension](../x86/DirectX86/TypedSign.lean) returns
 `4294967295` on input `255`. This path is also available when both the
 parameters and result are i64 and the body uses i32 arithmetic.
-Floating-point arithmetic and calls between mixed signatures remain outside
+[Reinterpretation](../x86/DirectX86/TypedBits.lean) in both directions
+retains each bit. [Absolute value](../x86/DirectX86/TypedAbs.lean)
+clears the sign bit with AND for f32 or BTR for f64. Both proofs include
+infinities, signed zeros and every NaN payload. The arithmetic SSE
+instructions and calls between mixed signatures remain outside
 this rule. The [span proof](../x86/DirectX86/TypedSpan.lean) composes the
 type stack, PC, slot contents and memory changes of successive instructions.
 
@@ -683,6 +687,16 @@ For example, an i32 already on the stack can be added to the result of
 an `if` after the join. This rule permits local assignments within an arm.
 Back edges, explicit transfers and nested calls still require the
 separate word rules below.
+
+[Typed.chunk](../x86/DirectX86/TypedChunk.lean) connects those rules
+to straight-line sequences that temporarily use narrower or floating
+values. The checker recovers the i64 locals and every live i64 operand
+at the end of the sequence. An i64 function can thus narrow and compute
+with i32 before calling another function, continue after the return and
+use the same operations in a loop or a recursive path. These boundaries
+still require i64. [Fits.arguments](../x86/DirectX86/TypedArgs.lean)
+proves the stack split for arbitrary scalar argument types independently
+of the call selector.
 
 [Typed.Body.run](../x86/DirectX86/TypedBody.lean) evaluates a checked body
 for arbitrary argument and scratch words. Source fuel must exceed the

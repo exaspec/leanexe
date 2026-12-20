@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.ControlFlat
+public import DirectX86.ControlFlatLinear
 public import DirectX86.ControlSeries
 
 /-! Local numbering is preserved by checked word instructions, including
@@ -11,30 +11,6 @@ the operand prefix underneath a nested call. -/
 open Wasm
 namespace LeanExe.X86.Native.Control.Flat
 open LeanExe.X86.Slot
-
-theorem linearOp (op : Linear.Op) : One op.instr := by
-  cases op with
-  | read i => exact localRead i
-  | write tee i => exact localWrite i tee
-  | lit =>
-    intro α fuel m st s host
-    cases fuel <;> rw [execOne.eq_def, execOne.eq_def] <;> rfl
-  | nop =>
-    intro α fuel m st s host
-    cases fuel <;> rw [execOne.eq_def, execOne.eq_def] <;> rfl
-  | drop =>
-    intro α fuel m st s host
-    cases fuel <;> simp only [Linear.Op.instr, execOne.eq_def, values] <;> cases s.values <;> rfl
-  | bin b =>
-    intro α fuel m st s host
-    cases fuel with
-    | zero => rw [execOne.eq_def, execOne.eq_def]; rfl
-    | succ => cases b <;> simp only [Linear.Op.instr, source, execOne.eq_def, values] <;> split <;> rfl
-  | shift b =>
-    intro α fuel m st s host
-    cases fuel with
-    | zero => rw [execOne.eq_def, execOne.eq_def]; rfl
-    | succ => cases b <;> simp only [Linear.Op.instr, ShiftKind.op, execOne.eq_def, values] <;> split <;> rfl
 
 theorem linear {p : Program} {k n h : Nat} {a : Linear.Effect}
     (ok : Linear.analyze k n h p = some a) : Uniform p := by
@@ -57,7 +33,6 @@ theorem series {m : Module} {im : Image} {entry arity k n want last off h : Nat}
     exact append (linear valid) (append chunk.packed ih)
   | step _ _ _ valid _ _ _ _ _ ih => exact append (linear valid) (cons (call _) ih)
 
-#print axioms linearOp
 #print axioms predicate
 #print axioms series
 

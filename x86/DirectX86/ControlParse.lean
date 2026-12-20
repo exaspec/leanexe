@@ -52,6 +52,17 @@ def Split.output {p : Program} (s : Split p) := Output.after s.main s.last
 def Split.all {p : Program} (s : Split p) : { r : Region // p = r.program } :=
   ⟨.seq s.main (.plain s.rest), s.eq⟩
 
+def scalarOp : Instruction → Bool
+  | .i32ReinterpretF32 | .i64ReinterpretF64 | .f32ReinterpretI32 | .f64ReinterpretI64
+  | .f32Abs | .f64Abs
+  | .add | .and | .eq | .eqz | .ltU | .leU | .gtU | .geU | .extend8S
+  | .f32Const _ | .f64Const _ => true
+  | _ => false
+
+def scalarData : Instruction → Bool
+  | .const _ | .wrapI64 | .extendUI32 => true
+  | op => scalarOp op
+
 def linear (i : Instruction) := (Linear.parse i).isSome
 
 structure Parts (p : Program) where
@@ -70,7 +81,7 @@ def runParts : (p : Program) → Parts p
     let ⟨pre, rest, split⟩ := runParts tail
     ⟨i :: .extendUI32 :: pre, rest, congrArg (i :: .extendUI32 :: ·) split⟩
   | i :: tail =>
-    if (match i with | .call _ => true | _ => linear i) then
+    if (match i with | .call _ => true | _ => linear i || scalarData i) then
       let ⟨pre, rest, split⟩ := runParts tail
       ⟨i :: pre, rest, congrArg (i :: ·) split⟩
     else ⟨[], i :: tail, rfl⟩

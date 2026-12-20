@@ -2,7 +2,7 @@ module
 
 public import DirectX86.TypedCompare
 public import DirectX86.TypedSign
-public import DirectX86.ControlFlatOps
+public import DirectX86.ControlFlatLinear
 
 /-! The typed scalar instructions respect the Wasm indexing of locals
 when the two source lists share a single native slot array. -/

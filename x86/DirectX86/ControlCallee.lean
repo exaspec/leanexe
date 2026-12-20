@@ -91,15 +91,35 @@ theorem Callable.usable (ok : Callable m im e pos i fn) : Usable m im e pos i fn
     obtain ⟨r, covers, backed⟩ := space
     exact native init ⟨r, fun j mem => covers j (List.mem_append_left _ mem), backed⟩
 
-theorem Usable.window {d : Control.Depth} (correct : Usable m im e pos i fn d) (lookup : m.funcs[i]? = some fn)
-    (dest : im.entries[m.imports.length+i]? = some target) :
+/-- Obligations for one argument vector and result at a stack entry.
+The result word can encode any of the four scalar types. -/
+def Delivers (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function)
+    (entry : Nat) (args : Words) (y : UInt64) (d : Control.Depth := .unlimited) : Prop :=
+  let idx := m.imports.length+i
+  let endPos := im.entries[idx+1]?.getD im.code.size
+  let size := readWord im.code (entry+34)
+  let charge := readWord im.code (entry+1)
+  ∀ {X : Setting} {a : IntRegs} {v : MachineView} {base count : Nat}
+    {sp bp low p q balance : U64} {caller scratch : Words},
+    MappedCall e (pos+entry) (endPos-entry) size (size/8) X a v (base+entry) count sp bp p q
+      balance caller args scratch →
+    Control.Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) (fn.body ++ Control.sites fn) d →
+    base+endPos ≤ low.toNat → low.toNat ≤ bp.toNat →
+    (q.toNat + 8*count ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat) →
+    Budget.restartSafe X.config → charge ≤ balance.toNat →
+    fn.numParams ≤ count → 0 < count →
+    Path X (Copy.Success X a v (caller 2).toBitVec p q balance low sp count args y) a v
+
+/-- A CALL, RET and status test with a live prefix in the calling frame. -/
+def WindowRun (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function)
+    (target slot : Nat) (ws : Words) (y : UInt64) (d : Control.Depth) : Prop :=
     let idx := m.imports.length+i
     let len := (im.entries[idx+1]?.getD im.code.size) - target
     let size := readWord im.code (target+34)
     let charge := readWord im.code (target+1)
     ∀ {X : Setting} {a : IntRegs} {v : MachineView} {bytes code : List Byte}
-      {base off slot start slots : Nat} {sp frame p balance low bottom delta : U64}
-      {saves ws scratch tmp : Words} {y : UInt64},
+      {base off start slots : Nat} {sp frame p balance low bottom delta : U64}
+      {saves scratch tmp : Words},
       let q := addr (a.gpr.get .rsp) slot
       let count := max fn.numParams 1
       let args := fromSlot ws slot
@@ -114,32 +134,18 @@ theorem Usable.window {d : Control.Depth} (correct : Usable m im e pos i fn d) (
       (im.verifyCall m i fn ≠ true → Control.Available m im e pos X v base frame low p
         (balance - Bits.ofNat 64 charge) (fn.body ++ Control.sites fn) d) →
       Budget.restartSafe X.config → charge ≤ balance.toNat →
-      Control.Yields m idx fn.numParams args y d →
       Path X (fun b w =>
         Returned X a v (pc (base+off) 24) p q balance low count args y b w ∧
-        Cells X start code (b.gpr.get .rsp) slots (put ws slot y) w) a v := by
-  intro idx len size charge X a v bytes code base off slot start slots sp frame p balance
-    low bottom delta saves ws scratch tmp y q count args site ready temp covers context
-    below cover reserve policy paid word
-  unfold Usable at correct
-  split at correct
-  · have total := correct
-    obtain ⟨_, _, _, _, _, _, run⟩ := total
-    obtain ⟨z, result, _, _⟩ := run args
-    have eq := word.agrees result
-    subst z
-    have inner : CallerFrame X a v start slots slot count code ws p bottom :=
-      ⟨context.old, context.fits, context.space, context.text.trans below,
-        context.field, context.disjoint⟩
-    refine ((correct.execution.window lookup dest site ready temp covers inner).2
-      policy paid (Nat.le_max_left _ _) y result).bind ?_
-    rintro b w ⟨⟨rip, rsp, ctx, dst, regs, ax, ker, tr, funds, data, mem⟩, cells, _⟩
-    exact .done ⟨⟨rip, rsp, ctx, dst, regs, ax, ker, tr, funds, data,
-      fun held sep => mem held (by omega)⟩, cells⟩
-  rename_i child
-  obtain ⟨entry, here, _, full⟩ := correct
-  rw [dest] at here
-  cases here
+        Cells X start code (b.gpr.get .rsp) slots (put ws slot y) w) a v
+
+theorem Delivers.window {d : Control.Depth} {ws : Words} {slot : Nat} {y : UInt64}
+    (full : Delivers m im e pos i fn target (fromSlot ws slot) y d)
+    (child : im.verifyCall m i fn ≠ true) :
+    WindowRun m im e pos i fn target slot ws y d := by
+  unfold WindowRun
+  intro idx len size charge X a v bytes code base off start slots sp frame p balance
+    low bottom delta saves scratch tmp q count args site ready temp covers context
+    below cover reserve policy paid
   have stack := covers.trans context.text
   have budget := covers.trans context.field
   have vector := covers.trans (context.old.vector context.space context.fits).before
@@ -172,7 +178,7 @@ theorem Usable.window {d : Control.Depth} (correct : Usable m im e pos i fn d) (
   have lo : base+(im.entries[m.imports.length+i+1]?.getD im.code.size) ≤ low.toNat := by
     unfold len idx at cover
     omega
-  refine (full args y word mapped av lo (by omega) (.inr leads) policy paid
+  refine (full mapped av lo (by omega) (.inr leads) policy paid
     (Nat.le_max_left _ _) context.space).bind ?_
   intro d t done
   have resumed := prepared.resume (site := base+off+11) entered (by omega) done
@@ -181,6 +187,36 @@ theorem Usable.window {d : Control.Depth} (correct : Usable m im e pos i fn d) (
   exact .done ⟨ret, ret.frame context.old index context.space context.text
     context.field context.disjoint⟩
 
+theorem Usable.window {d : Control.Depth} (correct : Usable m im e pos i fn d) (lookup : m.funcs[i]? = some fn)
+    (dest : im.entries[m.imports.length+i]? = some target) {ws : Words} {slot : Nat} {y : UInt64}
+    (word : Control.Yields m (m.imports.length+i) fn.numParams (fromSlot ws slot) y d) :
+    WindowRun m im e pos i fn target slot ws y d := by
+  unfold Usable at correct
+  split at correct
+  · unfold WindowRun
+    intro idx len size charge X a v bytes code base off start slots sp frame p balance
+      low bottom delta saves scratch tmp q count args site ready temp covers context
+      below cover reserve policy paid
+    have total := correct
+    obtain ⟨_, _, _, _, _, _, run⟩ := total
+    obtain ⟨z, result, _, _⟩ := run args
+    have eq := word.agrees result
+    subst z
+    have inner : CallerFrame X a v start slots slot count code ws p bottom :=
+      ⟨context.old, context.fits, context.space, context.text.trans below,
+        context.field, context.disjoint⟩
+    refine ((correct.execution.window lookup dest site ready temp covers inner).2
+      policy paid (Nat.le_max_left _ _) y result).bind ?_
+    rintro b w ⟨⟨rip, rsp, ctx, dst, regs, ax, ker, tr, funds, data, mem⟩, cells, _⟩
+    exact .done ⟨⟨rip, rsp, ctx, dst, regs, ax, ker, tr, funds, data,
+      fun held sep => mem held (by omega)⟩, cells⟩
+  rename_i child
+  obtain ⟨entry, here, _, full⟩ := correct
+  rw [dest] at here
+  cases here
+  exact Delivers.window (full _ _ word) child
+
+#print axioms Delivers.window
 #print axioms Callable.value
 #print axioms Callable.usable
 #print axioms Usable.window

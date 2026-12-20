@@ -36,9 +36,9 @@ theorem selected_signature {m : Wasm.Module} {i : Nat} {fn : Wasm.Function} {t :
   by_cases imports : m.imports = []
   · by_cases sig : fn.params = List.replicate arity .i64 ∧ fn.results = [.i64]
     · exact sig
-    simp [lowerCalls, lowerBranch, imports, atFn, sig] at sel
+    simp [lowerCalls, lowerBranch, Structured.lower, imports, atFn, sig] at sel
   · cases found : m.funcs[m.imports.length+i]? <;>
-      simp [lowerCalls, lowerBranch, found, imports] at sel
+      simp [lowerCalls, lowerBranch, Structured.lower, found, imports] at sel
 
 #print axioms selected_signature
 #print axioms selected_run

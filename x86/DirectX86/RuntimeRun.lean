@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Runtime
+public import DirectX86.SymbolicRun
 public import DirectX86.InlineRun
 public import DirectX86.BranchProof
 
@@ -29,11 +30,16 @@ theorem lowerFunction_run (h : lowerFunction m index n = some t) :
     intro args α fuel st env
     rw [arithmetic_close, Term.close_eval, UInt64.toUInt64_toInt64]
     exact lowerCalls_run args fuel m st env ht
-  · obtain ⟨d, hd, rfl⟩ := Option.map_eq_some_iff.mp h
-    refine ⟨d.depth, ?_⟩
-    intro args α fuel st env
-    rw [decision_close, Decision.close_eval, UInt64.toUInt64_toInt64]
-    exact lowerBranch_run args fuel st env hd
+  · split at h
+    · rename_i d hd
+      cases h
+      refine ⟨d.depth, ?_⟩
+      intro args α fuel st env
+      rw [decision_close, Decision.close_eval, UInt64.toUInt64_toInt64]
+      exact lowerBranch_run args fuel st env hd
+    · refine ⟨63, ?_⟩
+      intro args α fuel st env
+      exact Structured.lower_ok h args fuel st env
 
 theorem result_of_pure {args : Fin n → UInt64} {aborts : Bool} {y : UInt64}
     (h : lowerFunction m index n = some t)

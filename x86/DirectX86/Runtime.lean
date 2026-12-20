@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.RuntimeTree
+public import DirectX86.Structured
 
 @[expose] public section
 
@@ -14,7 +14,9 @@ def lowerFunction (m : Wasm.Module) (index n : Nat) : Option (Tree n) :=
   if n ≤ 3 then
     match lowerCalls m index n with
     | some t => some (arithmetic t)
-    | none => (lowerBranch m index n).map decision
+    | none => match lowerBranch m index n with
+      | some d => some (decision d)
+      | none => Structured.lower m index n
   else none
 
 def ret : Instr := .branch (.ret .b64 0#16)

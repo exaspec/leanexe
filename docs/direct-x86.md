@@ -631,10 +631,15 @@ one branch or use most of their fuel to run a loop. They require no
 further mappings at depth zero. Budget and stack space remain explicit
 premises for a successful machine return.
 
-Run `make x86-rec-add` for a self-call with a live operand beneath its
+Run `make x86-rec-add-proof` for a self-call with a live operand beneath its
 arguments. [RecAdd.run](../x86/DirectX86/RecAddProof.lean) proves the
 source result `acc + n*x` modulo 2⁶⁴. Each recursion level consumes
 two units of interpreter fuel. The base case uses two more.
+[RecAdd.correct](../x86/DirectX86/RecAddFile.lean) connects this formula
+to the [actual object](../x86/DirectX86/RecAddObject.lean), checked compiler
+output, linked bytes and continuation through the native return. The
+caller supplies the stack and budget reservation for depth `2*n + 2`.
+The proof does not assume a result for the recursive call.
 
 Run `make x86-double-det-proof` to check the two calls in
 [doubleDet](../x86/DirectX86/DoubleDetFile.lean). The proof compares the
@@ -1804,7 +1809,7 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
-| `x86-rec-add` | Compile and exercise a self-call with a live operand |
+| `x86-rec-add-proof` | Prove and run a linked self-call with a live operand |
 | `x86-loop-call-proof` | Prove the linked multiply-add loop with a native call on each iteration |
 | `x86-double-det-proof` | Prove the linked caller across two native calls and reuse of the lower stack |
 | `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |

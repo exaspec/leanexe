@@ -54,7 +54,11 @@ theorem installed : ∃ code, locate obj exe .code = some code ∧
   have entry : obj.entries = some #[0] := by decide +kernel
   rw [entry] at table
   cases table
-  exact ⟨code, loc, (calls 0 fn rfl).stack native_path⟩
+  have call := calls 0 fn rfl
+  have plain : (Control.callParts fn.body).isSome = false := rfl
+  simp only [Image.contract, Image.nested, plain, Bool.false_and, Bool.false_eq_true,
+    ↓reduceIte] at call
+  exact ⟨code, loc, call.stack native_path⟩
 
 def answer (ws : Words) : UInt64 := ws 2 + ws 0 * ws 1
 

@@ -64,7 +64,7 @@ theorem compileChecked_correct (ok : compileChecked src = .ok obj) :
       let text := (obj.data.toList.drop 64).take im.code.size
       text = im.code.data.toList ∧
       ∀ e : Disk, ∀ code, e.bytes code im.code.size = text →
-        ∀ i fn, m.funcs[i]? = some fn → Execution m im.code im.entries e code i fn := by
+        ∀ i fn, m.funcs[i]? = some fn → im.contract m e code i fn := by
   have ordinary := checked_ordinary ok
   obtain ⟨m, _, _, hd, _⟩ := compileObject_decoded ordinary
   obtain ⟨im, info, hi, desc, file, bytes, _⟩ := compiled_payload hd ordinary
@@ -86,7 +86,8 @@ theorem Artifacts.checked_executions {src : ByteArray} {m : Wasm.Module} {o e : 
     (files : Artifacts src m o e) (fits : o.size < 2^64)
     (ok : Object.compileChecked src = .ok o.contents) :
     m.imports = [] ∧ ∃ entries code, o.entries = some entries ∧ locate o e .code = some code ∧
-      ∀ i fn, m.funcs[i]? = some fn → Execution m o.text entries e code i fn := by
+      ∀ i fn, m.funcs[i]? = some fn →
+        (Image.mk o.text entries).contract m e code i fn := by
   obtain ⟨entries, table, image⟩ := (files.compile_iff fits).mp (Object.checked_ordinary ok)
   have checks := ((Object.checked_eq files.decoded image).mp ok).2
   obtain ⟨_, _, code, _, _, _, _, loc, _, same, _⟩ := files.installed

@@ -2,6 +2,7 @@ module
 
 public import DirectX86.ControlParse
 public import DirectX86.ControlExecution
+public import DirectX86.ControlCertified
 
 /-! A single executable check for every definition. Use a total proof
 when available. Otherwise recover a decomposition of the source and
@@ -22,14 +23,27 @@ def Image.dynamic (im : Image) (idx : Nat) (fn : Function) : Bool :=
       decide (fn.results = [.i64]) &&
       Dynamic.validate im.code im.entries idx k split.main split.rest
 
+/-- An inlined call already has a total rule. Out-of-line calls use
+the stronger stack reservation for a second native frame. -/
+def Image.nested (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
+  (Control.callParts fn.body).isSome && !im.verifyCall m i fn
+
+def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
+  if im.nested m i fn then OutOfLine m im e pos i fn
+  else Execution m im.code im.entries e pos i fn
+
+def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
+  if (Control.callParts fn.body).isSome then (Control.plan m im i fn).isSome
+  else im.dynamic (m.imports.length+i) fn
+
 def Image.checkExecution (im : Image) (m : Module) : Bool :=
   m.imports.isEmpty && m.funcs.zipIdx.all fun (fn, i) =>
-    im.verifyCall m i fn || im.dynamic (m.imports.length+i) fn
+    im.verifyCall m i fn || im.fallback m i fn
 
 theorem Image.checkExecution_iff {m : Module} {im : Image} :
     im.checkExecution m = true ↔ m.imports = [] ∧
       ∀ i fn, m.funcs[i]? = some fn →
-        im.verifyCall m i fn = true ∨ im.dynamic (m.imports.length+i) fn = true := by
+        im.verifyCall m i fn = true ∨ im.fallback m i fn = true := by
   rw [checkExecution, Bool.and_eq_true, List.isEmpty_iff, List.all_eq_true]
   refine and_congr_right fun _ => ⟨fun all i fn h => ?_, ?_⟩
   · exact Bool.or_eq_true_iff.mp (all (fn, i) (List.mk_mem_zipIdx_iff_getElem?.mpr h))
@@ -39,15 +53,25 @@ theorem Image.checkExecution_iff {m : Module} {im : Image} :
 theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
     (image : compile m = .ok im) (ok : im.checkExecution m = true)
     (same : im.code.data.toList = e.bytes code im.code.size) :
-    ∀ i fn, m.funcs[i]? = some fn → Execution m im.code im.entries e code i fn := by
+    ∀ i fn, m.funcs[i]? = some fn → im.contract m e code i fn := by
   intro i fn lookup
   by_cases total : im.verifyCall m i fn = true
-  · exact (Image.call image same lookup total).execution
+  · simp only [contract, nested, total, Bool.not_true, Bool.and_false, Bool.false_eq_true,
+      ↓reduceIte]
+    exact (Image.call image same lookup total).execution
   have stack : selected m (m.imports.length+i) fn.numParams = none := by
     cases sel : selected m (m.imports.length+i) fn.numParams with
     | none => rfl
     | some t => simp [verifyCall, hasCallProof, sel] at total
   have valid := ((checkExecution_iff.mp ok).2 i fn lookup).resolve_left total
+  by_cases call : (Control.callParts fn.body).isSome = true
+  · simp only [fallback, call, ↓reduceIte] at valid
+    simp only [contract, nested, call, Bool.eq_false_iff.mpr total, Bool.not_false,
+      Bool.and_self, ↓reduceIte]
+    exact outOfLine image same lookup (Option.get _ valid)
+  rw [fallback, ite_eq_right call] at valid
+  simp only [contract, nested, Bool.eq_false_iff.mpr call, Bool.false_and, Bool.false_eq_true,
+    ↓reduceIte]
   unfold dynamic at valid
   dsimp only at valid
   split at valid <;> try contradiction

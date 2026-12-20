@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.ControlCompiler
+public import DirectX86.ControlExecution
 
 /-! Compose native CALL, a checked callee with an input-dependent path,
 RET and the caller's status test. The saved source operand suffix may

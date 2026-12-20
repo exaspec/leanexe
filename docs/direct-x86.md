@@ -485,7 +485,7 @@ requires only compiler success to derive the payload and execution rule
 for every definition. A client supplies the placement of the payload
 in executable memory. For linked artifacts, use
 `Artifacts.checked_executions` with section preservation and a file size
-bound. The [common execution rule](../x86/DirectX86/ControlExecution.lean)
+bound. For leaf functions the [execution rule](../x86/DirectX86/ControlExecution.lean)
 takes a successful source word result with unchanged store and the
 machine hypotheses. For the stack strategy, `Execution.stack` removes
 the temporary-space obligation. Compose the resulting path with the
@@ -500,6 +500,29 @@ The [image checker](../x86/DirectX86/ControlChecked.lean) checks the
 corresponding native intervals and jumps. Imports and any function
 without a supported proof make this driver reject the module. The
 ordinary compiler accepts a wider profile.
+
+### Checking an out-of-line call
+
+The [call planner](../x86/DirectX86/ControlPlan.lean) handles a single
+out-of-line call between two straight-line word sequences. It finds the
+call in the source, computes the operand height, recovers the target
+from the entry table and checks the actual argument setup, relative
+CALL and status branch. The [source rule](../x86/DirectX86/ControlSplice.lean)
+preserves every operand below the arguments. The [native rule](../x86/DirectX86/ControlInvoke.lean)
+transports the mapped child frame through the caller's stores. It uses
+the remaining budget for the child and returns through both frames.
+
+For these wrappers, `Image.contract` gives
+[OutOfLine](../x86/DirectX86/ControlCertified.lean). The rule derives a
+source result and a source continuation for every input, and an
+execution path to the native continuation. The client must supply both
+mapped frames, disjointness, and enough budget for the sum of their
+charges. The caller's initial low-budget rejection is included.
+The intermediate case where only the outer frame fits still uses
+the separate failure proof in [detPlusOne](../x86/DirectX86/DetPlusFile.lean).
+The automatic rule requires the callee's total stack proof and a
+nonempty argument vector. Multiple out-of-line calls, recursive calls
+and calls inside loops still require further proofs.
 
 The [control rules](../x86/DirectX86/ControlRun.lean) can also be used
 individually. The [transfer checker](../x86/DirectX86/ControlTransfer.lean)

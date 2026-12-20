@@ -181,7 +181,7 @@ includes the optional slot copy. For calls, `LeanExe.X86.Native.Control.window_c
 the installed function contract. In `LeanExe.X86.Native.Control.recurse` the body may invoke
 a recursively proved contract only at a smaller depth.
 
-For sequences of stack-balanced word computations and unsigned loops,
+For stack-balanced word computations, nested conditionals and unsigned loops,
 `LeanExe.X86.Native.Control.Region.check_ok` supplies the body simulation. The executable
 checker `LeanExe.X86.Link.Dynamic.validate` takes the image and entry offsets. Its
 [installation theorem](../../../x86/DirectX86/ControlObject.lean)
@@ -189,6 +189,32 @@ requires the source decomposition, exact compiler output and linked
 sections. Use a successful source invocation to get a machine path,
 then `LeanExe.X86.Loop.Path.bind` to continue after return. This avoids guessing a common
 instruction count for different arguments.
+
+For an automated decomposition use
+`LeanExe.X86.Native.Object.compileChecked_correct`. A successful compilation
+provides the same object as the ordinary driver, with an execution rule
+for every definition. The driver includes every success of the total
+driver by `LeanExe.X86.Native.Object.checked_of_verified`. The two branches
+of `LeanExe.X86.Native.Control.choice_ok` may have different step counts.
+On a linked executable use `LeanExe.X86.Link.Artifacts.checked_executions`
+and a successful source result. For an unselected stack function,
+`LeanExe.X86.Link.Execution.stack` constructs the empty temporary mapping.
+See [multiply-add](../../../x86/DirectX86/MulLoopFile.lean) for the full
+application. Keep the source termination proof separate from the
+simulation so the number of native iterations can depend on the input.
+
+For a single out-of-line call between linear spans, use
+`LeanExe.X86.Native.Control.plan` and `LeanExe.X86.Link.Artifacts.out_of_line`.
+The resulting `LeanExe.X86.Link.OutOfLine` derives the child result from
+its total call rule. The proof of `LeanExe.X86.Native.Control.Splice.run`
+keeps the live operand suffix below the arguments. Supply an additional
+mapped child frame and the sum of the two frame charges.
+
+For a native CALL, `LeanExe.X86.Link.Execution.window` consumes the source
+result rule, installed execution, placement and target entry. Use
+`LeanExe.X86.Copy.invokeNestedPath` when the caller body may change the
+budget field and write below its own stack frame. The memory bound then
+uses the lowest reserved address of the nested calls.
 
 When kernel evaluation of a large decoder walk exhausts memory, use
 [ScanPart](../../../x86/DirectX86/ScanParts.lean). Check instruction

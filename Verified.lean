@@ -113,6 +113,7 @@ public import Verified.Examples.Recursion
 public import Verified.Examples.Fields
 public import Verified.Examples.Insert
 public import Verified.Examples.Tables
+public import Verified.Examples.HostArrays
 public import Demos.Verified
 public import Examples.Verified
 public import Verified.Examples.Forms

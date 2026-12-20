@@ -447,16 +447,59 @@ machine proof.
   budget. An application can continue the execution with `Path.bind`.
 
 The [region checker](../x86/DirectX86/ControlRegion.lean) accepts
-sequences of stack-balanced straight-line word programs and loops.
-Each [loop](../x86/DirectX86/ControlWhile.lean) computes two unsigned i64
-words, exits with `i64.ge_u` and `br_if 1`, executes its update and jumps
-back with `br 0`. Both the guard and the update use the linear analyzer.
-They may write parameter slots. The automatic invariant relates every
-live source parameter to its slot and preserves memory outside the frame.
-A source execution supplies the number of trips. The checker imposes no
-unrolling limit. These functions have i64 parameters, no extra locals,
-and one i64 result. This rule is separate from `compileVerified`, whose
-call theorem requires a successful total computation on all inputs.
+stack-balanced sequences, [if/else](../x86/DirectX86/ControlChoice.lean)
+and [loops](../x86/DirectX86/ControlWhile.lean). Both arms and loop updates
+can contain further regions. A linear guard computes two unsigned i64
+words. A conditional uses `i64.ge_u` to choose its arm. A loop exits
+with `i64.ge_u` and `br_if 1`, executes its update and jumps back with
+`br 0`. Guards and updates may write parameter slots. The invariant
+relates every source parameter to its slot and preserves memory outside
+the frame. These functions have i64 parameters, no extra locals and one
+i64 result. Each branch joins with an empty operand stack. A final
+straight-line expression computes the returned word.
+
+### Compiling a checked native loop
+
+Run these commands from the repository root on x86-64 Linux.
+
+```sh
+make x86-mul-loop-proof
+build/x86/mul-loop/mul mulLoop 1000000 7 9
+make x86-compile-checked WASM=build/x86/mul-loop/mul.wasm X86_OUT=build/x86/checked
+```
+
+The command prints `7000009`. The [source proof](../x86/DirectX86/MulLoop.lean)
+uses induction on execution fuel to show that after `n` iterations
+the result is `acc + n*x` modulo 2⁶⁴. The [file theorem](../x86/DirectX86/MulLoopFile.lean)
+`MulLoop.correct` covers every triple of 64-bit arguments. It proves
+decoding, equality of the ordinary and checked compiler results to the
+object on disk, preservation of the linked sections, the low-budget
+rejection rule and a path to the continuation at the return address.
+The machine hypotheses include mapped caller and frame cells,
+restart policy, budget and argument capacity. The proof starts at the
+exported native function. The C command-line parser and printer are
+outside the theorem.
+
+[Object.compileChecked_correct](../x86/DirectX86/ControlCompiler.lean)
+requires only compiler success to derive the payload and execution rule
+for every definition. A client supplies the placement of the payload
+in executable memory. For linked artifacts, use
+`Artifacts.checked_executions` with section preservation and a file size
+bound. The [common execution rule](../x86/DirectX86/ControlExecution.lean)
+takes a successful source word result with unchanged store and the
+machine hypotheses. For the stack strategy, `Execution.stack` removes
+the temporary-space obligation. Compose the resulting path with the
+caller's continuation using `Path.bind`.
+
+The driver first tries the total call checker. The theorem
+`Object.checked_of_verified` guarantees identical output on every
+success of `compileVerified`. The fallback [parser](../x86/DirectX86/ControlParse.lean)
+recovers the region and suffix from the Wasm instructions. Its search
+depth is 64, independent of the number of runtime loop iterations.
+The [image checker](../x86/DirectX86/ControlChecked.lean) checks the
+corresponding native intervals and jumps. Imports and any function
+without a supported proof make this driver reject the module. The
+ordinary compiler accepts a wider profile.
 
 The [control rules](../x86/DirectX86/ControlRun.lean) can also be used
 individually. The [transfer checker](../x86/DirectX86/ControlTransfer.lean)

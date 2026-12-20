@@ -1486,6 +1486,27 @@ x86-mutable-sum-proof: x86-mutable-sum
 	cmp $(X86_MUTABLE_SUM)/step.o $(X86_MUTABLE_SUM)/verified.o
 	node x86/word-sum.mjs $(X86_MUTABLE_SUM)/sum
 
+# Exercise the ordinary stack compiler and an input-dependent back edge.
+.PHONY: x86-mul-loop x86-mul-loop-proof
+X86_MUL_LOOP := build/x86/mul-loop
+x86-mul-loop:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MulLoop LeanExe.Encoding
+	mkdir -p $(X86_MUL_LOOP)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.MulLoop LeanExe.X86.MulLoop.source $(X86_MUL_LOOP)/mul.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MUL_LOOP)/mul.wasm $(X86_MUL_LOOP)/mul.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_MUL_LOOP)/mul.o -o $(X86_MUL_LOOP)/mul
+
+x86-mul-loop-proof: x86-mul-loop
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MulLoopFile.olean x86/DirectX86/MulLoopFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MulLoopFile
+	$(X86_LEAN) --run x86/Checked.lean $(X86_MUL_LOOP)/mul.wasm $(X86_MUL_LOOP)/checked.o
+	cmp $(X86_MUL_LOOP)/mul.o $(X86_MUL_LOOP)/checked.o
+	test "$$($(X86_MUL_LOOP)/mul mulLoop 0 2 7)" = 7
+	test "$$($(X86_MUL_LOOP)/mul mulLoop 1000000 7 9)" = 7000009
+	test "$$($(X86_MUL_LOOP)/mul mulLoop 3 18446744073709551615 4)" = 1
+
 # Require execution on every terminating word invocation, including native loops.
 .PHONY: x86-compile-checked
 x86-compile-checked:

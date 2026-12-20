@@ -667,6 +667,16 @@ an arbitrary suffix of older operands. [Typed.Checked.call](../x86/DirectX86/Typ
 proves the returned bits agree with this value for every permitted frame
 and includes the budget rejection rule.
 
+Run `make x86-mixed-sum-proof` to build the Wasm file, compare both object
+outputs, link the program and check [MixedSum.correct](../x86/DirectX86/MixedSumFile.lean).
+For example, `build/x86/mixed-sum/sum sum32 4294967295 1` prints `0`.
+For **every** pair of argument words, the low 32 bits of their sum are the
+source result. The linked call returns that result zero-extended in the
+first vector slot. The proof includes exact decoding and object equality,
+the code location in the executable, budget rejection, and a continuation
+after the machine return under the mapped-frame and budget assumptions.
+The C argument parser and decimal printer are outside the theorem.
+
 ### A linked export with nested source calls
 
 `make x86-score-proof` builds and checks a [three-function module](../x86/DirectX86/Score.lean).
@@ -1992,6 +2002,7 @@ are also available.
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
 | `x86-rec-add-proof` | Prove and run a linked self-call with a live operand |
 | `x86-weighted-sum-proof` | Prove all prefixes of the linked weighted sum at the word interface |
+| `x86-mixed-sum-proof` | Prove the linked i32 + i64 sum for arbitrary argument words, including high bits |
 | `x86-loop-call-proof` | Prove the linked multiply-add loop with a native call on each iteration |
 | `x86-double-det-proof` | Prove the linked caller across two native calls and reuse of the lower stack |
 | `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |

@@ -1570,6 +1570,27 @@ x86-mul-loop-proof: x86-mul-loop
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 1000000 7 9)" = 7000009
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 3 18446744073709551615 4)" = 1
 
+.PHONY: x86-mixed-sum x86-mixed-sum-proof
+X86_MIXED_SUM := build/x86/mixed-sum
+x86-mixed-sum:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MixedSum DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_MIXED_SUM)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.MixedSum LeanExe.X86.MixedSum.source $(X86_MIXED_SUM)/step.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MIXED_SUM)/step.wasm $(X86_MIXED_SUM)/step.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_MIXED_SUM)/step.wasm $(X86_MIXED_SUM)/checked.o
+	cmp $(X86_MIXED_SUM)/step.o $(X86_MIXED_SUM)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_MIXED_SUM)/step.o -o $(X86_MIXED_SUM)/sum
+	test "$$($(X86_MIXED_SUM)/sum sum32 4294967295 1)" = 0
+	test "$$($(X86_MIXED_SUM)/sum sum32 18446744073709551615 18446744073709551615)" = 4294967294
+	test "$$($(X86_MIXED_SUM)/sum sum32 4294967296 18446744069414584362)" = 42
+	test "$$($(X86_MIXED_SUM)/sum sum32 9 10)" = 19
+
+x86-mixed-sum-proof: x86-mixed-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MixedSumFile.olean x86/DirectX86/MixedSumFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MixedSumFile
+
 .PHONY: x86-loop-call x86-loop-call-object x86-loop-call-proof
 X86_LOOP_CALL := build/x86/loop-call
 x86-loop-call:
@@ -1896,7 +1917,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
-	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
+	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-mixed-sum-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

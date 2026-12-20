@@ -1590,8 +1590,9 @@ x86-loop-call-object: x86-loop-call
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallObject.olean x86/DirectX86/LoopCallObject.lean
 
 x86-loop-call-proof: x86-loop-call-object
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation
 	objcopy -O binary -j .text $(X86_LOOP_CALL)/loop.o $(X86_LOOP_CALL)/text.bin
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallRoute.olean x86/DirectX86/LoopCallRoute.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallFile.olean x86/DirectX86/LoopCallFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoopCallFile
 

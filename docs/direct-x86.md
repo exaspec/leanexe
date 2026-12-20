@@ -700,7 +700,8 @@ Run `make x86-loop-call-proof` for [loopCall](../x86/DirectX86/LoopCall.lean).
 `acc + n*x` modulo 2⁶⁴ for arbitrary inputs. The theorem includes the
 [exact ordinary object](../x86/DirectX86/LoopCallObject.lean), the
 checked object and the continuation after returning from the linked
-export. It requires the mapped caller, the callee reservation and
+export. The proof applies `Implements.then_run` with an arbitrary caller
+continuation. It requires the mapped caller, the callee reservation and
 sufficient budget. It also gives the entry rejection rule.
 The target compares the checked and ordinary objects and runs the linked
 program. There is a CALL at 0x1a1 and a jump from 0x20b to 0x10c in

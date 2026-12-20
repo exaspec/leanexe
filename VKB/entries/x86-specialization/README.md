@@ -317,3 +317,5 @@ that a return bypasses the local join. Use
 `LeanExe.X86.Link.Usable.window` distinguish the source arity from
 the number of words available at the call site. Even when a call
 consumes no words, its result occupies the first slot above the live stack.
+
+Use the uniformity proof in the checked route to transport an interpreter execution from separate parameter and local lists to one list of frame words. [The packing proof](../../../x86/DirectX86/ControlFlat.lean) handles writes on both sides of the split. Its [loop rule](../../../x86/DirectX86/ControlFlatScope.lean) includes fuel exhaustion. This property concerns interpreter states. Entry code must still establish the initial word values.

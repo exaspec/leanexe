@@ -40,7 +40,7 @@ theorem movingCallsOfTargets {lim : Control.Depth} {m : Module} {im : Native.Ima
     (deps : Control.ReadyTargets m im e pos (Control.sites fn) lim) :
     MovingCalls m im e pos i fn lim := by
   obtain ⟨text, entries⟩ := im
-  obtain ⟨entry, here, n, body, valid, params, locals, results, path⟩ := cert
+  obtain ⟨entry, here, n, body, valid, params, locals, results, _, path⟩ := cert
   obtain ⟨reject, stop, size, space, checks, frame, mapped⟩ :=
     linkedFrame image same lookup here valid
   refine ⟨_, here, reject, ?_⟩

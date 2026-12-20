@@ -3,6 +3,7 @@ module
 public import DirectX86.ControlPartial
 public import DirectX86.ControlIterate
 public import DirectX86.ControlExitJoin
+public import DirectX86.ControlFlatRoute
 
 /-! Validate a structured caller with potentially different call sites
 in each guard, branch and loop body. Recover the list of dependencies
@@ -17,6 +18,7 @@ open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 structure Route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     (off height : Nat) (prog calls : Program) where
   last : Nat
+  uniform : Flat.Uniform prog
   sound : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos calls lim →
     Safe m k height prog lim ∧ Motion m im e pos entry k n body off last height prog calls lim
 
@@ -26,7 +28,7 @@ def stage (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     (off height : Nat) (p : Program) :
     Option (Route m im entry k n body off height p p) := do
   let ⟨last, s⟩ ← series m im entry k n body height (p.length+1) off 0 p
-  return ⟨last, by
+  return ⟨last, s.elim (fun proof => Flat.series proof), by
     intro e pos lim targets
     obtain ⟨proof⟩ := s
     constructor
@@ -44,7 +46,7 @@ def Route.append {p q x y : Program} {off height : Nat}
     (left : Route m im entry k n body off 0 p x)
     (right : Route m im entry k n body left.last height q y) :
     Route m im entry k n body off height (p ++ q) (x ++ y) :=
-  ⟨right.last, by
+  ⟨right.last, Flat.append left.uniform right.uniform, by
     intro e pos lim h
     obtain ⟨a, b⟩ := left.sound h.split.1
     obtain ⟨c, d⟩ := right.sound h.split.2
@@ -58,7 +60,7 @@ def Route.join (rs : List ValueType) {off : Nat} {pred : Condition} {g p q x y :
   let text := Copy.window k body
   if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧
       testOK text (a.last+pred.size) k (b.last+5) ∧ jmpOK text b.last c.last then
-    return ⟨c.last, by
+    return ⟨c.last, Flat.choice (pred := pred) a.uniform b.uniform c.uniform, by
       intro e pos lim deps
       obtain ⟨room, cmp, test, skip⟩ := ok
       obtain ⟨left, right⟩ := deps.split.2.split
@@ -83,7 +85,7 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     let b ← route m im entry k n body r (cond+21)
     if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧ testOK text cond k (cond+21) ∧
         jmpOK text (cond+16) (b.last+5) ∧ jmpOK text b.last off then
-      return ⟨b.last+5, by
+      return ⟨b.last+5, Flat.iterate pred a.uniform b.uniform, by
         intro e pos lim deps
         change ReadyTargets m im e pos (g ++ r.segments) lim at deps
         obtain ⟨room, cmp, test, exit, back⟩ := ok
@@ -100,6 +102,7 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
 structure OutputRoute (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     (off depth : Nat) (prog calls : Program) where
   last : Nat
+  uniform : Flat.Uniform prog
   sound : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos calls lim →
     Settles m k depth prog lim ∧ Delivers m im e pos entry k n body off last depth prog calls lim
 
@@ -113,7 +116,7 @@ def routeOutput (m : Module) (im : Native.Image) (entry k n : Nat) (body : List 
       Option (OutputRoute m im entry k n body off depth t.program t.segments)
   | .word p, off, _ => do
     let a ← stage m im entry k n body off 1 p
-    return ⟨a.last, by
+    return ⟨a.last, a.uniform, by
       intro e pos lim deps
       obtain ⟨safe, path⟩ := a.sound deps
       exact ⟨safe.settles, path.delivers⟩⟩
@@ -122,7 +125,7 @@ def routeOutput (m : Module) (im : Native.Image) (entry k n : Nat) (body : List 
     let ⟨transfer⟩ ← leaves depth op
     if ok :
         jmpOK (Copy.window k body) a.last (15*k+body.length) then
-      return ⟨a.last+5, by
+      return ⟨a.last+5, Flat.exit a.uniform transfer, by
         intro e pos lim deps
         obtain ⟨safe, path⟩ := a.sound deps
         exact ⟨safe.exit transfer, path.exit transfer ok⟩⟩
@@ -130,7 +133,7 @@ def routeOutput (m : Module) (im : Native.Image) (entry k n : Nat) (body : List 
   | .after r t, off, depth => do
     let head ← route m im entry k n body r off
     let tail ← routeOutput m im entry k n body t head.last depth
-    return ⟨tail.last, by
+    return ⟨tail.last, Flat.append head.uniform tail.uniform, by
       intro e pos lim deps
       change ReadyTargets m im e pos (r.segments ++ t.segments) lim at deps
       obtain ⟨a,b⟩ := head.sound deps.split.1
@@ -143,7 +146,7 @@ def routeOutput (m : Module) (im : Native.Image) (entry k n : Nat) (body : List 
     let text := Copy.window k body
     if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧
         testOK text (a.last+pred.size) k (b.last+5) ∧ jmpOK text b.last c.last then
-      return ⟨c.last, by
+      return ⟨c.last, Flat.choice (pred := pred) a.uniform b.uniform c.uniform, by
         intro e pos lim deps
         change ReadyTargets m im e pos (g ++ (l.segments ++ r.segments)) lim at deps
         obtain ⟨room, cmp, test, skip⟩ := ok

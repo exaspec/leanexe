@@ -21,6 +21,7 @@ structure Routed (m : Module) (im : Image) (i : Nat) (fn : Function) where
   params : fn.params = List.replicate fn.numParams .i64
   locals : fn.locals = []
   results : fn.results = [.i64]
+  uniform : Flat.Uniform fn.body
   run : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos (sites fn) lim →
     Settles m fn.numParams 0 fn.body lim ∧
     Delivers m im e pos entry fn.numParams n body (15*fn.numParams) (15*fn.numParams+body.length)
@@ -36,7 +37,8 @@ def inspectRoute (m : Module) (im : Image) (i : Nat) (fn : Function) :
   let path ← routeOutput m im entry k n body s.output (15*k) 0
   if ok : checkFlow im.code im.entries idx k n body ∧ fn.params = List.replicate k .i64 ∧
       fn.locals = [] ∧ fn.results = [.i64] ∧ path.last = 15*k+body.length then
-    return ⟨entry, here, n, body, ok.1, ok.2.1, ok.2.2.1, ok.2.2.2.1, by
+    return ⟨entry, here, n, body, ok.1, ok.2.1, ok.2.2.1, ok.2.2.2.1,
+      (congrArg Flat.Uniform s.eq).mpr path.uniform, by
       intro e pos lim deps
       have all : sites fn = s.segments := by rw [sites, parsed]
       rw [all] at deps ⊢

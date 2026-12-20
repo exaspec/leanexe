@@ -1486,6 +1486,15 @@ x86-mutable-sum-proof: x86-mutable-sum
 	cmp $(X86_MUTABLE_SUM)/step.o $(X86_MUTABLE_SUM)/verified.o
 	node x86/word-sum.mjs $(X86_MUTABLE_SUM)/sum
 
+# Require execution on every terminating word invocation, including native loops.
+.PHONY: x86-compile-checked
+x86-compile-checked:
+	test -n "$(WASM)"
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
+	mkdir -p "$(dir $(X86_OUT))"
+	$(X86_LEAN) --run x86/Checked.lean "$(WASM)" "$(X86_OUT).o"
+
 # Require execution proofs for all definitions, including mutable word programs.
 .PHONY: x86-compile-verified
 x86-compile-verified:

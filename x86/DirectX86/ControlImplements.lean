@@ -100,6 +100,16 @@ theorem nested_implements (h : Typed.Nested m im e pos i fn) :
   rw [eq]
   exact path setup space below limit vec policy paid room nonempty
 
+theorem loops_implements (h : Typed.OnSuccess m im e pos i fn) :
+    Implements m im e pos i fn (.descendants (fn.body ++ Control.sites fn)
+      (fun _ => .unlimited)) .typed := by
+  obtain ⟨off, entry, reject, runAll⟩ := h
+  refine ⟨off, entry, reject, ?_⟩
+  intro α st host fuel args y success X a v base count sp bp low p q balance caller scratch
+    setup space below limit vec policy paid room nonempty
+  obtain ⟨val, rfl, result⟩ := success
+  exact runAll (args := args) result setup space below limit vec policy paid room nonempty
+
 theorem implements_of_contract (h : im.contract m e pos i fn) :
     Implements m im e pos i fn (storage m im i fn) (convention m im i fn) := by
   unfold Image.contract at h
@@ -107,6 +117,12 @@ theorem implements_of_contract (h : im.contract m e pos i fn) :
   split at h
   · rename_i typed
     rw [ite_eq_left typed, ite_eq_left typed]
+    by_cases jump : Typed.transfers fn = true
+    · rw [ite_eq_left jump] at h
+      rw [ite_eq_left (Bool.or_eq_true_iff.mpr (.inl jump))]
+      exact loops_implements h
+    rw [ite_eq_right jump] at h
+    rw [Bool.eq_false_iff.mpr jump, Bool.false_or]
     split at h
     · rw [ite_eq_left (by assumption)]
       exact nested_implements h

@@ -19,7 +19,7 @@ inductive Storage where
 
 def storage (m : Module) (im : Native.Image) (i : Nat) (fn : Function) : Storage :=
   if Typed.useScalar m fn && !im.verifyCall m i fn then
-    if Typed.calls fn then .descendants (fn.body ++ Control.sites fn) (fun _ => .unlimited)
+    if Typed.transfers fn || Typed.calls fn then .descendants (fn.body ++ Control.sites fn) (fun _ => .unlimited)
     else .scalar
   else if Control.recursive m fn && !im.verifyCall m i fn then
     .descendants (Control.sites fn) Control.Depth.limit

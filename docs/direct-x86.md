@@ -713,7 +713,7 @@ the conditional displacement and the jump over the alternative. Each
 arm preserves the older operands and leaves the declared result types.
 For example, an i32 already on the stack can be added to the result of
 an `if` after the join. This rule permits local assignments within an arm.
-Back edges and explicit transfers still require the
+The loop proof below handles two forms of back edge. Other transfers require the
 separate word rules below.
 
 [Typed.chunk](../x86/DirectX86/TypedChunk.lean) connects those rules
@@ -774,13 +774,30 @@ itself. [Chain.branch](../x86/DirectX86/TypedBranch.lean) checks the call
 requirements of both arms, including those inside nested blocks. At the
 join both arms must agree on the types and preserve the enclosing stack.
 The machine proof follows the selected arm and its jump to the join.
-The separate word rules handle back edges and recursion.
+Mixed loops have their own rule below. Recursive calls require the word rules.
 
 [Composed.nested](../x86/DirectX86/TypedNested.lean) lifts this reasoning
 through the entire frame. At a linked entry, apply
 [Implements.then_typed](../x86/DirectX86/ControlSimulation.lean) with a
 successful source run and the reservation for descendant frames. The
 continuation receives the exact bits of the source result after RET.
+
+### Mixed loops and calls
+
+The [typed loop checker](../x86/DirectX86/TypedLoopCheck.lean) recognizes
+both common back edges. A loop ending in `br_if 0` executes its body
+at least once. A block containing a loop with `br_if 1` before its
+update and `br 0` after the update can exit without running the update.
+Both the guard and the update may contain checked mixed-signature calls.
+
+[Fragment.repeatRun](../x86/DirectX86/TypedRepeat.lean) follows the
+post-test jump. [Fragment.whileRun](../x86/DirectX86/TypedWhile.lean)
+also follows the branch out of the enclosing block. The induction uses
+source fuel. The operand stack below the loop is unchanged on every
+restart, including after the callee modifies its argument slots.
+[Typed.loops_ok](../x86/DirectX86/TypedLoop.lean) gives a linked
+machine path for every successful source invocation under the frame and
+reservation assumptions. It does not assert that the loop terminates.
 
 ### A linked export with nested source calls
 

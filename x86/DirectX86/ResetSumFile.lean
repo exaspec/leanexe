@@ -59,7 +59,7 @@ theorem installed :
       (convention source compiled 1 fn) := calls 1 fn rfl
   have stack : compiled.verifyCall source 1 fn = false := by rw [same]; decide +kernel
   have typed : Typed.useScalar source fn = true := by decide +kernel
-  have has : Typed.calls fn = true := by decide +kernel
+  have has : (Typed.transfers fn || Typed.calls fn) = true := by decide +kernel
   simp only [storage, convention, stack, typed, has, Bool.not_false, Bool.and_self, ↓reduceIte] at call
   exact ⟨pos, loc, call⟩
 

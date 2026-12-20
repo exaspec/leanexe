@@ -408,6 +408,32 @@ private def typedCalls : IO Unit := do
     .localGet 2, .localGet 1, .call 2, .localGet 1, .call 2, .add]}
   let next := {m with funcs := [outer, middle, leaf, twice]}
   let im ← checked next
+  -- Call in the guard, call in the update, and a word preserved across
+  -- the zero-iteration exit as well as the restart.
+  let guarded := {leaf with body := [.localGet 1, .block 0 0 [.loop 0 0
+    [.localGet 0, .constI64 0, .call 2, .eqz, .br_if 1,
+     .localGet 0, .constI64 4294967295, .call 2, .localSet 0, .br 0] [] []] [] [], .wrapI64]}
+  let pretested := {m with funcs := [outer, middle, leaf, guarded]}
+  let preImage ← checked pretested
+  let start := preImage.entries[3]! + 38+30+16
+  let test := start+18+18+24+25
+  let back := test+21+18+18+24+16
+  for ip in [test+16, back] do
+    unless preImage.code[ip]! == 0xe9 do throw (IO.userError "expected mixed loop edge")
+    if (flipCodeBit preImage (ip+1)).checkExecution pretested then
+      throw (IO.userError "damaged pre-test loop displacement accepted")
+  -- An i64 operand stays below the label. Each iteration calls a mixed
+  -- signature, stores the narrow result and tests it before restarting.
+  let countdown := {leaf with body := [.localGet 1, .loop 0 0
+    [.localGet 0, .constI64 4294967295, .call 2, .localTee 0, .br_if 0] [] [], .wrapI64]}
+  let repeatCase := {m with funcs := [outer, middle, leaf, countdown]}
+  let repeatImage ← checked repeatCase
+  let condition := repeatImage.entries[3]! + 38+30+16+18+18+24+16
+  unless repeatImage.code[condition+16]! == 0xe9 do
+    throw (IO.userError "expected mixed loop back edge")
+  for place in [condition+12, condition+17] do
+    if (flipCodeBit repeatImage place).checkExecution repeatCase then
+      throw (IO.userError "corrupted mixed loop destination accepted")
   let arm := Wasm.Instruction.iff 0 1
     [.const 0, .localGet 1, .call 2] [.localGet 2, .localGet 1, .call 2] [] [.i32]
   let choice := {leaf with

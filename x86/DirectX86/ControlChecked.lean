@@ -1,7 +1,7 @@
 module
 
 public import DirectX86.ControlParse
-public import DirectX86.TypedGraph
+public import DirectX86.TypedLoop
 public import DirectX86.ControlExecution
 public import DirectX86.ControlCertified
 public import DirectX86.ControlCycle
@@ -95,9 +95,15 @@ def Typed.useScalar (m : Module) (fn : Function) : Bool :=
       m.funcs.zipIdx.map fun (f,i) => initial[i]?.getD false || direct prev f) initial
     direct reached fn
 
+def Typed.transfers (fn : Function) : Bool :=
+  Typed.anyNested (fun op => match op with
+    | .br .. | .br_if .. | .ret => true
+    | _ => false) 4096 fn.body
+
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
   if Typed.useScalar m fn && !im.verifyCall m i fn then
-    if Typed.calls fn then Typed.Nested m im e pos i fn else Typed.Call m im e pos i fn
+    if Typed.transfers fn then Typed.OnSuccess m im e pos i fn
+    else if Typed.calls fn then Typed.Nested m im e pos i fn else Typed.Call m im e pos i fn
   else if Control.recursive m fn && !im.verifyCall m i fn then
     ∀ d, MovingCalls m im e pos i fn (.limit d)
   else if Control.usesRoute m fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
@@ -107,7 +113,8 @@ def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Func
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
   if Typed.useScalar m fn then
-    if Typed.calls fn then Typed.linkedCalls m im i fn else (Typed.inspect m im i fn).isSome
+    if Typed.transfers fn then Typed.loops m im i fn
+    else if Typed.calls fn then Typed.linkedCalls m im i fn else (Typed.inspect m im i fn).isSome
   else if Control.recursive m fn then Control.allBodies m im
   else if Control.usesRoute m fn then (Control.routed m im i fn).isSome
   else if (Control.callParts fn.body).isSome then
@@ -146,6 +153,10 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
   · rw [fallback, ite_eq_left mixed] at valid
     simp only [contract, mixed, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
       ↓reduceIte]
+    by_cases jump : Typed.transfers fn = true
+    · rw [ite_eq_left jump] at valid ⊢
+      exact Typed.loops_ok image same lookup valid
+    rw [ite_eq_right jump] at valid ⊢
     split at valid
     · rw [ite_eq_left (by assumption)]
       exact Typed.linkedCalls_ok image same lookup valid

@@ -40,7 +40,7 @@ variable {wasm : ByteArray} {source : Module} {obj exe : Disk} {fn : Function}
 theorem Artifacts.scalar (files : Artifacts wasm source obj exe) (fits : obj.size < 2^64)
     (certified : Object.compileChecked wasm = .ok obj.contents)
     (table : obj.entries = some #[0]) (lookup : source.funcs[0]? = some fn)
-    (mixed : Typed.useScalar source fn = true) (leaf : Typed.calls fn = false)
+    (mixed : Typed.useScalar source fn = true) (leaf : (Typed.transfers fn || Typed.calls fn) = false)
     (stack : (Native.Image.mk obj.text #[0]).verifyCall source 0 fn = false) :
     ∃ pos, locate obj exe .code = some pos ∧
       Implements source ⟨obj.text, #[0]⟩ exe pos 0 fn .scalar .typed := by

@@ -1596,6 +1596,16 @@ x86-loop-call-proof: x86-loop-call-object
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallFile.olean x86/DirectX86/LoopCallFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoopCallFile
 
+.PHONY: x86-weighted-sum x86-weighted-sum-proof
+x86-weighted-sum: x86-loop-call
+	$(X86_CC) x86/native.c x86/weighted-sum.c $(X86_LOOP_CALL)/loop.o -o $(X86_LOOP_CALL)/weighted
+	node x86/word-sum.mjs $(X86_LOOP_CALL)/weighted --weighted
+
+x86-weighted-sum-proof: x86-loop-call-proof x86-weighted-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlStream
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WeightedFile.olean x86/DirectX86/WeightedFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.WeightedFile
+
 .PHONY: x86-rec-add x86-rec-add-object x86-rec-add-proof
 X86_REC_ADD := build/x86/rec-add
 x86-rec-add:
@@ -1886,7 +1896,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
-	$(MAKE) x86-checked-cases x86-rec-add-proof x86-loop-call-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
+	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

@@ -119,6 +119,37 @@ including the assignment and subsequent read of slot zero. Both proofs
 use the same 12-instruction x86 body, frame and return convention.
 The host assumptions above also apply here.
 
+#### Weighted running total
+
+Each line contains two unsigned decimal 64-bit words separated by one
+space. For each pair `count value`, the compiled function adds `value` to
+the running total `count` times. The [driver](../x86/weighted-sum.c) starts
+at zero and prints the new total modulo 2⁶⁴. A zero count repeats the last
+total. Execution time grows with the count, including for a zero value.
+
+```sh
+make x86-weighted-sum-proof
+printf '3 4\n0 99\n2 5\n' | ./build/x86/loop-call/weighted
+```
+
+This prints `12`, `12`, `22` on successive lines.
+[Weighted.running_sum](../x86/DirectX86/WeightedFile.lean) checks the new
+executable against the same object as [loopCall](../x86/DirectX86/LoopCallRoute.lean).
+It covers any initial total and any finite list of parsed pairs. The
+[stream rule](../x86/DirectX86/ControlStream.lean) takes a Wasm result for
+each row and an installed implementation from the compiler theorem. It
+gives a native call for each row under its own mapping, stack and budget
+conditions. A normal return supplies the updated slot, the preserved
+caller state and the rule for the rest of the input. The list of returned
+words has exactly one entry per row. Each entry equals the fold over the
+corresponding input prefix with step `s + count * value`.
+
+The theorem covers calls to the compiled loop and its nested function.
+The C code supplies the argument vectors and handles decimal input, output
+and errors. The native tests exercise this part of the command. They
+include an interactive pipe, an unterminated final line, broken output,
+malformed input, overflow and 8,192 prefix comparisons.
+
 ### Linux commands
 
 Run `make x86-commands` for all three programs or build them individually
@@ -1917,6 +1948,7 @@ are also available.
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
 | `x86-rec-add-proof` | Prove and run a linked self-call with a live operand |
+| `x86-weighted-sum-proof` | Prove all prefixes of the linked weighted sum at the word interface |
 | `x86-loop-call-proof` | Prove the linked multiply-add loop with a native call on each iteration |
 | `x86-double-det-proof` | Prove the linked caller across two native calls and reuse of the lower stack |
 | `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |

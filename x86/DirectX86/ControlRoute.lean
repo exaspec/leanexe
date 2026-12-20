@@ -17,8 +17,8 @@ open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 structure Route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     (off height : Nat) (prog calls : Program) where
   last : Nat
-  sound : ∀ {e : Disk} {pos}, ReadyTargets m im e pos calls →
-    Safe m k height prog ∧ Motion m im e pos entry k n body off last height prog calls
+  sound : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos calls lim →
+    Safe m k height prog lim ∧ Motion m im e pos entry k n body off last height prog calls lim
 
 variable {m : Module} {im : Native.Image} {entry k n : Nat} {body : List UInt8}
 
@@ -27,14 +27,14 @@ def stage (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     Option (Route m im entry k n body off height p p) := do
   let ⟨last, s⟩ ← series m im entry k n body height (p.length+1) off 0 p
   return ⟨last, by
-    intro e pos targets
+    intro e pos lim targets
     obtain ⟨proof⟩ := s
     constructor
-    · intro α host st fuel ws ends
-      obtain ⟨us, step, _⟩ := proof.partialRun targets ends
+    · intro α host st fuel ws limit ends
+      obtain ⟨us, step, _⟩ := proof.partialRun targets limit ends
       exact ⟨us, step⟩
-    · intro α host st fuel l b w ws ct av start ends
-      obtain ⟨us, step, native⟩ := proof.partialRun targets ends
+    · intro α host st fuel l b w ws limit ct av start ends
+      obtain ⟨us, step, native⟩ := proof.partialRun targets limit ends
       rw [step]
       refine (native ct.1 ct.2 av start).bind ?_
       intro d z final
@@ -45,7 +45,7 @@ def Route.append {p q x y : Program} {off height : Nat}
     (right : Route m im entry k n body left.last height q y) :
     Route m im entry k n body off height (p ++ q) (x ++ y) :=
   ⟨right.last, by
-    intro e pos h
+    intro e pos lim h
     obtain ⟨a, b⟩ := left.sound h.split.1
     obtain ⟨c, d⟩ := right.sound h.split.2
     exact ⟨a.append c, Motion.append b d⟩⟩
@@ -66,8 +66,8 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     if ok : k+1 < n ∧ compareOK text a.last k ∧ testOK text cond k (cond+21) ∧
         jmpOK text (cond+16) (b.last+5) ∧ jmpOK text b.last off then
       return ⟨b.last+5, by
-        intro e pos deps
-        change ReadyTargets m im e pos (g ++ r.segments) at deps
+        intro e pos lim deps
+        change ReadyTargets m im e pos (g ++ r.segments) lim at deps
         obtain ⟨room, cmp, test, exit, back⟩ := ok
         obtain ⟨safe, guardCode⟩ := a.sound deps.split.1
         obtain ⟨step, update⟩ := b.sound deps.split.2
@@ -82,8 +82,8 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     if ok : k+1 < n ∧ compareOK text a.last k ∧ testOK text cond k (b.last+5) ∧
         jmpOK text b.last c.last then
       return ⟨c.last, by
-        intro e pos deps
-        change ReadyTargets m im e pos (g ++ (l.segments ++ r.segments)) at deps
+        intro e pos lim deps
+        change ReadyTargets m im e pos (g ++ (l.segments ++ r.segments)) lim at deps
         obtain ⟨room, cmp, test, skip⟩ := ok
         obtain ⟨left, right⟩ := deps.split.2.split
         obtain ⟨safe, guardCode⟩ := a.sound deps.split.1

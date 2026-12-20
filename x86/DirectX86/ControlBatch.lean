@@ -61,29 +61,29 @@ theorem Series.result (s : Series m im entry k n body 1 (15*k+body.length) (15*k
   rfl
 
 def Finish (m : Module) (im : Native.Image) (e : Disk) (pos entry k n : Nat) (body : List UInt8)
-    (calls : Program) (ws : Words) (y : UInt64) : Prop :=
+    (calls : Program) (ws : Words) (y : UInt64) (lim : Depth := .unlimited) : Prop :=
   ∀ {X : Setting} {b : IntRegs} {w : MachineView} {base : Nat} {bp low p balance : U64},
     let start := base+entry+38
     let text := Copy.window k body
     Context X b start n text bp low p →
     base+entry+exitAt k body < 2^47 →
-    Available m im e pos X w base bp low p balance calls →
+    Available m im e pos X w base bp low p balance calls lim →
     Active X b w start n text bp low p balance ws (15*k) b w →
     Path X (fun d z => ∃ vs, vs k = y ∧
       Active X b w start n text bp low p balance vs (15*k+body.length) d z) b w
 
-theorem Finish.invoke {size charge extra : Nat} {args scratch : Words}
+theorem Finish.invoke {lim : Depth} {size charge extra : Nat} {args scratch : Words}
     {calls : Program} {y : UInt64}
     {X : Setting} {a : IntRegs} {v : MachineView}
     {base count : Nat} {sp bp low p q balance : U64} {caller : Words}
-    (run : Finish m im e pos entry k n body calls (Copy.placed scratch args k) y)
+    (run : Finish m im e pos entry k n body calls (Copy.placed scratch args k) y lim)
     (frame : FrameContract fn extra size charge (e.bytes (pos+entry) 17)
       (e.bytes (pos+entry+17) 21) (e.bytes (pos+entry+exitAt k body) 21))
     (slice : e.codeSlice (pos+entry+38) (Copy.window k body).length = Copy.window k body)
     (checks : Copy.Checks k) (room : k < n)
     (setup : MappedCall e (pos+entry) (exitAt k body+21) size n X a v (base+entry)
       count sp bp p q balance caller args scratch)
-    (reserve : Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) calls)
+    (reserve : Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) calls lim)
     (below : base+entry+exitAt k body+21 ≤ low.toNat) (depth : low.toNat ≤ bp.toNat)
     (vec : q.toNat + 8*count ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat)
     (policy : Budget.restartSafe X.config) (paid : charge ≤ balance.toNat)

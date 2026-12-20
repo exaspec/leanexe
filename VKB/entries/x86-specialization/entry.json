@@ -48,6 +48,8 @@
     "x86/DirectX86/ControlCond.lean": ["LeanExe.X86.Native.Control.Motion.branch"],
     "x86/DirectX86/ControlIterate.lean": ["LeanExe.X86.Native.Control.Motion.iterate"],
     "x86/DirectX86/ControlOutcome.lean": ["LeanExe.X86.Native.Control.Motion.finish"],
+    "x86/DirectX86/ControlDepth.lean": ["LeanExe.X86.Native.Control.Depth.descend"],
+    "x86/DirectX86/ControlCycle.lean": ["LeanExe.X86.Native.Control.readyAtDepth", "LeanExe.X86.Native.Control.recursiveCalls"],
     "x86/DirectX86/ControlLinked.lean": ["LeanExe.X86.Link.linkedFrame"],
     "x86/DirectX86/ControlShape.lean": ["LeanExe.X86.Native.Control.Safe.returns"],
     "x86/DirectX86/ControlSafe.lean": ["LeanExe.X86.Native.Control.Safe.iterate"],

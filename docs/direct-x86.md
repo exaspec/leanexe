@@ -613,6 +613,29 @@ the code section. `make x86-checked-cases` also tests calls in a loop
 guard and both arms of a nested conditional, including a displacement
 change at each site.
 
+### Recursive calls
+
+For functions that reach a cycle, [the recursive checker](../x86/DirectX86/ControlCycle.lean)
+checks the bodies first. Its `readyAtDepth` theorem proves the source
+and machine rules by induction on interpreter fuel. Each call has
+strictly less fuel available. At depth zero an invocation that reaches
+a CALL cannot return a successful source result. Thus the rule applies to
+both self-recursion and mutual recursion without assuming that a call
+terminates. An infinite cycle cannot serve as a total result proof.
+
+For these functions `Image.contract` gives `MovingCalls` for any chosen
+finite [depth](../x86/DirectX86/ControlDepth.lean). The bound must cover
+the supplied source invocation. Reservations cover potential callees
+to that depth, so they can be conservative for programs that take only
+one branch or use most of their fuel to run a loop. They require no
+further mappings at depth zero. Budget and stack space remain explicit
+premises for a successful machine return.
+
+Run `make x86-rec-add` for a self-call with a live operand beneath its
+arguments. [RecAdd.run](../x86/DirectX86/RecAddProof.lean) proves the
+source result `acc + n*x` modulo 2⁶⁴. Each recursion level consumes
+two units of interpreter fuel. The base case uses two more.
+
 Run `make x86-double-det-proof` to check the two calls in
 [doubleDet](../x86/DirectX86/DoubleDetFile.lean). The proof compares the
 ordinary compiler output with the object on disk, including the bytes at
@@ -1781,6 +1804,7 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
+| `x86-rec-add` | Compile and exercise a self-call with a live operand |
 | `x86-loop-call-proof` | Prove the linked multiply-add loop with a native call on each iteration |
 | `x86-double-det-proof` | Prove the linked caller across two native calls and reuse of the lower stack |
 | `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |

@@ -50,28 +50,28 @@ theorem Callable.value (correct : Callable m im e pos i fn) (ws : Words) :
     obtain ⟨y, r, c, _⟩ := run ws
     exact ⟨y, r, c⟩
 
-def OnReturn (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
+def OnReturn (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function) (d : Control.Depth) : Prop :=
   let idx := m.imports.length+i
   let endPos := im.entries[idx+1]?.getD im.code.size
   ∃ entry, im.entries[idx]? = some entry ∧
     let size := readWord im.code (entry+34)
     let charge := readWord im.code (entry+1)
     RejectsLinked e (pos+entry) (endPos-entry) size charge ∧
-    ∀ args y, Control.Yields m idx fn.numParams args y →
+    ∀ args y, Control.Yields m idx fn.numParams args y d →
       ∀ {X : Setting} {a : IntRegs} {v : MachineView} {base count : Nat}
         {sp bp low p q balance : U64} {caller scratch : Words},
         MappedCall e (pos+entry) (endPos-entry) size (size/8) X a v (base+entry) count sp bp p q
           balance caller args scratch →
-        Control.Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) (fn.body ++ Control.sites fn) →
+        Control.Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) (fn.body ++ Control.sites fn) d →
         base+endPos ≤ low.toNat → low.toNat ≤ bp.toNat →
         (q.toNat + 8*count ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat) →
         Budget.restartSafe X.config → charge ≤ balance.toNat →
         fn.numParams ≤ count → 0 < count →
         Path X (Copy.Success X a v (caller 2).toBitVec p q balance low sp count args y) a v
 
-def Usable (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
+def Usable (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function) (d : Control.Depth := .unlimited) : Prop :=
   if im.verifyCall m i fn then ImageCall m im.code im.entries e pos i fn
-  else OnReturn m im e pos i fn
+  else OnReturn m im e pos i fn d
 
 theorem Callable.usable (ok : Callable m im e pos i fn) : Usable m im e pos i fn := by
   unfold Callable at ok
@@ -91,7 +91,7 @@ theorem Callable.usable (ok : Callable m im e pos i fn) : Usable m im e pos i fn
     obtain ⟨r, covers, backed⟩ := space
     exact native init ⟨r, fun j mem => covers j (List.mem_append_left _ mem), backed⟩
 
-theorem Usable.window (correct : Usable m im e pos i fn) (lookup : m.funcs[i]? = some fn)
+theorem Usable.window {d : Control.Depth} (correct : Usable m im e pos i fn d) (lookup : m.funcs[i]? = some fn)
     (dest : im.entries[m.imports.length+i]? = some target) :
     let idx := m.imports.length+i
     let len := (im.entries[idx+1]?.getD im.code.size) - target
@@ -112,9 +112,9 @@ theorem Usable.window (correct : Usable m im e pos i fn) (lookup : m.funcs[i]? =
       CallerFrame X a v start slots slot count code ws p low →
       low.toNat ≤ bottom.toNat → base+target+len ≤ low.toNat →
       (im.verifyCall m i fn ≠ true → Control.Available m im e pos X v base frame low p
-        (balance - Bits.ofNat 64 charge) (fn.body ++ Control.sites fn)) →
+        (balance - Bits.ofNat 64 charge) (fn.body ++ Control.sites fn) d) →
       Budget.restartSafe X.config → charge ≤ balance.toNat →
-      Control.Yields m idx count args y →
+      Control.Yields m idx count args y d →
       Path X (fun b w =>
         Returned X a v (pc (base+off) 24) p q balance low count args y b w ∧
         Cells X start code (b.gpr.get .rsp) slots (put ws slot y) w) a v := by
@@ -165,7 +165,7 @@ theorem Usable.window (correct : Usable m im e pos i fn) (lookup : m.funcs[i]? =
   refine .more (prepared.enter op) ?_
   rintro c u ⟨entered, mapped⟩
   have av : Control.Available m im e pos X u base frame low p
-      (balance - Bits.ofNat 64 charge) (fn.body ++ Control.sites fn) := by
+      (balance - Bits.ofNat 64 charge) (fn.body ++ Control.sites fn) d := by
     obtain ⟨r, ok, backing⟩ := old
     exact ⟨r, ok, backing.refresh entered.2.kernel fun text lo _ =>
       entered.2.keep text (.inl (by omega))⟩

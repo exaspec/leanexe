@@ -12,18 +12,18 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Loop LeanExe.X86.Slot LeanExe.X86.Dispatch
 
-theorem Motion.branch {m : Module} {im : Native.Image} {e : Disk}
+theorem Motion.branch {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
     {pos entry k n off check mid stop : Nat} {body : List UInt8}
     {g yes no x lhs rhs : Program}
-    (guardRun : Motion m im e pos entry k n body off check 2 g x)
+    (guardRun : Motion m im e pos entry k n body off check 2 g x lim)
     (room : k+1 < n)
     (cmp : compareOK (Copy.window k body) check k = true)
     (test : testOK (Copy.window k body) (check+33) k (mid+5) = true)
-    (left : Motion m im e pos entry k n body (check+33+16) mid 0 yes lhs)
+    (left : Motion m im e pos entry k n body (check+33+16) mid 0 yes lhs lim)
     (skip : jmpOK (Copy.window k body) mid stop = true)
-    (right : Motion m im e pos entry k n body (mid+5) stop 0 no rhs) :
-    Motion m im e pos entry k n body off stop 0 (choice g yes no) (x ++ (lhs ++ rhs)) := by
-  intro α host st fuel L a v ws ct av start
+    (right : Motion m im e pos entry k n body (mid+5) stop 0 no rhs lim) :
+    Motion m im e pos entry k n body off stop 0 (choice g yes no) (x ++ (lhs ++ rhs)) lim := by
+  intro α host st fuel L a v ws limit ct av start
   obtain ⟨args, arms⟩ := Available.split av
   obtain ⟨yesSpace, noSpace⟩ := Available.split arms
   cases fuel with
@@ -32,7 +32,7 @@ theorem Motion.branch {m : Module} {im : Native.Image} {e : Disk}
     cases g <;> simp only [List.nil_append, List.cons_append] <;> simp only [exec, execOne.eq_def] <;>
       exact fun h => False.elim (h rfl)
   | succ fuel =>
-    refine guardRun.then_run ct args start ?_
+    refine guardRun.then_run limit ct args start ?_
     intro gs c z atC
     refine compare cmp room atC.here ?_
     intro e y atE
@@ -54,7 +54,7 @@ theorem Motion.branch {m : Module} {im : Native.Image} {e : Disk}
     by_cases zero : flag = 0
     · rw [ite_eq_left zero] at atR
       rw [ite_eq_right (not_not.mpr zero)]
-      refine (right ct noSpace (move ct old ⟨atR, keeps, .refl⟩)).bind ?_
+      refine (right (Depth.down limit (Nat.le_succ _)) ct noSpace (move ct old ⟨atR, keeps, .refl⟩)).bind ?_
       intro out b w post
       cases out with
       | Fallthrough =>
@@ -63,7 +63,7 @@ theorem Motion.branch {m : Module} {im : Native.Image} {e : Disk}
       | _ => exact False.elim post
     · rw [ite_eq_right zero] at atR
       rw [ite_eq_left zero]
-      refine (left ct yesSpace (move ct old ⟨atR, keeps, .refl⟩)).bind ?_
+      refine (left (Depth.down limit (Nat.le_succ _)) ct yesSpace (move ct old ⟨atR, keeps, .refl⟩)).bind ?_
       intro out b w post
       cases out with
       | Fallthrough =>

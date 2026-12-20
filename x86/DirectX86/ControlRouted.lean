@@ -21,10 +21,10 @@ structure Routed (m : Module) (im : Image) (i : Nat) (fn : Function) where
   params : fn.params = List.replicate fn.numParams .i64
   locals : fn.locals = []
   results : fn.results = [.i64]
-  run : ∀ {e : Disk} {pos}, ReadyTargets m im e pos (sites fn) →
-    Safe m fn.numParams 1 fn.body ∧
+  run : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos (sites fn) lim →
+    Safe m fn.numParams 1 fn.body lim ∧
     Motion m im e pos entry fn.numParams n body (15*fn.numParams) (15*fn.numParams+body.length)
-      1 fn.body (sites fn)
+      1 fn.body (sites fn) lim
 
 def inspectRoute (m : Module) (im : Image) (i : Nat) (fn : Function) :
     Option (Routed m im i fn) := do
@@ -38,7 +38,7 @@ def inspectRoute (m : Module) (im : Image) (i : Nat) (fn : Function) :
   if ok : checkFlow im.code im.entries idx k n body ∧ fn.params = List.replicate k .i64 ∧
       fn.locals = [] ∧ fn.results = [.i64] ∧ tail.last = 15*k+body.length then
     return ⟨entry, here, n, body, ok.1, ok.2.1, ok.2.2.1, ok.2.2.2.1, by
-      intro e pos deps
+      intro e pos lim deps
       have all : sites fn = s.segments := by rw [sites, parsed]
       rw [all] at deps ⊢
       obtain ⟨safe, steps⟩ := (head.append tail).sound deps

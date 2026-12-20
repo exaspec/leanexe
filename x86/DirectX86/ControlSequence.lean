@@ -16,14 +16,14 @@ variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n off height w
     {body : List UInt8} {prog : Program}
 
 def SegmentRun (m : Module) (im : Native.Image) (e : Disk) (pos entry k n : Nat)
-    (body : List UInt8) (last off : Nat) (prog : Program) (ws vs : Words) : Prop :=
+    (body : List UInt8) (last off : Nat) (prog : Program) (ws vs : Words) (lim : Depth := .unlimited) : Prop :=
   ∀ {X : Setting} {a b : IntRegs} {v w : MachineView} {base : Nat}
     {bp low p balance : U64},
     let start := base+entry+38
     let text := Copy.window k body
     Context X a start n text bp low p →
     base+entry+exitAt k body < 2^47 →
-    Available m im e pos X v base bp low p balance prog →
+    Available m im e pos X v base bp low p balance prog lim →
     Active X a v start n text bp low p balance ws off b w →
     Path X (Active X a v start n text bp low p balance vs last) b w
 
@@ -82,8 +82,8 @@ theorem Series.eval (s : Series m im entry k n body want last off height prog)
       intro c t atC
       obtain ⟨fuel, done⟩ := result
       have value : Yields m idx child.fn.numParams (fromSlot us (k+h)) y :=
-        ⟨Unit, {}, m.initialStore, 0+fuel, done 0 _ _⟩
-      refine (atC.invoke ct bound reserve (by simp) child callee.usable fit space site value).bind ?_
+        ⟨Unit, {}, m.initialStore, 0+fuel+1, trivial, done 0 _ _⟩
+      refine (atC.invoke ct bound reserve (by intro h; cases h) (by simp) child callee.usable fit space site value).bind ?_
       intro d u atD
       exact native ct bound reserve.tail atD
 

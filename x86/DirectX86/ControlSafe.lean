@@ -11,7 +11,7 @@ open Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 
-variable {m : Module} {k : Nat} {g yes no p : Program}
+variable {m : Module} {lim : Depth} {k : Nat} {g yes no p : Program}
     {α : Type} {st : Store α} {host : HostEnv α} {ws : Words} {fuel : Nat}
 
 private theorem compareExec (q : Program) :
@@ -20,9 +20,9 @@ private theorem compareExec (q : Program) :
   rw [exec, execOne.eq_def]
   rfl
 
-theorem Safe.branch (guardCode : Safe m k 2 g)
-    (left : Safe m k 0 yes) (right : Safe m k 0 no) : Safe m k 0 (choice g yes no) := by
-  intro α host st fuel ws ends
+theorem Safe.branch (guardCode : Safe m k 2 g lim)
+    (left : Safe m k 0 yes lim) (right : Safe m k 0 no lim) : Safe m k 0 (choice g yes no) lim := by
+  intro α host st fuel ws bound ends
   cases fuel with
   | zero =>
     unfold choice at ends
@@ -33,11 +33,11 @@ theorem Safe.branch (guardCode : Safe m k 2 g)
       intro eq
       rw [eq] at ends
       exact ends rfl
-    obtain ⟨us, eq⟩ := guardCode ok
+    obtain ⟨us, eq⟩ := guardCode bound ok
     simp only [eq, compareExec] at ends ⊢
     let flag := ge (us k) (us (k+1))
     let arm := if flag ≠ 0 then yes else no
-    have checked : Safe m k 0 arm := by unfold arm; split <;> assumption
+    have checked : Safe m k 0 arm lim := by unfold arm; split <;> assumption
     rw [exec_iff_cons (c := flag) (vs := []) rfl] at ends ⊢
     have done : exec fuel m st (frame k 0 us) arm host ≠ .OutOfFuel := by
       intro bad
@@ -45,14 +45,14 @@ theorem Safe.branch (guardCode : Safe m k 2 g)
         (if flag ≠ 0 then yes else no) host = .OutOfFuel at bad
       rw [bad] at ends
       exact ends rfl
-    obtain ⟨vs, final⟩ := checked done
+    obtain ⟨vs, final⟩ := checked (Depth.down bound (Nat.le_succ _)) done
     change exec fuel m st ⟨arguments k us, [], []⟩ (if flag ≠ 0 then yes else no) host = _ at final
     refine ⟨vs, ?_⟩
     rw [final]
     simp [exec, frame, Linear.values]
 
-private theorem cycleStep (guardCode : Safe m k 2 g) (update : Safe m k 0 p)
-    (ends : exec fuel m st (frame k 0 ws) (cycleBody g p) host ≠ .OutOfFuel) :
+private theorem cycleStep (guardCode : Safe m k 2 g lim) (update : Safe m k 0 p lim)
+    (bound : lim.allows fuel) (ends : exec fuel m st (frame k 0 ws) (cycleBody g p) host ≠ .OutOfFuel) :
     ∃ vs, exec fuel m st (frame k 0 ws) (cycleBody g p) host = .Break 1 st (frame k 0 vs) ∨
       exec fuel m st (frame k 0 ws) (cycleBody g p) host = .Break 0 st (frame k 0 vs) := by
   cases fuel with
@@ -65,7 +65,7 @@ private theorem cycleStep (guardCode : Safe m k 2 g) (update : Safe m k 0 p)
       intro eq
       rw [eq] at ends
       exact ends rfl
-    obtain ⟨us, eq⟩ := guardCode ok
+    obtain ⟨us, eq⟩ := guardCode bound ok
     simp only [eq, compareExec] at ends ⊢
     by_cases zero : ge (us k) (us (k+1)) = 0
     · have skip : exec (f+1) m st ⟨arguments k us, [], [.i32 (ge (us k) (us (k+1)))]⟩
@@ -78,7 +78,7 @@ private theorem cycleStep (guardCode : Safe m k 2 g) (update : Safe m k 0 p)
         intro bad
         rw [bad] at ends
         exact ends rfl
-      obtain ⟨vs, step⟩ := update next
+      obtain ⟨vs, step⟩ := update bound next
       refine ⟨vs, .inr ?_⟩
       rw [step]
       simp only [exec, execOne.eq_def]
@@ -86,8 +86,8 @@ private theorem cycleStep (guardCode : Safe m k 2 g) (update : Safe m k 0 p)
       rw [exec, execOne.eq_def]
       simp [frame, Linear.values]
 
-private theorem cycleSafe (guardCode : Safe m k 2 g) (update : Safe m k 0 p)
-    (ends : execOne fuel m st (frame k 0 ws) (cycle g p) host ≠ .OutOfFuel) :
+private theorem cycleSafe (guardCode : Safe m k 2 g lim) (update : Safe m k 0 p lim)
+    (bound : lim.allows fuel) (ends : execOne fuel m st (frame k 0 ws) (cycle g p) host ≠ .OutOfFuel) :
     ∃ vs, execOne fuel m st (frame k 0 ws) (cycle g p) host = .Break 0 st (frame k 0 vs) := by
   induction fuel generalizing ws with
   | zero => simp [execOne.eq_def] at ends
@@ -97,15 +97,15 @@ private theorem cycleSafe (guardCode : Safe m k 2 g) (update : Safe m k 0 p)
       intro eq
       rw [eq] at ends
       exact ends rfl
-    obtain ⟨vs, stop | step⟩ := cycleStep guardCode update ok
+    obtain ⟨vs, stop | step⟩ := cycleStep guardCode update (Depth.down bound (Nat.le_succ _)) ok
     · refine ⟨vs, ?_⟩
       rw [stop]
     · rw [step] at ends ⊢
-      exact ih (ws := vs) ends
+      exact ih (ws := vs) (Depth.down bound (Nat.le_succ _)) ends
 
-theorem Safe.iterate (guardCode : Safe m k 2 g) (update : Safe m k 0 p) :
-    Safe m k 0 [whileLT g p] := by
-  intro α host st fuel ws ends
+theorem Safe.iterate (guardCode : Safe m k 2 g lim) (update : Safe m k 0 p lim) :
+    Safe m k 0 [whileLT g p] lim := by
+  intro α host st fuel ws bound ends
   cases fuel with
   | zero => simp [exec, execOne.eq_def] at ends
   | succ fuel =>
@@ -114,7 +114,7 @@ theorem Safe.iterate (guardCode : Safe m k 2 g) (update : Safe m k 0 p) :
       intro eq
       rw [eq] at ends
       exact ends rfl
-    obtain ⟨vs, eq⟩ := cycleSafe guardCode update ok
+    obtain ⟨vs, eq⟩ := cycleSafe guardCode update (Depth.down bound (Nat.le_succ _)) ok
     refine ⟨vs, ?_⟩
     rw [eq]
     simp [exec, frame, Linear.values]

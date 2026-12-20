@@ -64,7 +64,9 @@ private theorem available : Control.dependencies source
   rfl
 
 private theorem caller : candidate.fallback source 1 fn = true := by
-  rw [Image.fallback, ite_eq_left combined, Control.routed, ite_eq_left available]
+  have directGraph : Control.recursive source fn = false := by decide +kernel
+  rw [Image.fallback, directGraph, ite_eq_right Bool.false_ne_true,
+    ite_eq_left combined, Control.routed, ite_eq_left available]
   simp only [Control.inspectRoute, recovered, frame]
   decide +kernel
 
@@ -87,7 +89,9 @@ theorem installed :
   have path : compiled.verifyCall source 1 fn = false := by
     rw [same]
     decide +kernel
-  rw [Image.contract, combined, path, ite_eq_left (by rfl)] at call
+  have directGraph : Control.recursive source fn = false := by decide +kernel
+  rw [Image.contract, directGraph, Bool.false_and, ite_eq_right Bool.false_ne_true,
+    combined, path, ite_eq_left (by rfl)] at call
   exact ⟨pos, loc, call⟩
 
 def answer (ws : Words) : UInt64 := ws 2 + ws 0 * ws 1
@@ -129,7 +133,7 @@ theorem correct :
   intro X a v start count sp base low p q balance caller scratch init av below depth vec
     policy paid room Q next
   obtain ⟨fuel, enough⟩ := src
-  exact (execute (args := args) (enough 0 (source.initialStore : Store Unit) {})
+  exact (execute (args := args) trivial (enough 0 (source.initialStore : Store Unit) {})
     init av below depth vec policy paid room (by omega)).bind next
 
 #print axioms certified

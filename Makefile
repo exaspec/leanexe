@@ -1595,11 +1595,26 @@ x86-loop-call-proof: x86-loop-call-object
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallFile.olean x86/DirectX86/LoopCallFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoopCallFile
 
+.PHONY: x86-rec-add
+X86_REC_ADD := build/x86/rec-add
+x86-rec-add:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RecAdd DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_REC_ADD)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.RecAdd LeanExe.X86.RecAdd.source $(X86_REC_ADD)/rec.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_REC_ADD)/rec.wasm $(X86_REC_ADD)/rec.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_REC_ADD)/rec.wasm $(X86_REC_ADD)/checked.o
+	cmp $(X86_REC_ADD)/rec.o $(X86_REC_ADD)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_REC_ADD)/rec.o -o $(X86_REC_ADD)/rec
+	test "$$($(X86_REC_ADD)/rec recAdd 0 2 7)" = 7
+	test "$$($(X86_REC_ADD)/rec recAdd 100 7 9)" = 709
+	test "$$($(X86_REC_ADD)/rec recAdd 3 18446744073709551615 4)" = 1
+
 # Validate native control and call windows and reject damaged displacements.
 .PHONY: x86-checked-cases
 x86-checked-cases:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.DoubleDet DirectX86.LoopCall LeanExe.Encoding
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.DoubleDet DirectX86.LoopCall DirectX86.RecAdd LeanExe.Encoding
 	$(X86_LEAN) --run x86/CheckedCases.lean
 
 # Require execution on every terminating word invocation, including native loops.
@@ -1860,7 +1875,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
-	$(MAKE) x86-checked-cases x86-loop-call-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
+	$(MAKE) x86-checked-cases x86-rec-add x86-loop-call-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

@@ -270,3 +270,14 @@ stack shape and the native return rule together. The stack reservation
 must include calls under both arms, even at child entries. Use
 `LeanExe.X86.Link.linkedFrame` for the entry, mapped slice, rejected
 budget, argument checks and exit of each function.
+
+For a recursive graph, an unbounded reservation would require an
+infinite supply of lower stack frames. Index both the source and target
+obligations by the remaining depth. Use
+`LeanExe.X86.Native.Control.Depth.descend` at CALL and keep the same
+bound at a local branch. In `LeanExe.X86.Native.Control.readyAtDepth`
+a zero-depth caller has no callee premise. At successor depth the
+induction hypothesis supplies both source and native behavior for any
+member of the graph. `LeanExe.X86.Native.Control.recursiveCalls` applies
+this argument to a single entry. Prove termination separately for a
+concrete recursive program.

@@ -3,7 +3,7 @@ module
 public import DirectX86.ControlParse
 public import DirectX86.ControlExecution
 public import DirectX86.ControlCertified
-public import DirectX86.ControlReach
+public import DirectX86.ControlCycle
 
 /-! A single executable check for every definition. Use a total proof
 when available. Otherwise recover a decomposition of the source and
@@ -65,13 +65,16 @@ def Control.usesRoute (m : Module) (fn : Function) : Bool :=
     direct reached fn
 
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
-  if Control.usesRoute m fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
+  if Control.recursive m fn && !im.verifyCall m i fn then
+    ∀ d, MovingCalls m im e pos i fn (.limit d)
+  else if Control.usesRoute m fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
   else if im.nested m i fn then
     if needsSeries m fn then ManyCalls m im e pos i fn else OutOfLine m im e pos i fn
   else Execution m im.code im.entries e pos i fn
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
-  if Control.usesRoute m fn then (Control.routed m im i fn).isSome
+  if Control.recursive m fn then Control.allBodies m im
+  else if Control.usesRoute m fn then (Control.routed m im i fn).isSome
   else if (Control.callParts fn.body).isSome then
     if needsSeries m fn then Control.linked m im i fn else (Control.plan m im i fn).isSome
   else im.dynamic (m.imports.length+i) fn
@@ -104,13 +107,20 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
     | none => rfl
     | some t => simp [verifyCall, hasCallProof, sel] at total
   have valid := ((checkExecution_iff.mp ok).2 i fn lookup).resolve_left total
+  by_cases cycle : Control.recursive m fn = true
+  · rw [fallback, ite_eq_left cycle] at valid
+    simp only [contract, cycle, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
+      ↓reduceIte]
+    exact Control.recursiveCalls image same lookup total valid
+  rw [fallback, ite_eq_right cycle] at valid
+  simp only [contract, Bool.eq_false_iff.mpr cycle, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   by_cases moving : Control.usesRoute m fn = true
-  · rw [fallback, ite_eq_left moving] at valid
-    simp only [contract, moving, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
+  · rw [ite_eq_left moving] at valid
+    simp only [moving, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
       ↓reduceIte]
     exact movingCalls image same lookup valid
-  rw [fallback, ite_eq_right moving] at valid
-  simp only [contract, Bool.eq_false_iff.mpr moving, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  rw [ite_eq_right moving] at valid
+  simp only [Bool.eq_false_iff.mpr moving, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   by_cases call : (Control.callParts fn.body).isSome = true
   · simp only [call, ↓reduceIte] at valid
     simp only [nested, call, Bool.eq_false_iff.mpr total, Bool.not_false,

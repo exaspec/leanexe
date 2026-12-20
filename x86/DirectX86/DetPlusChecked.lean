@@ -30,7 +30,9 @@ theorem installed_wrapper :
   have call : compiled.contract source exe pos 1 wrapper := calls 1 wrapper rfl
   have single : needsSeries source wrapper ≠ true := by decide +kernel
   have simple : Control.usesRoute source wrapper = false := by decide +kernel
-  rw [Image.contract, simple, Bool.false_and, ite_eq_right Bool.false_ne_true,
+  have directGraph : Control.recursive source wrapper = false := by decide +kernel
+  rw [Image.contract, directGraph, Bool.false_and, ite_eq_right Bool.false_ne_true,
+    simple, Bool.false_and, ite_eq_right Bool.false_ne_true,
     ite_eq_left usesCall, ite_eq_right single] at call
   exact ⟨pos, loc, call⟩
 

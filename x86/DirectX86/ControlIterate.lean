@@ -14,16 +14,16 @@ open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n off check last stop : Nat}
     {body : List UInt8} {g p x y : Program}
 
-theorem Motion.iterate
-    (guardRun : Motion m im e pos entry k n body off check 2 g x)
+theorem Motion.iterate {lim : Depth}
+    (guardRun : Motion m im e pos entry k n body off check 2 g x lim)
     (room : k+1 < n)
     (cmp : compareOK (Copy.window k body) check k = true)
     (test : testOK (Copy.window k body) (check+33) k (check+33+21) = true)
     (exit : jmpOK (Copy.window k body) (check+33+16) stop = true)
-    (runs : Motion m im e pos entry k n body (check+33+21) last 0 p y)
+    (runs : Motion m im e pos entry k n body (check+33+21) last 0 p y lim)
     (restart : jmpOK (Copy.window k body) last off = true) :
-    Motion m im e pos entry k n body off stop 0 [whileLT g p] (x ++ y) := by
-  intro α host st fuel L a v ws ct av start
+    Motion m im e pos entry k n body off stop 0 [whileLT g p] (x ++ y) lim := by
+  intro α host st fuel L a v ws limit ct av start
   obtain ⟨left, right⟩ := Available.split av
   apply Follows.single
   cases fuel with
@@ -36,14 +36,15 @@ theorem Motion.iterate
     have initial : inv st (frame k 0 ws) a v :=
       ⟨rfl, ws, rfl, start⟩
     apply loop initial
-    rintro f _ t u b w ⟨rfl, us, rfl, atB⟩
+    rintro f less t u b w ⟨rfl, us, rfl, atB⟩
     cases f with
     | zero =>
       unfold cycleBody
       cases g <;> simp only [List.nil_append, List.cons_append] <;> simp only [exec, execOne.eq_def] <;>
         exact fun h => False.elim (h rfl)
     | succ f =>
-      refine guardRun.then_run ct left atB ?_
+      have bound := Depth.down limit (Nat.le_of_lt (Nat.lt_succ_of_lt less))
+      refine guardRun.then_run bound ct left atB ?_
       intro gs c z atC
       refine compare cmp room atC.here ?_
       intro e y atE
@@ -62,7 +63,7 @@ theorem Motion.iterate
             exec (f+1) m t (frame k 0 js) (p ++ [.br 0]) host := by
           simp only [exec, execOne.eq_def, zero, frame, Linear.values, restored]
         rw [step] at ends ⊢
-        refine runs.then_run ct right (move ct old ⟨atR, keeps, .refl⟩) ?_ ends
+        refine runs.then_run bound ct right (move ct old ⟨atR, keeps, .refl⟩) ?_ ends
         intro bs d u atD _
         rw [exec, execOne.eq_def]
         refine .more (jump atD.here restart) ?_

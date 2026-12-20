@@ -20,8 +20,8 @@ def Proved (m : Module) (im : Image) (e : Disk) (pos : Nat) (prev : List Bool) :
 
 theorem Proved.ready {prev : List Bool} {p : Program}
     (sound : Proved m im e pos prev) (ok : dependencies m prev p = true) :
-    ReadyTargets m im e pos p := by
-  intro j f mem lookup
+    ReadyTargets m im e pos p .unlimited := by
+  intro j f mem lookup _
   have valid := List.all_eq_true.mp ok (.call (m.imports.length+j)) mem
   change prev[m.imports.length+j-m.imports.length]?.getD false = true at valid
   rw [Nat.add_sub_cancel_left] at valid

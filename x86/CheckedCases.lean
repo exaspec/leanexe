@@ -1,5 +1,6 @@
 import DirectX86.ControlCompiler
 import DirectX86.LoopCall
+import DirectX86.RecAdd
 import DirectX86.DoubleDet
 import DirectX86.Madd
 import LeanExe.Encoding
@@ -105,8 +106,26 @@ def main : IO Unit := do
   let chain := {Det.source with funcs := [caller 1, caller 2, caller 3, Det.fn]}
   let deep ← checked chain
   unless linked chain deep 0 (caller 1) do throw (IO.userError "four nested frames rejected")
+  -- The cycle cannot discharge a totality claim. Its recursive execution
+  -- theorem is conditional on a successful source invocation.
+  let self ← checked RecAdd.source
+  unless recursive RecAdd.source RecAdd.fn && allBodies RecAdd.source self do
+    throw (IO.userError "self call has no finite-depth proof")
+  let pair := {RecAdd.source with funcs := [RecAdd.caller 1, RecAdd.caller 0]}
+  let mutualCalls ← checked pair
+  for f in pair.funcs do
+    unless recursive pair f && allBodies pair mutualCalls do
+      throw (IO.userError "missing mutual recursion proof")
+  let flags ← IO.ofExcept (boundaries mutualCalls.code)
+  let mut edges := 0
+  for i in [0:mutualCalls.code.size] do
+    if flags[i]! && mutualCalls.code[i]! == 0xe8 then
+      edges := edges+1
+      if (flipCodeBit mutualCalls (i+1)).checkExecution pair then
+        throw (IO.userError s!"damaged recursive call accepted at {i}")
+  unless edges == 2 do throw (IO.userError s!"expected 2 calls, found {edges}")
   let cycle := {chain with funcs := [caller 1, caller 2, caller 0]}
-  let src ← IO.ofExcept (Wasm.Encoding.encode cycle)
-  let _ ← IO.ofExcept (Object.compileObject src)
-  if (Object.compileChecked src).isOk then throw (IO.userError "cyclic proof accepted")
-  IO.println "Checked native control flow, successive calls and damaged branch and call targets"
+  let forever ← checked cycle
+  if linked cycle forever 0 (caller 1) then
+    throw (IO.userError "unconditional cycle accepted as total")
+  IO.println "Checked native loops, call chains, recursion and damaged branch and call targets"

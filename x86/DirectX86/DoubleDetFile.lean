@@ -67,7 +67,9 @@ private theorem caller : candidate.fallback source 1 wrapper = true := by
   have h : (Control.callParts wrapper.body).isSome = true := by decide +kernel
   have series : needsSeries source wrapper = true := by decide +kernel
   have simple : Control.usesRoute source wrapper ≠ true := by decide +kernel
-  rw [Image.fallback, ite_eq_right simple, ite_eq_left h, ite_eq_left series, Control.linked, direct, deps]
+  have directGraph : Control.recursive source wrapper = false := by decide +kernel
+  rw [Image.fallback, directGraph, ite_eq_right Bool.false_ne_true,
+    ite_eq_right simple, ite_eq_left h, ite_eq_left series, Control.linked, direct, deps]
   rfl
 
 theorem certified_wrapper : Object.compileChecked wasm = .ok obj.contents := by
@@ -89,7 +91,9 @@ theorem installed_wrapper :
   have call : compiled.contract source exe pos 1 wrapper := calls 1 wrapper rfl
   have more : needsSeries source wrapper = true := by decide +kernel
   have simple : Control.usesRoute source wrapper = false := by decide +kernel
-  rw [Image.contract, simple, Bool.false_and, ite_eq_right Bool.false_ne_true,
+  have directGraph : Control.recursive source wrapper = false := by decide +kernel
+  rw [Image.contract, directGraph, Bool.false_and, ite_eq_right Bool.false_ne_true,
+    simple, Bool.false_and, ite_eq_right Bool.false_ne_true,
     ite_eq_left usesCall, ite_eq_left more] at call
   exact ⟨pos, loc, call⟩
 

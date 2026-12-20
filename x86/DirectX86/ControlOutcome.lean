@@ -11,16 +11,16 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 
-theorem Motion.finish {m : Module} {im : Native.Image} {e : Disk} {pos entry k n i fuel : Nat}
+theorem Motion.finish {lim : Depth} {m : Module} {im : Native.Image} {e : Disk} {pos entry k n i fuel : Nat}
     {body : List UInt8} {calls : Program} {fn : Function} {args scratch : Words} {y : UInt64}
     {α : Type} {st : Store α} {host : HostEnv α}
-    (path : Motion m im e pos entry k n body (15*k) (15*k+body.length) 1 fn.body calls)
+    (path : Motion m im e pos entry k n body (15*k) (15*k+body.length) 1 fn.body calls lim) (limit : lim.allows fuel)
     (lookup : m.funcs[i]? = some fn)
     (params : fn.params = List.replicate k .i64) (locals : fn.locals = [])
     (results : fn.results = [.i64])
-    (source : run (fuel+1) m (m.imports.length+i) st (arguments k args).reverse host =
+    (source : run fuel m (m.imports.length+i) st (arguments k args).reverse host =
       .Success [.i64 y] st) :
-    Finish m im e pos entry k n body calls (Copy.placed scratch args k) y := by
+    Finish m im e pos entry k n body calls (Copy.placed scratch args k) y lim := by
   let ws := Copy.placed scratch args k
   have len : fn.numParams = (arguments k args).reverse.length := by
     simp [Function.numParams, params, arguments]
@@ -29,15 +29,15 @@ theorem Motion.finish {m : Module} {im : Native.Image} {e : Disk} {pos entry k n
       locals, List.map_nil, frame, Linear.values, ws, arguments_placed]
   rw [run_def (List.getElem?_eq_none (by omega)) (f := fn) (by simpa using lookup),
     input] at source
-  have ends : exec (fuel+1) m st (frame k 0 ws) fn.body host ≠ .OutOfFuel := by
+  have ends : exec fuel m st (frame k 0 ws) fn.body host ≠ .OutOfFuel := by
     intro h
     rw [h] at source
     contradiction
   intro X b w base bp low p balance start text ct bound av init
   let l : Placement := ⟨X,b,w,base,bp,low,p,balance⟩
-  refine (path (L := l) ⟨ct, bound⟩ av init ends).bind ?_
+  refine (path (L := l) limit ⟨ct, bound⟩ av init ends).bind ?_
   intro d z post
-  cases eq : exec (fuel+1) m st (frame k 0 ws) fn.body host <;>
+  cases eq : exec fuel m st (frame k 0 ws) fn.body host <;>
     rw [eq] at post source
   case Fallthrough t u =>
     obtain ⟨rfl, us, rfl, endState⟩ := post

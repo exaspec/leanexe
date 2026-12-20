@@ -1343,7 +1343,7 @@ x86-det-proof: x86-det
 	test "$$($(X86_DET)/det det 1 2 3 4)" = 18446744073709551614
 
 # A real out-of-line call with a live operand below four arguments.
-.PHONY: x86-det-plus x86-det-plus-proof
+.PHONY: x86-det-plus x86-det-plus-object x86-det-plus-proof
 X86_PLUS := build/x86/det-plus
 x86-det-plus:
 	cmp lean-toolchain x86/lean-toolchain
@@ -1353,12 +1353,18 @@ x86-det-plus:
 	$(X86_LEAN) --run x86/Compile.lean $(X86_PLUS)/plus.wasm $(X86_PLUS)/plus.o
 	$(X86_CC) x86/native.c x86/invoke.c $(X86_PLUS)/plus.o -o $(X86_PLUS)/plus
 
-x86-det-plus-proof: x86-det-plus
+x86-det-plus-object: x86-det-plus
 	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.DetPlusInvoke DirectX86.CompiledFrame \
 	  DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusObject.olean x86/DirectX86/DetPlusObject.lean
+
+x86-det-plus-proof: x86-det-plus-object
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusChecked.olean x86/DirectX86/DetPlusChecked.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusFile.olean x86/DirectX86/DetPlusFile.lean
-	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DetPlusObject DirectX86.DetPlusFile
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DetPlusObject DirectX86.DetPlusChecked DirectX86.DetPlusFile
+	$(X86_LEAN) --run x86/Checked.lean $(X86_PLUS)/plus.wasm $(X86_PLUS)/checked.o
+	cmp $(X86_PLUS)/plus.o $(X86_PLUS)/checked.o
 	test "$$($(X86_PLUS)/plus detPlusOne 5 2 3 4)" = 15
 	test "$$($(X86_PLUS)/plus detPlusOne 1 2 3 4)" = 18446744073709551615
 	$(X86_CC) x86/native.c x86/nested.c $(X86_PLUS)/plus.o -o $(X86_PLUS)/budgets
@@ -1506,6 +1512,13 @@ x86-mul-loop-proof: x86-mul-loop
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 0 2 7)" = 7
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 1000000 7 9)" = 7000009
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 3 18446744073709551615 4)" = 1
+
+# Validate native control and call windows and reject damaged displacements.
+.PHONY: x86-checked-cases
+x86-checked-cases:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.DetPlus DirectX86.MulLoop LeanExe.Encoding
+	$(X86_LEAN) --run x86/CheckedCases.lean
 
 # Require execution on every terminating word invocation, including native loops.
 .PHONY: x86-compile-checked

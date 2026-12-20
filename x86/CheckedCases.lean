@@ -1,0 +1,44 @@
+import DirectX86.ControlCompiler
+import DirectX86.MulLoop
+import DirectX86.DetPlus
+import LeanExe.Encoding
+
+open LeanExe.X86 LeanExe.X86.Native LeanExe.X86.Native.Control
+
+private def checked (m : Wasm.Module) : IO Image := do
+  let src ← IO.ofExcept (Wasm.Encoding.encode m)
+  let obj ← IO.ofExcept (Object.compileObject src)
+  let proof ← IO.ofExcept (Object.compileChecked src)
+  unless proof == obj do throw (IO.userError "checked output differs from ordinary output")
+  let (_, im) ← IO.ofExcept (fromWasm src)
+  return im
+
+private def flipCodeBit (im : Image) (i : Nat) : Image :=
+  {im with code := im.code.set! i (im.code[i]! ^^^ 1)}
+
+private def dynamic : Wasm.Module :=
+  let compare := Region.branch [.localGet 1, .localGet 0]
+    (.plain [.localGet 2, .localGet 1, .addI64, .localSet 2])
+    (.plain [.localGet 2, .localGet 1, .subI64, .localSet 2])
+  let dec := Region.plain [.localGet 0, .constI64 1, .subI64, .localSet 0]
+  let r := Region.iterate MulLoop.guardCode (.seq compare dec)
+  {MulLoop.source with funcs := [{MulLoop.fn with body := r.program ++ MulLoop.suffix}]}
+
+def main : IO Unit := do
+  let loop ← checked dynamic
+  unless loop.dynamic 0 dynamic.funcs[0]! do throw (IO.userError "nested conditional rejected")
+  let im ← checked MulLoop.source
+  -- The multiply-add proof exercises the same forward and backward edges.
+  for offset in [0xa7, 0x144] do
+    if (flipCodeBit im offset).checkExecution MulLoop.source then
+      throw (IO.userError s!"damaged loop displacement accepted at {offset}")
+  let calls ← checked DetPlus.source
+  let some site := plan DetPlus.source calls 1 DetPlus.wrapper
+    | throw (IO.userError "out-of-line call was not recovered")
+  let start := site.entry + 38 + 15*DetPlus.wrapper.numParams + site.before.code.length
+  for offset in [start+7, start+12, start+20] do
+    if (flipCodeBit calls offset).checkExecution DetPlus.source then
+      throw (IO.userError s!"damaged call window accepted at {offset}")
+  if {calls with entries := calls.entries.set! 0 1}.checkExecution DetPlus.source then
+    throw (IO.userError "incorrect callee entry accepted")
+  IO.println "Checked nested control flow, live operands and damaged branch and call targets"

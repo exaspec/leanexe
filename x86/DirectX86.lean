@@ -47,3 +47,5 @@ public import DirectX86.LinearErase
 public import DirectX86.ExportRule
 public import DirectX86.ControlTransfer
 public import DirectX86.ControlRecursion
+public import DirectX86.ControlWhile
+public import DirectX86.ScanParts

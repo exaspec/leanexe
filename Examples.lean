@@ -13,6 +13,8 @@ public import Examples.Calc.Cases
 public import Examples.Calc.Program
 public import Examples.Convert.Cases
 public import Examples.Convert.Program
+public import Examples.ExactBounds.Cases
+public import Examples.ExactBounds.Program
 public import Examples.Floor.Cases
 public import Examples.Floor.Program
 public import Examples.Grids.Cases

@@ -341,3 +341,5 @@ For a scalar signature with mixed types, use [Typed.Fits](../../../x86/DirectX86
 ## Calls with mixed scalar types
 
 Use `LeanExe.X86.Link.Artifacts.checked_implements` to obtain a rule for each definition and reduce `LeanExe.X86.Link.convention` and the storage requirement at the selected entry. For a typed scalar call, [the continuation rule](../../../x86/DirectX86/ControlSimulation.lean) `LeanExe.X86.Link.Implements.then_scalar` consumes a source execution on the reversed decoded parameter list. Its continuation gets the bits of the actual source value. High bits of narrow arguments are unrestricted.
+
+For an i32 pair, derive the zero upper halves from `LeanExe.X86.Native.Typed.Encodes.clean` at the point of use. [TypedCompare](../../../x86/DirectX86/TypedCompare.lean) uses these equalities to justify the compiler's 64-bit comparisons. [TypedNarrow](../../../x86/DirectX86/TypedNarrow.lean) uses the 32-bit write to get a zero upper half even after addition overflows. [Signed byte extension](../../../x86/DirectX86/TypedSign.lean) first extends the sign to 32 bits and then zeros the high half of the result word.

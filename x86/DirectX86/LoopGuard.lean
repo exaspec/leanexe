@@ -17,7 +17,7 @@ def check (bytes : List Byte) (atByte i extra : Nat) : Bool :=
 theorem inside {bytes : List Byte} {i extra : Nat} (h : check bytes 0 i extra = true)
     (pre post : List Byte) :
     check (pre ++ (bytes ++ post)) pre.length i extra = true := by
-  simp only [check, compareOK, branchOK, Bool.and_eq_true] at h ⊢
+  simp only [check, compareOK, compareCode, branchOK, Bool.and_eq_true] at h ⊢
   obtain ⟨⟨⟨⟨⟨⟨a,b⟩,c⟩,d⟩,e⟩,f⟩,⟨⟨⟨g,h⟩,i⟩,j⟩⟩ := h
   exact ⟨⟨⟨⟨⟨⟨matches_inside a pre post, matches_inside b pre post⟩, matches_inside c pre post⟩,
     matches_inside d pre post⟩, matches_inside e pre post⟩, matches_inside f pre post⟩,

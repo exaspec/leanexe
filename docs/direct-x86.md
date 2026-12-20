@@ -658,6 +658,13 @@ preserve the IEEE bit pattern, including signed zero and NaN payloads.
 The [instruction checker](../x86/DirectX86/TypedCheck.lean) accepts scalar
 constants, parameter reads and writes, tee, drop, nop, wrapping an i64
 to i32, unsigned extension of i32, word arithmetic, shifts and comparisons.
+It also covers all the i32 integer operations in the encoding profile.
+[Addition and AND](../x86/DirectX86/TypedNarrow.lean) update EAX.
+[Zero and binary comparisons](../x86/DirectX86/TypedCompare.lean) use
+the full words after the proof establishes that both high halves are zero.
+[Signed byte extension](../x86/DirectX86/TypedSign.lean) returns
+`4294967295` on input `255`. This path is also available when both the
+parameters and result are i64 and the body uses i32 arithmetic.
 Floating-point arithmetic and calls between mixed signatures remain outside
 this rule. The [span proof](../x86/DirectX86/TypedSpan.lean) composes the
 type stack, PC, slot contents and memory changes of successive instructions.

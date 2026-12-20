@@ -64,7 +64,11 @@ def Control.usesRoute (m : Module) (fn : Function) : Bool :=
     direct reached fn
 
 def Typed.mixed (fn : Function) : Bool :=
-  !(fn.params.all (· == .i64) && fn.results == [.i64])
+  !(fn.params.all (· == .i64) && fn.results == [.i64]) ||
+    fn.body.any fun op => match op with
+      | .add | .and | .eq | .eqz | .ltU | .leU | .gtU | .geU | .extend8S
+      | .f32Const _ | .f64Const _ => true
+      | _ => false
 
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
   if Typed.mixed fn && !im.verifyCall m i fn then Typed.Call m im e pos i fn

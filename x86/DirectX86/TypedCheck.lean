@@ -1,6 +1,7 @@
 module
 
-public import DirectX86.TypedALU
+public import DirectX86.TypedCompare
+public import DirectX86.TypedSign
 
 /-! Executable recovery of the type stack and PC at each instruction. -/
 
@@ -66,10 +67,43 @@ def compare : (c : Condition) → (ts : List ValueType) → Option (Plan text ps
     else none
   | _, _ => none
 
+def narrow (s : Narrow) : (ts : List ValueType) → Option (Plan text ps n off ts [s.op])
+  | .i32 :: .i32 :: ts =>
+    let i := ps.length+ts.length
+    if h : i+1 < n ∧ s.checked i ∧ sliceOK text off (pairBytes s.bytes i) then
+      some ⟨_, _, Span.narrow s h.1 h.2.1 h.2.2⟩
+    else none
+  | _ => none
+
+def compare32 (r : Compare32) : (ts : List ValueType) → Option (Plan text ps n off ts [r.op])
+  | .i32 :: .i32 :: ts =>
+    let i := ps.length+ts.length
+    if h : i+1 < n ∧ compareCode text off i r.cond then
+      some ⟨_, _, Span.compare32 r h.1 h.2⟩
+    else none
+  | _ => none
+
 def one : (op : Instruction) → (ts : List ValueType) → Option (Plan text ps n off ts [op])
   | .const x, ts => push text ps n off ts (.i32 x)
   | .f32Const x, ts => push text ps n off ts (.f32 x)
   | .f64Const x, ts => push text ps n off ts (.f64 x)
+  | .add, ts => narrow text ps n off .add ts
+  | .and, ts => narrow text ps n off .and ts
+  | .eq, ts => compare32 text ps n off .eq ts
+  | .ltU, ts => compare32 text ps n off .lt ts
+  | .gtU, ts => compare32 text ps n off .gt ts
+  | .leU, ts => compare32 text ps n off .le ts
+  | .geU, ts => compare32 text ps n off .ge ts
+  | .eqz, .i32 :: ts =>
+    let i := ps.length+ts.length
+    if h : i < n ∧ Condition.zero.check text off i then
+      some ⟨_, _, Span.zero32 h.1 h.2⟩
+    else none
+  | .extend8S, .i32 :: ts =>
+    let i := ps.length+ts.length
+    if h : i < n ∧ unaryOK text off i i 3 signByte then
+      some ⟨_, _, Span.sign h.1 h.2⟩
+    else none
   | .wrapI64, .i64 :: ts =>
     let i := ps.length+ts.length
     if h : i < n ∧ castOK text off i i then some ⟨_, _, Span.wrap h.1 h.2⟩ else none

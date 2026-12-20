@@ -23,20 +23,28 @@ private theorem clipped (x : UInt64) :
   apply BitVec.eq_of_toNat_eq
   simp [low32, BitVec.toNat_setWidth]
 
-theorem Runs.cast (src : i < n) (dst : j < n) (checked : castOK text off i j = true) :
-    Runs text n off (off+18) ws (put ws j (low32 (ws i)).toUInt64) := by
+def unaryOK (text : List Byte) (off i j len : Nat) (inst : Instr) :=
+  matchesOp text off 8 (load .rax (disp i)) &&
+  matchesOp text (off+8) len inst && matchesOp text (off+8+len) 8 (store (disp j))
+
+theorem Runs.unary {len : Nat} {inst : Instr} (f : U64 → U64) (g : UInt64 → UInt64)
+    (sets : ∀ {s : WpEnv} {a : IntRegs} {x : InstrState} {Q : IntRegs → Contents → Prop},
+      Q (a.set .rax (f (a.gpr.get .rax))) x.mem → s.Computes inst a x Q)
+    (correct : ∀ x : UInt64, f x.toBitVec = (g x).toBitVec)
+    (src : i < n) (dst : j < n) (checked : unaryOK text off i j len inst = true) :
+    Runs text n off (off+8+len+8) ws (put ws j (g (ws i))) := by
   intro X start sp a v init
   obtain ⟨rip, rsp, cells⟩ := init
-  simp only [castOK, Bool.and_eq_true] at checked
+  simp only [unaryOK, Bool.and_eq_true] at checked
   obtain ⟨⟨read, cast⟩, write⟩ := checked
   obtain ⟨align, low⟩ := cells.limits src
   obtain ⟨align', low'⟩ := cells.limits dst
   refine Path.more (n := 2) (Q := Arrived X start text sp n
-    (put ws j (low32 (ws i)).toUInt64) (off+18) a v) ?_ (fun _ _ post => .done post)
+    (put ws j (g (ws i))) (off+8+len+8) a v) ?_ (fun _ _ post => .done post)
   refine Slot.step cells.text cells.low read rip fun _ _ _ plain restarts =>
     loadWord (value := (ws i).toBitVec) plain restarts (by rw [rsp]; rfl) align low
       (cells.data i src _ (.inl rfl)) ?_
-  refine Slot.step cells.text cells.low cast rfl fun _ _ _ _ _ => truncate ?_
+  refine Slot.step cells.text cells.low cast rfl fun _ _ _ _ _ => sets ?_
   refine Slot.step cells.text cells.low write rfl fun _ _ _ plain restarts =>
     storeWord (value := (ws j).toBitVec) plain restarts ?_ align' low'
       (cells.data j dst _ (.inr rfl)) ?_
@@ -44,12 +52,17 @@ theorem Runs.cast (src : i < n) (dst : j < n) (checked : castOK text off i j = t
   rw [Reaches]
   refine ⟨⟨rfl, ?_, ?_⟩, ?_, ?_⟩
   · simp [IntRegs.set, Table.get_set, rsp]
-  · simpa only [IntRegs.set, Table.get_set_self, clipped, updated] using
-      cells.update dst (low32 (ws i)).toUInt64
+  · simpa only [IntRegs.set, Table.get_set_self, correct, updated] using
+      cells.update dst (g (ws i))
   · intro g ne _
     simp [IntRegs.set, Table.get_set, ne]
-  · simpa only [IntRegs.set, Table.get_set_self, clipped, updated] using
-      cells.outside dst (low32 (ws i)).toUInt64
+  · simpa only [IntRegs.set, Table.get_set_self, correct, updated] using
+      cells.outside dst (g (ws i))
+
+theorem Runs.cast (src : i < n) (dst : j < n) (checked : castOK text off i j = true) :
+    Runs text n off (off+18) ws (put ws j (low32 (ws i)).toUInt64) := by
+  exact Runs.unary (len := 2) (inst := truncateA) (fun x => (x.setWidth 32).setWidth 64)
+    (fun x => (low32 x).toUInt64) truncate clipped src dst checked
 
 def short (t : ValueType) := t == .i32 || t == .f32
 def readOK (text : List Byte) (off i j : Nat) (t : ValueType) :=

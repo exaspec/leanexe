@@ -374,6 +374,24 @@ private def typedCases : IO Unit := do
   for (t, op) in [(Wasm.ValueType.i32, Wasm.Instruction.const 4294967295),
       (.f32, .f32Const 0x7fc00001), (.f64, .f64Const 0x8000000000000000)] do
     discard <| checked (scalarCase [] t [op])
+  for op in [Wasm.Instruction.add, .and, .eq, .ltU, .gtU, .leU, .geU] do
+    let m := scalarCase [.i32, .i32] .i32 [.localGet 0, .localGet 1, op]
+    let im ← checked m
+    -- Two incoming copies, two narrowing reads, and two operand loads.
+    let pc := 38 + 15*2 + 18*2 + 16
+    if (flipCodeBit im pc).checkExecution m then
+      throw (IO.userError "wrong i32 binary operator accepted")
+    let cmp := match op with | .add | .and => false | _ => true
+    if cmp &&
+        (flipCodeBit im (pc+3+1)).checkExecution m then
+      throw (IO.userError "wrong i32 comparison condition accepted")
+  for op in [Wasm.Instruction.eqz, .extend8S] do
+    let m := scalarCase [.i32] .i32 [.localGet 0, op]
+    let im ← checked m
+    if (flipCodeBit im (38+15+18+8+1)).checkExecution m then
+      throw (IO.userError "wrong i32 unary operator accepted")
+  discard <| checked (scalarCase [.i64] .i64
+    [.localGet 0, .wrapI64, .extend8S, .const 1, .add, .extendUI32])
   discard <| checked (scalarCase [.i32, .i64] .i32
     [.localGet 0, .extendUI32, .localGet 1, .addI64, .wrapI64])
   discard <| checked (scalarCase ps .i32 [.localGet 1, .eqzI64])

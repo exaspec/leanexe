@@ -1570,7 +1570,7 @@ x86-mul-loop-proof: x86-mul-loop
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 1000000 7 9)" = 7000009
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 3 18446744073709551615 4)" = 1
 
-.PHONY: x86-loop-call
+.PHONY: x86-loop-call x86-loop-call-object x86-loop-call-proof
 X86_LOOP_CALL := build/x86/loop-call
 x86-loop-call:
 	cmp lean-toolchain x86/lean-toolchain
@@ -1584,6 +1584,16 @@ x86-loop-call:
 	test "$$($(X86_LOOP_CALL)/loop loopCall 0 2 7)" = 7
 	test "$$($(X86_LOOP_CALL)/loop loopCall 1000000 7 9)" = 7000009
 	test "$$($(X86_LOOP_CALL)/loop loopCall 3 18446744073709551615 4)" = 1
+
+x86-loop-call-object: x86-loop-call
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScanSlices DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallObject.olean x86/DirectX86/LoopCallObject.lean
+
+x86-loop-call-proof: x86-loop-call-object
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
+	objcopy -O binary -j .text $(X86_LOOP_CALL)/loop.o $(X86_LOOP_CALL)/text.bin
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallFile.olean x86/DirectX86/LoopCallFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoopCallFile
 
 # Validate native control and call windows and reject damaged displacements.
 .PHONY: x86-checked-cases
@@ -1850,7 +1860,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
-	$(MAKE) x86-checked-cases x86-loop-call x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
+	$(MAKE) x86-checked-cases x86-loop-call-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

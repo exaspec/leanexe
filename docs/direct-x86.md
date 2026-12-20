@@ -600,8 +600,13 @@ live operands. The proof uses the same fuel as the enclosing source
 execution. The caller only resumes when the callee returns. It applies
 to acyclic call graphs, with the functions in any definition order.
 
-Run `make x86-loop-call` for [loopCall](../x86/DirectX86/LoopCall.lean).
-Its Wasm theorem gives `acc + n*x` modulo 2⁶⁴ for arbitrary inputs.
+Run `make x86-loop-call-proof` for [loopCall](../x86/DirectX86/LoopCall.lean).
+[LoopCall.correct](../x86/DirectX86/LoopCallFile.lean) gives
+`acc + n*x` modulo 2⁶⁴ for arbitrary inputs. The theorem includes the
+[exact ordinary object](../x86/DirectX86/LoopCallObject.lean), the
+checked object and the continuation after returning from the linked
+export. It requires the mapped caller, the callee reservation and
+sufficient budget. It also gives the entry rejection rule.
 The target compares the checked and ordinary objects and runs the linked
 program. There is a CALL at 0x1a1 and a jump from 0x20b to 0x10c in
 the code section. `make x86-checked-cases` also tests calls in a loop
@@ -1776,7 +1781,7 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
-| `x86-loop-call` | Compile a native loop with a multiply-add call on each iteration |
+| `x86-loop-call-proof` | Prove the linked multiply-add loop with a native call on each iteration |
 | `x86-double-det-proof` | Prove the linked caller across two native calls and reuse of the lower stack |
 | `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |
 | `x86-mul-loop-proof` | Linked multiply-add with an input-dependent native loop |

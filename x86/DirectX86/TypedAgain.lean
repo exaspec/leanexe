@@ -13,22 +13,23 @@ open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch Lea
 
 variable {m : Module} {im : Native.Image} {entry arity n off pos : Nat} {e : Disk}
     {body : List UInt8} {ps ts : List ValueType} {p : Program} {α : Type} {st : Store α}
-    {host : HostEnv α} {fuel : Nat} {ws : Words} {vs : List Value}
+    {host : HostEnv α} {fuel : Nat} {lim : Depth} {ws : Words} {vs : List Value}
 
 theorem Fragment.conditionThen (label : Nat) (q : Program) (s : Fragment m im entry arity n body ps off ts p)
     (safe : ts.length ≤ s.floor) (result : s.out = .i32 :: ts)
-    (children : Children m im e pos s.need) (fit : Fits ws ps.length ts vs)
+    (children : Ready m im e pos s.need lim) (fit : Fits ws ps.length ts vs)
+    (limit : lim.allows fuel)
     (ends : exec fuel m st (state ps ws vs) (p ++ .br_if label :: q) host ≠ .OutOfFuel) :
     ∃ (us : Words) (x : UInt32), us (ps.length+ts.length) = x.toUInt64 ∧ Fits us ps.length ts vs ∧
       exec fuel m st (state ps ws vs) (p ++ .br_if label :: q) host =
         (if x = 0 then exec fuel m st (state ps us vs) q host else .Break label st (state ps us vs)) ∧
-      SegmentRun m im e pos entry arity ps.length n body s.last off s.need ws us := by
+      SegmentRun m im e pos entry arity ps.length n body s.last off s.need ws us lim := by
   rw [exec_append] at ends ⊢
   have ok : exec fuel m st (state ps ws vs) p host ≠ .OutOfFuel := by
     intro bad
     rw [bad] at ends
     exact ends rfl
-  obtain ⟨us, ys, valid, holds, step, path⟩ := s.run children fit ok
+  obtain ⟨us, ys, valid, holds, step, path⟩ := s.run children fit limit ok
   rw [result] at valid
   cases valid with
   | @cons _ _ v tail top inputs =>
@@ -52,13 +53,14 @@ theorem Fragment.conditionThen (label : Nat) (q : Program) (s : Fragment m im en
 
 theorem Fragment.condition (s : Fragment m im entry arity n body ps off ts p)
     (safe : ts.length ≤ s.floor) (result : s.out = .i32 :: ts)
-    (children : Children m im e pos s.need) (fit : Fits ws ps.length ts vs)
+    (children : Ready m im e pos s.need lim) (fit : Fits ws ps.length ts vs)
+    (limit : lim.allows fuel)
     (ends : exec fuel m st (state ps ws vs) (p ++ [.br_if 0]) host ≠ .OutOfFuel) :
     ∃ (us : Words) (x : UInt32), us (ps.length+ts.length) = x.toUInt64 ∧ Fits us ps.length ts vs ∧
       exec fuel m st (state ps ws vs) (p ++ [.br_if 0]) host =
         (if x = 0 then .Fallthrough st (state ps us vs) else .Break 0 st (state ps us vs)) ∧
-      SegmentRun m im e pos entry arity ps.length n body s.last off s.need ws us := by
-  obtain ⟨us, x, value, inputs, step, path⟩ := s.conditionThen 0 [] safe result children fit ends
+      SegmentRun m im e pos entry arity ps.length n body s.last off s.need ws us lim := by
+  obtain ⟨us, x, value, inputs, step, path⟩ := s.conditionThen 0 [] safe result children fit limit ends
   exact ⟨us, x, value, inputs, by simpa only [exec] using step, path⟩
 
 #print axioms Fragment.condition

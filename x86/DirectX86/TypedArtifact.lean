@@ -48,7 +48,10 @@ theorem Artifacts.scalar (files : Artifacts wasm source obj exe) (fits : obj.siz
   rw [table] at tab
   cases tab
   have call := calls 0 fn lookup
-  simp only [storage, convention, mixed, stack, leaf, Bool.false_eq_true, Bool.not_false, Bool.and_self, ↓reduceIte] at call
+  have small : Typed.needsDepth source fn = false := by
+    have c : Typed.calls fn = false := (Bool.or_eq_false_iff.mp leaf).2
+    simp [Typed.needsDepth, c]
+  simp only [storage, convention, mixed, stack, leaf, small, Bool.false_eq_true, Bool.not_false, Bool.and_self, ↓reduceIte] at call
   exact ⟨pos, loc, call⟩
 
 theorem Artifacts.scalarExport {name : String} {answer : Words → Value} {depth : Nat}

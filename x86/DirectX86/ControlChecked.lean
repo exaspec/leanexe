@@ -100,9 +100,21 @@ def Typed.transfers (fn : Function) : Bool :=
     | .br .. | .br_if .. | .ret => true
     | _ => false) 4096 fn.body
 
+/-- A call into a cycle or a possibly looping descendant needs the
+source fuel to bound the recursive stack reservation. -/
+def Typed.needsDepth (m : Module) (fn : Function) : Bool :=
+  if !Typed.calls fn then false
+  else
+    let edges := m.funcs.map fun f => f.body ++ Control.sites f
+    let plain := m.funcs.map fun f => !Typed.transfers f
+    let proven := (List.range m.funcs.length).foldl (fun prev _ =>
+      edges.zipIdx.map fun (p,j) => plain[j]?.getD false && Control.dependencies m prev p) []
+    !Control.dependencies m proven (fn.body ++ Control.sites fn)
+
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
   if Typed.useScalar m fn && !im.verifyCall m i fn then
-    if Typed.transfers fn then Typed.OnSuccess m im e pos i fn
+    if Typed.needsDepth m fn then ∀ d, Typed.OnSuccess m im e pos i fn (.limit d)
+    else if Typed.transfers fn then Typed.OnSuccess m im e pos i fn
     else if Typed.calls fn then Typed.Nested m im e pos i fn else Typed.Call m im e pos i fn
   else if Control.recursive m fn && !im.verifyCall m i fn then
     ∀ d, MovingCalls m im e pos i fn (.limit d)
@@ -113,7 +125,8 @@ def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Func
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
   if Typed.useScalar m fn then
-    if Typed.transfers fn then Typed.loops m im i fn
+    if Typed.needsDepth m fn then Typed.recursiveCheck m im i fn
+    else if Typed.transfers fn then Typed.loops m im i fn
     else if Typed.calls fn then Typed.linkedCalls m im i fn else (Typed.inspect m im i fn).isSome
   else if Control.recursive m fn then Control.allBodies m im
   else if Control.usesRoute m fn then (Control.routed m im i fn).isSome
@@ -153,6 +166,10 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
   · rw [fallback, ite_eq_left mixed] at valid
     simp only [contract, mixed, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
       ↓reduceIte]
+    by_cases bounded : Typed.needsDepth m fn = true
+    · rw [ite_eq_left bounded] at valid ⊢
+      exact fun d => (Typed.recursiveCheck_ok image same lookup valid d).onSuccess
+    rw [ite_eq_right bounded] at valid ⊢
     by_cases jump : Typed.transfers fn = true
     · rw [ite_eq_left jump] at valid ⊢
       exact Typed.loops_ok image same lookup valid

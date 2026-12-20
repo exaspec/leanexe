@@ -774,7 +774,7 @@ itself. [Chain.branch](../x86/DirectX86/TypedBranch.lean) checks the call
 requirements of both arms, including those inside nested blocks. At the
 join both arms must agree on the types and preserve the enclosing stack.
 The machine proof follows the selected arm and its jump to the join.
-Mixed loops have their own rule below. Recursive calls require the word rules.
+Mixed loops and recursive calls use the fuel-indexed rules below.
 
 [Composed.nested](../x86/DirectX86/TypedNested.lean) lifts this reasoning
 through the entire frame. At a linked entry, apply
@@ -798,6 +798,30 @@ restart, including after the callee modifies its argument slots.
 [Typed.loops_ok](../x86/DirectX86/TypedLoop.lean) gives a linked
 machine path for every successful source invocation under the frame and
 reservation assumptions. It does not assert that the loop terminates.
+
+### Recursive calls with mixed arguments
+
+For a typed call that can reach a cycle or a loop in another function,
+[the checker](../x86/DirectX86/TypedCycle.lean) computes a candidate
+set of functions and checks that it is closed under calls. Every retained
+function must have a checked frame and body or a separate total word
+proof. Removing a candidate can only help if no retained caller needs it.
+
+[Typed.recursiveCheck_ok](../x86/DirectX86/TypedCycle.lean) proves the
+contract for each depth by induction. At depth zero a successful source
+call cannot enter a child. At positive depth the caller may invoke a
+child at the preceding depth. The proof covers argument order, old
+operands below the arguments, the native destination, status check,
+result type and return to the caller. Recursive calls may appear inside
+branches and loop bodies.
+
+[The linked rule](../x86/DirectX86/ControlImplements.lean) instantiates
+the depth with the fuel of the successful source execution supplied by
+the caller. The reservation must cover that depth. This can overestimate
+the actual stack use. It gives no termination guarantee for a cycle.
+The [checked cases](../x86/CheckedCases.lean) include a self-call, a
+mutually recursive pair and a wrapper calling a loop. The countdown
+passes an i32 counter and i64 seed, then adds one after each return.
 
 ### A linked export with nested source calls
 

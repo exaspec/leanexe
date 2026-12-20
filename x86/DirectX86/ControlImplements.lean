@@ -100,15 +100,25 @@ theorem nested_implements (h : Typed.Nested m im e pos i fn) :
   rw [eq]
   exact path setup space below limit vec policy paid room nonempty
 
-theorem loops_implements (h : Typed.OnSuccess m im e pos i fn) :
-    Implements m im e pos i fn (.descendants (fn.body ++ Control.sites fn)
-      (fun _ => .unlimited)) .typed := by
-  obtain ⟨off, entry, reject, runAll⟩ := h
-  refine ⟨off, entry, reject, ?_⟩
-  intro α st host fuel args y success X a v base count sp bp low p q balance caller scratch
+theorem bounded_implements {bound : Nat → Control.Depth}
+    (h : ∀ fuel, Typed.OnSuccess m im e pos i fn (bound fuel))
+    (allows : ∀ fuel, (bound fuel).allows fuel) :
+    Implements m im e pos i fn (.descendants (fn.body ++ Control.sites fn) bound) .typed := by
+  obtain ⟨off, here, reject, _⟩ := h 0
+  refine ⟨off, here, reject, ?_⟩
+  intro α st host fuel args y success
+  obtain ⟨entry, next, _, runAll⟩ := h fuel
+  have same := Option.some.inj (next.symm.trans here)
+  subst entry
+  intro X a v base count sp bp low p q balance caller scratch
     setup space below limit vec policy paid room nonempty
   obtain ⟨val, rfl, result⟩ := success
-  exact runAll (args := args) result setup space below limit vec policy paid room nonempty
+  exact runAll (args := args) (allows fuel) result setup space below limit vec policy paid room nonempty
+
+theorem loops_implements (h : Typed.OnSuccess m im e pos i fn) :
+    Implements m im e pos i fn (.descendants (fn.body ++ Control.sites fn)
+      (fun _ => .unlimited)) .typed :=
+  bounded_implements (fun _ => h) (fun _ => trivial)
 
 theorem implements_of_contract (h : im.contract m e pos i fn) :
     Implements m im e pos i fn (storage m im i fn) (convention m im i fn) := by
@@ -117,6 +127,10 @@ theorem implements_of_contract (h : im.contract m e pos i fn) :
   split at h
   · rename_i typed
     rw [ite_eq_left typed, ite_eq_left typed]
+    by_cases bounded : Typed.needsDepth m fn = true
+    · rw [ite_eq_left bounded] at h ⊢
+      exact bounded_implements h (fun _ => Nat.le_refl _)
+    rw [ite_eq_right bounded] at h ⊢
     by_cases jump : Typed.transfers fn = true
     · rw [ite_eq_left jump] at h
       rw [ite_eq_left (Bool.or_eq_true_iff.mpr (.inl jump))]
@@ -161,6 +175,7 @@ theorem implements_of_contract (h : im.contract m e pos i fn) :
 #print axioms ManyCalls.implements
 #print axioms MovingCalls.implements
 #print axioms scalar_implements
+#print axioms bounded_implements
 #print axioms implements_of_contract
 
 end LeanExe.X86.Link

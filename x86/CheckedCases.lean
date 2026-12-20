@@ -458,6 +458,27 @@ private def typedCalls : IO Unit := do
   let (_, recursive) ← IO.ofExcept (fromWasm (← IO.ofExcept (Wasm.Encoding.encode cycle)))
   if Typed.linkedCalls cycle recursive 0 outer then
     throw (IO.userError "cycle discharged its own typed call obligation")
+  -- Decrement an i32, keep an i64 seed, add one after the call.
+  -- Exercise a self edge and both directions of a mutually recursive pair.
+  let count (target : Nat) := {leaf with body := [.localGet 0, .eqz, .iff 0 1
+    [.localGet 1, .wrapI64]
+    [.localGet 0, .const 4294967295, .add, .localGet 1, .call target, .const 1, .add] [] [.i32]]}
+  for group in [[count 2], [count 3, count 2]] do
+    let calls := {m with funcs := [outer, middle] ++ group}
+    let image ← checked calls
+    unless Typed.needsDepth calls outer && Typed.recursiveCheck calls image 0 outer do
+      throw (IO.userError "mixed recursive path failed to propagate through wrapper")
+    let starts ← IO.ofExcept (boundaries image.code)
+    let mut seen := 0
+    for i in [image.entries[2]!:image.code.size] do
+      if starts[i]! && image.code[i]! == 0xe8 then
+        seen := seen + 1
+        if (flipCodeBit image (i+1)).checkExecution calls then
+          throw (IO.userError "bad recursive displacement accepted")
+    unless seen == group.length do throw (IO.userError "missing mixed recursive call")
+  -- Acyclic wrappers can call a looping child via the same fuel-indexed proof.
+  discard <| checked {m with funcs := [outer, {middle with
+    body := [.localGet 0, .wrapI64, .localGet 0, .call 3, .extendUI32]}, leaf, guarded]}
   let args := {leaf with typeIdx := some 1, body :=
     [.localGet 0, .extendUI32, .localGet 1, .localGet 1, .call 0, .wrapI64]}
   let types := [Wasm.FuncType.mk Madd.fn.params Madd.fn.results, Wasm.FuncType.mk args.params args.results]

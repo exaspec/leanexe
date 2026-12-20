@@ -60,7 +60,8 @@ theorem installed :
   have stack : compiled.verifyCall source 1 fn = false := by rw [same]; decide +kernel
   have typed : Typed.useScalar source fn = true := by decide +kernel
   have has : (Typed.transfers fn || Typed.calls fn) = true := by decide +kernel
-  simp only [storage, convention, stack, typed, has, Bool.not_false, Bool.and_self, ↓reduceIte] at call
+  have bounded : Typed.needsDepth source fn = false := by decide +kernel
+  simp only [storage, convention, stack, typed, has, bounded, Bool.false_eq_true, Bool.not_false, Bool.and_self, ↓reduceIte] at call
   exact ⟨pos, loc, call⟩
 
 abbrev Row := UInt64 × UInt64

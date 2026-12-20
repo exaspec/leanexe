@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.TypedWhile
+public import DirectX86.TypedChoice
 public import DirectX86.TypedGraph
 
 /-! A successful source execution supplies the iteration bound. Each
@@ -20,38 +20,82 @@ def splitAgain (p : Program) : Option {q // p = q ++ [.br_if 0]} :=
   | .br_if 0 :: q => some ⟨q.reverse, by simpa using congrArg List.reverse eq⟩
   | _ => none
 
-def fragmentAt (off : Nat) (ts : List ValueType) : (op : Instruction) →
-    Option (Fragment m im entry arity n body ps off ts [op])
-  | .block 0 0 [.loop 0 0 p [] []] [] [] =>
+def callFragment (off idx : Nat) (ts : List ValueType) :
+    Option (Fragment m im entry arity n body ps off ts [.call idx]) := do
+  let child ← directTarget m im idx
+  let [t] ← pure child.fn.results | none
+  let ds := ts.drop child.fn.numParams
+  let slot := ps.length+ds.length
+  let text := Copy.window arity body ps.length
+  if ok : ts = child.fn.params.reverse ++ ds ∧ child.fn.results = [t] ∧
+      slot+max child.fn.numParams 1 ≤ n ∧
+      siteOK text (entry+38) off child.target slot (entry+exitAt arity body) then
+    return ok.1.symm ▸ Fragment.call child ok.2.1 ok.2.2.1 ok.2.2.2
+  else none
+
+def Fragment.fork {m : Module} {im : Native.Image} {entry arity n off : Nat} {body : List UInt8}
+    {ps ts : List ValueType} {p q : Program} (ra : Nat) (rs : List ValueType)
+    (a : Fragment m im entry arity n body ps (off+16) ts p)
+    (b : Fragment m im entry arity n body ps (a.last+5) ts q) :
+    Option (Fragment m im entry arity n body ps off (.i32 :: ts) [.iff 0 ra p q [] rs]) :=
+  let slot := ps.length+ts.length
+  let text := Copy.window arity body ps.length
+  if ok : ra = rs.length ∧ a.out = rs.reverse ++ ts ∧ b.out = a.out ∧
+      ts.length ≤ a.floor ∧ ts.length ≤ b.floor ∧ slot < n ∧
+      testOK text off slot (a.last+5) ∧ jmpOK text a.last b.last then
+    let size : a.out.length = ra+ts.length := by simp [ok.1, ok.2.1]
+    some (a.branch ra rs b ok.2.2.2.1 ok.2.2.2.2.1 ok.2.2.1 size ok.2.2.2.2.2.1
+      ok.2.2.2.2.2.2.1 ok.2.2.2.2.2.2.2)
+  else none
+
+def foldFragment (step : (off : Nat) → (ts : List ValueType) → (op : Instruction) →
+    Option (Fragment m im entry arity n body ps off ts [op])) :
+    (p : Program) → (off : Nat) → (ts : List ValueType) →
+    Option (Fragment m im entry arity n body ps off ts p)
+  | [], off, ts => some (.ofPlan ⟨off, ts, ts.length, 0, Span.empty, Flat.empty⟩)
+  | op :: p, off, ts => do
+    let a ← step off ts op
+    let b ← foldFragment step p a.last a.out
+    return a.append b
+
+def fragmentAt : Nat → (off : Nat) → (ts : List ValueType) →
+    (op : Instruction) → Option (Fragment m im entry arity n body ps off ts [op])
+  | _, off, ts, .call idx => callFragment m im entry arity n body ps off idx ts
+  | d+1, off, .i32 :: ts, .iff 0 ra yes no [] rs => do
+    let step := fragmentAt d
+    let a ← foldFragment m im entry arity n body ps step yes (off+16) ts
+    let b ← foldFragment m im entry arity n body ps step no (a.last+5) ts
+    Fragment.fork ra rs a b
+  | d+1, off, ts, .block 0 0 [.loop 0 0 p [] []] [] [] =>
     match whileParts p with
     | some ⟨g, u, eq⟩ => do
-      let guardCode ← compose m im entry arity n body ps g off ts
-      let update ← compose m im entry arity n body ps u (guardCode.last+21) ts
-      let a ← guardCode.fragment.whileLoop update.fragment
+      let guardCode ← foldFragment m im entry arity n body ps (fragmentAt d) g off ts
+      let update ← foldFragment m im entry arity n body ps (fragmentAt d) u (guardCode.last+21) ts
+      let a ← guardCode.whileLoop update
       return eq.symm ▸ a
     | none => do
-      let s ← nextStep m im entry arity n body ps 4096 off ts (.block 0 0 [.loop 0 0 p [] []] [] [])
-      return s.fragment
-  | .loop 0 0 p [] [] =>
+      let s ← foldFragment m im entry arity n body ps (fragmentAt d) [.loop 0 0 p [] []] off ts
+      s.enclose false 0 []
+  | d+1, off, ts, .block 0 ra p [] rs => do
+    let s ← foldFragment m im entry arity n body ps (fragmentAt d) p off ts
+    s.enclose false ra rs
+  | d+1, off, ts, .loop 0 0 p [] [] =>
     match splitAgain p with
     | some ⟨q, eq⟩ => do
-      let s ← compose m im entry arity n body ps q off ts
-      let a ← s.fragment.repeatIf
+      let s ← foldFragment m im entry arity n body ps (fragmentAt d) q off ts
+      let a ← s.repeatIf
       return eq.symm ▸ a
     | none => do
-      let s ← nextStep m im entry arity n body ps 4096 off ts (.loop 0 0 p [] [])
-      return s.fragment
-  | op => do
-    let s ← nextStep m im entry arity n body ps 4096 off ts op
-    return s.fragment
+      let s ← foldFragment m im entry arity n body ps (fragmentAt d) p off ts
+      s.enclose true 0 []
+  | d+1, off, ts, .loop 0 ra p [] rs => do
+    let s ← foldFragment m im entry arity n body ps (fragmentAt d) p off ts
+    s.enclose true ra rs
+  | _, off, ts, op => do
+    let plan ← one (Copy.window arity body ps.length) ps n off op ts
+    return .ofPlan plan
 
-def fragments : (p : Program) → (off : Nat) → (ts : List ValueType) →
-    Option (Fragment m im entry arity n body ps off ts p)
-  | [], off, ts => some (Chain.fragment (.pure ⟨off, ts, ts.length, 0, Span.empty, Flat.empty⟩))
-  | op :: p, off, ts => do
-    let a ← fragmentAt m im entry arity n body ps off ts op
-    let b ← fragments p a.last a.out
-    return a.append b
+def fragments := foldFragment m im entry arity n body ps (fragmentAt m im entry arity n body ps 4096)
 
 structure LoopBody (m : Module) (im : Native.Image) (i : Nat) (fn : Function) where
   off : Nat

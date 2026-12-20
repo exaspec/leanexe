@@ -1649,6 +1649,26 @@ x86-weighted-sum-proof: x86-loop-call-proof x86-weighted-sum
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WeightedFile.olean x86/DirectX86/WeightedFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.WeightedFile
 
+.PHONY: x86-reset-sum x86-reset-sum-proof
+X86_RESET_SUM := build/x86/reset-sum
+x86-reset-sum:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ResetSum DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_RESET_SUM)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.ResetSum LeanExe.X86.ResetSum.source $(X86_RESET_SUM)/step.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_RESET_SUM)/step.wasm $(X86_RESET_SUM)/step.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_RESET_SUM)/step.wasm $(X86_RESET_SUM)/checked.o
+	cmp $(X86_RESET_SUM)/step.o $(X86_RESET_SUM)/checked.o
+	$(X86_CC) x86/native.c x86/reset-sum.c $(X86_RESET_SUM)/step.o -o $(X86_RESET_SUM)/reset
+	node x86/word-sum.mjs $(X86_RESET_SUM)/reset --reset
+
+x86-reset-sum-proof: x86-reset-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlStream DirectX86.ScanSlices DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	objcopy -O binary -j .text $(X86_RESET_SUM)/step.o $(X86_RESET_SUM)/text.bin
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ResetSumObject.olean x86/DirectX86/ResetSumObject.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ResetSumFile.olean x86/DirectX86/ResetSumFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ResetSumFile
+
 .PHONY: x86-rec-add x86-rec-add-object x86-rec-add-proof
 X86_REC_ADD := build/x86/rec-add
 x86-rec-add:
@@ -1939,7 +1959,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
-	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-mixed-sum-proof x86-max-plus-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
+	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-reset-sum-proof x86-mixed-sum-proof x86-max-plus-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

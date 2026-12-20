@@ -150,6 +150,34 @@ and errors. The native tests exercise this part of the command. They
 include an interactive pipe, an unterminated final line, broken output,
 malformed input, overflow and 8,192 prefix comparisons.
 
+### A resettable sum with a native call in each arm
+
+```sh
+make x86-reset-sum-proof
+printf '0 7\n0 9\n1 12\n0 1\n' | build/x86/reset-sum/reset
+```
+
+The output is `7`, `16`, `12` and `13`, one result per line. A row is
+a flag, one space and an unsigned decimal value up to 2⁶⁴−1. Flag
+`0` adds to the previous sum. Flag `1` clears the sum before adding.
+The sum wraps modulo 2³². The driver starts at zero and flushes each reply.
+
+The [public function](../x86/DirectX86/ResetSum.lean) has type
+`(i32, i64, i32) → i32`. It branches on the flag. Both arms call the
+private `(i32, i64) → i32` helper, passing either zero or the previous
+sum. In the checked object the public entry is at byte 206 and the
+calls at bytes 368 and 431 both target byte zero.
+
+[ResetSum.running_sum](../x86/DirectX86/ResetSumFile.lean) combines the
+[source and object equalities](../x86/DirectX86/ResetSumObject.lean),
+linked code and metadata, entry budget rejection and successful calls.
+For any initial word and list of parsed rows, each output equals a fold
+over exactly that prefix of rows. A caller must supply the mapped frame,
+stack reservation and budget for each invocation. The
+[driver](../x86/pair-sum.h) parses and prints numbers. Its C operations
+and OS I/O are outside this theorem. The native checks cover interactive
+input, invalid flags, overflow, short streams and output failures.
+
 ### Linux commands
 
 Run `make x86-commands` for all three programs or build them individually
@@ -2079,6 +2107,7 @@ are also available.
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
 | `x86-rec-add-proof` | Prove and run a linked self-call with a live operand |
 | `x86-weighted-sum-proof` | Prove all prefixes of the linked weighted sum at the word interface |
+| `x86-reset-sum-proof` | Prove all prefixes with a mixed-signature call in each arm |
 | `x86-mixed-sum-proof` | Prove the linked i32 + i64 sum for arbitrary argument words, including high bits |
 | `x86-max-plus-proof` | Prove the linked unsigned maximum and wrapping sum across a conditional and local assignment |
 | `x86-loop-call-proof` | Prove the linked multiply-add loop with a native call on each iteration |

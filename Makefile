@@ -33,24 +33,25 @@ build: build/tools/leanexe-wasmtime-host build/tools/leanexe-webgpu-host
 
 # The tests of make check, the longest first, since make -j starts them in this order.
 CHECK = runner-check float-bits burgers-benchmark clightn references bignum axioms emit file-theorems cases accuracy float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \
-  jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalgtanhnet crown heat burgers ks trajectory positivity lineratingforecast fft spectral fourierlayer fno cells \
+  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno poissoncmp poissonlearned helmholtz conjunction talos script-host \
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
   bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
-  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge \
+  gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
 check: build
 	$(MAKE) $(CHECK)
 
 # The busy processes or threads that one test may use, 1 unless set, so that make -j N check keeps
 # about N busy: float64-check, errorfree, polynomial, elementary, burgers, cells, crown, fftbridge,
-# forms, fouriercoeff, gausslegendre, heat, helmholtz, integration, integration-adaptive, jets, ks,
-# linalgaffine, linalgchannel, linalgcontraction, linalginflated, linalginflatedaffine,
-# linalginflatedmatmul, linalginflatedmidrad, linalginterval, poisson, poisson2, poissonnet, relax,
-# and simpson run WORKERS calls of the Wasmtime host at a time, linerating runs WORKERS of the
+# fno, forms, fourierlayer, fouriercoeff, fourierfunctional, fourierlift, gausslegendre, heat, helmholtz, integration,
+# integration-adaptive, jets, ks, linalgaffine, linalgchannel, linalgcontraction, linalginflated,
+# linalginflatedaffine, linalginflatedmatmul, linalginflatedmidrad, linalginterval, poisson,
+# poisson2, poissoncmp, poissonfno, poissonlearned, poissonnet, relax, and simpson run WORKERS calls of the Wasmtime host at a
+# time, linerating runs WORKERS of the
 # console's test files at a time, and with WORKERS at 1 the Wasmtime host compiles each module on
 # one thread.  make errorfree WORKERS=6 runs one test with six workers.
 WORKERS := 1
@@ -299,6 +300,32 @@ spectral: emit-spectral
 	    --fault $$f; \
 	done
 
+# The continuum Fourier layer of the module fourierlayer in Wasmtime against exact enclosures of
+# the layer and its first two derivatives that Python's integers and fractions compute at sample
+# points of every cell, for members of the input families of trigJets, with the statuses of
+# invalid and overflowing input, the paper's grid-blind perturbation, the widths against an
+# interval reference evaluator as the mesh is refined, and the time per call; then with three
+# seeded faults, each of which the check must detect.  Needs uv and the Wasmtime host.
+fourierlayer: emit-fourierlayer
+	uv run tests/fourierlayer/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	  build/verified/fourierlayer.wasm
+	for f in narrow status sign; do \
+	  uv run tests/fourierlayer/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	    build/verified/fourierlayer.wasm --fault $$f; \
+	done
+
+# The small continuum Fourier neural operator of the module fno in Wasmtime against an independent
+# exact-rational reference of the continuum model at sample points of every cell, with the
+# statuses of invalid, unsupported, and overflowing networks, the discrete network on a grid, the
+# widths as the mesh is refined, and the time per call; then with three seeded faults, each of
+# which the check must detect.  Needs uv and the Wasmtime host.
+fno: emit-fno
+	uv run tests/fno/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/fno.wasm
+	for f in narrow status shift; do \
+	  uv run tests/fno/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	    build/verified/fno.wasm --fault $$f; \
+	done
+
 # The cell module's statuses, cell intervals, region bounds, and spreads in Wasmtime against its
 # specification, exact rational values, the exact ranges of polynomials, and
 # rigorous enclosures of sinusoids, with a perturbation of a sinusoid that vanishes at the nodes,
@@ -343,6 +370,47 @@ poissonnet: emit-libpoissonnet
 	uv run tests/poissonnet/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissonnet.wasm
 	for f in bound residual boundary status valid accept residual-ceiling boundary-ceiling; do \
 	  uv run tests/poissonnet/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissonnet.wasm --fault $$f; \
+	done
+
+# The Fourier network's Poisson checker in Wasmtime against its specification and the exact
+# rational reference of the network family's check, with exact solutions of trigonometric
+# forcings, invalid and rejected input, and the published 1D Poisson checkpoint of
+# tests/poissonfno/companion.json, which must get status 2 at the tolerance 0.02 on 64, 225, 256,
+# and 1024 cells, with float64 diagnostics and the checkpoint's predictions at every grid point;
+# then with five seeded faults, each of which the check must detect.  Needs uv and the Wasmtime
+# host.
+poissonfno: emit-libpoissonfno emit-fno
+	uv run tests/poissonfno/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	  build/verified/libpoissonfno.wasm build/verified/fno.wasm
+	for f in bound residual boundary status valid; do \
+	  uv run tests/poissonfno/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	    build/verified/libpoissonfno.wasm build/verified/fno.wasm --fault $$f; \
+	done
+
+# The comparison checker's reports in Wasmtime against its specification: the outward-rounded
+# tests and words transcribed in binary64, and the other clauses in rational arithmetic, with the
+# exact solutions of polynomial forcings, on the example family on meshes of 1 to 1024 cells, random
+# quadratic forcings and polynomial candidates with proposals from the discrete systems, wrong
+# interior and boundary proposals, both sides of the exact threshold 1/50, scaled, overflowing,
+# subnormal, and signed-zero words, and invalid arrays of each kind; then with eight seeded faults,
+# each of which the check must detect.  Needs uv and the Wasmtime host.
+poissoncmp: emit-libpoissoncmp
+	uv run tests/poissoncmp/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissoncmp.wasm
+	for f in bound nodal residual status valid accept unconfirmed node; do \
+	  uv run tests/poissoncmp/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/libpoissoncmp.wasm --fault $$f; \
+	done
+
+# The learned operator's checker in Wasmtime on the stored operator with the supplied proposals:
+# the reports against the replies stored with the proposals and against the separate exports
+# composed in Node, the clauses of status 0 or 2 in exact rational arithmetic with the nodal bracket
+# of the exact solution, malformed input, unconfirmed proposals, and failed calculations; then with
+# five seeded faults, each of which the check must detect.  Needs uv, Node, and the Wasmtime host.
+poissonlearned: emit-libpoissonlearned emit-fourierlift emit-spectral emit-libjets emit-libpoissoncmp
+	uv run tests/poissonlearned/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	  build/verified/libpoissonlearned.wasm build/verified
+	for f in status bound node words accept; do \
+	  uv run tests/poissonlearned/check.py --jobs $(WORKERS) --fault $$f build/tools/leanexe-wasmtime-host \
+	    build/verified/libpoissonlearned.wasm build/verified || exit 1; \
 	done
 
 # The Helmholtz checker's reports in Wasmtime against its specification, in rational
@@ -417,6 +485,35 @@ fftbridge: emit-fftbridge emit-libfouriercoeff
 	for f in radius alias slot status accept fft wide; do \
 	  uv run tests/fftbridge/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host build/verified/fftbridge.wasm \
 	    build/verified/libfouriercoeff.wasm --fault $$f; \
+	done
+
+# The lifted forcing, module fourierlift, in Wasmtime on a stored parameter vector of a trained
+# Fourier neural operator, the JSON file that COMPANION names: the coefficients for N = 32, 512, 1024,
+# and 2048 against trapezoid sums on 2^15 nodes, the half-widths against the lifting estimate in
+# exact rationals, the jets on cells, invalid input, and failed calculations.  Each seeded
+# fault must be detected.  Needs uv and the Wasmtime host.
+COMPANION ?= tests/poissonfno/companion.json
+fourierlift: emit-fourierlift
+	@test -n "$(COMPANION)" || { echo 'fourierlift: set COMPANION to the parameter file' >&2; exit 1; }
+	uv run tests/fourierlift/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	  build/verified/fourierlift.wasm "$(COMPANION)"
+	for f in shrink swap shift conj alias; do \
+	  uv run tests/fourierlift/check.py --jobs $(WORKERS) --fault $$f build/tools/leanexe-wasmtime-host \
+	    build/verified/fourierlift.wasm "$(COMPANION)" || exit 1; \
+	done
+
+# The linear functional of a Fourier layer, module fourierfunctional, in Wasmtime against exact
+# rational arithmetic: the substitution identity over Q[1/(2 pi)], the words of an independent
+# model of the program, the statuses, the ideal interval and the slack, the first slack expression's
+# failure, the inclusion of exact values, and the widths against the direct evaluation and the exact
+# range; then with seeded faults in the composed coefficients, each of which the check must detect.
+# Needs uv and the Wasmtime host.
+fourierfunctional: emit-fourierfunctional
+	uv run tests/fourierfunctional/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	  build/verified/fourierfunctional.wasm
+	for f in half sign-pc sign-cross swap drop-bq0; do \
+	  uv run tests/fourierfunctional/check.py --jobs $(WORKERS) build/tools/leanexe-wasmtime-host \
+	    build/verified/fourierfunctional.wasm --fault $$f; \
 	done
 
 # The two-point Gauss-Legendre rule of the module libgausslegendre in Wasmtime against exact
@@ -1302,8 +1399,8 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 .PHONY: axioms-modules native-placements bessel-boundary float-words burgers-compare esp32-file-negative float-bits burgers-benchmark verification-record checked-imports replay replay-modules esp32-file-theorems runner-check build check axioms emit $(VERIFIED:%=emit-%) file-theorems $(FILES:%=file-%) case-lines \
   $(VERIFIED:%=case-lines-%) module-case-lines \
   cases $(VERIFIED:%=cases-%) accuracy $(ACCURACY:%=accuracy-%) uscale float64-check verified-checks drone gpt \
-  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral cells \
-  jets forms relax linalginterval poisson poisson2 poissonnet helmholtz conjunction talos script-host \
+  module-cases chunks errorfree floatkeys linerating sgp4 regex polynomial linalginflated crown heat burgers ks trajectory positivity lineratingforecast fft spectral fourierlayer fno cells \
+  jets forms relax linalginterval poisson poisson2 poissonnet poissonfno poissoncmp poissonlearned helmholtz conjunction talos script-host \
   slew-edges isla m7-isla $(ISLA:%=isla-%) \
   $(M7ISLA:%=m7-isla-%) \
   rv32-isla $(RV32ISLA:%=rv32-isla-%) running-sum running-sumfp pump-build pump wasi-process orderbook native-verified \
@@ -1314,7 +1411,7 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks $(WASI:%=wasi-%) wasi-host random-histogram \
   random-choice manifest-check bignum bignum-native wgsl ptx ptx-nearest gpt32-wasm gpt32-swiftshader gpt32-llvmpipe \
   gpt32-cuda layout doc-links vkb orbit attitude attitude-q gate-assignment gate-distribution gate passivesafety frames \
-  elementary integration fouriercoeff fftbridge linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgtanhnet simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
+  elementary integration fouriercoeff fftbridge fourierfunctional linalgcontraction linalgaffine gausslegendre linalginflatedaffine linalginflatedmatmul linalginflatedmidrad linalginflatedmatmul-accumulation linalgtanhnet simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host \
   conjunction-benchmark conjunction-cara conjunction-accuracy conjunction-sweep drone-oracle rcv-native rcv-maine-native \
   a64-encode m7-encode rv32-encode delim-mirror m7-image m7 req usart3 m7-cosim a64-cosim rv32-cosim rv32-gen rv32-windows rv32-bounds rv32-pump rv32-pumpwin a64-fpvectors a64-fpexhaust \
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \

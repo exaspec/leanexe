@@ -332,6 +332,14 @@ lean_exe «verified-cases-spectral» where
   srcDir := "tests"
   root := `TestSupport.Spectral.CasesMain
 
+lean_exe «verified-cases-fourierlayer» where
+  srcDir := "tests"
+  root := `TestSupport.FourierLayer.CasesMain
+
+lean_exe «verified-cases-fno» where
+  srcDir := "tests"
+  root := `TestSupport.Fno.CasesMain
+
 lean_exe «verified-cases-cells» where
   srcDir := "tests"
   root := `TestSupport.Cells.CasesMain
@@ -352,6 +360,18 @@ lean_exe «verified-cases-poissonnet» where
   srcDir := "tests"
   root := `TestSupport.PoissonNet.CasesMain
 
+lean_exe «verified-cases-poissonfno» where
+  srcDir := "tests"
+  root := `TestSupport.PoissonFno.CasesMain
+
+lean_exe «verified-cases-poissoncmp» where
+  srcDir := "tests"
+  root := `TestSupport.PoissonCompare.CasesMain
+
+lean_exe «verified-cases-poissonlearned» where
+  srcDir := "tests"
+  root := `TestSupport.PoissonLearned.CasesMain
+
 lean_exe «verified-cases-jets» where
   srcDir := "tests"
   root := `TestSupport.Jets.CasesMain
@@ -363,6 +383,10 @@ lean_exe «verified-cases-forms» where
 lean_exe «verified-cases-relax» where
   srcDir := "tests"
   root := `TestSupport.Relax.CasesMain
+
+lean_exe «verified-cases-fourierfunctional» where
+  srcDir := "tests"
+  root := `TestSupport.FourierFunctional.CasesMain
 
 lean_exe «verified-cases-linalgchannel32» where
   srcDir := "tests"
@@ -387,6 +411,10 @@ lean_exe «verified-cases-fouriercoeff» where
 lean_exe «verified-cases-fftbridge» where
   srcDir := "tests"
   root := `TestSupport.FftBridge.CasesMain
+
+lean_exe «verified-cases-fourierlift» where
+  srcDir := "tests"
+  root := `TestSupport.FourierLift.CasesMain
 
 lean_exe «verified-cases-gausslegendre» where
   srcDir := "tests"

@@ -45,6 +45,11 @@ public import Library.Numerics.Poisson.Checker.Program
 public import Library.Numerics.Poisson.Rectangle.Checker.Program
 public import Library.Numerics.Helmholtz.Checker.Program
 public import Library.Numerics.Poisson.Network.Program
+public import Library.Numerics.Poisson.Fno.Program
+public import Library.Numerics.Fourier.Layer.Program
+public import Library.Numerics.Fourier.Fno.Program
+public import Library.Numerics.Poisson.Comparison.Program
+public import Library.Numerics.Poisson.Learned.Program
 public import Library.Numerics.Interval.Jets.Program
 public import Library.Numerics.Interval.Jets.Layer
 public import Library.Numerics.Interval.Jets.Sharp
@@ -93,6 +98,8 @@ public import Library.Numerics.Fourier.Program
 public import Library.Numerics.Fourier.Fft.Program
 public import Library.Numerics.Fourier.Spectral.Program
 public import Library.Numerics.Fourier.Bridge.Program
+public import Library.Numerics.Fourier.Lift.Program
+public import Library.Numerics.Fourier.Functional.Program
 public import Library.Numerics.Limiters.Minmod.Program
 public import Library.Numerics.LinearAlgebra.Binary32.Program
 public import Library.Numerics.LinearAlgebra.Float64.Program

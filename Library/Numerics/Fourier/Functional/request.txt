@@ -1,0 +1,20 @@
+I need a verified application of a linear functional to one continuous Fourier layer.  I want a small exact test of whether keeping dependence on the same function helps with cancellation.
+
+Every input function z is real and continuous on [0,1], with ℓ ≤ z(s) ≤ h everywhere.  The parameters are binary64 words interpreted as exact reals.  For t and x in [0,1] use the real layer
+
+F(t) = b + w z(t) + ∫₀¹ [r + a cos(2π(t−s)) + c sin(2π(t−s))] z(s) ds.
+
+The quantity to enclose is
+
+D + p F(x) + ∫₀¹ [q₀ + q₁ cos(2π(t−x)) + q₂ sin(2π(t−x))] F(t) dt.
+
+The same z occurs at every point and throughout both integrals.  I want a compiled call that eliminates the layer before taking bounds, furnishing a lower and upper bound for every such z and x.  The identical point and integral terms must cancel before interval evaluation of z.  I conjecture that substitution gives the same form applied to z with
+
+D' = D + b(p+q₀),   p' = p w,
+q₀' = p r + (w+r)q₀,
+q₁' = p a + w q₁ + (a q₁+c q₂)/2,
+q₂' = −p c + w q₂ + (a q₂−c q₁)/2.
+
+Please check my signs and constants.  Prove the identity for these actual integrals.  Orthogonality on the unit interval or expansion in finitely many sine and cosine moments may simplify the proof.  Bound the centered moments by subtracting (ℓ+h)/2 since the integrals of the nonconstant modes vanish.  A bound (h−ℓ)/2 on their individual magnitudes suffices.  Account for every coefficient error and the effect of the input magnitude, including large offsets and thin intervals.  No numerical quadrature or smoothness assumptions should remain.
+
+Use the current interval library, checked compiler and ordinary registration and test conventions.  Require finite ordered inputs and distinguish invalid data, numerical failure, and a proved enclosure.  Give the exact real theorem, a meaningful successful status theorem and cases excluding a vacuous implementation, the master and exact execution statements, allocation, encoding and decoding of the emitted WebAssembly, and an argument for validity and the public interface.  Include a kernel case where a direct independent enclosure is wide and the proposed method proves a narrow result.  Test a projection with zero average, a nonzero sine term, a nonconstant input, nonfinite and reversed inputs, an overflow, and cancellation.  I would like an independent exact check that detects wrong signs or factors.  No general neural network or new activation layer is needed.  Plan a focused comparison with ordinary interval evaluation and explain the conditions under which each result is informative.  A later session can use the theorem as a special case.

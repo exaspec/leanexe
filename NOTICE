@@ -21,6 +21,10 @@ licenses, as the notices beside them state:
   ports.
 - tests/sgp4/near-earth.tle and tests/sgp4/near-earth.out: from python-sgp4, under the license in
   tests/sgp4/LICENSE.python-sgp4.
+- tests/poissonfno/companion.json: the configuration, metrics, weights, and predictions of the
+  checkpoint models/poisson_1d/solution.pt of neuraloperator/function-space-certification-no at
+  revision 37e934e27391857f101d8ea3e202fd6576a08db9, Copyright (c) 2026 NeuralOperator, under the
+  MIT License, whose full text the file holds in its field "license".
 - tests/isla/isla-e9b5d945.patch, the .diff files of tests/isla/, and tools/sail/lean-sail-v6.diff:
   changes to Isla, to Arm's Sail model of the architecture, and to Sail, which contain excerpts of
   those projects' sources under their own licenses.

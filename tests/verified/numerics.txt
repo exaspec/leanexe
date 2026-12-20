@@ -179,6 +179,9 @@ libpoisson:Library.Numerics.Poisson.Checker.Compiled:Library/Numerics/Poisson/Ch
 libpoisson2:Library.Numerics.Poisson.Rectangle.Checker.Compiled:Library/Numerics/Poisson/Rectangle/Checker/File.lean
 libhelmholtz:Library.Numerics.Helmholtz.Checker.Compiled:Library/Numerics/Helmholtz/Checker/File.lean
 libpoissonnet:Library.Numerics.Poisson.Network.Compiled:Library/Numerics/Poisson/Network/File.lean
+libpoissonfno:Library.Numerics.Poisson.Fno.Compiled:Library/Numerics/Poisson/Fno/File.lean
+libpoissoncmp:Library.Numerics.Poisson.Comparison.Compiled:Library/Numerics/Poisson/Comparison/File.lean
+libpoissonlearned:Library.Numerics.Poisson.Learned.Compiled:Library/Numerics/Poisson/Learned/File.lean
 libjets:Library.Numerics.Interval.Jets.Compiled:Library/Numerics/Interval/Jets/File.lean
 libforms:Library.Numerics.Interval.AffineForms.Compiled:Library/Numerics/Interval/AffineForms/File.lean
 librelax:Library.Numerics.Interval.Relaxation.Compiled:Library/Numerics/Interval/Relaxation/File.lean
@@ -186,7 +189,11 @@ libcrown:Library.Numerics.Interval.Crown.Compiled:Library/Numerics/Interval/Crow
 polynomial:Library.Numerics.Polynomial.Compiled:Library/Numerics/Polynomial/File.lean
 fft:Library.Numerics.Fourier.Fft.Compiled:Library/Numerics/Fourier/Fft/File.lean
 fftbridge:Library.Numerics.Fourier.Bridge.Compiled:Library/Numerics/Fourier/Bridge/File.lean
+fourierlift:Library.Numerics.Fourier.Lift.Compiled:Library/Numerics/Fourier/Lift/File.lean
 spectral:Library.Numerics.Fourier.Spectral.Compiled:Library/Numerics/Fourier/Spectral/File.lean
+fourierlayer:Library.Numerics.Fourier.Layer.Compiled:Library/Numerics/Fourier/Layer/File.lean
+fno:Library.Numerics.Fourier.Fno.Compiled:Library/Numerics/Fourier/Fno/File.lean
+fourierfunctional:Library.Numerics.Fourier.Functional.Compiled:Library/Numerics/Fourier/Functional/File.lean
 trajectory:Library.Numerics.Trajectory.Compiled:Library/Numerics/Trajectory/File.lean
 positivity:Library.Numerics.Positivity.Compiled:Library/Numerics/Positivity/File.lean
 heat:Library.Numerics.Heat.Compiled:Library/Numerics/Heat/File.lean

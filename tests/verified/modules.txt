@@ -50,6 +50,7 @@ Verified.Examples.Recursion:Verified.Examples.Recursion.compiled.module:recursio
 Verified.Examples.Fields:Verified.Examples.Fields.compiled.module:fields
 Library.Numerics.Float64.Trig.Compiled:Library.Numerics.Float64.Trig.compiled.module:trig
 Library.Numerics.Fourier.Compiled:Library.Numerics.Fourier.compiled.module:fourier
+Library.Numerics.Fourier.Functional.Compiled:Library.Numerics.Fourier.Functional.compiled.module:fourierfunctional
 Verified.Examples.Insert:Verified.Examples.Insert.compiled.module:insert
 Verified.Examples.Tables:Verified.Examples.Tables.compiled.module:tables
 Library.Numerics.Float64.Exp.Compiled:Library.Numerics.Float64.Exp.compiled.module:exp
@@ -174,6 +175,9 @@ Library.Numerics.Poisson.Checker.Compiled:Library.Numerics.Poisson.Checker.compi
 Library.Numerics.Poisson.Rectangle.Checker.Compiled:Library.Numerics.Poisson.Rectangle.Checker.compiled.module:libpoisson2
 Library.Numerics.Helmholtz.Checker.Compiled:Library.Numerics.Helmholtz.Checker.compiled.module:libhelmholtz
 Library.Numerics.Poisson.Network.Compiled:Library.Numerics.Poisson.Network.compiled.module:libpoissonnet
+Library.Numerics.Poisson.Fno.Compiled:Library.Numerics.Poisson.Fno.compiled.module:libpoissonfno
+Library.Numerics.Poisson.Comparison.Compiled:Library.Numerics.Poisson.Comparison.compiled.module:libpoissoncmp
+Library.Numerics.Poisson.Learned.Compiled:Library.Numerics.Poisson.Learned.compiled.module:libpoissonlearned
 Library.Numerics.Interval.Jets.Compiled:Library.Numerics.Interval.Jets.compiled.module:libjets
 Library.Numerics.Interval.AffineForms.Compiled:Library.Numerics.Interval.AffineForms.compiled.module:libforms
 Library.Numerics.Interval.Relaxation.Compiled:Library.Numerics.Interval.Relaxation.compiled.module:librelax
@@ -181,7 +185,10 @@ Library.Numerics.Interval.Crown.Compiled:Library.Numerics.Interval.Crown.compile
 Library.Numerics.Polynomial.Compiled:Library.Numerics.Polynomial.compiled.module:polynomial
 Library.Numerics.Fourier.Fft.Compiled:Library.Numerics.Fourier.Fft.compiled.module:fft
 Library.Numerics.Fourier.Bridge.Compiled:Library.Numerics.Fourier.Bridge.compiled.module:fftbridge
+Library.Numerics.Fourier.Lift.Compiled:Library.Numerics.Fourier.Lift.compiled.module:fourierlift
 Library.Numerics.Fourier.Spectral.Compiled:Library.Numerics.Fourier.Spectral.compiled.module:spectral
+Library.Numerics.Fourier.Layer.Compiled:Library.Numerics.Fourier.Layer.compiled.module:fourierlayer
+Library.Numerics.Fourier.Fno.Compiled:Library.Numerics.Fourier.Fno.compiled.module:fno
 Library.Numerics.Trajectory.Compiled:Library.Numerics.Trajectory.compiled.module:trajectory
 Library.Numerics.Positivity.Compiled:Library.Numerics.Positivity.compiled.module:positivity
 Library.Numerics.Heat.Compiled:Library.Numerics.Heat.compiled.module:heat

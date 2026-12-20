@@ -56,6 +56,28 @@ def RunsRows (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat)
       Path X (fun b w => Copy.Success X a v (caller 2).toBitVec p q balance low sp count
           args y b w ∧ RunsRows m im e pos i fn plan off argv steps y xs ys) a v
 
+theorem Implements.streamAs {m : Module} {im : Native.Image} {e : Disk}
+    {pos i off : Nat} {fn : Function} {plan : Storage} {abi : Convention}
+    (h : Implements m im e pos i fn plan abi)
+    (entry : im.entries[m.imports.length+i]? = some off)
+    (argv : UInt64 → Row → Words) (steps : UInt64 → Row → Nat) (f : UInt64 → Row → UInt64)
+    (source : ∀ s x, Invocation abi m (m.imports.length+i) fn (m.initialStore : Store Unit)
+      {} (steps s x) (argv s x) (f s x))
+    (s : UInt64) (xs : List Row) :
+    RunsRows m im e pos i fn plan off argv steps s xs (totals f s xs) := by
+  obtain ⟨start, here, _, execute⟩ := h
+  have eq := Option.some.inj (here.symm.trans entry)
+  subst start
+  induction xs generalizing s with
+  | nil => exact rfl
+  | cons x xs ih =>
+    rw [totals, RunsRows]
+    intro X a v base count sp bp low p q balance caller scratch init space below depth
+      apart policy paid room nonempty
+    refine (execute (base := base) (args := argv s x) (source s x) init space
+      below depth apart policy paid room nonempty).bind ?_
+    exact fun _ _ post => .done ⟨post, ih (f s x)⟩
+
 theorem Implements.stream {m : Module} {im : Native.Image} {e : Disk}
     {pos i off : Nat} {fn : Function} {plan : Storage}
     (h : Implements m im e pos i fn plan)
@@ -65,16 +87,9 @@ theorem Implements.stream {m : Module} {im : Native.Image} {e : Disk}
       (arguments fn.numParams (argv s x)).reverse {} = .Success [.i64 (f s x)] m.initialStore)
     (s : UInt64) (xs : List Row) :
     RunsRows m im e pos i fn plan off argv steps s xs (totals f s xs) := by
-  induction xs generalizing s with
-  | nil => exact rfl
-  | cons x xs ih =>
-    rw [totals, RunsRows]
-    intro X a v base count sp bp low p q balance caller scratch init space below depth
-      apart policy paid room nonempty
-    refine h.then_run (base := base) (args := argv s x) entry (source s x) init space
-      below depth apart policy paid room nonempty ?_
-    exact fun _ _ post => .done ⟨post, ih (f s x)⟩
+  exact h.streamAs entry argv steps f source s xs
 
+#print axioms Implements.streamAs
 #print axioms Implements.stream
 #print axioms totals_prefix
 

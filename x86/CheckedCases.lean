@@ -408,6 +408,22 @@ private def typedCalls : IO Unit := do
     .localGet 2, .localGet 1, .call 2, .localGet 1, .call 2, .add]}
   let next := {m with funcs := [outer, middle, leaf, twice]}
   let im ← checked next
+  let arm := Wasm.Instruction.iff 0 1
+    [.const 0, .localGet 1, .call 2] [.localGet 2, .localGet 1, .call 2] [] [.i32]
+  let choice := {leaf with
+    typeIdx := some 2, params := [.i32, .i64, .i32],
+    body := [.localGet 2, .block 0 1 [.localGet 0, arm] [] [.i32], .add]}
+  let types := types ++ [Wasm.FuncType.mk choice.params choice.results]
+  let branches := {m with
+    funcs := [outer, middle, leaf, choice], types, gcTypes := types.map fun t => {comp := .func t}}
+  let actual ← checked branches
+  let gate := actual.entries[3]! + 38+3*15+18+18
+  let yes := gate+16+18+16
+  let no := yes+24+5+18+16
+  for site in [yes, no] do
+    unless actual.code[site+11]! == 0xe8 do throw (IO.userError "expected CALL in conditional")
+    if (flipCodeBit actual (site+12)).checkExecution branches then
+      throw (IO.userError "wrong mixed call destination in conditional accepted")
   let first := im.entries[3]! + 38 + 30 + 18 + 18 + 16 + 18 + 16
   for atByte in [first+12, first+24+16+12] do
     if (flipCodeBit im atByte).checkExecution next then

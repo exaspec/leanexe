@@ -742,9 +742,11 @@ result to a second call before consuming the older operand.
 [Typed.rounds_ok](../x86/DirectX86/TypedGraph.lean) proves the dependency
 check by induction on rounds. Both forward and backward references work.
 Each callee must have a proof in an earlier round. A cycle cannot justify
-itself. The typed path currently handles direct calls between fallthrough
-fragments, including calls to word functions with a total proof. Calls
-inside arms and back edges require the separate word rules.
+itself. [Chain.branch](../x86/DirectX86/TypedBranch.lean) checks the call
+requirements of both arms, including those inside nested blocks. At the
+join both arms must agree on the types and preserve the enclosing stack.
+The machine proof follows the selected arm and its jump to the join.
+The separate word rules handle back edges and recursion.
 
 [Composed.nested](../x86/DirectX86/TypedNested.lean) lifts this reasoning
 through the entire frame. At a linked entry, apply

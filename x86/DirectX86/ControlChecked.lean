@@ -78,13 +78,15 @@ def Typed.mixed (fn : Function) : Bool :=
       | .br .. | .br_if .. | .ret | .call .. => true
       | _ => false) 4096 fn.body)
 
+def Typed.calls (fn : Function) : Bool := Control.hasCalls (fn.body ++ Control.sites fn)
+
 /-- Select a typed calling convention through intermediate word wrappers
 when a direct callee has a mixed signature. -/
 def Typed.useScalar (m : Module) (fn : Function) : Bool :=
   if Typed.mixed fn then true
-  else if !Control.hasCalls fn.body then false
+  else if !Typed.calls fn then false
   else
-    let direct (prev : List Bool) (f : Function) := f.body.any fun op => match op with
+    let direct (prev : List Bool) (f : Function) := (f.body ++ Control.sites f).any fun op => match op with
       | .call idx => prev[idx-m.imports.length]?.getD false
       | _ => false
     let initial := m.funcs.map fun f =>
@@ -95,7 +97,7 @@ def Typed.useScalar (m : Module) (fn : Function) : Bool :=
 
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
   if Typed.useScalar m fn && !im.verifyCall m i fn then
-    if Control.hasCalls fn.body then Typed.Nested m im e pos i fn else Typed.Call m im e pos i fn
+    if Typed.calls fn then Typed.Nested m im e pos i fn else Typed.Call m im e pos i fn
   else if Control.recursive m fn && !im.verifyCall m i fn then
     ∀ d, MovingCalls m im e pos i fn (.limit d)
   else if Control.usesRoute m fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
@@ -105,7 +107,7 @@ def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Func
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
   if Typed.useScalar m fn then
-    if Control.hasCalls fn.body then Typed.linkedCalls m im i fn else (Typed.inspect m im i fn).isSome
+    if Typed.calls fn then Typed.linkedCalls m im i fn else (Typed.inspect m im i fn).isSome
   else if Control.recursive m fn then Control.allBodies m im
   else if Control.usesRoute m fn then (Control.routed m im i fn).isSome
   else if (Control.callParts fn.body).isSome then

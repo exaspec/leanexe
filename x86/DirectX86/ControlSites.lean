@@ -56,9 +56,19 @@ def combined (fn : Function) : Bool :=
       hasWiden s.segments || s.segments.any scalarOp
     | _ => true
 
+/-- Typed bodies can have unrecognized word guards. Reserve calls in
+both arms even when no word decomposition exists. -/
+def nestedSites : Nat → Program → Program
+  | 0, _ => []
+  | d+1, p => p.flatMap fun op => match op with
+    | .block _ _ b _ _ | .loop _ _ b _ _ => nestedSites d b
+    | .iff _ _ a b _ _ => nestedSites d a ++ nestedSites d b
+    | .call j => [.call j]
+    | _ => []
+
 def sites (fn : Function) : Program :=
   match parse 64 fn.body with
-  | none => []
+  | none => nestedSites 4096 fn.body
   | some s => s.segments
 
 end LeanExe.X86.Native.Control

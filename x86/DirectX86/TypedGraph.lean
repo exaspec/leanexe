@@ -35,7 +35,7 @@ theorem providesWord (lookup : m.funcs[i]? = some fn)
 def node (m : Module) (im : Native.Image) (i : Nat) (fn : Function) : Option Program :=
   if im.verifyCall m i fn then
     if fn.params = List.replicate fn.numParams .i64 ∧ fn.results = [.i64] then some [] else none
-  else if (recover m im i fn).isSome then some fn.body else none
+  else if (recover m im i fn).isSome then some (fn.body ++ sites fn) else none
 
 def nodes (m : Module) (im : Native.Image) :=
   m.funcs.zipIdx.map fun (fn, i) => node m im i fn
@@ -48,7 +48,7 @@ def rounds (m : Module) (table : List (Option Program)) : Nat → List Bool
 
 def linkedCalls (m : Module) (im : Native.Image) (i : Nat) (fn : Function) : Bool :=
   (recover m im i fn).isSome &&
-    dependencies m (rounds m (nodes m im) m.funcs.length) fn.body
+    dependencies m (rounds m (nodes m im) m.funcs.length) (fn.body ++ sites fn)
 
 theorem children_of {prev : List Bool} {p : Program}
     (sound : ∀ j f, m.funcs[j]? = some f → prev[j]? = some true → Provides m im e pos j f)

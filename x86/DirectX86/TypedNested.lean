@@ -14,14 +14,14 @@ open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch Lea
 variable {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn : Function}
 
 theorem Composed.run (h : Composed m im i fn) (lookup : m.funcs[i]? = some fn)
-    (children : Children m im e pos fn.body) (args scratch : Words) :
+    (children : Children m im e pos (fn.body ++ sites fn)) (args scratch : Words) :
     ∃ v d, Encodes h.result (bits v) v ∧ Source m i fn args v d ∧
       Finish m im e pos h.off fn.numParams h.n h.body (fn.body ++ sites fn)
         (Copy.placed scratch args fn.numParams) (bits v) .unlimited
         (fn.numParams+fn.locals.length) := by
   let ws := Copy.placed scratch args fn.numParams
   let first := zeroLocals ws fn.numParams fn.locals.length
-  obtain ⟨us, vs, depth, ok, eval, path⟩ := h.steps.run children (ws := first) .nil
+  obtain ⟨us, vs, depth, ok, _, eval, path⟩ := h.steps.run (e := e) (pos := pos) (fun j f mem => children j f (covered_calls h.cover mem)) (ws := first) .nil
   rw [h.out] at ok
   rw [h.stop, List.length_append] at path
   cases ok with
@@ -53,7 +53,7 @@ theorem Composed.run (h : Composed m im i fn) (lookup : m.funcs[i]? = some fn)
       refine (active.zero ct h.space h.zero).bind ?_
       intro c t point
       obtain ⟨r, covers, backed⟩ := reserve
-      refine (path ct bound ⟨r, fun j mem => covers j (List.mem_append_left _ mem), backed⟩ point).bind ?_
+      refine (path ct bound ⟨r, fun j mem => covers j (covered_calls h.cover mem), backed⟩ point).bind ?_
       exact fun _ _ done => .done ⟨us, word.symm, done⟩
 
 def Nested (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
@@ -69,7 +69,7 @@ def Nested (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Funct
 theorem Composed.nested (h : Composed m im i fn) (image : compile m = .ok im)
     (same : im.code.data.toList = e.bytes pos im.code.size)
     (lookup : m.funcs[i]? = some fn)
-    (children : Children m im e pos fn.body) : Nested m im e pos i fn := by
+    (children : Children m im e pos (fn.body ++ sites fn)) : Nested m im e pos i fn := by
   obtain ⟨reject, stop, size, space, checks, contract, mapped⟩ :=
     linkedFrame image same lookup h.here h.frame
   refine ⟨h.off, h.result, h.here, h.scalarParams, h.results, reject, ?_⟩

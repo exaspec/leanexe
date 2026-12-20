@@ -42,8 +42,13 @@ theorem tick (fuel : Nat) (n x acc : UInt64) :
     state, Locals.get, Locals.set?]
   by_cases h : n = 0 <;> simp [h]
 
-theorem iterations (fuel : Nat) (n x acc : UInt64) (room : n.toNat ≤ fuel) :
-    execOne (fuel+2) source st (state n x acc) (cycle guardCode update) host =
+theorem iterations_of_tick {m : Module} {step : Program} (extra : Nat)
+    (advance : ∀ (fuel : Nat) (n x acc : UInt64),
+      exec (extra+fuel+1) m st (state n x acc) (cycleBody guardCode step) host =
+        if n = 0 then .Break 1 st (state n x acc)
+        else .Break 0 st (state (n-1) x (acc+x)))
+    (fuel : Nat) (n x acc : UInt64) (room : n.toNat ≤ fuel) :
+    execOne (extra+fuel+2) m st (state n x acc) (cycle guardCode step) host =
       .Break 0 st (state 0 x (acc + n*x)) := by
   induction fuel generalizing n acc with
   | zero =>
@@ -51,13 +56,13 @@ theorem iterations (fuel : Nat) (n x acc : UInt64) (room : n.toNat ≤ fuel) :
     subst n
     unfold cycle
     rw [execOne.eq_def]
-    simp only [tick, ite_true, UInt64.zero_mul, UInt64.add_zero]
+    simp only [advance 0, ite_true, UInt64.zero_mul, UInt64.add_zero]
   | succ f ih =>
     unfold cycle
     rw [execOne.eq_def]
     by_cases hn : n = 0
     · subst n
-      simp only [tick, ite_true, UInt64.zero_mul, UInt64.add_zero]
+      simp only [advance, ite_true, UInt64.zero_mul, UInt64.add_zero]
     · have smaller : (n-1).toNat ≤ f := by
         have nz : n.toNat ≠ 0 := fun h => hn (UInt64.toNat_inj.mp h)
         have hp : (1 : UInt64) ≤ n := show 1 ≤ n.toNat by omega
@@ -67,9 +72,15 @@ theorem iterations (fuel : Nat) (n x acc : UInt64) (room : n.toNat ≤ fuel) :
       have eq : acc+x + (n-1)*x = acc+n*x := by
         rw [UInt64.sub_mul, UInt64.one_mul, UInt64.add_assoc, UInt64.add_comm x,
           UInt64.sub_add_cancel]
-      simp only [tick, ite_eq_right hn]
+      simp only [advance, ite_eq_right hn]
       rw [← eq]
       exact ih _ _ smaller
+
+theorem iterations (fuel : Nat) (n x acc : UInt64) (room : n.toNat ≤ fuel) :
+    execOne (fuel+2) source st (state n x acc) (cycle guardCode update) host =
+      .Break 0 st (state 0 x (acc + n*x)) := by
+  simpa only [Nat.zero_add] using iterations_of_tick st host (step := update)
+    (m := source) 0 (by simpa only [Nat.zero_add] using tick st host) fuel n x acc room
 
 theorem run (fuel : Nat) (n x acc : UInt64) (room : n.toNat ≤ fuel) :
     Wasm.run (fuel+3) source 0 st [.i64 acc, .i64 x, .i64 n] host =
@@ -92,6 +103,7 @@ theorem run (fuel : Nat) (n x acc : UInt64) (room : n.toNat ≤ fuel) :
 
 #print axioms native_path
 #print axioms tick
+#print axioms iterations_of_tick
 #print axioms iterations
 #print axioms run
 

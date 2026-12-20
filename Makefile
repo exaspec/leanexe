@@ -1570,11 +1570,26 @@ x86-mul-loop-proof: x86-mul-loop
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 1000000 7 9)" = 7000009
 	test "$$($(X86_MUL_LOOP)/mul mulLoop 3 18446744073709551615 4)" = 1
 
+.PHONY: x86-loop-call
+X86_LOOP_CALL := build/x86/loop-call
+x86-loop-call:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LoopCall DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_LOOP_CALL)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.LoopCall LeanExe.X86.LoopCall.source $(X86_LOOP_CALL)/loop.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_LOOP_CALL)/loop.wasm $(X86_LOOP_CALL)/loop.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_LOOP_CALL)/loop.wasm $(X86_LOOP_CALL)/checked.o
+	cmp $(X86_LOOP_CALL)/loop.o $(X86_LOOP_CALL)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_LOOP_CALL)/loop.o -o $(X86_LOOP_CALL)/loop
+	test "$$($(X86_LOOP_CALL)/loop loopCall 0 2 7)" = 7
+	test "$$($(X86_LOOP_CALL)/loop loopCall 1000000 7 9)" = 7000009
+	test "$$($(X86_LOOP_CALL)/loop loopCall 3 18446744073709551615 4)" = 1
+
 # Validate native control and call windows and reject damaged displacements.
 .PHONY: x86-checked-cases
 x86-checked-cases:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.DoubleDet DirectX86.Madd DirectX86.MulLoop LeanExe.Encoding
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.DoubleDet DirectX86.LoopCall LeanExe.Encoding
 	$(X86_LEAN) --run x86/CheckedCases.lean
 
 # Require execution on every terminating word invocation, including native loops.
@@ -1835,7 +1850,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
-	$(MAKE) x86-checked-cases x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
+	$(MAKE) x86-checked-cases x86-loop-call x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

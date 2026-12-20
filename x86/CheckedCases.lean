@@ -1,5 +1,5 @@
 import DirectX86.ControlCompiler
-import DirectX86.MulLoop
+import DirectX86.LoopCall
 import DirectX86.DoubleDet
 import DirectX86.Madd
 import LeanExe.Encoding
@@ -25,7 +25,29 @@ private def dynamic : Wasm.Module :=
   let r := Region.iterate MulLoop.guardCode (.seq compare dec)
   {MulLoop.source with funcs := [{MulLoop.fn with body := r.program ++ MulLoop.suffix}]}
 
+private def moving (m : Wasm.Module) (expected : Nat) : IO Unit := do
+  let im ← checked m
+  let fn := m.funcs[1]!
+  unless combined fn && !im.verifyCall m 1 fn && (routed m im 1 fn).isSome do
+    throw (IO.userError "missing structured call proof")
+  let starts ← IO.ofExcept (boundaries im.code)
+  let mut seen := 0
+  for i in [im.entries[1]!:im.code.size] do
+    if starts[i]! && im.code[i]! == 0xe8 then
+      seen := seen + 1
+      if (flipCodeBit im (i+1)).checkExecution m then
+        throw (IO.userError s!"changed call target accepted at {i}")
+  unless seen == expected do throw (IO.userError s!"expected {expected} calls, found {seen}")
+
 def main : IO Unit := do
+  moving LoopCall.source 1
+  -- One call is in the guard. Both alternatives call with different operands.
+  let guardCode : Wasm.Program := [.constI64 0, .localGet 0, .constI64 1, .constI64 0, .call 0]
+  let choose := Region.branch [.localGet 1, .localGet 0] (.plain LoopCall.update)
+    (.plain [.localGet 2, .constI64 1, .localGet 0, .call 0, .localSet 2,
+      .localGet 0, .constI64 1, .subI64, .localSet 0])
+  let body := (Region.iterate guardCode choose).program ++ MulLoop.suffix
+  moving {LoopCall.source with funcs := [Madd.fn, {LoopCall.fn with body}]} 3
   let loop ← checked dynamic
   unless loop.dynamic 0 dynamic.funcs[0]! do throw (IO.userError "nested conditional rejected")
   let im ← checked MulLoop.source

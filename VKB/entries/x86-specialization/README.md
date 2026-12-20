@@ -249,3 +249,13 @@ round of targets, so there is no hypothesis that execution of a caller
 implies execution of itself. Apply
 `LeanExe.X86.Native.Control.Backed.refresh` across changes of frame to
 refresh the arbitrary scratch values for *all* reachable callees.
+
+When calls appear under a branch or loop, use
+`LeanExe.X86.Native.Control.Motion.append` to join balanced sequences
+and `LeanExe.X86.Native.Control.Motion.branch` or
+`LeanExe.X86.Native.Control.Motion.iterate` for the selected path.
+Reserve space for both alternatives up front. The invariant must track
+the low address across repeated writes in the callees.
+`LeanExe.X86.Native.Control.Motion.finish` uses the supplied terminating
+invocation to identify the result at the return site. Apply
+`LeanExe.X86.Link.movingCalls` to include the installed frame and return.

@@ -3,7 +3,7 @@ module
 public import DirectX86.ControlParse
 public import DirectX86.ControlExecution
 public import DirectX86.ControlCertified
-public import DirectX86.ControlGraph
+public import DirectX86.ControlMoving
 
 /-! A single executable check for every definition. Use a total proof
 when available. Otherwise recover a decomposition of the source and
@@ -45,12 +45,14 @@ def needsSeries (m : Module) (fn : Function) : Bool :=
           (Control.callParts child.body).isSome
 
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
-  if im.nested m i fn then
+  if Control.combined fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
+  else if im.nested m i fn then
     if needsSeries m fn then ManyCalls m im e pos i fn else OutOfLine m im e pos i fn
   else Execution m im.code im.entries e pos i fn
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
-  if (Control.callParts fn.body).isSome then
+  if Control.combined fn then (Control.routed m im i fn).isSome
+  else if (Control.callParts fn.body).isSome then
     if needsSeries m fn then Control.linked m im i fn else (Control.plan m im i fn).isSome
   else im.dynamic (m.imports.length+i) fn
 
@@ -82,17 +84,24 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
     | none => rfl
     | some t => simp [verifyCall, hasCallProof, sel] at total
   have valid := ((checkExecution_iff.mp ok).2 i fn lookup).resolve_left total
+  by_cases moving : Control.combined fn = true
+  · rw [fallback, ite_eq_left moving] at valid
+    simp only [contract, moving, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
+      ↓reduceIte]
+    exact movingCalls image same lookup (Option.get _ valid)
+  rw [fallback, ite_eq_right moving] at valid
+  simp only [contract, Bool.eq_false_iff.mpr moving, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   by_cases call : (Control.callParts fn.body).isSome = true
-  · simp only [fallback, call, ↓reduceIte] at valid
-    simp only [contract, nested, call, Bool.eq_false_iff.mpr total, Bool.not_false,
+  · simp only [call, ↓reduceIte] at valid
+    simp only [nested, call, Bool.eq_false_iff.mpr total, Bool.not_false,
       Bool.and_self, ↓reduceIte]
     by_cases more : needsSeries m fn = true
     · rw [ite_eq_left more] at valid ⊢
       exact Control.linked_ok image same lookup valid
     · rw [ite_eq_right more] at valid ⊢
       exact outOfLine image same lookup (Option.get _ valid)
-  rw [fallback, ite_eq_right call] at valid
-  simp only [contract, nested, Bool.eq_false_iff.mpr call, Bool.false_and, Bool.false_eq_true,
+  rw [ite_eq_right call] at valid
+  simp only [nested, Bool.eq_false_iff.mpr call, Bool.false_and, Bool.false_eq_true,
     ↓reduceIte]
   unfold dynamic at valid
   dsimp only at valid

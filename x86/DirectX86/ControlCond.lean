@@ -1,0 +1,78 @@
+module
+
+public import DirectX86.ControlMotion
+
+/-! If/else with two independently checked paths. The taken path skips
+the alternate using the installed displacement. Both paths rejoin with
+the stack balanced and with the parameters of the selected arm. -/
+
+@[expose] public section
+
+open X86 X86.User X86.Demo Wasm
+namespace LeanExe.X86.Native.Control
+open LeanExe.X86.Link LeanExe.X86.Loop LeanExe.X86.Slot LeanExe.X86.Dispatch
+
+theorem Motion.branch {m : Module} {im : Native.Image} {e : Disk}
+    {pos entry k n off check mid stop : Nat} {body : List UInt8}
+    {g yes no x lhs rhs : Program}
+    (guardRun : Motion m im e pos entry k n body off check 2 g x)
+    (room : k+1 < n)
+    (cmp : compareOK (Copy.window k body) check k = true)
+    (test : testOK (Copy.window k body) (check+33) k (mid+5) = true)
+    (left : Motion m im e pos entry k n body (check+33+16) mid 0 yes lhs)
+    (skip : jmpOK (Copy.window k body) mid stop = true)
+    (right : Motion m im e pos entry k n body (mid+5) stop 0 no rhs) :
+    Motion m im e pos entry k n body off stop 0 (choice g yes no) (x ++ (lhs ++ rhs)) := by
+  intro α host st fuel L a v ws ct av start
+  obtain ⟨args, arms⟩ := Available.split av
+  obtain ⟨yesSpace, noSpace⟩ := Available.split arms
+  cases fuel with
+  | zero =>
+    unfold choice
+    cases g <;> simp only [List.nil_append, List.cons_append] <;> simp only [exec, execOne.eq_def] <;>
+      exact fun h => False.elim (h rfl)
+  | succ fuel =>
+    refine guardRun.then_run ct args start ?_
+    intro gs c z atC
+    refine compare cmp room atC.here ?_
+    intro e y atE
+    let js := compared gs k
+    let flag := ge (gs k) (gs (k+1))
+    have flagEq : js k = flag.toUInt64 := by simp [js, flag, compared, put]
+    have restored : arguments k js = arguments k gs := Linear.arguments_keep (Nat.le_refl _)
+    apply Follows.single
+    refine conditional (x := flag) (vs := []) rfl ?_
+    refine .more (LeanExe.X86.Native.Control.branch atE.1 (by omega : k < n) flagEq test) ?_
+    rintro r j ⟨atR, keeps, rfl⟩
+    have old := move ct atC atE
+    apply Path.done
+    apply block
+    change Follows L.X (exec fuel m st (frame k 0 gs) (if flag ≠ 0 then yes else no) host)
+      (Finished (L.ready entry k n body 0 stop st) ∘ leave 0 []) r j
+    have restore : frame k 0 gs = frame k 0 js := by simp [frame, Linear.values, restored]
+    rw [restore]
+    by_cases zero : flag = 0
+    · rw [ite_eq_left zero] at atR
+      rw [ite_eq_right (not_not.mpr zero)]
+      refine (right ct noSpace (move ct old ⟨atR, keeps, .refl⟩)).bind ?_
+      intro out b w post
+      cases out with
+      | Fallthrough =>
+        obtain ⟨rfl, us, rfl, atB⟩ := post
+        exact .done ⟨rfl, us, rfl, atB⟩
+      | _ => exact False.elim post
+    · rw [ite_eq_right zero] at atR
+      rw [ite_eq_left zero]
+      refine (left ct yesSpace (move ct old ⟨atR, keeps, .refl⟩)).bind ?_
+      intro out b w post
+      cases out with
+      | Fallthrough =>
+        obtain ⟨rfl, us, rfl, atB⟩ := post
+        refine .more (jump atB.here skip) ?_
+        rintro l q ⟨land, regs, rfl⟩
+        exact .done ⟨rfl, us, rfl, move ct atB ⟨land, fun _ _ _ => by rw [regs], .refl⟩⟩
+      | _ => exact False.elim post
+
+#print axioms Motion.branch
+
+end LeanExe.X86.Native.Control

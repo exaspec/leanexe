@@ -583,8 +583,27 @@ stack pointer, remaining budget and the callee index. The client
 supplies mappings for those reservations, including each deeper call
 with its own stack pointer and reduced balance. Each return restores
 the previous balance. The graph rule applies to straight-line word
-sequences with direct calls. Cycles and calls inside loops still need
-other proofs.
+sequences with direct calls.
+
+### Calls inside control flow
+
+[MovingCalls](../x86/DirectX86/ControlMoving.lean) applies to a structured
+caller with calls in conditions, either arm of an if, a loop body or its
+continuation. [The planner](../x86/DirectX86/ControlRoute.lean) checks both
+branch destinations, including paths skipped by a particular invocation.
+It lists every possible direct target in `Control.sites`. Supply stack
+space and budget for those targets. An iteration can reuse that space
+after each return. The current graph rule requires each child to have a
+total proof or a straight-line sequence of calls to earlier proved targets.
+Cyclic graphs and calls to dynamically looping children are outside that rule.
+
+Run `make x86-loop-call` for [loopCall](../x86/DirectX86/LoopCall.lean).
+Its Wasm theorem gives `acc + n*x` modulo 2⁶⁴ for arbitrary inputs.
+The target compares the checked and ordinary objects and runs the linked
+program. There is a CALL at 0x1a1 and a jump from 0x20b to 0x10c in
+the code section. `make x86-checked-cases` also tests calls in a loop
+guard and both arms of a nested conditional, including a displacement
+change at each site.
 
 Run `make x86-double-det-proof` to check the two calls in
 [doubleDet](../x86/DirectX86/DoubleDetFile.lean). The proof compares the
@@ -1754,6 +1773,7 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
+| `x86-loop-call` | Compile a native loop with a multiply-add call on each iteration |
 | `x86-double-det-proof` | Prove the linked caller across two native calls and reuse of the lower stack |
 | `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |
 | `x86-mul-loop-proof` | Linked multiply-add with an input-dependent native loop |

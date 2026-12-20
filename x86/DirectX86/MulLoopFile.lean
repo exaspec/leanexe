@@ -56,7 +56,8 @@ theorem installed : ∃ code, locate obj exe .code = some code ∧
   cases table
   have call := calls 0 fn rfl
   have plain : (Control.callParts fn.body).isSome = false := rfl
-  simp only [Image.contract, Image.nested, plain, Bool.false_and, Bool.false_eq_true,
+  have simple : Control.combined fn = false := by decide +kernel
+  simp only [Image.contract, simple, Image.nested, plain, Bool.false_and, Bool.false_eq_true,
     ↓reduceIte] at call
   exact ⟨code, loc, call.stack native_path⟩
 

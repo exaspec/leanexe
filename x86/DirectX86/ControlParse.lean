@@ -109,14 +109,36 @@ def parse : Nat → (p : Program) → Option (Split p)
       return ⟨.seq (.branch g l r pred) t, q, by
         rw [eq, h, check, left, right, suffix]
         simp only [Region.program, choice, List.length_nil, List.append_assoc, List.cons_append, List.nil_append]⟩
+    | .loop 0 0 code [] [] :: tail =>
+      match last : code.reverse with
+      | .br_if 0 :: op :: rev =>
+        let ⟨pred, check⟩ ← Condition.read op
+        let ⟨body, .word test, source⟩ ← parse d rev.reverse | none
+        let ⟨t, q, suffix⟩ ← parse d tail
+        return ⟨.seq (.plain g) (.seq (.repeatWhile body test pred) t), q, by
+          have parts : code = (body.program ++ test) ++ [pred.op, .br_if 0] := by
+            have split : code = rev.reverse ++ [op, .br_if 0] := by
+              simpa only [List.reverse_reverse, List.reverse_cons, List.append_assoc,
+                List.cons_append, List.nil_append] using congrArg List.reverse last
+            rw [split, source, check]
+            rfl
+          rw [eq, h, parts, suffix]
+          simp only [Region.program, postLoop, List.append_assoc, List.cons_append, List.nil_append]⟩
+      | _ => none
     | .block 0 0 [.loop 0 0 body [] []] [] [] :: tail =>
-      let ⟨guardCode, update, pred, dec⟩ ← splitLoop body
-      let ⟨u, up⟩ := (← parse d update).all
       let ⟨t, q, suffix⟩ ← parse d tail
-      return ⟨.seq (.plain g) (.seq (.iterate guardCode u pred) t), q, by
-        rw [eq, h, dec, up, suffix]
-        simp only [Region.program, whileLT, cycle, List.append_assoc, List.cons_append,
-          List.nil_append]⟩
+      match splitLoop body with
+      | some ⟨guardCode, update, pred, dec⟩ =>
+        let ⟨u, up⟩ := (← parse d update).all
+        return ⟨.seq (.plain g) (.seq (.iterate guardCode u pred) t), q, by
+          rw [eq, h, dec, up, suffix]
+          simp only [Region.program, whileLT, cycle, List.append_assoc, List.cons_append,
+            List.nil_append]⟩
+      | none =>
+        let ⟨u, up⟩ := (← parse d [.loop 0 0 body [] []]).all
+        return ⟨.seq (.plain g) (.seq (.scope u) t), q, by
+          rw [eq, h, up, suffix]
+          simp only [Region.program, List.append_assoc, List.cons_append, List.nil_append]⟩
     | .block 0 0 inner [] [] :: tail => do
       let ⟨t, q, suffix⟩ ← parse d tail
       let ⟨start, after, pieces⟩ := runParts inner

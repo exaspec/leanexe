@@ -459,6 +459,14 @@ jumps back with `br 0`. Guards and updates may write both parameters
 and locals. The route checker covers one i64 result and up to 64 i64
 parameters and locals in total.
 
+A [bottom-tested loop](../x86/DirectX86/ControlRepeat.lean) can instead
+end with a comparison and `br_if 0`. It executes its body before the
+first test. The body may contain balanced regions and calls. The
+[native loop proof](../x86/DirectX86/ControlRepeatPath.lean) reestablishes
+the loop invariant on the taken back edge and resumes after the jump
+on the untaken edge. The proof uses source fuel to justify induction.
+The native code has no fixed trip limit.
+
 For a function with three arguments and two locals, the caller supplies
 three words. The callee copies them to slots 0 through 2, initializes
 slots 3 and 4 to zero, and uses slot 5 for the first operand and the

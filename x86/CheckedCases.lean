@@ -287,7 +287,31 @@ private def carryCases : IO Unit := do
       if (flipCodeBit im i).checkExecution m then
         throw (IO.userError "changed result source, destination or target accepted")
 
+private def repeatCases : IO Unit := do
+  let test : Wasm.Program := [.localGet 0, .constI64 0]
+  let loop := Region.repeatWhile (.plain LoopCall.update) test (.binary .ne)
+  let guarded := Region.guarded [.localGet 1] (.plain LoopCall.update) .zero
+  let guardedLoop := Region.repeatWhile guarded test (.binary .ne)
+  for reg in [loop, .scope loop, guardedLoop] do
+    let fn := {LoopCall.fn with body := reg.program ++ MulLoop.suffix}
+    let m := {LoopCall.source with funcs := [Madd.fn, fn]}
+    let im ← checked m
+    unless (routed m im 1 fn).isSome do
+      throw (IO.userError "bottom-tested loop not checked")
+    let starts ← IO.ofExcept (boundaries im.code)
+    let mut back := 0
+    for i in [im.entries[1]!:im.code.size] do
+      if starts[i]! && im.code[i]! == 0xe9 && im.code[i+4]! >= 0x80 then
+        back := back+1
+        if (flipCodeBit im (i+1)).checkExecution m then
+          throw (IO.userError "changed back edge accepted")
+    unless back == 1 do throw (IO.userError "missing bottom-of-loop back edge")
+  let leaf := Region.repeatWhile (.plain MulLoop.update) test (.binary .ne)
+  let plain := {MulLoop.fn with body := leaf.program ++ MulLoop.suffix}
+  discard <| checked {MulLoop.source with funcs := [plain]}
+
 def main : IO Unit := do
+  repeatCases
   carryCases
   guardedCases
   labelCases

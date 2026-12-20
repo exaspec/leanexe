@@ -16,6 +16,7 @@ def Region.segments : Region → Program
   | .iterate g update _ => g ++ update.segments
   | .scope inner => inner.segments
   | .guarded g inner _ => g ++ inner.segments
+  | .repeatWhile body g _ => body.segments ++ g
   | .branch g l r _ => g ++ (l.segments ++ r.segments)
 
 def Output.segments : Output → Program
@@ -37,7 +38,7 @@ def hasCalls (p : Program) := p.any fun i => match i with
   | _ => false
 
 def Region.usesLabels : Region → Bool
-  | .scope _ | .guarded .. => true
+  | .scope _ | .guarded .. | .repeatWhile .. => true
   | .plain _ => false
   | .iterate _ r _ => r.usesLabels
   | .branch _ l r _ | .seq l r => l.usesLabels || r.usesLabels

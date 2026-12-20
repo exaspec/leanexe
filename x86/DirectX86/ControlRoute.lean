@@ -4,6 +4,7 @@ public import DirectX86.ControlPartial
 public import DirectX86.ControlIterate
 public import DirectX86.ControlScope
 public import DirectX86.ControlGuardPath
+public import DirectX86.ControlRepeatPath
 public import DirectX86.ControlFlatRoute
 
 /-! Validate a structured caller with potentially different call sites
@@ -105,6 +106,20 @@ def route (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List 
         obtain ⟨guardSafe, path⟩ := a.sound deps.split.1
         obtain ⟨update, resume⟩ := b.sound deps.split.2
         exact ⟨guardSafe.guarded update, path.guarded room cmp test exit resume⟩⟩
+    else none
+  | .repeatWhile inside g pred, off => do
+    let text := Copy.window arity body k
+    let update ← route m im entry arity k n body inside off
+    let guardCode ← stage m im entry arity k n body update.last pred.height g
+    let a := update.append guardCode
+    let cond := a.last+pred.size
+    if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧ testOK text cond k (cond+21) ∧
+        jmpOK text (cond+16) off then
+      return ⟨cond+21, Flat.repeatWhile (pred := pred) a.uniform, by
+        intro e pos lim deps
+        obtain ⟨room, cmp, test, restart⟩ := ok
+        obtain ⟨safe, path⟩ := a.sound deps
+        exact ⟨safe.repeatWhile, path.repeatWhile room cmp test restart⟩⟩
     else none
   | .iterate g r pred, off => do
     let text := Copy.window arity body k

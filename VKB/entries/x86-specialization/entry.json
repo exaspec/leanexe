@@ -65,6 +65,8 @@
     "x86/DirectX86/ControlScope.lean": ["LeanExe.X86.Native.Control.Settles.scope", "LeanExe.X86.Native.Control.Delivers.scope"],
     "x86/DirectX86/ControlGuarded.lean": ["LeanExe.X86.Native.Control.Safe.scope", "LeanExe.X86.Native.Control.Motion.scope", "LeanExe.X86.Native.Control.Safe.guarded"],
     "x86/DirectX86/ControlGuardPath.lean": ["LeanExe.X86.Native.Control.Motion.guarded"],
+    "x86/DirectX86/ControlRepeat.lean": ["LeanExe.X86.Native.Control.Safe.repeatWhile", "LeanExe.X86.Native.Control.postStep", "LeanExe.X86.Native.Control.postSafe"],
+    "x86/DirectX86/ControlRepeatPath.lean": ["LeanExe.X86.Native.Control.Motion.repeatWhile"],
     "x86/DirectX86/ControlDepth.lean": ["LeanExe.X86.Native.Control.Depth.descend"],
     "x86/DirectX86/ControlCycle.lean": ["LeanExe.X86.Native.Control.readyAtDepth", "LeanExe.X86.Native.Control.recursiveCalls"],
     "x86/DirectX86/ControlLinked.lean": ["LeanExe.X86.Link.linkedFrame"],

@@ -14,20 +14,20 @@ namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Loop LeanExe.X86.Slot LeanExe.X86.Dispatch
 
 theorem Motion.choose {rs : List ValueType} {pred : Condition} {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
-    {pos entry k n off check mid : Nat} {body : List UInt8}
+    {pos entry arity k n off check mid : Nat} {body : List UInt8}
     {g yes no x : Program}
-    (guardRun : Motion m im e pos entry k n body off check pred.height g x lim)
+    (guardRun : Motion m im e pos entry arity k n body off check pred.height g x lim)
     (room : k+pred.lastSlot < n)
-    (cmp : pred.check (Copy.window k body) check k = true)
-    (test : testOK (Copy.window k body) (check+pred.size) k (mid+5) = true)
+    (cmp : pred.check (Copy.window arity body k) check k = true)
+    (test : testOK (Copy.window arity body k) (check+pred.size) k (mid+5) = true)
     {α : Type} {host : HostEnv α} {st : Store α} {fuel : Nat} {L : Placement}
     {a : IntRegs} {v : MachineView} {ws : Words} {Q : Post α}
-    (limit : lim.allows fuel) (ct : L.valid entry k n body)
-    (args : L.reserved m im e pos x lim) (start : L.atPC entry k n body ws off a v)
+    (limit : lim.allows fuel) (ct : L.valid entry arity k n body)
+    (args : L.reserved m im e pos x lim) (start : L.atPC entry arity k n body ws off a v)
     (left : ∀ {f b w vs}, lim.allows f →
-      L.atPC entry k n body vs (check+pred.size+16) b w →
+      L.atPC entry arity k n body vs (check+pred.size+16) b w →
       Follows L.X (exec f m st (frame k 0 vs) yes host) (Q ∘ leave rs.length []) b w)
-    (right : ∀ {f b w vs}, lim.allows f → L.atPC entry k n body vs (mid+5) b w →
+    (right : ∀ {f b w vs}, lim.allows f → L.atPC entry arity k n body vs (mid+5) b w →
       Follows L.X (exec f m st (frame k 0 vs) no host) (Q ∘ leave rs.length []) b w) :
     Follows L.X (exec fuel m st (frame k 0 ws) (choice g yes no pred rs) host) Q a v := by
   cases fuel with
@@ -64,16 +64,16 @@ theorem Motion.choose {rs : List ValueType} {pred : Condition} {lim : Depth} {m 
       exact left (Depth.down limit (Nat.le_succ _)) (move ct old ⟨atR, keeps, .refl⟩)
 
 theorem Motion.branch {rs : List ValueType} {pred : Condition} {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
-    {pos entry k n off check mid stop : Nat} {body : List UInt8}
+    {pos entry arity k n off check mid stop : Nat} {body : List UInt8}
     {g yes no x lhs rhs : Program}
-    (guardRun : Motion m im e pos entry k n body off check pred.height g x lim)
+    (guardRun : Motion m im e pos entry arity k n body off check pred.height g x lim)
     (room : k+pred.lastSlot < n)
-    (cmp : pred.check (Copy.window k body) check k = true)
-    (test : testOK (Copy.window k body) (check+pred.size) k (mid+5) = true)
-    (left : Motion m im e pos entry k n body (check+pred.size+16) mid rs.length yes lhs lim)
-    (skip : jmpOK (Copy.window k body) mid stop = true)
-    (right : Motion m im e pos entry k n body (mid+5) stop rs.length no rhs lim) :
-    Motion m im e pos entry k n body off stop rs.length (choice g yes no pred rs) (x ++ (lhs ++ rhs)) lim := by
+    (cmp : pred.check (Copy.window arity body k) check k = true)
+    (test : testOK (Copy.window arity body k) (check+pred.size) k (mid+5) = true)
+    (left : Motion m im e pos entry arity k n body (check+pred.size+16) mid rs.length yes lhs lim)
+    (skip : jmpOK (Copy.window arity body k) mid stop = true)
+    (right : Motion m im e pos entry arity k n body (mid+5) stop rs.length no rhs lim) :
+    Motion m im e pos entry arity k n body off stop rs.length (choice g yes no pred rs) (x ++ (lhs ++ rhs)) lim := by
   intro α host st fuel L a v ws limit ct av start
   obtain ⟨args, arms⟩ := Available.split av
   obtain ⟨yesSpace, noSpace⟩ := Available.split arms

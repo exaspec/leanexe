@@ -319,3 +319,5 @@ the number of words available at the call site. Even when a call
 consumes no words, its result occupies the first slot above the live stack.
 
 Use the uniformity proof in the checked route to transport an interpreter execution from separate parameter and local lists to one list of frame words. [The packing proof](../../../x86/DirectX86/ControlFlat.lean) handles writes on both sides of the split. Its [loop rule](../../../x86/DirectX86/ControlFlatScope.lean) includes fuel exhaustion. This property concerns interpreter states. Entry code must still establish the initial word values.
+
+For a routed function with extra i64 locals, use the parameter count for the argument vector and the sum of parameter and local counts for the first operand and result. [The zeroing rule](../../../x86/DirectX86/ControlInitialize.lean) establishes initial values from arbitrary scratch contents. [The packed invocation rule](../../../x86/DirectX86/ControlPacked.lean) preserves the caller's operand suffix. Use the packed delivery theorem with a path starting after the zeroing stores. A jump to the result copy still uses the end of the whole body, which includes those stores.

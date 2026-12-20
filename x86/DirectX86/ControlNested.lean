@@ -15,22 +15,22 @@ open LeanExe.X86.Native LeanExe.X86.Dispatch LeanExe.X86.Slot LeanExe.X86.Loop
 open LeanExe.X86.FrameEntry LeanExe.X86.Budget LeanExe.X86.Native.FrameContract
 
 theorem invokeNestedPath {fn : Wasm.Function} {extra : Nat} {low : U64} {y : UInt64}
-    {X : Setting} {a : IntRegs} {v : MachineView} {start k n m size charge : Nat}
+    {X : Setting} {a : IntRegs} {v : MachineView} {start k r n m size charge : Nat}
     {sp base p q balance : U64} {caller args scratch : Words}
     {guardBytes reserve body restore : List UInt8}
     (h : FrameContract fn extra size charge guardBytes reserve restore)
     (policy : restartSafe X.config) (enough : charge ≤ balance.toNat)
     (l : Layout X a v start k n m size sp base p q balance caller args scratch
-      guardBytes reserve body restore)
-    (checks : Checks k) (params : k ≤ m) (space : 0 < m) (room : k < n)
+      guardBytes reserve body restore r)
+    (checks : Checks k r) (params : k ≤ m) (space : 0 < m) (room : r < n) (slotsFit : k ≤ r)
     (below : stop start k body + 21 ≤ low.toNat) (depth : low.toNat ≤ base.toNat)
     (vec : q.toNat + 8*m ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat)
     (eval : ∀ b w,
-      At X (start+38) (window k body) base n (placed scratch args k) (15*k) b w →
+      At X (start+38) (window k body r) base n (placed scratch args k) (15*k) b w →
       b.gpr.get .r12 = a.gpr.get .rdi →
       Field X w p (balance - Bits.ofNat 64 charge) →
       Outside X base n (activeView v a sp p balance charge) w →
-      Path X (fun d z => ∃ us, us k = y ∧ NestedResult X b w start k n body low base p
+      Path X (fun d z => ∃ us, us r = y ∧ NestedResult X b w start k n body low base p
         (balance - Bits.ofNat 64 charge) us d z) b w) :
     Path X (Success X a v (caller 2).toBitVec p q balance low sp m args y) a v := by
   have len : (restore.map UInt8.toBitVec).length = 21 := by rw [h.refund]; rfl
@@ -41,7 +41,7 @@ theorem invokeNestedPath {fn : Wasm.Function} {extra : Nat} {low : U64} {y : UIn
   have fieldVec := l.vectorField
   have fieldSp := l.fieldFrame
   have separate := l.entry.separate
-  have text : start+38 + (window k body).length ≤ stop start k body := by
+  have text : start+38 + (window k body r).length ≤ stop start k body := by
     rw [windowLength, stop, exitOffset]
     omega
   refine .more (h.admitted policy enough l.entry) ?_
@@ -51,9 +51,9 @@ theorem invokeNestedPath {fn : Wasm.Function} {extra : Nat} {low : U64} {y : UIn
     simp [regs, allocated, Table.get_set, l.alloc]
   have src : b.gpr.get .rsi = q := by simp [regs, allocated, Table.get_set, l.pointer]
   have resultPtr : b.gpr.get .r13 = q := by simp [regs, allocated, Table.get_set, l.pointer]
-  have atCopy : At X (start+38) (window k body) base n scratch 0 b
+  have atCopy : At X (start+38) (window k body r) base n scratch 0 b
       (activeView v a sp p balance charge) := ⟨rip, rsp, frame⟩
-  refine (path_of_reaches (arguments k checks.inputs params (Nat.le_of_lt room) vector atCopy
+  refine (path_of_reaches (arguments k checks.inputs params (slotsFit.trans (Nat.le_of_lt room)) vector atCopy
     (by omega) src _ rfl)).bind ?_
   rintro c u ⟨atBody, keep, pre⟩
   have instanceReg : c.gpr.get .r12 = a.gpr.get .rdi := by
@@ -66,7 +66,7 @@ theorem invokeNestedPath {fn : Wasm.Function} {extra : Nat} {low : U64} {y : UIn
       (saved a caller) (activeView v a sp p balance charge) :=
     ⟨savedCells.apart, by omega, savedCells.aligned, savedCells.room, exitCode, savedCells.data⟩
   have intact := untouched.cells savedExit (by omega) (by omega) (.inr stack) separate.symm
-  have slots : Cells X (start+38) (window k body) base n us z :=
+  have slots : Cells X (start+38) (window k body r) base n us z :=
     ⟨resultSlots.apart, frame.before, frame.aligned, frame.room, vecNow.text, resultSlots.data⟩
   let preBytes := (argumentsBytes k).map UInt8.toBitVec ++ body.map UInt8.toBitVec
   have width : preBytes.length = 15*k + body.length := by simp [preBytes, argLength]

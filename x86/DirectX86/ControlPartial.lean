@@ -17,7 +17,7 @@ def ReadyTargets (m : Module) (im : Image) (e : Disk) (pos : Nat) (p : Program) 
   ∀ j fn, .call (m.imports.length+j) ∈ p → m.funcs[j]? = some fn → lim.live →
     Usable m im e pos j fn lim.child ∧ Returns m (m.imports.length+j) fn.numParams lim.child
 
-variable {lim : Depth} {m : Module} {im : Image} {e : Disk} {pos entry k n off height want last : Nat}
+variable {lim : Depth} {m : Module} {im : Image} {e : Disk} {pos entry arity k n off height want last : Nat}
     {body : List UInt8} {prog x y : Program}
 
 theorem ReadyTargets.split (h : ReadyTargets m im e pos (x ++ y) lim) :
@@ -42,12 +42,12 @@ private theorem resumePartial {α : Type} {st : Store α} {host : HostEnv α}
   rw [slot_result, frame, slot_args, exec, execOne.eq_def]
   simp only [eq]
 
-theorem Series.partialRun (s : Series m im entry k n body want last off height prog)
+theorem Series.partialRun (s : Series m im entry arity k n body want last off height prog)
     (targets : ReadyTargets m im e pos prog lim)
     {α : Type} {host : HostEnv α} {st : Store α} {fuel : Nat} {ws : Words}
     (limit : lim.allows fuel) (ends : exec fuel m st (frame k height ws) prog host ≠ .OutOfFuel) :
     ∃ vs, exec fuel m st (frame k height ws) prog host = .Fallthrough st (frame k want vs) ∧
-      SegmentRun m im e pos entry k n body last off prog ws vs lim := by
+      SegmentRun m im e pos entry arity k n body last off prog ws vs lim := by
   induction s generalizing ws with
   | @done off height pre eff source result bytes finish =>
     obtain ⟨vs, last⟩ := Linear.analyze_ok m source ws

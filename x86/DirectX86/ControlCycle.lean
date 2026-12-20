@@ -51,7 +51,7 @@ theorem readyAtDepth (image : compile m = .ok im)
     · let plan := Option.get _ (allBodies.body ok lookup total)
       have deps := ih (sites f)
       have exec := movingCallsOfTargets image same lookup plan deps
-      exact ⟨exec.usable total, Settles.returns (plan.run deps).1 lookup plan.locals plan.results⟩
+      exact ⟨exec.usable total, Settles.packed_returns (plan.run deps).1 lookup plan.locals plan.uniform plan.results⟩
 
 theorem recursiveCalls (image : compile m = .ok im)
     (same : im.code.data.toList = e.bytes pos im.code.size)

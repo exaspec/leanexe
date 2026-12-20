@@ -47,14 +47,14 @@ open X86 X86.User X86.Demo
 namespace LeanExe.X86.Link
 open LeanExe.X86.Native LeanExe.X86.Dispatch LeanExe.X86.Slot
 
-def checkFlow (text : ByteArray) (entries : Array Nat) (idx k n : Nat) (body : List UInt8) : Bool :=
+def checkFlow (text : ByteArray) (entries : Array Nat) (idx k n : Nat) (body : List UInt8) (resultSlot : Nat := k) : Bool :=
   match entries[idx]? with
   | some off =>
     let stop := entries[idx+1]?.getD text.size
-    let bytes := argumentsBytes k ++ (body ++ Copy.normalBytes k)
+    let bytes := argumentsBytes k ++ (body ++ Copy.normalBytes resultSlot)
     off + (exitAt k body + 21) == stop &&
-      readWord text (off+34) / 8 == n && k < n &&
-      (List.range k).all Copy.checkArg && Copy.checkResult k &&
+      readWord text (off+34) / 8 == n && resultSlot < n &&
+      (List.range k).all Copy.checkArg && Copy.checkResult resultSlot &&
       ((text.extract (off+38) (off+38+bytes.length)).data.toList == bytes)
   | none => false
 

@@ -55,18 +55,18 @@ structure MappedCall (exe : Disk) (pos len size n : Nat) (X : Setting) (a : IntR
 
 def exitAt (k : Nat) (body : List UInt8) := 38 + exitOffset k body
 
-theorem MappedCall.layout {exe : Disk} {pos size n start k m : Nat}
+theorem MappedCall.layout {exe : Disk} {pos size n start k r m : Nat}
     {X : Setting} {a : IntRegs} {v : MachineView} {sp base p q balance : U64}
     {caller args scratch : Words} {body : List UInt8}
     (h : MappedCall exe pos (exitAt k body + 21) size n X a v start m sp base p q balance
       caller args scratch)
-    (matchCode : exe.codeSlice (pos+38) (window k body).length = window k body) :
+    (matchCode : exe.codeSlice (pos+38) (window k body r).length = window k body r) :
     Layout X a v start k n m size sp base p q balance caller args scratch
-      (exe.bytes pos 17) (exe.bytes (pos+17) 21) body (exe.bytes (pos + exitAt k body) 21) := by
+      (exe.bytes pos 17) (exe.bytes (pos+17) 21) body (exe.bytes (pos + exitAt k body) 21) r := by
   have frame := h.frame.before
   have vector := h.vector.before
   rw [Disk.codeSliceLength] at frame vector
-  have sizeOK : 38 + (window k body).length ≤ exitAt k body + 21 := by
+  have sizeOK : 38 + (window k body r).length ≤ exitAt k body + 21 := by
     rw [windowLength, exitAt, exitOffset]
     omega
   have offset : stop start k body = start + exitAt k body := by simp [stop, exitAt, Nat.add_assoc]

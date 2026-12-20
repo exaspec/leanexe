@@ -29,31 +29,31 @@ def directTarget (m : Module) (im : Image) (idx : Nat) : Option (DirectTarget m 
     return ⟨j, h, fn, lookup, target, dest⟩
   else none
 
-inductive Series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8)
+inductive Series (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8)
     (want last : Nat) :
     Nat → Nat → Program → Type where
   | done {off height p} (e : Linear.Effect)
       (source : Linear.analyze k n height p = some e)
       (result : e.height = want)
-      (bytes : sliceOK (Copy.window k body) off e.code = true)
+      (bytes : sliceOK (Copy.window arity body k) off e.code = true)
       (finish : off+e.code.length = last) :
-      Series m im entry k n body want last off height p
+      Series m im entry arity k n body want last off height p
   | step {off height p idx q} (e : Linear.Effect) (child : DirectTarget m im idx) (h : Nat)
       (source : Linear.analyze k n height p = some e)
       (args : e.height = h+child.fn.numParams)
       (fit : k+h+max child.fn.numParams 1 ≤ n)
-      (bytes : sliceOK (Copy.window k body) off e.code = true)
-      (site : siteOK (Copy.window k body) (entry+38) (off+e.code.length)
-        child.target (k+h) (entry+exitAt k body) = true)
-      (tail : Series m im entry k n body want last (off+e.code.length+24) (h+1) q) :
-      Series m im entry k n body want last off height (p ++ .call idx :: q)
+      (bytes : sliceOK (Copy.window arity body k) off e.code = true)
+      (site : siteOK (Copy.window arity body k) (entry+38) (off+e.code.length)
+        child.target (k+h) (entry+exitAt arity body) = true)
+      (tail : Series m im entry arity k n body want last (off+e.code.length+24) (h+1) q) :
+      Series m im entry arity k n body want last off height (p ++ .call idx :: q)
 
-def series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) (want : Nat) :
+def series (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8) (want : Nat) :
     Nat → (off height : Nat) → (p : Program) →
-      Option {last // Nonempty (Series m im entry k n body want last off height p)}
+      Option {last // Nonempty (Series m im entry arity k n body want last off height p)}
   | 0, _, _, _ => none
   | fuel+1, off, height, p => do
-    let text := Copy.window k body
+    let text := Copy.window arity body k
     let ⟨pre, rest, eq⟩ := parts p
     let ⟨e, source⟩ ← (Linear.analyze k n height pre).attach
     let next := off+e.code.length
@@ -69,8 +69,8 @@ def series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) (want
       let count := child.fn.numParams
       let h := e.height - count
       if ok : e.height = h+count ∧ k+h+max count 1 ≤ n ∧ sliceOK text off e.code ∧
-          siteOK text (entry+38) next child.target (k+h) (entry+exitAt k body) then
-        let ⟨last, tail⟩ ← series m im entry k n body want fuel (next+24) (h+1) q
+          siteOK text (entry+38) next child.target (k+h) (entry+exitAt arity body) then
+        let ⟨last, tail⟩ ← series m im entry arity k n body want fuel (next+24) (h+1) q
         return ⟨last, by
           rw [eq, split]
           obtain ⟨args, fit, bytes, site⟩ := ok

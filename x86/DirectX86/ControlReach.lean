@@ -51,7 +51,7 @@ theorem rounds_ok (image : compile m = .ok im)
     let plan := Option.get _ valid
     have targets := ih.ready prev
     have run := movingCallsOfTargets image same lookup plan targets
-    exact ⟨run.usable total, Settles.returns (plan.run targets).1 lookup plan.locals plan.results⟩
+    exact ⟨run.usable total, Settles.packed_returns (plan.run targets).1 lookup plan.locals plan.uniform plan.results⟩
 
 #print axioms rounds_ok
 

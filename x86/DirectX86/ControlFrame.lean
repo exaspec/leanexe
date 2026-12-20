@@ -29,7 +29,7 @@ theorem invokePath {fn : Wasm.Function} {extra : Nat} {y : UInt64}
     (checks : Checks k) (params : k ≤ m) (space : 0 < m) (room : k < n)
     (run : BodyPath X start k n base (placed scratch args k) body y) :
     Path X (Success X a v (caller 2).toBitVec p q balance base sp m args y) a v := by
-  refine invokeNestedPath h policy enough l checks params space room l.codeFrame
+  refine invokeNestedPath h policy enough l checks params space room (Nat.le_refl _) l.codeFrame
     (Nat.le_refl _) l.vectorStack ?_
   intro b w init _ funds _
   refine (run b w init).bind ?_

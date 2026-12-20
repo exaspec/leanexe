@@ -15,19 +15,19 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 
-structure Route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
+structure Route (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8)
     (off height : Nat) (prog calls : Program) where
   last : Nat
   uniform : Flat.Uniform prog
   sound : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos calls lim →
-    Safe m k height prog lim ∧ Motion m im e pos entry k n body off last height prog calls lim
+    Safe m k height prog lim ∧ Motion m im e pos entry arity k n body off last height prog calls lim
 
-variable {m : Module} {im : Native.Image} {entry k n : Nat} {body : List UInt8}
+variable {m : Module} {im : Native.Image} {entry arity k n : Nat} {body : List UInt8}
 
-def stage (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
+def stage (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8)
     (off height : Nat) (p : Program) :
-    Option (Route m im entry k n body off height p p) := do
-  let ⟨last, s⟩ ← series m im entry k n body height (p.length+1) off 0 p
+    Option (Route m im entry arity k n body off height p p) := do
+  let ⟨last, s⟩ ← series m im entry arity k n body height (p.length+1) off 0 p
   return ⟨last, s.elim (fun proof => Flat.series proof), by
     intro e pos lim targets
     obtain ⟨proof⟩ := s
@@ -43,9 +43,9 @@ def stage (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
       exact .done ⟨rfl, us, rfl, final⟩⟩
 
 def Route.append {p q x y : Program} {off height : Nat}
-    (left : Route m im entry k n body off 0 p x)
-    (right : Route m im entry k n body left.last height q y) :
-    Route m im entry k n body off height (p ++ q) (x ++ y) :=
+    (left : Route m im entry arity k n body off 0 p x)
+    (right : Route m im entry arity k n body left.last height q y) :
+    Route m im entry arity k n body off height (p ++ q) (x ++ y) :=
   ⟨right.last, Flat.append left.uniform right.uniform, by
     intro e pos lim h
     obtain ⟨a, b⟩ := left.sound h.split.1
@@ -53,11 +53,11 @@ def Route.append {p q x y : Program} {off height : Nat}
     exact ⟨a.append c, Motion.append b d⟩⟩
 
 def Route.join (rs : List ValueType) {off : Nat} {pred : Condition} {g p q x y : Program}
-    (a : Route m im entry k n body off pred.height g g)
-    (b : Route m im entry k n body (a.last+pred.size+16) rs.length p x)
-    (c : Route m im entry k n body (b.last+5) rs.length q y) :
-    Option (Route m im entry k n body off rs.length (choice g p q pred rs) (g ++ (x ++ y))) := do
-  let text := Copy.window k body
+    (a : Route m im entry arity k n body off pred.height g g)
+    (b : Route m im entry arity k n body (a.last+pred.size+16) rs.length p x)
+    (c : Route m im entry arity k n body (b.last+5) rs.length q y) :
+    Option (Route m im entry arity k n body off rs.length (choice g p q pred rs) (g ++ (x ++ y))) := do
+  let text := Copy.window arity body k
   if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧
       testOK text (a.last+pred.size) k (b.last+5) ∧ jmpOK text b.last c.last then
     return ⟨c.last, Flat.choice (pred := pred) a.uniform b.uniform c.uniform, by
@@ -70,19 +70,19 @@ def Route.join (rs : List ValueType) {off : Nat} {pred : Condition} {g p q x y :
       exact ⟨safe.branch yes no, Motion.branch guardCode room cmp test thenPath skip elsePath⟩⟩
   else none
 
-def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8) :
+def route (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8) :
     (r : Region) → (off : Nat) →
-      Option (Route m im entry k n body off 0 r.program r.segments)
-  | .plain p, off => stage m im entry k n body off 0 p
+      Option (Route m im entry arity k n body off 0 r.program r.segments)
+  | .plain p, off => stage m im entry arity k n body off 0 p
   | .seq l r, off => do
-    let left ← route m im entry k n body l off
-    let right ← route m im entry k n body r left.last
+    let left ← route m im entry arity k n body l off
+    let right ← route m im entry arity k n body r left.last
     return left.append right
   | .iterate g r pred, off => do
-    let text := Copy.window k body
-    let a ← stage m im entry k n body off pred.height g
+    let text := Copy.window arity body k
+    let a ← stage m im entry arity k n body off pred.height g
     let cond := a.last+pred.size
-    let b ← route m im entry k n body r (cond+21)
+    let b ← route m im entry arity k n body r (cond+21)
     if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧ testOK text cond k (cond+21) ∧
         jmpOK text (cond+16) (b.last+5) ∧ jmpOK text b.last off then
       return ⟨b.last+5, Flat.iterate pred a.uniform b.uniform, by
@@ -94,45 +94,45 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
         exact ⟨safe.iterate step, Motion.iterate guardCode room cmp test exit update back⟩⟩
     else none
   | .branch g l r pred, off => do
-    let a ← stage m im entry k n body off pred.height g
-    let b ← route m im entry k n body l (a.last+pred.size+16)
-    let c ← route m im entry k n body r (b.last+5)
+    let a ← stage m im entry arity k n body off pred.height g
+    let b ← route m im entry arity k n body l (a.last+pred.size+16)
+    let c ← route m im entry arity k n body r (b.last+5)
     Route.join [] (pred := pred) a b c
 
-structure OutputRoute (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
+structure OutputRoute (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8)
     (off depth : Nat) (prog calls : Program) where
   last : Nat
   uniform : Flat.Uniform prog
   sound : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos calls lim →
-    Settles m k depth prog lim ∧ Delivers m im e pos entry k n body off last depth prog calls lim
+    Settles m k depth prog lim ∧ Delivers m im e pos entry arity k n body off last depth prog calls lim
 
 def leaves (depth : Nat) : (op : Instruction) → Option (PLift (op = .ret ∨ op = .br depth))
   | .ret => some ⟨.inl rfl⟩
   | .br i => if h : i = depth then some ⟨.inr (by rw [h])⟩ else none
   | _ => none
 
-def routeOutput (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8) :
+def routeOutput (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8) :
     (t : Output) → (off depth : Nat) →
-      Option (OutputRoute m im entry k n body off depth t.program t.segments)
+      Option (OutputRoute m im entry arity k n body off depth t.program t.segments)
   | .word p, off, _ => do
-    let a ← stage m im entry k n body off 1 p
+    let a ← stage m im entry arity k n body off 1 p
     return ⟨a.last, a.uniform, by
       intro e pos lim deps
       obtain ⟨safe, path⟩ := a.sound deps
       exact ⟨safe.settles, path.delivers⟩⟩
   | .exit p op _, off, depth => do
-    let a ← stage m im entry k n body off 1 p
+    let a ← stage m im entry arity k n body off 1 p
     let ⟨transfer⟩ ← leaves depth op
     if ok :
-        jmpOK (Copy.window k body) a.last (15*k+body.length) then
+        jmpOK (Copy.window arity body k) a.last (15*arity+body.length) then
       return ⟨a.last+5, Flat.exit a.uniform transfer, by
         intro e pos lim deps
         obtain ⟨safe, path⟩ := a.sound deps
         exact ⟨safe.exit transfer, path.exit transfer ok⟩⟩
     else none
   | .after r t, off, depth => do
-    let head ← route m im entry k n body r off
-    let tail ← routeOutput m im entry k n body t head.last depth
+    let head ← route m im entry arity k n body r off
+    let tail ← routeOutput m im entry arity k n body t head.last depth
     return ⟨tail.last, Flat.append head.uniform tail.uniform, by
       intro e pos lim deps
       change ReadyTargets m im e pos (r.segments ++ t.segments) lim at deps
@@ -140,10 +140,10 @@ def routeOutput (m : Module) (im : Native.Image) (entry k n : Nat) (body : List 
       obtain ⟨c,d⟩ := tail.sound deps.split.2
       exact ⟨Settles.append a c, Delivers.append b d⟩⟩
   | .branch g pred l r, off, depth => do
-    let a ← stage m im entry k n body off pred.height g
-    let b ← routeOutput m im entry k n body l (a.last+pred.size+16) (depth+1)
-    let c ← routeOutput m im entry k n body r (b.last+5) (depth+1)
-    let text := Copy.window k body
+    let a ← stage m im entry arity k n body off pred.height g
+    let b ← routeOutput m im entry arity k n body l (a.last+pred.size+16) (depth+1)
+    let c ← routeOutput m im entry arity k n body r (b.last+5) (depth+1)
+    let text := Copy.window arity body k
     if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧
         testOK text (a.last+pred.size) k (b.last+5) ∧ jmpOK text b.last c.last then
       return ⟨c.last, Flat.choice (pred := pred) a.uniform b.uniform c.uniform, by

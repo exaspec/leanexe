@@ -11,18 +11,18 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 
-variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n off check last stop : Nat}
+variable {m : Module} {im : Native.Image} {e : Disk} {pos entry arity k n off check last stop : Nat}
     {body : List UInt8} {g p x y : Program}
 
 theorem Motion.iterate {pred : Condition} {lim : Depth}
-    (guardRun : Motion m im e pos entry k n body off check pred.height g x lim)
+    (guardRun : Motion m im e pos entry arity k n body off check pred.height g x lim)
     (room : k+pred.lastSlot < n)
-    (cmp : pred.check (Copy.window k body) check k = true)
-    (test : testOK (Copy.window k body) (check+pred.size) k (check+pred.size+21) = true)
-    (exit : jmpOK (Copy.window k body) (check+pred.size+16) stop = true)
-    (runs : Motion m im e pos entry k n body (check+pred.size+21) last 0 p y lim)
-    (restart : jmpOK (Copy.window k body) last off = true) :
-    Motion m im e pos entry k n body off stop 0 [whileLT g p pred] (x ++ y) lim := by
+    (cmp : pred.check (Copy.window arity body k) check k = true)
+    (test : testOK (Copy.window arity body k) (check+pred.size) k (check+pred.size+21) = true)
+    (exit : jmpOK (Copy.window arity body k) (check+pred.size+16) stop = true)
+    (runs : Motion m im e pos entry arity k n body (check+pred.size+21) last 0 p y lim)
+    (restart : jmpOK (Copy.window arity body k) last off = true) :
+    Motion m im e pos entry arity k n body off stop 0 [whileLT g p pred] (x ++ y) lim := by
   intro α host st fuel L a v ws limit ct av start
   obtain ⟨left, right⟩ := Available.split av
   apply Follows.single
@@ -32,7 +32,7 @@ theorem Motion.iterate {pred : Condition} {lim : Depth}
     unfold whileLT
     apply block
     apply Follows.single
-    let inv := L.ready entry k n body 0 off st
+    let inv := L.ready entry arity k n body 0 off st
     have initial : inv st (frame k 0 ws) a v :=
       ⟨rfl, ws, rfl, start⟩
     apply loop initial

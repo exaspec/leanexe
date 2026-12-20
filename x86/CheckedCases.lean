@@ -182,7 +182,47 @@ private def zeroArity : IO Unit := do
           throw (IO.userError "incorrect result slot accepted")
     unless sites == 1 do throw (IO.userError "missing zero-argument call")
 
+-- Read the first local before assigning it. Keep the second one live
+-- across every iteration, including a native call in the loop.
+private def localCases : IO Unit := do
+  let update : Wasm.Program := [.localGet 1, .constI64 1, .localGet 3, .call 0, .localSet 3,
+    .localGet 0, .constI64 1, .subI64, .localSet 0]
+  let body : Wasm.Program := [.localGet 2, .localSet 4] ++
+    (Region.loop MulLoop.guardCode update).program ++ [.localGet 3, .localGet 4, .addI64, .ret]
+  let fn := {LoopCall.fn with locals := [.i64, .i64], body}
+  let m := {LoopCall.source with funcs := [Madd.fn, fn]}
+  let im ← checked m
+  unless (routed m im 1 fn).isSome && !im.verifyCall m 1 fn do
+    throw (IO.userError "stack locals missing from loop")
+  let beginInit := im.entries[1]! + 38 + 15*fn.numParams
+  for i in [beginInit+2, beginInit+14, beginInit+18+2, beginInit+18+14, im.code.size-60+4] do
+    if (flipCodeBit im i).checkExecution m then
+      throw (IO.userError s!"changed initializer or result displacement accepted at {i}")
+  let recursiveBody : Wasm.Program := [.localGet 2, .localSet 3] ++ choice MulLoop.guardCode
+    [.localGet 3, .ret] (RecAdd.more 0 ++ MulLoop.suffix) (.binary .uge) [.i64]
+  let self := {RecAdd.fn with locals := [.i64], body := recursiveBody}
+  let recursiveModule := {RecAdd.source with funcs := [self]}
+  let recursiveImage ← checked recursiveModule
+  unless recursive recursiveModule self && allBodies recursiveModule recursiveImage do
+    throw (IO.userError "recursive frame with local was rejected")
+  let manyParams : Wasm.Function := { Det.fn with
+    params := List.replicate 9 .i64
+    body := [.localGet 8, .localGet 0, .subI64] }
+  let ty : Wasm.FuncType := ⟨manyParams.params, manyParams.results⟩
+  let wide : Wasm.Module :=
+    { funcs := [manyParams], types := [ty], gcTypes := [{ comp := .func ty }]
+      exports := [⟨"wide", 0⟩] }
+  let wideImage ← checked wide
+  unless wideImage.verifyCall wide 0 manyParams do
+    throw (IO.userError "nine-argument call rejected")
+  let edge := {Det.fn with locals := List.replicate 60 .i64, body := [.localGet 63]}
+  let last := {Det.source with funcs := [edge]}
+  let lastImage ← checked last
+  unless (routed last lastImage 0 edge).isSome do
+    throw (IO.userError "last fixed-displacement local rejected")
+
 def main : IO Unit := do
+  localCases
   zeroArity
   exitCases
   shiftCases

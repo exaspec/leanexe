@@ -17,26 +17,26 @@ def destination {α : Type} (here endPC : Nat) : Continuation α → Nat
   | .Fallthrough .. => here
   | _ => endPC
 
-def Delivered (l : Placement) (entry k n : Nat) (body : List UInt8)
+def Delivered (l : Placement) (entry arity k n : Nat) (body : List UInt8)
     (last depth : Nat) {α : Type} (st : Store α) : Post α :=
   fun out b w => ∃ us, Reply k depth st us out ∧
-    l.atPC entry k n body us (destination last (15*k+body.length) out) b w
+    l.atPC entry arity k n body us (destination last (15*arity+body.length) out) b w
 
-def Delivers (m : Module) (im : Native.Image) (e : Disk) (pos entry k n : Nat)
+def Delivers (m : Module) (im : Native.Image) (e : Disk) (pos entry arity k n : Nat)
     (body : List UInt8) (off last depth : Nat) (prog calls : Program) (lim : Depth) : Prop :=
   ∀ {α : Type} {host : HostEnv α} {st : Store α} {fuel : Nat} {L : Placement}
     {b : IntRegs} {w : MachineView} {ws : Words},
-    lim.allows fuel → L.valid entry k n body → L.reserved m im e pos calls lim →
-    L.atPC entry k n body ws off b w →
+    lim.allows fuel → L.valid entry arity k n body → L.reserved m im e pos calls lim →
+    L.atPC entry arity k n body ws off b w →
     Follows L.X (exec fuel m st (frame k 0 ws) prog host)
-      (Delivered L entry k n body last depth st) b w
+      (Delivered L entry arity k n body last depth st) b w
 
 variable {α : Type} {m : Module} {im : Native.Image} {e : Disk} {lim : Depth}
-    {pos entry k n off mid last depth fuel : Nat} {body : List UInt8}
+    {pos entry arity k n off mid last depth fuel : Nat} {body : List UInt8}
     {ws us : Words} {host : HostEnv α} {st : Store α} {p q x y : Program}
 
-theorem Motion.delivers (s : Motion m im e pos entry k n body off last 1 p x lim) :
-    Delivers m im e pos entry k n body off last depth p x lim := by
+theorem Motion.delivers (s : Motion m im e pos entry arity k n body off last 1 p x lim) :
+    Delivers m im e pos entry arity k n body off last depth p x lim := by
   intro α host st fuel L b w ws limit ct av start
   refine (s limit ct av start).bind ?_
   intro out d z post
@@ -58,9 +58,9 @@ theorem Settles.append (left : Safe m k 0 p lim) (right : Settles m k depth q li
   rw [eq] at ends ⊢
   exact right (ws := us) bound ends
 
-theorem Delivers.append (left : Motion m im e pos entry k n body off mid 0 p x lim)
-    (right : Delivers m im e pos entry k n body mid last depth q y lim) :
-    Delivers m im e pos entry k n body off last depth (p ++ q) (x ++ y) lim := by
+theorem Delivers.append (left : Motion m im e pos entry arity k n body off mid 0 p x lim)
+    (right : Delivers m im e pos entry arity k n body mid last depth q y lim) :
+    Delivers m im e pos entry arity k n body off last depth (p ++ q) (x ++ y) lim := by
   intro α host st fuel L b w ws limit ct av start
   obtain ⟨a, b⟩ := Available.split av
   exact left.then_run limit ct a start fun _ _ _ here => right limit ct b here

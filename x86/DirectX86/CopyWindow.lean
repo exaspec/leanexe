@@ -11,15 +11,15 @@ open X86 X86.User X86.Demo
 namespace LeanExe.X86.Copy
 open LeanExe.X86.Native LeanExe.X86.Dispatch LeanExe.X86.Slot
 
-def window (k : Nat) (body : List UInt8) : List Byte :=
+def window (k : Nat) (body : List UInt8) (resultSlot : Nat := k) : List Byte :=
   (argumentsBytes k).map UInt8.toBitVec ++
-    (body.map UInt8.toBitVec ++ (normalBytes k).map UInt8.toBitVec)
+    (body.map UInt8.toBitVec ++ (normalBytes resultSlot).map UInt8.toBitVec)
 
 def exitOffset (k : Nat) (body : List UInt8) : Nat := 15*k + body.length + 39
 
-structure Checks (k : Nat) : Prop where
+structure Checks (k : Nat) (resultSlot : Nat := k) : Prop where
   inputs : (List.range k).all checkArg = true
-  output : checkResult k = true
+  output : checkResult resultSlot = true
 
 variable {X : Setting} {sp q : U64} {n m start steps k : Nat} {a : IntRegs} {v : MachineView}
     {args ws us : Words} {body : List UInt8}

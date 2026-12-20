@@ -17,13 +17,13 @@ def stop (start k : Nat) (body : List UInt8) := (start + 38) + exitOffset k body
 
 structure Layout (X : Setting) (a : IntRegs) (v : MachineView) (start k n m size : Nat)
     (sp base p q balance : U64) (caller args scratch : Words)
-    (guardBytes reserve body restore : List UInt8) : Prop where
+    (guardBytes reserve body restore : List UInt8) (r : Nat := k) : Prop where
   entry : Entry X v a start 3 sp p balance caller guardBytes reserve
   valid : (caller 2).toBitVec.toNat < 2^47
   pointer : a.gpr.get .rsi = q
   alloc : sp - Bits.ofNat 64 size = base
-  frame : Cells X (start+38) (window k body) base n scratch v
-  vector : Cells X (start+38) (window k body) q m args v
+  frame : Cells X (start+38) (window k body r) base n scratch v
+  vector : Cells X (start+38) (window k body r) q m args v
   exitCode : PointsTo v.kernel.space X.footprint v.mem .execute (stop start k body)
     (restore.map UInt8.toBitVec)
   codeField : stop start k body + 21 ≤ p.toNat
@@ -38,18 +38,18 @@ variable {X : Setting} {a : IntRegs} {v : MachineView} {start k n m size charge 
     {sp base p q balance : U64} {caller args scratch : Words}
     {guardBytes reserve body restore : List UInt8}
 
-theorem windowLength (k : Nat) (body : List UInt8) :
-    (window k body).length = 15*k + body.length + 19 := by
+theorem windowLength (k : Nat) (body : List UInt8) {r : Nat} :
+    (window k body r).length = 15*k + body.length + 19 := by
   simp only [window, List.length_append, List.length_map, argLength]
   rw [← Nat.add_assoc]
   rfl
 
-theorem Layout.mapped (l : Layout X a v start k n m size sp base p q balance caller args scratch
-    guardBytes reserve body restore) (len : (restore.map UInt8.toBitVec).length = 21)
+theorem Layout.mapped {r : Nat} (l : Layout X a v start k n m size sp base p q balance caller args scratch
+    guardBytes reserve body restore r) (len : (restore.map UInt8.toBitVec).length = 21)
     (charge : Nat) :
     let w := activeView v a sp p balance charge
-    Cells X (start+38) (window k body) base n scratch w ∧
-    Cells X (start+38) (window k body) q m args w ∧
+    Cells X (start+38) (window k body r) base n scratch w ∧
+    Cells X (start+38) (window k body r) q m args w ∧
     PointsTo w.kernel.space X.footprint w.mem .execute (stop start k body)
       (restore.map UInt8.toBitVec) := by
   have room := l.entry.cells.room
@@ -57,7 +57,7 @@ theorem Layout.mapped (l : Layout X a v start k n m size sp base p q balance cal
   have fit := l.codeFrame
   have stack := l.stack
   have sep := l.vectorStack
-  have short : start + 38 + (window k body).length ≤ stop start k body := by
+  have short : start + 38 + (window k body r).length ≤ stop start k body := by
     rw [windowLength, stop, exitOffset]
     omega
   have apart := l.frame.apart

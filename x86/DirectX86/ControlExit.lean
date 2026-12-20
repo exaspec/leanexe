@@ -13,7 +13,7 @@ namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Loop LeanExe.X86.Slot LeanExe.X86.Dispatch
 
 variable {m : Module} {im : Native.Image} {e : Disk} {lim : Depth}
-    {pos entry k n off mid depth : Nat} {body : List UInt8}
+    {pos entry arity k n off mid depth : Nat} {body : List UInt8}
     {p q x : Program} {op : Instruction}
 
 theorem Safe.exit (first : Safe m k 1 p lim) (transfer : op = .ret ∨ op = .br depth) :
@@ -34,10 +34,10 @@ theorem Safe.exit (first : Safe m k 1 p lim) (transfer : op = .ret ∨ op = .br 
     · exact .ret
     · exact .branch
 
-theorem Motion.exit (first : Motion m im e pos entry k n body off mid 1 p x lim)
+theorem Motion.exit (first : Motion m im e pos entry arity k n body off mid 1 p x lim)
     (transfer : op = .ret ∨ op = .br depth)
-    (target : jmpOK (Copy.window k body) mid (15*k+body.length) = true) :
-    Delivers m im e pos entry k n body off (mid+5) depth (p ++ op :: q) x lim := by
+    (target : jmpOK (Copy.window arity body k) mid (15*arity+body.length) = true) :
+    Delivers m im e pos entry arity k n body off (mid+5) depth (p ++ op :: q) x lim := by
   intro α host st fuel L b w ws limit ct av start
   refine first.then_run limit ct av start ?_
   intro us c z atC

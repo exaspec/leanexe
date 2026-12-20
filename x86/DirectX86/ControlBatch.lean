@@ -20,7 +20,7 @@ structure Batch (m : Module) (im : Native.Image) (i : Nat) (fn : Function) where
   params : fn.params = List.replicate fn.numParams .i64
   locals : fn.locals = []
   results : fn.results = [.i64]
-  steps : Nonempty (Series m im entry fn.numParams n body 1 (15*fn.numParams+body.length)
+  steps : Nonempty (Series m im entry fn.numParams fn.numParams n body 1 (15*fn.numParams+body.length)
     (15*fn.numParams) 0 fn.body)
 
 def batch (m : Module) (im : Native.Image) (i : Nat) (fn : Function) :
@@ -31,7 +31,7 @@ def batch (m : Module) (im : Native.Image) (i : Nat) (fn : Function) :
   let (n, body) := Dynamic.recover im.code im.entries idx k
   if ok : checkFlow im.code im.entries idx k n body ∧
       fn.params = List.replicate k .i64 ∧ fn.locals = [] ∧ fn.results = [.i64] then
-    let ⟨last, steps⟩ ← series m im entry k n body 1 (fn.body.length+1) (15*k) 0 fn.body
+    let ⟨last, steps⟩ ← series m im entry k k n body 1 (fn.body.length+1) (15*k) 0 fn.body
     if endPC : last = 15*k+body.length then
       return ⟨entry, here, n, body, ok.1, ok.2.1, ok.2.2.1, ok.2.2.2, endPC ▸ steps⟩
     else none
@@ -40,13 +40,13 @@ def batch (m : Module) (im : Native.Image) (i : Nat) (fn : Function) :
 variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n i : Nat}
     {body : List UInt8} {fn : Function}
 
-theorem Series.result (s : Series m im entry k n body 1 (15*k+body.length) (15*k) 0 fn.body)
+theorem Series.result (s : Series m im entry k k n body 1 (15*k+body.length) (15*k) 0 fn.body)
     (targets : Targets m im e pos fn.body)
     (lookup : m.funcs[i]? = some fn)
     (params : fn.params = List.replicate k .i64) (locals : fn.locals = [])
     (results : fn.results = [.i64]) (ws : Words) :
     ∃ vs, WordResult m (m.imports.length+i) k ws (vs k) ∧
-      SegmentRun m im e pos entry k n body (15*k+body.length) (15*k) fn.body ws vs := by
+      SegmentRun m im e pos entry k k n body (15*k+body.length) (15*k) fn.body ws vs := by
   obtain ⟨vs, extra, step, native⟩ := s.eval targets ws
   refine ⟨vs, ⟨extra, ?_⟩, native⟩
   intro α fuel st host
@@ -61,26 +61,26 @@ theorem Series.result (s : Series m im entry k n body 1 (15*k+body.length) (15*k
   rfl
 
 def Finish (m : Module) (im : Native.Image) (e : Disk) (pos entry k n : Nat) (body : List UInt8)
-    (calls : Program) (ws : Words) (y : UInt64) (lim : Depth := .unlimited) : Prop :=
+    (calls : Program) (ws : Words) (y : UInt64) (lim : Depth := .unlimited) (r : Nat := k) : Prop :=
   ∀ {X : Setting} {b : IntRegs} {w : MachineView} {base : Nat} {bp low p balance : U64},
     let start := base+entry+38
-    let text := Copy.window k body
+    let text := Copy.window k body r
     Context X b start n text bp low p →
     base+entry+exitAt k body < 2^47 →
     Available m im e pos X w base bp low p balance calls lim →
     Active X b w start n text bp low p balance ws (15*k) b w →
-    Path X (fun d z => ∃ vs, vs k = y ∧
+    Path X (fun d z => ∃ vs, vs r = y ∧
       Active X b w start n text bp low p balance vs (15*k+body.length) d z) b w
 
-theorem Finish.invoke {lim : Depth} {size charge extra : Nat} {args scratch : Words}
+theorem Finish.invoke {lim : Depth} {size charge extra r : Nat} {args scratch : Words}
     {calls : Program} {y : UInt64}
     {X : Setting} {a : IntRegs} {v : MachineView}
     {base count : Nat} {sp bp low p q balance : U64} {caller : Words}
-    (run : Finish m im e pos entry k n body calls (Copy.placed scratch args k) y lim)
+    (run : Finish m im e pos entry k n body calls (Copy.placed scratch args k) y lim r)
     (frame : FrameContract fn extra size charge (e.bytes (pos+entry) 17)
       (e.bytes (pos+entry+17) 21) (e.bytes (pos+entry+exitAt k body) 21))
-    (slice : e.codeSlice (pos+entry+38) (Copy.window k body).length = Copy.window k body)
-    (checks : Copy.Checks k) (room : k < n)
+    (slice : e.codeSlice (pos+entry+38) (Copy.window k body r).length = Copy.window k body r)
+    (checks : Copy.Checks k r) (room : r < n) (fits : k ≤ r)
     (setup : MappedCall e (pos+entry) (exitAt k body+21) size n X a v (base+entry)
       count sp bp p q balance caller args scratch)
     (reserve : Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) calls lim)
@@ -92,10 +92,10 @@ theorem Finish.invoke {lim : Depth} {size charge extra : Nat} {args scratch : Wo
   have lo : Copy.stop (base+entry) k body + 21 ≤ low.toNat := by
     rw [Copy.stop, Nat.add_assoc (base+entry) 38]
     exact below
-  refine Copy.invokeNestedPath frame policy paid (setup.layout slice) checks params space room
+  refine Copy.invokeNestedPath frame policy paid (setup.layout slice) checks params space room fits
     lo depth vec ?_
   intro b w init inst funds writes
-  have text : base+entry+38 + (Copy.window k body).length ≤ base+entry+exitAt k body := by
+  have text : base+entry+38 + (Copy.window k body r).length ≤ base+entry+exitAt k body := by
     rw [Copy.windowLength, exitAt, Copy.exitOffset]
     omega
   have endCode : base+entry+exitAt k body+21 ≤ p.toNat := by
@@ -105,7 +105,7 @@ theorem Finish.invoke {lim : Depth} {size charge extra : Nat} {args scratch : Wo
     have := setup.fieldStack
     have := setup.stack
     omega
-  have ct : Context X b (base+entry+38) n (Copy.window k body) bp low p :=
+  have ct : Context X b (base+entry+38) n (Copy.window k body r) bp low p :=
     ⟨by omega, by omega, depth, apart, by rw [inst]; exact setup.instanceLow,
       by rw [inst]; exact setup.field, policy⟩
   have bound : base+entry+exitAt k body < 2^47 := by have := setup.funds.low; omega
@@ -117,7 +117,7 @@ theorem Finish.invoke {lim : Depth} {size charge extra : Nat} {args scratch : Wo
 theorem SegmentRun.invoke {size charge extra : Nat} {args scratch vs : Words}
     {X : Setting} {a : IntRegs} {v : MachineView}
     {base count : Nat} {sp bp low p q balance : U64} {caller : Words}
-    (run : SegmentRun m im e pos entry k n body (15*k+body.length) (15*k) fn.body (Copy.placed scratch args k) vs)
+    (run : SegmentRun m im e pos entry k k n body (15*k+body.length) (15*k) fn.body (Copy.placed scratch args k) vs)
     (frame : FrameContract fn extra size charge (e.bytes (pos+entry) 17)
       (e.bytes (pos+entry+17) 21) (e.bytes (pos+entry+exitAt k body) 21))
     (slice : e.codeSlice (pos+entry+38) (Copy.window k body).length = Copy.window k body)
@@ -130,7 +130,7 @@ theorem SegmentRun.invoke {size charge extra : Nat} {args scratch vs : Words}
     (policy : Budget.restartSafe X.config) (paid : charge ≤ balance.toNat)
     (params : k ≤ count) (space : 0 < count) :
     Path X (Copy.Success X a v (caller 2).toBitVec p q balance low sp count args (vs k)) a v := by
-  refine Finish.invoke (calls := fn.body) ?_ frame slice checks room setup reserve below depth
+  refine Finish.invoke (calls := fn.body) ?_ frame slice checks room (Nat.le_refl _) setup reserve below depth
     vec policy paid params space
   intro X b w base bp low p balance start text ct bound av init
   exact (run ct bound av init).bind fun _ _ active => .done ⟨vs, rfl, active⟩

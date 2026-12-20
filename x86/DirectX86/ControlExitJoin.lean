@@ -51,16 +51,16 @@ theorem Settles.branch {depth : Nat} {m : Module} {k : Nat} {g yes no : Program}
     · exact .branch
 
 theorem Delivers.branch {depth : Nat} {pred : Condition} {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
-    {pos entry k n off check mid stop : Nat} {body : List UInt8}
+    {pos entry arity k n off check mid stop : Nat} {body : List UInt8}
     {g yes no x lhs rhs : Program}
-    (guardRun : Motion m im e pos entry k n body off check pred.height g x lim)
+    (guardRun : Motion m im e pos entry arity k n body off check pred.height g x lim)
     (room : k+pred.lastSlot < n)
-    (cmp : pred.check (Copy.window k body) check k = true)
-    (test : testOK (Copy.window k body) (check+pred.size) k (mid+5) = true)
-    (left : Delivers m im e pos entry k n body (check+pred.size+16) mid (depth+1) yes lhs lim)
-    (skip : jmpOK (Copy.window k body) mid stop = true)
-    (right : Delivers m im e pos entry k n body (mid+5) stop (depth+1) no rhs lim) :
-    Delivers m im e pos entry k n body off stop depth (choice g yes no pred [.i64]) (x ++ (lhs ++ rhs)) lim := by
+    (cmp : pred.check (Copy.window arity body k) check k = true)
+    (test : testOK (Copy.window arity body k) (check+pred.size) k (mid+5) = true)
+    (left : Delivers m im e pos entry arity k n body (check+pred.size+16) mid (depth+1) yes lhs lim)
+    (skip : jmpOK (Copy.window arity body k) mid stop = true)
+    (right : Delivers m im e pos entry arity k n body (mid+5) stop (depth+1) no rhs lim) :
+    Delivers m im e pos entry arity k n body off stop depth (choice g yes no pred [.i64]) (x ++ (lhs ++ rhs)) lim := by
   intro α host st fuel L a v ws limit ct av start
   obtain ⟨args, arms⟩ := Available.split av
   obtain ⟨yesSpace, noSpace⟩ := Available.split arms
@@ -70,7 +70,7 @@ theorem Delivers.branch {depth : Nat} {pred : Condition} {lim : Depth} {m : Modu
     rintro out d z ⟨us, result, atD⟩
     cases result with
     | normal =>
-      change L.atPC entry k n body us mid d z at atD
+      change L.atPC entry arity k n body us mid d z at atD
       refine .more (jump atD.here skip) ?_
       rintro l v ⟨land, regs, rfl⟩
       exact .done ⟨us, .normal, move ct atD ⟨land, fun _ _ _ => by rw [regs], .refl⟩⟩

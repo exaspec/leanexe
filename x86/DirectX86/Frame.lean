@@ -34,6 +34,13 @@ def argumentsBytes : Nat → List UInt8
 def resultBytes (i : Nat) : List UInt8 :=
   [0x48,0x8b,0x84,0x24] ++ word (8*i) ++ [0x49,0x89,0x45,0]
 
+/-- Fixed displacements put each word local directly after the incoming
+arguments. Cap unrolling so a large declared count keeps the compact copy. -/
+def directFrame (f : Function) : Bool :=
+  (f.locals.isEmpty && f.params.length ≤ 8) ||
+    (f.params.length + f.locals.length ≤ 64 && f.results == [.i64] &&
+      f.params.all (· == .i64) && f.locals.all (· == .i64))
+
 def enter (f : Function) : Build Frame := do
   let locals := f.params ++ f.locals
   if (locals.length + f.results.length + 4) * 8 ≥ 2^31 then throw "frame too large"
@@ -45,8 +52,10 @@ def enter (f : Function) : Build Frame := do
   raw [0x41,0x54, 0x41,0x55, 0x49,0x89,0xfc, 0x49,0x89,0xf5, 0x48,0x81,0xec]
   let reservePos ← here
   raw (word 0)
-  if f.locals.isEmpty && f.params.length ≤ 8 then
+  if directFrame f then
     raw (argumentsBytes f.params.length)
+    for i in [:f.locals.length] do
+      constant (f.params.length+i) 0
   else
     raw [0x48,0x89,0xe7]  -- RDI = RSP
     if !f.params.isEmpty then

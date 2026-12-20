@@ -48,10 +48,10 @@ def needsSeries (m : Module) (fn : Function) : Bool :=
 the total call rule. Propagate this choice through intermediate wrappers.
 Only the choice of proof depends on this computation. -/
 def Control.usesRoute (m : Module) (fn : Function) : Bool :=
-  if Control.combined fn then true
+  if !fn.locals.isEmpty || Control.combined fn then true
   else if !(Control.callParts fn.body).isSome then false
   else
-    let structured := fun (f : Function) => match Control.parse 64 f.body with
+    let structured := fun (f : Function) => !f.locals.isEmpty || match Control.parse 64 f.body with
       | none => false
       | some s => s.structured
     let direct := fun (prev : List Bool) (f : Function) => f.body.any fun op => match op with

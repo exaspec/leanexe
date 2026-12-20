@@ -40,7 +40,7 @@ theorem movingCallsOfTargets {lim : Control.Depth} {m : Module} {im : Native.Ima
     (deps : Control.ReadyTargets m im e pos (Control.sites fn) lim) :
     MovingCalls m im e pos i fn lim := by
   obtain ⟨text, entries⟩ := im
-  obtain ⟨entry, here, n, body, valid, params, locals, results, _, path⟩ := cert
+  obtain ⟨entry, here, n, body, valid, _, locals, results, uniform, zeros, path⟩ := cert
   obtain ⟨reject, stop, size, space, checks, frame, mapped⟩ :=
     linkedFrame image same lookup here valid
   refine ⟨_, here, reject, ?_⟩
@@ -49,10 +49,10 @@ theorem movingCallsOfTargets {lim : Control.Depth} {m : Module} {im : Native.Ima
   intro α host st fuel args y limit source X a v base count sp bp low p q balance caller scratch
     setup reserve below depth vec policy paid room existsSlot
   have complete : Control.Finish m ⟨text, entries⟩ e pos entry fn.numParams n body
-      (Control.sites fn) (Copy.placed scratch args fn.numParams) y lim :=
-    Control.Delivers.finish (scratch := scratch) (path deps).2 limit
-      lookup params locals results source
-  exact complete.invoke frame mapped checks space setup reserve (by omega) depth vec policy
+      (Control.sites fn) (Copy.placed scratch args fn.numParams) y lim (fn.numParams+fn.locals.length) :=
+    Control.Delivers.packed (scratch := scratch) (path deps).2 limit
+      lookup locals uniform results zeros (Nat.le_of_lt space) source
+  exact complete.invoke frame mapped checks space (Nat.le_add_right _ _) setup reserve (by omega) depth vec policy
     paid room existsSlot
 
 variable {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn : Function}

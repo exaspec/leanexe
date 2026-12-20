@@ -17,33 +17,38 @@ structure Routed (m : Module) (im : Image) (i : Nat) (fn : Function) where
   here : im.entries[m.imports.length+i]? = some entry
   n : Nat
   body : List UInt8
-  frame : checkFlow im.code im.entries (m.imports.length+i) fn.numParams n body = true
+  frame : checkFlow im.code im.entries (m.imports.length+i) fn.numParams n body (fn.numParams+fn.locals.length) = true
   params : fn.params = List.replicate fn.numParams .i64
-  locals : fn.locals = []
+  locals : fn.locals = List.replicate fn.locals.length .i64
   results : fn.results = [.i64]
   uniform : Flat.Uniform fn.body
+  zeros : checkZero (Copy.window fn.numParams body (fn.numParams+fn.locals.length))
+    fn.numParams fn.locals.length = true
   run : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos (sites fn) lim →
-    Settles m fn.numParams 0 fn.body lim ∧
-    Delivers m im e pos entry fn.numParams n body (15*fn.numParams) (15*fn.numParams+body.length)
+    Settles m (fn.numParams+fn.locals.length) 0 fn.body lim ∧
+    Delivers m im e pos entry fn.numParams (fn.numParams+fn.locals.length) n body
+      (localStart fn.numParams fn.locals.length) (15*fn.numParams+body.length)
       0 fn.body (sites fn) lim
 
 def inspectRoute (m : Module) (im : Image) (i : Nat) (fn : Function) :
     Option (Routed m im i fn) := do
   let k := fn.numParams
+  let r := k + fn.locals.length
   let idx := m.imports.length+i
   let ⟨entry, here⟩ ← (im.entries[idx]?).attach
   let (n, body) := Dynamic.recover im.code im.entries idx k
   let ⟨s, parsed⟩ ← (parse 64 fn.body).attach
-  let path ← routeOutput m im entry k n body s.output (15*k) 0
-  if ok : checkFlow im.code im.entries idx k n body ∧ fn.params = List.replicate k .i64 ∧
-      fn.locals = [] ∧ fn.results = [.i64] ∧ path.last = 15*k+body.length then
+  let path ← routeOutput m im entry k r n body s.output (localStart k fn.locals.length) 0
+  if ok : checkFlow im.code im.entries idx k n body r ∧ fn.params = List.replicate k .i64 ∧
+      fn.locals = List.replicate fn.locals.length .i64 ∧ fn.results = [.i64] ∧
+      checkZero (Copy.window k body r) k fn.locals.length ∧ path.last = 15*k+body.length then
     return ⟨entry, here, n, body, ok.1, ok.2.1, ok.2.2.1, ok.2.2.2.1,
-      (congrArg Flat.Uniform s.eq).mpr path.uniform, by
+      (congrArg Flat.Uniform s.eq).mpr path.uniform, ok.2.2.2.2.1, by
       intro e pos lim deps
       have all : sites fn = s.segments := by rw [sites, parsed]
       rw [all] at deps ⊢
       obtain ⟨safe, steps⟩ := path.sound deps
-      have pc : path.last = 15*k+body.length := ok.2.2.2.2
+      have pc : path.last = 15*k+body.length := ok.2.2.2.2.2
       have eq : fn.body = s.output.program := s.eq
       rw [← eq] at safe
       rw [pc, ← eq] at steps

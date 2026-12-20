@@ -328,10 +328,9 @@ arbitrary straight-line sequence of i64 parameter reads, writes and
 tees, constants, addition, subtraction, multiplication, AND, OR, XOR,
 `i64.shl`, `i64.shr_u`, `i64.shr_s`,
 `nop` and `drop`.
-This automatic call rule requires at most eight i64 parameters, no
-extra locals and one i64 result. With more parameters the ordinary
-compiler uses a string instruction to copy arguments. The current call
-proof covers the individual loads and stores.
+This straight-line rule checks up to 64 i64 parameters, no extra locals
+and one i64 result. Larger frames use a string instruction to copy
+arguments. The current call proof covers the individual loads and stores.
 The analysis checks stack depth, local indices, slot bounds and instruction
 encodings. It compares the argument moves, entire body and result moves
 to the corresponding slice of emitted text. A failed check rejects the
@@ -456,10 +455,22 @@ can test a word with `i64.eqz` or compare two words with `i64.eq`, `i64.ne`,
 The [comparison proof](../x86/DirectX86/ControlRelation.lean) relates
 the SETcc instruction to the source predicate, including signed overflow.
 A loop exits with `br_if 1`, executes its update on the other path and
-jumps back with `br 0`. Guards and updates may write parameter slots.
-The invariant relates every source parameter to its slot and preserves
-memory outside the frame. These functions have i64 parameters, no extra
-locals and one i64 result.
+jumps back with `br 0`. Guards and updates may write both parameters
+and locals. The route checker covers one i64 result and up to 64 i64
+parameters and locals in total.
+
+For a function with three arguments and two locals, the caller supplies
+three words. The callee copies them to slots 0 through 2, initializes
+slots 3 and 4 to zero, and uses slot 5 for the first operand and the
+result. [Active.zero](../x86/DirectX86/ControlInitialize.lean) checks each
+zeroing instruction in the installed code and proves its effect on arbitrary
+scratch words. [Flat.Uniform](../x86/DirectX86/ControlFlat.lean) relates
+execution with separate parameter and local lists to execution in a single
+indexed frame. [packed_run](../x86/DirectX86/ControlPacked.lean) applies
+that relation to the initial state and preserves the caller’s operand
+suffix. [Delivers.packed](../x86/DirectX86/ControlOutcome.lean) combines
+these facts with the path proof. An explicit return jumps to the same
+result copy used by fallthrough.
 
 The [route checker](../x86/DirectX86/ControlRoute.lean) also accepts a
 final `if (result i64)`. Both arms must leave exactly one word. Either
@@ -894,10 +905,13 @@ are covered. Slots 0 through 3 contain the arguments in source order.
 The initial contents of scratch slots 4 through 6 are arbitrary.
 `Det.computes` states that the resulting slot 4 holds exactly the word
 returned by `Wasm.run` for any host and store and every positive fuel.
-The compiler uses individual loads and stores for up to eight arguments
-when the function has no extra locals, and for a single result. Larger
-argument lists, local initialization and multiple results retain the
-compact string instructions.
+[Frame entry](../x86/DirectX86/Frame.lean) uses fixed displacements for
+up to eight arguments when the function has no extra locals. A function
+with i64 parameters, i64 locals and one i64 result also uses fixed
+displacements up to 64 combined slots. It emits a load of zero and a
+store for each extra local. Other frames use compact string instructions
+for incoming copies and local initialization. The epilogue copies one
+result with fixed displacements and multiple results with a string copy.
 
 **Through return.** `Det.native_determinant` combines complete compiler
 equality with execution from the linked entry to the saved return

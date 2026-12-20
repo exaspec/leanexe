@@ -59,9 +59,9 @@ theorem linear {p : Program} {k n h : Nat} {a : Linear.Effect}
     rw [← Linear.parsed found]
     exact cons (linearOp op) (ih rest)
 
-theorem series {m : Module} {im : Image} {entry k n want last off h : Nat}
+theorem series {m : Module} {im : Image} {entry arity k n want last off h : Nat}
     {body : List UInt8} {p : Program}
-    (s : Series m im entry k n body want last off h p) : Uniform p := by
+    (s : Series m im entry arity k n body want last off h p) : Uniform p := by
   induction s with
   | done _ valid _ _ _ => exact linear valid
   | step _ _ _ valid _ _ _ _ _ ih => exact append (linear valid) (cons (call _) ih)

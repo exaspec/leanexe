@@ -63,7 +63,7 @@ theorem Splice.invoke {m : Wasm.Module} {fn child : Wasm.Function} {i j : Nat}
   have lo : Copy.stop (base+entry) k body + 21 ≤ low.toNat := by
     rw [Copy.stop, Nat.add_assoc (base+entry) 38]
     exact below
-  refine ⟨vs k, result, Copy.invokeNestedPath frame policy (by omega) l checks params space room
+  refine ⟨vs k, result, Copy.invokeNestedPath frame policy (by omega) l checks params space room (Nat.le_refl _)
     lo (by omega) vec ?_⟩
   intro b w init inst funds writes
   have active := deeper.active setup.saves.room setup.stack writes

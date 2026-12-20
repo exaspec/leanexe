@@ -221,7 +221,55 @@ private def localCases : IO Unit := do
   unless (routed last lastImage 0 edge).isSome do
     throw (IO.userError "last fixed-displacement local rejected")
 
+-- The first two legal labels have different continuations. Both addresses
+-- decode and a branch at either one could return the same value.
+private def labelCases : IO Unit := do
+  let atDepth := fun (depth : Nat) =>
+    let call : Wasm.Program := [.localGet 0, .localGet 1, .localGet 2, .localGet 3, .call 0]
+    let inner := choice [.localGet 1] (call ++ [.br depth, .unreachable])
+      [.localGet 2, .br 0] .zero [.i64]
+    let outer := choice [.localGet 0] inner [.localGet 3, .ret] .zero [.i64]
+    let fn := {Det.fn with body := [.block 0 1 outer [] [.i64]]}
+    {Det.source with funcs := [Det.fn, fn], exports := [⟨"branch", 1⟩]}
+  let a ← checked (atDepth 0)
+  let b ← checked (atDepth 1)
+  if a.checkExecution (atDepth 1) || b.checkExecution (atDepth 0) then
+    throw (IO.userError "branch to a different valid label accepted")
+  for depth in [2,3] do
+    discard <| checked (atDepth depth)
+  let bare := {Det.fn with body := [.block 0 1 [.localGet 2, .br 0] [] [.i64]]}
+  discard <| checked {Det.source with funcs := [bare]}
+
+private def guardedCases : IO Unit := do
+  let call : Wasm.Program := [.localGet 0, .localGet 1, .localGet 2, .localGet 3, .call 0]
+  let set : Wasm.Program := call ++ [.localSet 3]
+  let guarded := Region.guarded [.localGet 0] (.plain set) .zero
+  let again := Region.guarded call (.scope guarded) .zero
+  let body := (Region.scope again).program ++ [.localGet 3]
+  let fn := {Det.fn with body}
+  let m := {Det.source with funcs := [Det.fn, fn], exports := [⟨"skip", 1⟩]}
+  let im ← checked m
+  unless (routed m im 1 fn).isSome do
+    throw (IO.userError "missing checked block guard")
+  let starts ← IO.ofExcept (boundaries im.code)
+  let mut jumps := 0
+  let mut calls := 0
+  for i in [im.entries[1]!:im.code.size] do
+    unless starts[i]! do continue
+    if im.code[i]! == 0xe8 then calls := calls+1
+    if im.code[i]! == 0xe9 && jumps < 2 then
+      jumps := jumps+1
+      if (flipCodeBit im (i+1)).checkExecution m then
+        throw (IO.userError "damaged conditional block exit accepted")
+  unless jumps == 2 && calls == 2 do throw (IO.userError "missing conditional calls")
+  let nested := Region.guarded [.localGet 0, .localGet 1] (.plain [.constI64 5, .localSet 2])
+    (.binary .slt)
+  let leaf := {Det.fn with body := nested.program ++ [.localGet 2]}
+  discard <| checked {Det.source with funcs := [leaf]}
+
 def main : IO Unit := do
+  guardedCases
+  labelCases
   localCases
   zeroArity
   exitCases

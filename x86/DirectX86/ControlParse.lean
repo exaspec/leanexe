@@ -18,12 +18,14 @@ inductive Output where
   | word (p : Program)
   | exit (p : Program) (op : Instruction) (suffix : Program)
   | after (r : Region) (out : Output)
+  | scope (inner : Output)
   | branch (g : Program) (pred : Condition) (yes no : Output)
 
 def Output.program : Output → Program
   | .word p => p
   | .exit p op suffix => p ++ op :: suffix
   | .after r out => r.program ++ out.program
+  | .scope inner => [.block 0 1 inner.program [] [.i64]]
   | .branch g pred yes no => choice g yes.program no.program pred [.i64]
 
 structure Split (p : Program) where
@@ -84,6 +86,12 @@ def parse : Nat → (p : Program) → Option (Split p)
     | [] => return ⟨.plain [], .word g, by rw [eq, h, List.append_nil]; rfl⟩
     | .ret :: tail => return ⟨.plain [], .exit g .ret tail, by rw [eq, h]; rfl⟩
     | .br i :: tail => return ⟨.plain [], .exit g (.br i) tail, by rw [eq, h]; rfl⟩
+    | [.block 0 1 inner [] [.i64]] =>
+      let s ← parse d inner
+      return ⟨.plain g, .scope s.output, by
+        have nested : inner = s.output.program := s.eq
+        conv_lhs => rw [eq, h, nested]
+        rfl⟩
     | [op, .iff 0 1 yes no [] [.i64]] =>
       let ⟨pred, check⟩ ← Condition.read op
       let l ← parse d yes
@@ -109,6 +117,21 @@ def parse : Nat → (p : Program) → Option (Split p)
         rw [eq, h, dec, up, suffix]
         simp only [Region.program, whileLT, cycle, List.append_assoc, List.cons_append,
           List.nil_append]⟩
+    | .block 0 0 inner [] [] :: tail => do
+      let ⟨t, q, suffix⟩ ← parse d tail
+      let ⟨start, after, pieces⟩ := runParts inner
+      match next : after with
+      | op :: .br_if 0 :: rest =>
+        let ⟨pred, check⟩ ← Condition.read op
+        let ⟨part, middle⟩ := (← parse d rest).all
+        return ⟨.seq (.plain g) (.seq (.guarded start part pred) t), q, by
+          rw [eq, h, pieces, next, check, middle, suffix]
+          simp only [Region.program, guarded, List.append_assoc, List.cons_append, List.nil_append]⟩
+      | _ =>
+        let ⟨part, middle⟩ := (← parse d inner).all
+        return ⟨.seq (.plain g) (.seq (.scope part) t), q, by
+          rw [eq, h, middle, suffix]
+          simp only [Region.program, List.append_assoc, List.cons_append, List.nil_append]⟩
     | _ => none
 
 #print axioms splitLoop

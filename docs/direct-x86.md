@@ -480,13 +480,26 @@ the selected arm and proves the jump over the other arm. The caller
 reserves space for potential callees on both paths. A conditional used as
 a statement still requires each arm to leave an empty stack.
 
-A [function exit](../x86/DirectX86/ControlExit.lean) can also use
-`return` or a `br` targeting the function label after producing its one
-result. The checker tracks the branch depth through nested result
-conditionals. It validates the direct jump to the result copy and excludes
-the unreachable suffix from the callee list. The [exit join](../x86/DirectX86/ControlExitJoin.lean)
-requires the jump across the other arm only on a fallthrough path. Other
-branch depths and exits that must discard live operands need separate rules.
+A [result block](../x86/DirectX86/ControlScope.lean) can also enclose
+the final expression. After producing the word, an arm may use
+[an explicit jump](../x86/DirectX86/ControlExit.lean) to return or to
+branch to any enclosing result label. For example, inside two nested
+result conditionals within a result block, branch depths 0 and 1 select
+the inner and outer joins, 2 selects the block end, and 3 returns from
+the function. The checker first computes the end offsets. It then checks
+every branch displacement against the [stack of label addresses](../x86/DirectX86/ControlReply.lean).
+The [exit join](../x86/DirectX86/ControlExitJoin.lean) proves that only
+fallthrough needs the jump over the other arm. The callee list excludes
+unreachable instructions after an unconditional transfer.
+
+An [empty-result block](../x86/DirectX86/ControlGuarded.lean) may
+wrap a balanced region. It may also start with a word comparison and
+an immediate `br_if 0`. The [native path](../x86/DirectX86/ControlGuardPath.lean)
+either jumps over the rest of the block or executes it. The guard and
+the remaining region may both make calls. The route still requires an
+empty operand stack on entry to these regions. Branches that must
+discard extra operands and general conditional transfers across multiple
+labels need additional rules.
 
 ### Compiling a checked native loop
 

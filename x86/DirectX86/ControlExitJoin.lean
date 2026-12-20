@@ -45,22 +45,25 @@ theorem Settles.branch {depth : Nat} {m : Module} {k : Nat} {g yes no : Program}
     refine ⟨vs, ?_⟩
     generalize exec fuel m st ⟨arguments k us, [], []⟩
       (if flag ≠ 0 then yes else no) host = out at final ⊢
-    cases final
-    · exact .normal
-    · exact .ret
-    · exact .branch
+    cases final with
+    | normal => exact .normal
+    | ret => exact .ret
+    | @branch j h =>
+      cases j with
+      | zero => exact .normal
+      | succ j => exact .branch (Nat.le_of_succ_le_succ h)
 
-theorem Delivers.branch {depth : Nat} {pred : Condition} {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
+theorem Delivers.branch {labels : List Nat} {pred : Condition} {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
     {pos entry arity k n off check mid stop : Nat} {body : List UInt8}
     {g yes no x lhs rhs : Program}
     (guardRun : Motion m im e pos entry arity k n body off check pred.height g x lim)
     (room : k+pred.lastSlot < n)
     (cmp : pred.check (Copy.window arity body k) check k = true)
     (test : testOK (Copy.window arity body k) (check+pred.size) k (mid+5) = true)
-    (left : Delivers m im e pos entry arity k n body (check+pred.size+16) mid (depth+1) yes lhs lim)
+    (left : Delivers m im e pos entry arity k n body (check+pred.size+16) mid (stop :: labels) yes lhs lim)
     (skip : jmpOK (Copy.window arity body k) mid stop = true)
-    (right : Delivers m im e pos entry arity k n body (mid+5) stop (depth+1) no rhs lim) :
-    Delivers m im e pos entry arity k n body off stop depth (choice g yes no pred [.i64]) (x ++ (lhs ++ rhs)) lim := by
+    (right : Delivers m im e pos entry arity k n body (mid+5) stop (stop :: labels) no rhs lim) :
+    Delivers m im e pos entry arity k n body off stop labels (choice g yes no pred [.i64]) (x ++ (lhs ++ rhs)) lim := by
   intro α host st fuel L a v ws limit ct av start
   obtain ⟨args, arms⟩ := Available.split av
   obtain ⟨yesSpace, noSpace⟩ := Available.split arms
@@ -75,12 +78,17 @@ theorem Delivers.branch {depth : Nat} {pred : Condition} {lim : Depth} {m : Modu
       rintro l v ⟨land, regs, rfl⟩
       exact .done ⟨us, .normal, move ct atD ⟨land, fun _ _ _ => by rw [regs], .refl⟩⟩
     | ret => exact .done ⟨us, .ret, atD⟩
-    | branch => exact .done ⟨us, .branch, atD⟩
+    | @branch j h =>
+      cases j with
+      | zero => exact .done ⟨us, .normal, atD⟩
+      | succ j => exact .done ⟨us, .branch (Nat.le_of_succ_le_succ h), atD⟩
   · intro f b w vs bound here
     refine (right bound ct noSpace here).bind ?_
     rintro out d z ⟨us, result, atD⟩
     refine .done ⟨us, result.leave_one, ?_⟩
-    cases result <;> exact atD
+    cases result with
+    | @branch j h => cases j <;> exact atD
+    | _ => exact atD
 
 #print axioms Settles.branch
 #print axioms Delivers.branch

@@ -75,7 +75,7 @@ inductive Reply {α : Type} (k depth : Nat) (st : Store α) (us : Words) :
     Continuation α → Prop where
   | normal : Reply k depth st us (.Fallthrough st (frame k 1 us))
   | ret : Reply k depth st us (.Return st [.i64 (us k)])
-  | branch : Reply k depth st us (.Break depth st (frame k 1 us))
+  | branch {i : Nat} (valid : i ≤ depth) : Reply k depth st us (.Break i st (frame k 1 us))
 
 def Settles (m : Module) (k depth : Nat) (p : Program) (d : Depth) : Prop :=
   ∀ {α : Type} {host : HostEnv α} {st : Store α} {fuel : Nat} {ws : Words},
@@ -115,10 +115,14 @@ theorem Settles.returns (safe : Settles m fn.numParams 0 fn.body d)
       simpa only [List.append_nil] using input []
     rw [arg]
     generalize exec fuel m st (frame fn.numParams 0 ws) fn.body host = out at done ⊢
-    cases done <;> simp [finish, results, frame, Linear.values, arguments]
+    cases done
+    case' branch j h => cases h
+    all_goals simp [finish, results, frame, Linear.values, arguments]
   · rw [body]
     generalize exec fuel m st (frame fn.numParams 0 ws) fn.body host = out at done ⊢
-    cases done <;> simp [finish, results, frame, Linear.values, arguments]
+    cases done
+    case' branch j h => cases h
+    all_goals simp [finish, results, frame, Linear.values, arguments]
 
 theorem Safe.returns (safe : Safe m fn.numParams 1 fn.body d)
     (lookup : m.funcs[i]? = some fn) (locals : fn.locals = []) (results : fn.results = [.i64]) :

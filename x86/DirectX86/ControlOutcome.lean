@@ -15,7 +15,7 @@ open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 theorem Delivers.finish {lim : Depth} {m : Module} {im : Native.Image} {e : Disk} {pos entry k n i fuel : Nat}
     {body : List UInt8} {calls : Program} {fn : Function} {args scratch : Words} {y : UInt64}
     {α : Type} {st : Store α} {host : HostEnv α}
-    (path : Delivers m im e pos entry k k n body (15*k) (15*k+body.length) 0 fn.body calls lim) (limit : lim.allows fuel)
+    (path : Delivers m im e pos entry k k n body (15*k) (15*k+body.length) [] fn.body calls lim) (limit : lim.allows fuel)
     (lookup : m.funcs[i]? = some fn)
     (params : fn.params = List.replicate k .i64) (locals : fn.locals = [])
     (results : fn.results = [.i64])
@@ -40,10 +40,12 @@ theorem Delivers.finish {lim : Depth} {m : Module} {im : Native.Image} {e : Disk
   intro d z post
   obtain ⟨us, final, atEnd⟩ := post
   generalize exec fuel m st (frame k 0 ws) fn.body host = out at final atEnd source
-  cases final <;>
+  cases final
+  case' branch j h => cases h
+  all_goals
     simp only [Control.finish, frame, Linear.values, results, len, List.drop_length,
       List.append_nil, List.length_cons, List.length_nil, List.take_succ_cons, List.take_zero,
-      Result.Success.injEq, List.cons.injEq, Value.i64.injEq] at source <;>
+      Result.Success.injEq, List.cons.injEq, Value.i64.injEq] at source
     exact .done ⟨us, source.1.1, atEnd⟩
 
 theorem Motion.finish {lim : Depth} {m : Module} {im : Native.Image} {e : Disk} {pos entry k n i fuel : Nat}
@@ -63,7 +65,7 @@ theorem Delivers.packed {lim : Depth} {m : Module} {im : Native.Image} {e : Disk
     {pos entry n i fuel : Nat} {body : List UInt8} {calls : Program} {fn : Function}
     {args scratch : Words} {y : UInt64} {α : Type} {st : Store α} {host : HostEnv α}
     (path : Delivers m im e pos entry fn.numParams (fn.numParams+fn.locals.length) n body
-      (localStart fn.numParams fn.locals.length) (15*fn.numParams+body.length) 0 fn.body calls lim)
+      (localStart fn.numParams fn.locals.length) (15*fn.numParams+body.length) [] fn.body calls lim)
     (limit : lim.allows fuel) (lookup : m.funcs[i]? = some fn)
     (locals : fn.locals = List.replicate fn.locals.length .i64) (uniform : Flat.Uniform fn.body)
     (results : fn.results = [.i64])
@@ -93,8 +95,10 @@ theorem Delivers.packed {lim : Depth} {m : Module} {im : Native.Image} {e : Disk
   intro d z post
   obtain ⟨vs, final, atEnd⟩ := post
   generalize exec fuel m st (frame r 0 us) fn.body host = out at final atEnd source
-  cases final <;>
-    simp [Control.finish, frame, Linear.values, results, arguments] at source <;>
+  cases final
+  case' branch j h => cases h
+  all_goals
+    simp [Control.finish, frame, Linear.values, results, arguments] at source
     exact .done ⟨vs, source, atEnd⟩
 
 #print axioms Delivers.packed

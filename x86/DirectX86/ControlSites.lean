@@ -14,12 +14,15 @@ def Region.segments : Region → Program
   | .plain p => p
   | .seq l r => l.segments ++ r.segments
   | .iterate g update _ => g ++ update.segments
+  | .scope inner => inner.segments
+  | .guarded g inner _ => g ++ inner.segments
   | .branch g l r _ => g ++ (l.segments ++ r.segments)
 
 def Output.segments : Output → Program
   | .word p => p
   | .exit p _ _ => p
   | .after r t => r.segments ++ t.segments
+  | .scope inner => inner.segments
   | .branch g _ l r => g ++ (l.segments ++ r.segments)
 
 def Split.segments {p : Program} (s : Split p) := s.output.segments
@@ -33,11 +36,17 @@ def hasCalls (p : Program) := p.any fun i => match i with
   | .call _ => true
   | _ => false
 
+def Region.usesLabels : Region → Bool
+  | .scope _ | .guarded .. => true
+  | .plain _ => false
+  | .iterate _ r _ => r.usesLabels
+  | .branch _ l r _ | .seq l r => l.usesLabels || r.usesLabels
+
 def combined (fn : Function) : Bool :=
   match parse 64 fn.body with
   | none => false
   | some s => match s.last with
-    | .word _ => s.structured && hasCalls s.segments
+    | .word _ => s.main.usesLabels || (s.structured && hasCalls s.segments)
     | _ => true
 
 def sites (fn : Function) : Program :=

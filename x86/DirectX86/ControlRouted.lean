@@ -28,7 +28,7 @@ structure Routed (m : Module) (im : Image) (i : Nat) (fn : Function) where
     Settles m (fn.numParams+fn.locals.length) 0 fn.body lim ∧
     Delivers m im e pos entry fn.numParams (fn.numParams+fn.locals.length) n body
       (localStart fn.numParams fn.locals.length) (15*fn.numParams+body.length)
-      0 fn.body (sites fn) lim
+      [] fn.body (sites fn) lim
 
 def inspectRoute (m : Module) (im : Image) (i : Nat) (fn : Function) :
     Option (Routed m im i fn) := do
@@ -41,14 +41,14 @@ def inspectRoute (m : Module) (im : Image) (i : Nat) (fn : Function) :
   let path ← routeOutput m im entry k r n body s.output (localStart k fn.locals.length) 0
   if ok : checkFlow im.code im.entries idx k n body r ∧ fn.params = List.replicate k .i64 ∧
       fn.locals = List.replicate fn.locals.length .i64 ∧ fn.results = [.i64] ∧
-      checkZero (Copy.window k body r) k fn.locals.length ∧ path.last = 15*k+body.length then
+      checkZero (Copy.window k body r) k fn.locals.length ∧ path.last = 15*k+body.length ∧ path.links [] then
     return ⟨entry, here, n, body, ok.1, ok.2.1, ok.2.2.1, ok.2.2.2.1,
       (congrArg Flat.Uniform s.eq).mpr path.uniform, ok.2.2.2.2.1, by
       intro e pos lim deps
       have all : sites fn = s.segments := by rw [sites, parsed]
       rw [all] at deps ⊢
-      obtain ⟨safe, steps⟩ := path.sound deps
-      have pc : path.last = 15*k+body.length := ok.2.2.2.2.2
+      obtain ⟨safe, steps⟩ := path.sound (labels := []) rfl ok.2.2.2.2.2.2 deps
+      have pc : path.last = 15*k+body.length := ok.2.2.2.2.2.1
       have eq : fn.body = s.output.program := s.eq
       rw [← eq] at safe
       rw [pc, ← eq] at steps

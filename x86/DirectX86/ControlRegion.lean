@@ -16,11 +16,16 @@ variable {α : Type} {X : Setting} {base n off k stop mid fuel : Nat} {sp : U64}
   {text : List Byte} {a : IntRegs} {v : MachineView} {ws : Words}
   {m : Module} {host : HostEnv α} {st : Store α} {p q : Program} {Q : Post α}
 
+def guarded (g p : Program) (pred : Condition) : Program :=
+  [.block 0 0 (g ++ pred.op :: .br_if 0 :: p) [] []]
+
 inductive Region where
   | plain (p : Program)
   | iterate (guardCode : Program) (update : Region) (pred : Condition := .binary .uge)
   | branch (guardCode : Program) (yes no : Region) (pred : Condition := .binary .uge)
   | seq (left right : Region)
+  | scope (inside : Region)
+  | guarded (g : Program) (inside : Region) (pred : Condition)
 
 def Region.loop (g p : Program) : Region := .iterate g (.plain p)
 
@@ -29,8 +34,12 @@ def Region.program : Region → Program
   | .iterate g p pred => [whileLT g p.program pred]
   | .branch g yes no pred => choice g yes.program no.program pred
   | .seq left right => left.program ++ right.program
+  | .scope inner => [.block 0 0 inner.program [] []]
+  | .guarded g inner pred => Control.guarded g inner.program pred
 
 def Region.check (text : List Byte) (k n : Nat) : Region → Nat → Option Nat
+  -- Block exits use the full route proof, even when there are no calls.
+  | .scope _, _ | .guarded .., _ => none
   | .plain p, pos => do
     let e ← Linear.analyze k n 0 p
     if e.height = 0 ∧ sliceOK text pos e.code then return pos+e.code.length else none
@@ -56,6 +65,7 @@ def Region.check (text : List Byte) (k n : Nat) : Region → Nat → Option Nat
 theorem Region.check_ok {r : Region} (ok : r.check text k n off = some stop) :
     RunsTo text k n off stop r.program := by
   induction r generalizing off stop with
+  | scope | guarded => simp [check] at ok
   | plain p =>
     rw [check] at ok
     obtain ⟨e, run, ok⟩ := Option.bind_eq_some_iff.mp ok

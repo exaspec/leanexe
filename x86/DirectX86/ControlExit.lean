@@ -2,9 +2,9 @@ module
 
 public import DirectX86.ControlReply
 
-/-! Validate an explicit function exit. The result is already in the
+/-! Validate an explicit control transfer. The result is already in the
 first operand slot. The source skips the suffix, and the installed jump
-must land at the first byte of the result copy. -/
+must land at the target selected by the source label stack. -/
 
 @[expose] public section
 
@@ -16,7 +16,11 @@ variable {m : Module} {im : Native.Image} {e : Disk} {lim : Depth}
     {pos entry arity k n off mid depth : Nat} {body : List UInt8}
     {p q x : Program} {op : Instruction}
 
-theorem Safe.exit (first : Safe m k 1 p lim) (transfer : op = .ret ∨ op = .br depth) :
+def jumpTo (labels : List Nat) (endPC : Nat) : Instruction → Nat
+  | .br i => labels[i]?.getD endPC
+  | _ => endPC
+
+theorem Safe.exit (first : Safe m k 1 p lim) (transfer : op = .ret ∨ ∃ i, i ≤ depth ∧ op = .br i) :
     Settles m k depth (p ++ op :: q) lim := by
   intro α host st fuel ws bound ends
   rw [exec_append] at ends ⊢
@@ -30,14 +34,14 @@ theorem Safe.exit (first : Safe m k 1 p lim) (transfer : op = .ret ∨ op = .br 
   | zero => simp [exec, execOne.eq_def] at ends
   | succ fuel =>
     refine ⟨us, ?_⟩
-    rcases transfer with rfl | rfl <;> rw [exec, execOne.eq_def]
+    rcases transfer with rfl | ⟨i, valid, rfl⟩ <;> rw [exec, execOne.eq_def]
     · exact .ret
-    · exact .branch
+    · exact .branch valid
 
-theorem Motion.exit (first : Motion m im e pos entry arity k n body off mid 1 p x lim)
-    (transfer : op = .ret ∨ op = .br depth)
-    (target : jmpOK (Copy.window arity body k) mid (15*arity+body.length) = true) :
-    Delivers m im e pos entry arity k n body off (mid+5) depth (p ++ op :: q) x lim := by
+theorem Motion.exit {labels : List Nat} (first : Motion m im e pos entry arity k n body off mid 1 p x lim)
+    (transfer : op = .ret ∨ ∃ i, i ≤ labels.length ∧ op = .br i)
+    (target : jmpOK (Copy.window arity body k) mid (jumpTo labels (15*arity+body.length) op) = true) :
+    Delivers m im e pos entry arity k n body off (mid+5) labels (p ++ op :: q) x lim := by
   intro α host st fuel L b w ws limit ct av start
   refine first.then_run limit ct av start ?_
   intro us c z atC
@@ -48,9 +52,9 @@ theorem Motion.exit (first : Motion m im e pos entry arity k n body off mid 1 p 
     refine .more (jump atC.here target) ?_
     rintro r j ⟨land, regs, rfl⟩
     have after := move ct atC ⟨land, fun _ _ _ => by rw [regs], .refl⟩
-    rcases transfer with rfl | rfl <;> rw [exec, execOne.eq_def]
+    rcases transfer with rfl | ⟨i, valid, rfl⟩ <;> rw [exec, execOne.eq_def]
     · exact .done ⟨us, .ret, after⟩
-    · exact .done ⟨us, .branch, after⟩
+    · exact .done ⟨us, .branch valid, after⟩
 
 #print axioms Safe.exit
 #print axioms Motion.exit

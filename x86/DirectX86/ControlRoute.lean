@@ -2,7 +2,8 @@ module
 
 public import DirectX86.ControlPartial
 public import DirectX86.ControlIterate
-public import DirectX86.ControlExitJoin
+public import DirectX86.ControlScope
+public import DirectX86.ControlGuardPath
 public import DirectX86.ControlFlatRoute
 
 /-! Validate a structured caller with potentially different call sites
@@ -78,6 +79,27 @@ def route (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List 
     let left ← route m im entry arity k n body l off
     let right ← route m im entry arity k n body r left.last
     return left.append right
+  | .scope inside, off => do
+    let inner ← route m im entry arity k n body inside off
+    return ⟨inner.last, Flat.cons (Flat.block inner.uniform) Flat.empty, by
+      intro e pos lim deps
+      obtain ⟨safe, path⟩ := inner.sound deps
+      exact ⟨safe.scope, path.scope⟩⟩
+  | .guarded g inside pred, off => do
+    let text := Copy.window arity body k
+    let a ← stage m im entry arity k n body off pred.height g
+    let cond := a.last+pred.size
+    let b ← route m im entry arity k n body inside (cond+21)
+    if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧ testOK text cond k (cond+21) ∧
+        jmpOK text (cond+16) b.last then
+      return ⟨b.last, Flat.guarded (pred := pred) a.uniform b.uniform, by
+        intro e pos lim deps
+        change ReadyTargets m im e pos (g ++ inside.segments) lim at deps
+        obtain ⟨room, cmp, test, exit⟩ := ok
+        obtain ⟨guardSafe, path⟩ := a.sound deps.split.1
+        obtain ⟨update, resume⟩ := b.sound deps.split.2
+        exact ⟨guardSafe.guarded update, path.guarded room cmp test exit resume⟩⟩
+    else none
   | .iterate g r pred, off => do
     let text := Copy.window arity body k
     let a ← stage m im entry arity k n body off pred.height g
@@ -103,12 +125,15 @@ structure OutputRoute (m : Module) (im : Native.Image) (entry arity k n : Nat) (
     (off depth : Nat) (prog calls : Program) where
   last : Nat
   uniform : Flat.Uniform prog
-  sound : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos calls lim →
-    Settles m k depth prog lim ∧ Delivers m im e pos entry arity k n body off last depth prog calls lim
+  /-- Check forward branches after the enclosing end addresses are known. -/
+  links : List Nat → Bool
+  sound : ∀ {e : Disk} {pos lim} {labels : List Nat}, labels.length = depth →
+    links labels = true → ReadyTargets m im e pos calls lim →
+    Settles m k depth prog lim ∧ Delivers m im e pos entry arity k n body off last labels prog calls lim
 
-def leaves (depth : Nat) : (op : Instruction) → Option (PLift (op = .ret ∨ op = .br depth))
+def leaves (depth : Nat) : (op : Instruction) → Option (PLift (op = .ret ∨ ∃ i, i ≤ depth ∧ op = .br i))
   | .ret => some ⟨.inl rfl⟩
-  | .br i => if h : i = depth then some ⟨.inr (by rw [h])⟩ else none
+  | .br i => if h : i ≤ depth then some ⟨.inr ⟨i,h,rfl⟩⟩ else none
   | _ => none
 
 def routeOutput (m : Module) (im : Native.Image) (entry arity k n : Nat) (body : List UInt8) :
@@ -116,28 +141,37 @@ def routeOutput (m : Module) (im : Native.Image) (entry arity k n : Nat) (body :
       Option (OutputRoute m im entry arity k n body off depth t.program t.segments)
   | .word p, off, _ => do
     let a ← stage m im entry arity k n body off 1 p
-    return ⟨a.last, a.uniform, by
-      intro e pos lim deps
+    return ⟨a.last, a.uniform, fun _ => true, by
+      intro e pos lim labels _ _ deps
       obtain ⟨safe, path⟩ := a.sound deps
       exact ⟨safe.settles, path.delivers⟩⟩
   | .exit p op _, off, depth => do
     let a ← stage m im entry arity k n body off 1 p
     let ⟨transfer⟩ ← leaves depth op
-    if ok :
-        jmpOK (Copy.window arity body k) a.last (15*arity+body.length) then
-      return ⟨a.last+5, Flat.exit a.uniform transfer, by
-        intro e pos lim deps
-        obtain ⟨safe, path⟩ := a.sound deps
-        exact ⟨safe.exit transfer, path.exit transfer ok⟩⟩
-    else none
+    return ⟨a.last+5, by
+      rcases transfer with h | ⟨i, _, h⟩
+      · exact Flat.exit (d := 0) a.uniform (.inl h)
+      · exact Flat.exit (d := i) a.uniform (.inr h),
+      fun labels =>
+        jmpOK (Copy.window arity body k) a.last (jumpTo labels (15*arity+body.length) op), by
+      intro e pos lim labels len ok deps
+      obtain ⟨safe, path⟩ := a.sound deps
+      exact ⟨safe.exit transfer, path.exit (by rw [len]; exact transfer) ok⟩⟩
+  | .scope inner, off, depth => do
+    let s ← routeOutput m im entry arity k n body inner off (depth+1)
+    return ⟨s.last, Flat.cons (Flat.block s.uniform) Flat.empty,
+      fun labels => s.links (s.last :: labels), by
+      intro e pos lim labels len ok deps
+      obtain ⟨safe, path⟩ := s.sound (labels := s.last :: labels) (by simp [len]) ok deps
+      exact ⟨safe.scope, path.scope⟩⟩
   | .after r t, off, depth => do
     let head ← route m im entry arity k n body r off
     let tail ← routeOutput m im entry arity k n body t head.last depth
-    return ⟨tail.last, Flat.append head.uniform tail.uniform, by
-      intro e pos lim deps
+    return ⟨tail.last, Flat.append head.uniform tail.uniform, tail.links, by
+      intro e pos lim labels len ok deps
       change ReadyTargets m im e pos (r.segments ++ t.segments) lim at deps
       obtain ⟨a,b⟩ := head.sound deps.split.1
-      obtain ⟨c,d⟩ := tail.sound deps.split.2
+      obtain ⟨c,d⟩ := tail.sound len ok deps.split.2
       exact ⟨Settles.append a c, Delivers.append b d⟩⟩
   | .branch g pred l r, off, depth => do
     let a ← stage m im entry arity k n body off pred.height g
@@ -146,13 +180,16 @@ def routeOutput (m : Module) (im : Native.Image) (entry arity k n : Nat) (body :
     let text := Copy.window arity body k
     if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧
         testOK text (a.last+pred.size) k (b.last+5) ∧ jmpOK text b.last c.last then
-      return ⟨c.last, Flat.choice (pred := pred) a.uniform b.uniform c.uniform, by
-        intro e pos lim deps
+      return ⟨c.last, Flat.choice (pred := pred) a.uniform b.uniform c.uniform,
+        fun labels => b.links (c.last :: labels) && c.links (c.last :: labels), by
+        intro e pos lim labels len valid deps
+        obtain ⟨left, right⟩ := Bool.and_eq_true_iff.mp valid
+        have next : (c.last :: labels).length = depth+1 := by simp [len]
         change ReadyTargets m im e pos (g ++ (l.segments ++ r.segments)) lim at deps
         obtain ⟨room, cmp, test, skip⟩ := ok
         obtain ⟨safe, guardCode⟩ := a.sound deps.split.1
-        obtain ⟨yes, thenPath⟩ := b.sound deps.split.2.split.1
-        obtain ⟨no, elsePath⟩ := c.sound deps.split.2.split.2
+        obtain ⟨yes, thenPath⟩ := b.sound next left deps.split.2.split.1
+        obtain ⟨no, elsePath⟩ := c.sound next right deps.split.2.split.2
         exact ⟨Settles.branch safe yes no,
           Delivers.branch guardCode room cmp test thenPath skip elsePath⟩⟩
     else none

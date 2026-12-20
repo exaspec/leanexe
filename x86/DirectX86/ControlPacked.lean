@@ -75,10 +75,14 @@ theorem Settles.packed_returns
     simp only [List.append_nil] at h
     rw [h]
     generalize exec fuel m st (frame k 0 start) fn.body host = out at done ⊢
-    cases done <;> simp [finish, results, frame, Linear.values, arguments, k]
+    cases done
+    case' branch j h => cases h
+    all_goals simp [finish, results, frame, Linear.values, arguments, k]
   · rw [body]
     generalize exec fuel m st (frame k 0 start) fn.body host = out at done ⊢
-    cases done <;> simp [finish, results, frame, Linear.values, arguments, k]
+    cases done
+    case' branch j h => cases h
+    all_goals simp [finish, results, frame, Linear.values, arguments, k]
 
 #print axioms initialized
 #print axioms packed_run

@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.ControlSpan
+public import DirectX86.ControlSteps
 
 /-! Check a native loop, including the entire guard and update programs.
 Either program may modify any parameter. The guard leaves two words to
@@ -37,29 +37,17 @@ variable {α : Type} {X : Setting} {base n off k stop fuel : Nat} {sp : U64}
   {text : List Byte} {a : IntRegs} {v : MachineView} {ws : Words}
   {m : Module} {host : HostEnv α} {st : Store α} {g p : Program}
 
-def Ready (X : Setting) (base : Nat) (text : List Byte) (sp : U64) (n k off : Nat)
-    (st : Store α) (a : IntRegs) (v : MachineView) : Invariant α :=
-  fun t s b w => t = st ∧ ∃ ws, s = frame k 0 ws ∧ Arrived X base text sp n ws off a v b w
-
-def Finished (I : Invariant α) : Post α
-  | .Fallthrough t u => I t u
-  | _ => fun _ _ => False
-
-theorem Arrived.trans {b c : IntRegs} {w z : MachineView} {us : Words} {dst : Nat}
-    (h : Arrived X base text sp n ws off a v b w)
-    (j : Arrived X base text sp n us dst b w c z) :
-    Arrived X base text sp n us dst a v c z :=
-  ⟨j.1, h.2.1.trans j.2.1, h.2.2.trans j.2.2⟩
-
-theorem while_ok (ok : checkWhile text k n off stop g p = true)
+theorem loop_core {gc : Linear.Effect} {last : Nat}
+    (guardCheck : Linear.analyze k n 0 g = some gc) (hg : gc.height = 2)
+    (room : k+1 < n) (sg : sliceOK text off gc.code = true)
+    (cmp : compareOK text (off+gc.code.length) k = true)
+    (test : testOK text (off+gc.code.length+33) k (off+gc.code.length+33+21) = true)
+    (exit : jmpOK text (off+gc.code.length+33+16) stop = true)
+    (runs : RunsTo text k n (off+gc.code.length+33+21) last p)
+    (restart : jmpOK text last off = true)
     (start : At X base text sp n ws off a v) :
     Follows X (execOne fuel m st (frame k 0 ws) (whileLT g p) host)
       (Finished (Ready X base text sp n k stop st a v)) a v := by
-  unfold checkWhile at ok
-  split at ok <;> try contradiction
-  rename_i gc bc guardCheck bodyCheck
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at ok
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hg, hb⟩, room⟩, sg⟩, cmp⟩, test⟩, exit⟩, sb⟩, restart⟩, _⟩ := ok
   cases fuel with
   | zero => rw [execOne.eq_def]; exact fun h => False.elim (h rfl)
   | succ d =>
@@ -98,10 +86,8 @@ theorem while_ok (ok : checkWhile text k n off stop g p = true)
             exec (f+1) m t (frame k 0 js) (p ++ [.br 0]) host := by
           simp only [exec, execOne.eq_def, zero, frame, Linear.values, restored]
         rw [step] at ends ⊢
-        refine span bodyCheck sb atR ?_ ends
-        intro bs d u atD
-        rw [hb]
-        intro _
+        refine runs.then_run atR ?_ ends
+        intro bs d u atD _
         rw [exec, execOne.eq_def]
         refine .more (jump atD.1 restart) ?_
         rintro l q ⟨land, regs, rfl⟩
@@ -120,6 +106,19 @@ theorem while_ok (ok : checkWhile text k n off stop g p = true)
         rw [step]
         exact .done ⟨rfl, js, rfl, land, fun g h j => by rw [regs]; exact kept g h j, old.2.2⟩
 
+theorem while_ok (ok : checkWhile text k n off stop g p = true)
+    (start : At X base text sp n ws off a v) :
+    Follows X (execOne fuel m st (frame k 0 ws) (whileLT g p) host)
+      (Finished (Ready X base text sp n k stop st a v)) a v := by
+  unfold checkWhile at ok
+  split at ok <;> try contradiction
+  rename_i gc bc guardCheck bodyCheck
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at ok
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hg, hb⟩, room⟩, sg⟩, cmp⟩, test⟩, exit⟩, sb⟩, restart⟩, _⟩ := ok
+  exact loop_core guardCheck hg room sg cmp test exit
+    (RunsTo.linear bodyCheck hb sb) restart start
+
+#print axioms loop_core
 #print axioms while_ok
 
 end LeanExe.X86.Native.Control

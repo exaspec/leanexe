@@ -45,3 +45,4 @@ public import DirectX86.LinearPass
 public import DirectX86.VerifiedCoverage
 public import DirectX86.LinearErase
 public import DirectX86.ExportRule
+public import DirectX86.ControlTransfer

@@ -12,11 +12,11 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Dispatch LeanExe.X86.Slot LeanExe.X86.Loop
 
-variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n off height : Nat}
+variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n off height want last : Nat}
     {body : List UInt8} {prog : Program}
 
 def SegmentRun (m : Module) (im : Native.Image) (e : Disk) (pos entry k n : Nat)
-    (body : List UInt8) (off : Nat) (prog : Program) (ws vs : Words) : Prop :=
+    (body : List UInt8) (last off : Nat) (prog : Program) (ws vs : Words) : Prop :=
   ∀ {X : Setting} {a b : IntRegs} {v w : MachineView} {base : Nat}
     {bp low p balance : U64},
     let start := base+entry+38
@@ -25,20 +25,20 @@ def SegmentRun (m : Module) (im : Native.Image) (e : Disk) (pos entry k n : Nat)
     base+entry+exitAt k body < 2^47 →
     Available m im e pos X v base bp low p balance prog →
     Active X a v start n text bp low p balance ws off b w →
-    Path X (Active X a v start n text bp low p balance vs (15*k+body.length)) b w
+    Path X (Active X a v start n text bp low p balance vs last) b w
 
 def Targets (m : Module) (im : Native.Image) (e : Disk) (pos : Nat) (p : Program) : Prop :=
   ∀ j fn, .call (m.imports.length+j) ∈ p → m.funcs[j]? = some fn →
     Callable m im e pos j fn
 
-theorem Series.eval (s : Series m im entry k n body off height prog)
+theorem Series.eval (s : Series m im entry k n body want last off height prog)
     (targets : Targets m im e pos prog)
     (ws : Words) :
     ∃ (vs : Words) (extra : Nat),
       (∀ {α : Type} (fuel : Nat) (st : Store α) (host : HostEnv α),
         exec (fuel+extra+1) m st (frame k height ws) prog host =
-          .Fallthrough st (frame k 1 vs)) ∧
-      SegmentRun m im e pos entry k n body off prog ws vs := by
+          .Fallthrough st (frame k want vs)) ∧
+      SegmentRun m im e pos entry k n body last off prog ws vs := by
   induction s generalizing ws with
   | @done off height pre eff source result bytes finish =>
     obtain ⟨vs, last⟩ := Linear.analyze_ok m source ws

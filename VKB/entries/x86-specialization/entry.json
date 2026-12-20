@@ -51,6 +51,7 @@
     "x86/DirectX86/ControlWindow.lean": ["LeanExe.X86.Link.Execution.window"],
     "x86/DirectX86/ControlFrame.lean": ["LeanExe.X86.Copy.invokePath"],
     "x86/DirectX86/ControlObject.lean": ["LeanExe.X86.Link.Dynamic.validate", "LeanExe.X86.Link.Dynamic.valid", "LeanExe.X86.Link.Artifacts.path_calls"],
+    "x86/DirectX86/ScanSlices.lean": ["LeanExe.X86.Native.checkSlices_ok"],
     "x86/DirectX86/ScanParts.lean": ["LeanExe.X86.Native.ScanPart", "LeanExe.X86.Native.ScanPart.append", "LeanExe.X86.Native.ScanPart.boundaries"],
     "x86/DirectX86/ExportRule.lean": ["LeanExe.X86.Link.Artifacts.verified_export"],
     "x86/DirectX86/LinearPass.lean": ["LeanExe.X86.Native.Object.verified_passes", "LeanExe.X86.Native.LinearPass"],

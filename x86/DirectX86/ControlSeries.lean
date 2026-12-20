@@ -29,14 +29,15 @@ def directTarget (m : Module) (im : Image) (idx : Nat) : Option (DirectTarget m 
     return ⟨j, h, fn, lookup, target, dest⟩
   else none
 
-inductive Series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) :
+inductive Series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8)
+    (want last : Nat) :
     Nat → Nat → Program → Type where
   | done {off height p} (e : Linear.Effect)
       (source : Linear.analyze k n height p = some e)
-      (result : e.height = 1)
+      (result : e.height = want)
       (bytes : sliceOK (Copy.window k body) off e.code = true)
-      (finish : off+e.code.length = 15*k+body.length) :
-      Series m im entry k n body off height p
+      (finish : off+e.code.length = last) :
+      Series m im entry k n body want last off height p
   | step {off height p idx q} (e : Linear.Effect) (child : DirectTarget m im idx) (h : Nat)
       (source : Linear.analyze k n height p = some e)
       (args : e.height = h+child.fn.numParams)
@@ -44,11 +45,12 @@ inductive Series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8)
       (bytes : sliceOK (Copy.window k body) off e.code = true)
       (site : siteOK (Copy.window k body) (entry+38) (off+e.code.length)
         child.target (k+h) (entry+exitAt k body) = true)
-      (tail : Series m im entry k n body (off+e.code.length+24) (h+1) q) :
-      Series m im entry k n body off height (p ++ .call idx :: q)
+      (tail : Series m im entry k n body want last (off+e.code.length+24) (h+1) q) :
+      Series m im entry k n body want last off height (p ++ .call idx :: q)
 
-def series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) :
-    Nat → (off height : Nat) → (p : Program) → Option (Series m im entry k n body off height p)
+def series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) (want : Nat) :
+    Nat → (off height : Nat) → (p : Program) →
+      Option {last // Nonempty (Series m im entry k n body want last off height p)}
   | 0, _, _, _ => none
   | fuel+1, off, height, p => do
     let text := Copy.window k body
@@ -57,10 +59,10 @@ def series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) :
     let next := off+e.code.length
     match split : rest with
     | [] =>
-      if ok : e.height = 1 ∧ sliceOK text off e.code ∧ next = 15*k+body.length then
-        return by
+      if ok : e.height = want ∧ sliceOK text off e.code then
+        return ⟨next, by
           rw [eq, split, List.append_nil]
-          exact .done e source ok.1 ok.2.1 ok.2.2
+          exact ⟨.done e source ok.1 ok.2 rfl⟩⟩
       else none
     | .call idx :: q =>
       let child ← directTarget m im idx
@@ -68,11 +70,12 @@ def series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) :
       let h := e.height - count
       if ok : e.height = h+count ∧ k+h+count ≤ n ∧ 0 < count ∧ sliceOK text off e.code ∧
           siteOK text (entry+38) next child.target (k+h) (entry+exitAt k body) then
-        let tail ← series m im entry k n body fuel (next+24) (h+1) q
-        return by
+        let ⟨last, tail⟩ ← series m im entry k n body want fuel (next+24) (h+1) q
+        return ⟨last, by
           rw [eq, split]
           obtain ⟨args, fit, space, bytes, site⟩ := ok
-          exact .step e child h source args fit space bytes site tail
+          obtain ⟨tail⟩ := tail
+          exact ⟨.step e child h source args fit space bytes site tail⟩⟩
       else none
     | _ => none
 

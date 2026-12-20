@@ -1492,6 +1492,31 @@ x86-mutable-sum-proof: x86-mutable-sum
 	cmp $(X86_MUTABLE_SUM)/step.o $(X86_MUTABLE_SUM)/verified.o
 	node x86/word-sum.mjs $(X86_MUTABLE_SUM)/sum
 
+# Two real calls share the same lower stack space.
+.PHONY: x86-double-det x86-double-det-object x86-double-det-proof
+X86_DOUBLE := build/x86/double-det
+x86-double-det:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DoubleDet DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_DOUBLE)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.DoubleDet LeanExe.X86.DoubleDet.source $(X86_DOUBLE)/double.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_DOUBLE)/double.wasm $(X86_DOUBLE)/double.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_DOUBLE)/double.wasm $(X86_DOUBLE)/checked.o
+	cmp $(X86_DOUBLE)/double.o $(X86_DOUBLE)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_DOUBLE)/double.o -o $(X86_DOUBLE)/double
+
+x86-double-det-object: x86-double-det
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScanSlices DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DoubleDetObject.olean x86/DirectX86/DoubleDetObject.lean
+
+x86-double-det-proof: x86-double-det-object
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
+	objcopy -O binary -j .text $(X86_DOUBLE)/double.o $(X86_DOUBLE)/text.bin
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DoubleDetFile.olean x86/DirectX86/DoubleDetFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DoubleDetFile
+	test "$$($(X86_DOUBLE)/double doubleDet 5 2 3 4)" = 29
+	test "$$($(X86_DOUBLE)/double doubleDet 1 2 3 4)" = 18446744073709551613
+
 # Prove nested source calls and an unrolled loop through a linked export.
 .PHONY: x86-score x86-score-scan x86-score-links x86-score-image x86-score-proof
 X86_SCORE := build/x86/score
@@ -1810,7 +1835,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
-	$(MAKE) x86-checked-cases x86-mul-loop-proof x86-score-proof -j1
+	$(MAKE) x86-checked-cases x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

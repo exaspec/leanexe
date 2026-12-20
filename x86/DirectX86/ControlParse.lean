@@ -30,13 +30,19 @@ structure Parts (p : Program) where
 def parts (p : Program) : Parts p :=
   ⟨p.takeWhile linear, p.dropWhile linear, List.takeWhile_append_dropWhile.symm⟩
 
+def runParts (p : Program) : Parts p :=
+  let includeCall := fun i => match i with
+    | Instruction.call _ => true
+    | _ => linear i
+  ⟨p.takeWhile includeCall, p.dropWhile includeCall, List.takeWhile_append_dropWhile.symm⟩
+
 structure LoopParts (p : Program) where
   guardCode : Program
   update : Program
   eq : p = cycleBody guardCode update
 
 def splitLoop (p : Program) : Option (LoopParts p) := do
-  let ⟨g, rest, eq⟩ := parts p
+  let ⟨g, rest, eq⟩ := runParts p
   match h : rest with
   | .geUI64 :: .br_if 1 :: tail =>
     match last : tail.reverse with
@@ -53,7 +59,7 @@ def splitLoop (p : Program) : Option (LoopParts p) := do
 def parse : Nat → (p : Program) → Option (Split p)
   | 0, _ => none
   | d+1, p => do
-    let ⟨g, rest, eq⟩ := parts p
+    let ⟨g, rest, eq⟩ := runParts p
     match h : rest with
     | [] => return ⟨.plain [], g, by rw [eq, h, List.append_nil]; rfl⟩
     | .geUI64 :: .iff 0 0 yes no [] [] :: tail =>

@@ -29,7 +29,7 @@ def linked (m : Module) (im : Image) (i : Nat) (fn : Function) : Bool :=
 
 variable {m : Module} {im : Image} {e : Disk} {pos i : Nat} {fn : Function}
 
-private theorem dependencies_ok {prev : List Bool} {p : Program}
+theorem dependencies_ok {prev : List Bool} {p : Program}
     (sound : ∀ j f, m.funcs[j]? = some f → prev[j]? = some true → Callable m im e pos j f)
     (ok : dependencies m prev p = true) :
     Targets m im e pos p := by

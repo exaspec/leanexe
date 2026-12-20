@@ -18,7 +18,7 @@ theorem manyCalls {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn 
     (targets : Control.Targets m im e pos fn.body) :
     ManyCalls m im e pos i fn := by
   obtain ⟨text, entries⟩ := im
-  obtain ⟨entry, here, n, body, valid, params, locals, results, steps⟩ := cert
+  obtain ⟨entry, here, n, body, valid, params, locals, results, ⟨steps⟩⟩ := cert
   obtain ⟨off, atEntry, _, fits, frame, reject⟩ := image_frame image same lookup
   have eq : off = entry := Option.some.inj (atEntry.symm.trans here)
   subst entry

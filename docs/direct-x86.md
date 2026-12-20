@@ -586,6 +586,14 @@ the previous balance. The graph rule applies to straight-line word
 sequences with direct calls. Cycles and calls inside loops still need
 other proofs.
 
+Run `make x86-double-det-proof` to check the two calls in
+[doubleDet](../x86/DirectX86/DoubleDetFile.lean). The proof compares the
+ordinary compiler output with the object on disk, including the bytes at
+both call sites. `installed_wrapper` supplies the caller rule in the linked
+executable. `computed_value` identifies its result for every input as
+`1 + (a*d - b*c) + (a*d - b*c)` modulo 2⁶⁴. The target also runs the
+executable on positive and wrapping examples.
+
 The [control rules](../x86/DirectX86/ControlRun.lean) can also be used
 individually. The [transfer checker](../x86/DirectX86/ControlTransfer.lean)
 accounts for the optional move of a word, the condition test and either
@@ -1746,6 +1754,7 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
+| `x86-double-det-proof` | Prove the linked caller across two native calls and reuse of the lower stack |
 | `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |
 | `x86-mul-loop-proof` | Linked multiply-add with an input-dependent native loop |
 | `x86-score-proof` | Linked three-function export, nested source calls, unsigned branch and finite loop |

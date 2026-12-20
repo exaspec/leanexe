@@ -50,7 +50,7 @@ theorem movingCallsOfTargets {lim : Control.Depth} {m : Module} {im : Native.Ima
     setup reserve below depth vec policy paid room existsSlot
   have complete : Control.Finish m ⟨text, entries⟩ e pos entry fn.numParams n body
       (Control.sites fn) (Copy.placed scratch args fn.numParams) y lim :=
-    Control.Motion.finish (scratch := scratch) (path deps).2 limit
+    Control.Delivers.finish (scratch := scratch) (path deps).2 limit
       lookup params locals results source
   exact complete.invoke frame mapped checks space setup reserve (by omega) depth vec policy
     paid room existsSlot

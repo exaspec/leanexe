@@ -1,0 +1,58 @@
+module
+
+public import DirectX86.ControlReply
+
+/-! Validate an explicit function exit. The result is already in the
+first operand slot. The source skips the suffix, and the installed jump
+must land at the first byte of the result copy. -/
+
+@[expose] public section
+
+open X86 X86.User X86.Demo Wasm
+namespace LeanExe.X86.Native.Control
+open LeanExe.X86.Link LeanExe.X86.Loop LeanExe.X86.Slot LeanExe.X86.Dispatch
+
+variable {m : Module} {im : Native.Image} {e : Disk} {lim : Depth}
+    {pos entry k n off mid depth : Nat} {body : List UInt8}
+    {p q x : Program} {op : Instruction}
+
+theorem Safe.exit (first : Safe m k 1 p lim) (transfer : op = .ret ∨ op = .br depth) :
+    Settles m k depth (p ++ op :: q) lim := by
+  intro α host st fuel ws bound ends
+  rw [exec_append] at ends ⊢
+  have ok : exec fuel m st (frame k 0 ws) p host ≠ .OutOfFuel := by
+    intro eq
+    rw [eq] at ends
+    exact ends rfl
+  obtain ⟨us, eq⟩ := first bound ok
+  simp only [eq] at ends ⊢
+  cases fuel with
+  | zero => simp [exec, execOne.eq_def] at ends
+  | succ fuel =>
+    refine ⟨us, ?_⟩
+    rcases transfer with rfl | rfl <;> rw [exec, execOne.eq_def]
+    · exact .ret
+    · exact .branch
+
+theorem Motion.exit (first : Motion m im e pos entry k n body off mid 1 p x lim)
+    (transfer : op = .ret ∨ op = .br depth)
+    (target : jmpOK (Copy.window k body) mid (15*k+body.length) = true) :
+    Delivers m im e pos entry k n body off (mid+5) depth (p ++ op :: q) x lim := by
+  intro α host st fuel L b w ws limit ct av start
+  refine first.then_run limit ct av start ?_
+  intro us c z atC
+  cases fuel with
+  | zero => simp [Follows, exec, execOne.eq_def]
+  | succ fuel =>
+    intro _
+    refine .more (jump atC.here target) ?_
+    rintro r j ⟨land, regs, rfl⟩
+    have after := move ct atC ⟨land, fun _ _ _ => by rw [regs], .refl⟩
+    rcases transfer with rfl | rfl <;> rw [exec, execOne.eq_def]
+    · exact .done ⟨us, .ret, after⟩
+    · exact .done ⟨us, .branch, after⟩
+
+#print axioms Safe.exit
+#print axioms Motion.exit
+
+end LeanExe.X86.Native.Control

@@ -16,11 +16,13 @@ open LeanExe.X86.Slot
 an empty expression stack and produces one word. -/
 inductive Output where
   | word (p : Program)
+  | exit (p : Program) (op : Instruction) (suffix : Program)
   | after (r : Region) (out : Output)
   | branch (g : Program) (pred : Condition) (yes no : Output)
 
 def Output.program : Output → Program
   | .word p => p
+  | .exit p op suffix => p ++ op :: suffix
   | .after r out => r.program ++ out.program
   | .branch g pred yes no => choice g yes.program no.program pred [.i64]
 
@@ -80,6 +82,8 @@ def parse : Nat → (p : Program) → Option (Split p)
     let ⟨g, rest, eq⟩ := runParts p
     match h : rest with
     | [] => return ⟨.plain [], .word g, by rw [eq, h, List.append_nil]; rfl⟩
+    | .ret :: tail => return ⟨.plain [], .exit g .ret tail, by rw [eq, h]; rfl⟩
+    | .br i :: tail => return ⟨.plain [], .exit g (.br i) tail, by rw [eq, h]; rfl⟩
     | [op, .iff 0 1 yes no [] [.i64]] =>
       let ⟨pred, check⟩ ← Condition.read op
       let l ← parse d yes

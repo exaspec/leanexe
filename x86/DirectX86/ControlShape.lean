@@ -71,7 +71,24 @@ theorem Returns.total (lookup : m.funcs[i]? = some fn)
     case ReturnCall j u xs => cases h : runTail fuel m j u xs host <;> rw [h] at bad atFuel <;> contradiction
   rw [← run_fuel_mono (show fuel ≤ fuel+extra+1 by omega) bare, word]
 
-theorem Safe.returns (safe : Safe m fn.numParams 1 fn.body d)
+inductive Reply {α : Type} (k depth : Nat) (st : Store α) (us : Words) :
+    Continuation α → Prop where
+  | normal : Reply k depth st us (.Fallthrough st (frame k 1 us))
+  | ret : Reply k depth st us (.Return st [.i64 (us k)])
+  | branch : Reply k depth st us (.Break depth st (frame k 1 us))
+
+def Settles (m : Module) (k depth : Nat) (p : Program) (d : Depth) : Prop :=
+  ∀ {α : Type} {host : HostEnv α} {st : Store α} {fuel : Nat} {ws : Words},
+    d.allows fuel → exec fuel m st (frame k 0 ws) p host ≠ .OutOfFuel →
+    ∃ us, Reply k depth st us (exec fuel m st (frame k 0 ws) p host)
+
+theorem Safe.settles {depth : Nat} (s : Safe m k 1 p d) : Settles m k depth p d := by
+  intro α host st fuel ws bound ends
+  obtain ⟨vs, eq⟩ := s bound ends
+  rw [eq]
+  exact ⟨vs, .normal⟩
+
+theorem Settles.returns (safe : Settles m fn.numParams 0 fn.body d)
     (lookup : m.funcs[i]? = some fn) (locals : fn.locals = []) (results : fn.results = [.i64]) :
     Returns m (m.imports.length+i) fn.numParams d := by
   intro α host st fuel ws rest bound ends
@@ -96,10 +113,17 @@ theorem Safe.returns (safe : Safe m fn.numParams 1 fn.body d)
   · rw [run_def (List.getElem?_eq_none (by omega)) (f := fn) (by simpa using lookup)]
     have arg : inputs fn (arguments fn.numParams ws).reverse = frame fn.numParams 0 ws := by
       simpa only [List.append_nil] using input []
-    rw [arg, done]
-    simp [finish, results, frame, Linear.values, arguments]
-  · rw [body, done]
-    simp [finish, results, frame, Linear.values, arguments]
+    rw [arg]
+    generalize exec fuel m st (frame fn.numParams 0 ws) fn.body host = out at done ⊢
+    cases done <;> simp [finish, results, frame, Linear.values, arguments]
+  · rw [body]
+    generalize exec fuel m st (frame fn.numParams 0 ws) fn.body host = out at done ⊢
+    cases done <;> simp [finish, results, frame, Linear.values, arguments]
+
+theorem Safe.returns (safe : Safe m fn.numParams 1 fn.body d)
+    (lookup : m.funcs[i]? = some fn) (locals : fn.locals = []) (results : fn.results = [.i64]) :
+    Returns m (m.imports.length+i) fn.numParams d :=
+  Settles.returns safe.settles lookup locals results
 
 theorem Safe.append (left : Safe m k 0 p d) (right : Safe m k h q d) :
     Safe m k h (p ++ q) d := by
@@ -115,6 +139,7 @@ theorem Safe.append (left : Safe m k 0 p d) (right : Safe m k h q d) :
 
 #print axioms Yields.agrees
 #print axioms Returns.total
+#print axioms Settles.returns
 #print axioms Safe.returns
 #print axioms Safe.append
 

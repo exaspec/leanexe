@@ -469,6 +469,14 @@ the selected arm and proves the jump over the other arm. The caller
 reserves space for potential callees on both paths. A conditional used as
 a statement still requires each arm to leave an empty stack.
 
+A [function exit](../x86/DirectX86/ControlExit.lean) can also use
+`return` or a `br` targeting the function label after producing its one
+result. The checker tracks the branch depth through nested result
+conditionals. It validates the direct jump to the result copy and excludes
+the unreachable suffix from the callee list. The [exit join](../x86/DirectX86/ControlExitJoin.lean)
+requires the jump across the other arm only on a fallthrough path. Other
+branch depths and exits that must discard live operands need separate rules.
+
 ### Compiling a checked native loop
 
 Run these commands from the repository root on x86-64 Linux.
@@ -579,7 +587,10 @@ reserves its own frame. The stack area can be reused after a return.
 [Subframe.reuse](../x86/DirectX86/Reuse.lean) recovers the permissions
 and new contents of the scratch slots without assuming the old values
 survived. For register callees the reservation also covers the temporary words
-below the frame. Each call must have at least one argument.
+below the frame. A zero-argument callee needs one writable slot for its
+result. The caller reserves `max(numParams, 1)` slots at the call site,
+while the source pops exactly `numParams` arguments. Older operands survive.
+The series checker also handles single calls to zero-argument functions.
 
 The [call graph proof](../x86/DirectX86/ControlGraph.lean) starts with
 an empty list of verified targets. Each round can add total leaves and

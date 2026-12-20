@@ -41,7 +41,7 @@ def needsSeries (m : Module) (fn : Function) : Bool :=
     | none => false
     | some s => match m.funcs[s.idx-m.imports.length]? with
       | none => false
-      | some child => (selected m s.idx child.numParams).isSome ||
+      | some child => child.numParams == 0 || (selected m s.idx child.numParams).isSome ||
           (Control.callParts child.body).isSome
 
 /-- A straight-line caller of a looping function can no longer use

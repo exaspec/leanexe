@@ -57,7 +57,7 @@ theorem Series.partialRun (s : Series m im entry k n body want last off height p
     · intro X a b v w base bp low p balance start text ct bound reserve atB
       rw [← finish]
       exact atB.advance ct last.native bytes
-  | @step off height pre idx q eff child h source args fit space bytes site tail ih =>
+  | @step off height pre idx q eff child h source args fit bytes site tail ih =>
     obtain ⟨us, first⟩ := Linear.analyze_ok m source ws
     cases fuel with
     | zero =>
@@ -79,7 +79,7 @@ theorem Series.partialRun (s : Series m im entry k n body want last off height p
       intro X a b v w base bp low p balance start text ct bound reserve atB
       refine (atB.advance ct first.native bytes).bind ?_
       intro c t atC
-      refine (atC.invoke ct bound reserve live (by simp) child callee fit space site result).bind ?_
+      refine (atC.invoke ct bound reserve live (by simp) child callee fit site result).bind ?_
       intro d u atD
       exact native ct bound reserve.tail atD
 

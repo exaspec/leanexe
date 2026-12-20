@@ -53,7 +53,7 @@ theorem Active.invoke {lim : Depth} {im : Image} {m : Wasm.Module} {e : Disk} {p
     (reserve : Available m im e pos X v base bp low p balance prog lim) (live : lim.live)
     (mem : .call idx ∈ prog) (child : DirectTarget m im idx)
     (correct : Usable m im e pos child.j child.fn lim.child)
-    (fit : slot+child.fn.numParams ≤ n) (space : 0 < child.fn.numParams)
+    (fit : slot+max child.fn.numParams 1 ≤ n)
     (site : siteOK (Copy.window k body) (entry+38) off child.target slot (entry+exitAt k body) = true)
     (word : Yields m idx child.fn.numParams (fromSlot ws slot) y lim.child) :
     Path X (Active X a v (base+entry+38) n (Copy.window k body) bp low p balance
@@ -65,19 +65,20 @@ theorem Active.invoke {lim : Depth} {im : Image} {m : Wasm.Module} {e : Disk} {p
       atB.writes.keep text (.inl safe) (.inl apart)
   obtain ⟨paid, cover, sp, frame, bottom, _, _, tmp, depth, live, fresh, adjacent, field, more⟩ :=
     now _ _ _ _ (initial _ mem live) target dest fn (by simpa using lookup)
-  have ctx : CallerFrame X b w (base+entry+38) n slot fn.numParams (Copy.window k body)
+  have space : 0 < max fn.numParams 1 := by omega
+  have ctx : CallerFrame X b w (base+entry+38) n slot (max fn.numParams 1) (Copy.window k body)
       ws p low := by
     refine ⟨?_, fit, space, ct.stack, ct.codeField, ?_⟩ <;> rw [atB.here.2.1]
     · exact atB.here.2.2
     · exact ct.apart
-  have outer : CallerFrame X b w (base+entry+38) n slot fn.numParams (Copy.window k body)
+  have outer : CallerFrame X b w (base+entry+38) n slot (max fn.numParams 1) (Copy.window k body)
       ws p frame :=
     ⟨ctx.old, fit, space, ctx.text.trans (by omega), ctx.field, ctx.disjoint⟩
   have prep := live.prepareCall atB.here.2.1 (by rw [atB.ctx]; exact ct.inst)
     (by rw [atB.ctx]; exact ct.ptr) atB.field outer
   let len := (im.entries[m.imports.length+j+1]?.getD im.code.size)-target
   have temp : Temporaries e (pos+target) len (extraWords m (m.imports.length+j) fn) X w
-      (base+target) fn.numParams sp frame p (addr (b.gpr.get .rsp) slot) bottom tmp := by
+      (base+target) (max fn.numParams 1) sp frame p (addr (b.gpr.get .rsp) slot) bottom tmp := by
     refine ⟨fresh, adjacent, field, .inr ?_⟩
     rw [ctx.old.address (i := slot) (by omega), atB.here.2.1, live.top]
     omega

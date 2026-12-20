@@ -11,10 +11,10 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 
-theorem Motion.finish {lim : Depth} {m : Module} {im : Native.Image} {e : Disk} {pos entry k n i fuel : Nat}
+theorem Delivers.finish {lim : Depth} {m : Module} {im : Native.Image} {e : Disk} {pos entry k n i fuel : Nat}
     {body : List UInt8} {calls : Program} {fn : Function} {args scratch : Words} {y : UInt64}
     {α : Type} {st : Store α} {host : HostEnv α}
-    (path : Motion m im e pos entry k n body (15*k) (15*k+body.length) 1 fn.body calls lim) (limit : lim.allows fuel)
+    (path : Delivers m im e pos entry k n body (15*k) (15*k+body.length) 0 fn.body calls lim) (limit : lim.allows fuel)
     (lookup : m.funcs[i]? = some fn)
     (params : fn.params = List.replicate k .i64) (locals : fn.locals = [])
     (results : fn.results = [.i64])
@@ -37,16 +37,27 @@ theorem Motion.finish {lim : Depth} {m : Module} {im : Native.Image} {e : Disk} 
   let l : Placement := ⟨X,b,w,base,bp,low,p,balance⟩
   refine (path (L := l) limit ⟨ct, bound⟩ av init ends).bind ?_
   intro d z post
-  cases eq : exec fuel m st (frame k 0 ws) fn.body host <;>
-    rw [eq] at post source
-  case Fallthrough t u =>
-    obtain ⟨rfl, us, rfl, endState⟩ := post
+  obtain ⟨us, final, atEnd⟩ := post
+  generalize exec fuel m st (frame k 0 ws) fn.body host = out at final atEnd source
+  cases final <;>
     simp only [Control.finish, frame, Linear.values, results, len, List.drop_length,
       List.append_nil, List.length_cons, List.length_nil, List.take_succ_cons, List.take_zero,
-      Result.Success.injEq, List.cons.injEq, Value.i64.injEq] at source
-    exact .done ⟨us, source.1.1, endState⟩
-  all_goals exact False.elim post
+      Result.Success.injEq, List.cons.injEq, Value.i64.injEq] at source <;>
+    exact .done ⟨us, source.1.1, atEnd⟩
+
+theorem Motion.finish {lim : Depth} {m : Module} {im : Native.Image} {e : Disk} {pos entry k n i fuel : Nat}
+    {body : List UInt8} {calls : Program} {fn : Function} {args scratch : Words} {y : UInt64}
+    {α : Type} {st : Store α} {host : HostEnv α}
+    (path : Motion m im e pos entry k n body (15*k) (15*k+body.length) 1 fn.body calls lim) (limit : lim.allows fuel)
+    (lookup : m.funcs[i]? = some fn)
+    (params : fn.params = List.replicate k .i64) (locals : fn.locals = [])
+    (results : fn.results = [.i64])
+    (source : run fuel m (m.imports.length+i) st (arguments k args).reverse host =
+      .Success [.i64 y] st) :
+    Finish m im e pos entry k n body calls (Copy.placed scratch args k) y lim :=
+  Delivers.finish path.delivers limit lookup params locals results source
 
 #print axioms Motion.finish
+#print axioms Delivers.finish
 
 end LeanExe.X86.Native.Control

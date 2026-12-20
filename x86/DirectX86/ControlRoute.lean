@@ -2,7 +2,7 @@ module
 
 public import DirectX86.ControlPartial
 public import DirectX86.ControlIterate
-public import DirectX86.ControlCond
+public import DirectX86.ControlExitJoin
 
 /-! Validate a structured caller with potentially different call sites
 in each guard, branch and loop body. Recover the list of dependencies
@@ -97,19 +97,62 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     let c ← route m im entry k n body r (b.last+5)
     Route.join [] (pred := pred) a b c
 
+structure OutputRoute (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
+    (off depth : Nat) (prog calls : Program) where
+  last : Nat
+  sound : ∀ {e : Disk} {pos lim}, ReadyTargets m im e pos calls lim →
+    Settles m k depth prog lim ∧ Delivers m im e pos entry k n body off last depth prog calls lim
+
+def leaves (depth : Nat) : (op : Instruction) → Option (PLift (op = .ret ∨ op = .br depth))
+  | .ret => some ⟨.inl rfl⟩
+  | .br i => if h : i = depth then some ⟨.inr (by rw [h])⟩ else none
+  | _ => none
+
 def routeOutput (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8) :
-    (t : Output) → (off : Nat) →
-      Option (Route m im entry k n body off 1 t.program t.segments)
-  | .word p, off => stage m im entry k n body off 1 p
-  | .after r t, off => do
+    (t : Output) → (off depth : Nat) →
+      Option (OutputRoute m im entry k n body off depth t.program t.segments)
+  | .word p, off, _ => do
+    let a ← stage m im entry k n body off 1 p
+    return ⟨a.last, by
+      intro e pos lim deps
+      obtain ⟨safe, path⟩ := a.sound deps
+      exact ⟨safe.settles, path.delivers⟩⟩
+  | .exit p op _, off, depth => do
+    let a ← stage m im entry k n body off 1 p
+    let ⟨transfer⟩ ← leaves depth op
+    if ok :
+        jmpOK (Copy.window k body) a.last (15*k+body.length) then
+      return ⟨a.last+5, by
+        intro e pos lim deps
+        obtain ⟨safe, path⟩ := a.sound deps
+        exact ⟨safe.exit transfer, path.exit transfer ok⟩⟩
+    else none
+  | .after r t, off, depth => do
     let head ← route m im entry k n body r off
-    let tail ← routeOutput m im entry k n body t head.last
-    return head.append tail
-  | .branch g pred l r, off => do
+    let tail ← routeOutput m im entry k n body t head.last depth
+    return ⟨tail.last, by
+      intro e pos lim deps
+      change ReadyTargets m im e pos (r.segments ++ t.segments) lim at deps
+      obtain ⟨a,b⟩ := head.sound deps.split.1
+      obtain ⟨c,d⟩ := tail.sound deps.split.2
+      exact ⟨Settles.append a c, Delivers.append b d⟩⟩
+  | .branch g pred l r, off, depth => do
     let a ← stage m im entry k n body off pred.height g
-    let b ← routeOutput m im entry k n body l (a.last+pred.size+16)
-    let c ← routeOutput m im entry k n body r (b.last+5)
-    Route.join [.i64] (pred := pred) a b c
+    let b ← routeOutput m im entry k n body l (a.last+pred.size+16) (depth+1)
+    let c ← routeOutput m im entry k n body r (b.last+5) (depth+1)
+    let text := Copy.window k body
+    if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧
+        testOK text (a.last+pred.size) k (b.last+5) ∧ jmpOK text b.last c.last then
+      return ⟨c.last, by
+        intro e pos lim deps
+        change ReadyTargets m im e pos (g ++ (l.segments ++ r.segments)) lim at deps
+        obtain ⟨room, cmp, test, skip⟩ := ok
+        obtain ⟨safe, guardCode⟩ := a.sound deps.split.1
+        obtain ⟨yes, thenPath⟩ := b.sound deps.split.2.split.1
+        obtain ⟨no, elsePath⟩ := c.sound deps.split.2.split.2
+        exact ⟨Settles.branch safe yes no,
+          Delivers.branch guardCode room cmp test thenPath skip elsePath⟩⟩
+    else none
 
 #print axioms Route.join
 #print axioms route

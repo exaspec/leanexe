@@ -41,7 +41,7 @@ inductive Series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8)
   | step {off height p idx q} (e : Linear.Effect) (child : DirectTarget m im idx) (h : Nat)
       (source : Linear.analyze k n height p = some e)
       (args : e.height = h+child.fn.numParams)
-      (fit : k+h+child.fn.numParams ≤ n) (space : 0 < child.fn.numParams)
+      (fit : k+h+max child.fn.numParams 1 ≤ n)
       (bytes : sliceOK (Copy.window k body) off e.code = true)
       (site : siteOK (Copy.window k body) (entry+38) (off+e.code.length)
         child.target (k+h) (entry+exitAt k body) = true)
@@ -68,14 +68,14 @@ def series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) (want
       let child ← directTarget m im idx
       let count := child.fn.numParams
       let h := e.height - count
-      if ok : e.height = h+count ∧ k+h+count ≤ n ∧ 0 < count ∧ sliceOK text off e.code ∧
+      if ok : e.height = h+count ∧ k+h+max count 1 ≤ n ∧ sliceOK text off e.code ∧
           siteOK text (entry+38) next child.target (k+h) (entry+exitAt k body) then
         let ⟨last, tail⟩ ← series m im entry k n body want fuel (next+24) (h+1) q
         return ⟨last, by
           rw [eq, split]
-          obtain ⟨args, fit, space, bytes, site⟩ := ok
+          obtain ⟨args, fit, bytes, site⟩ := ok
           obtain ⟨tail⟩ := tail
-          exact ⟨.step e child h source args fit space bytes site tail⟩⟩
+          exact ⟨.step e child h source args fit bytes site tail⟩⟩
       else none
     | _ => none
 

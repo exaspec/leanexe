@@ -128,7 +128,63 @@ private def shiftCases : IO Unit := do
         throw (IO.userError "replacement shift should decode and fail validation")
   unless seen == 3 do throw (IO.userError s!"expected three shifts, saw {seen}")
 
+-- A branch to the function label consumes the depth of both enclosing
+-- conditionals. An explicit return reaches the same PC immediately.
+private def exitCases : IO Unit := do
+  let callee : Wasm.Program := [.localGet 0, .localGet 1, .localGet 2, .localGet 3, .call 0]
+  let inner := choice [.localGet 2] (callee ++ [.ret, .unreachable])
+    [.localGet 1, .br 2] .zero [.i64]
+  let nested := choice [.localGet 0] inner [.localGet 3] .zero [.i64]
+  for (body, count) in [(nested, 4), (callee ++ [.ret], 1), (callee ++ [.br 0], 1)] do
+    let fn := {Det.fn with body}
+    let m := {Det.source with funcs := [Det.fn, fn], exports := [⟨"leave", 1⟩]}
+    let im ← checked m
+    unless usesRoute m fn && (routed m im 1 fn).isSome do
+      throw (IO.userError "function exit rejected")
+    let starts ← IO.ofExcept (boundaries im.code)
+    let mut jumps := 0
+    let mut calls := 0
+    for i in [im.entries[1]!:im.code.size] do
+      unless starts[i]! do continue
+      if im.code[i]! == 0xe8 then calls := calls+1
+      if im.code[i]! == 0xe9 && jumps < count then
+        jumps := jumps+1
+        if (flipCodeBit im (i+1)).checkExecution m then
+          throw (IO.userError s!"changed function exit or join accepted at {i}")
+    unless calls == 1 && jumps == count do
+      throw (IO.userError s!"expected one call and {count} jumps, got {calls} and {jumps}")
+
+-- An empty parameter vector still needs one native result slot. Place a
+-- live word below it and use both a register and a stack callee.
+private def zeroArity : IO Unit := do
+  let ty : Wasm.FuncType := ⟨[], [.i64]⟩
+  let wrap := {Det.fn with body := [.localGet 2, .call 0, .addI64]}
+  let leaf : Wasm.Function :=
+    { params := [], results := [.i64], typeIdx := some 1, body := [.constI64 37] }
+  let stacked := {leaf with body := [.constI64 74, .constI64 1, .shrSI64, .ret]}
+  for (child, register) in [(leaf, true), (stacked, false)] do
+    let m := {Det.source with
+      funcs := [child, wrap]
+      types := Det.source.types ++ [ty]
+      gcTypes := Det.source.gcTypes ++ [{comp := .func ty}]
+      exports := [⟨"plus", 1⟩]}
+    let im ← checked m
+    unless (selected m 0 0).isSome == register do
+      throw (IO.userError "wrong callee path")
+    unless !im.verifyCall m 1 wrap && needsSeries m wrap do
+      throw (IO.userError "expected zero-argument native call")
+    let starts ← IO.ofExcept (boundaries im.code)
+    let mut sites := 0
+    for i in [im.entries[1]!:im.code.size] do
+      if starts[i]! && im.code[i]! == 0xe8 then
+        sites := sites+1
+        if (flipCodeBit im (i-4)).checkExecution m then
+          throw (IO.userError "incorrect result slot accepted")
+    unless sites == 1 do throw (IO.userError "missing zero-argument call")
+
 def main : IO Unit := do
+  zeroArity
+  exitCases
   shiftCases
   returnCases
   guardCases

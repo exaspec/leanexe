@@ -302,3 +302,18 @@ account for both outcomes of the processor choice for SAR overflow.
 `LeanExe.X86.Slot.Segment.shift` includes code generation and the
 source transition. `LeanExe.X86.Slot.Linear.shift` specializes the
 segment to an arbitrary stack height for the program analyzer.
+
+For an explicit return, use `LeanExe.X86.Native.Control.Safe.exit`
+and `LeanExe.X86.Native.Control.Motion.exit` after the expression
+producing the result. Prefix a balanced region with
+`LeanExe.X86.Native.Control.Delivers.append`. A jump to the function
+label under two result conditionals needs depth two.
+`LeanExe.X86.Native.Control.Reply.leave_one` consumes one level.
+`LeanExe.X86.Native.Control.Settles.branch` and
+`LeanExe.X86.Native.Control.Delivers.branch` account for the fact
+that a return bypasses the local join. Use
+`LeanExe.X86.Native.Control.Settles.returns` and
+`LeanExe.X86.Native.Control.Delivers.finish` for the caller. In
+`LeanExe.X86.Link.Usable.window` distinguish the source arity from
+the number of words available at the call site. Even when a call
+consumes no words, its result occupies the first slot above the live stack.

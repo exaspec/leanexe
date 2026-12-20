@@ -51,7 +51,7 @@ theorem Series.eval (s : Series m im entry k n body want last off height prog)
     · intro X a b v w base bp low p balance start text ct bound reserve atB
       rw [← finish]
       exact atB.advance ct last.native bytes
-  | @step off height pre idx q eff child h source args fit space bytes site tail ih =>
+  | @step off height pre idx q eff child h source args fit bytes site tail ih =>
     obtain ⟨us, first⟩ := Linear.analyze_ok m source ws
     have callee := targets child.j child.fn (by rw [← child.index]; simp) child.lookup
     have value : ∃ y, WordResult m idx child.fn.numParams (fromSlot us (k+h)) y ∧
@@ -83,7 +83,7 @@ theorem Series.eval (s : Series m im entry k n body want last off height prog)
       obtain ⟨fuel, done⟩ := result
       have value : Yields m idx child.fn.numParams (fromSlot us (k+h)) y :=
         ⟨Unit, {}, m.initialStore, 0+fuel+1, trivial, done 0 _ _⟩
-      refine (atC.invoke ct bound reserve (by intro h; cases h) (by simp) child callee.usable fit space site value).bind ?_
+      refine (atC.invoke ct bound reserve (by intro h; cases h) (by simp) child callee.usable fit site value).bind ?_
       intro d u atD
       exact native ct bound reserve.tail atD
 

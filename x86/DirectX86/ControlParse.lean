@@ -62,11 +62,18 @@ structure Parts (p : Program) where
 def parts (p : Program) : Parts p :=
   ⟨p.takeWhile linear, p.dropWhile linear, List.takeWhile_append_dropWhile.symm⟩
 
-def runParts (p : Program) : Parts p :=
-  let includeCall := fun i => match i with
-    | Instruction.call _ => true
-    | _ => linear i
-  ⟨p.takeWhile includeCall, p.dropWhile includeCall, List.takeWhile_append_dropWhile.symm⟩
+/-- A comparison used as data stays in the straight-line prefix.
+A comparison immediately before a control transfer belongs to the guard. -/
+def runParts : (p : Program) → Parts p
+  | [] => ⟨[], [], rfl⟩
+  | i :: .extendUI32 :: tail =>
+    let ⟨pre, rest, split⟩ := runParts tail
+    ⟨i :: .extendUI32 :: pre, rest, congrArg (i :: .extendUI32 :: ·) split⟩
+  | i :: tail =>
+    if (match i with | .call _ => true | _ => linear i) then
+      let ⟨pre, rest, split⟩ := runParts tail
+      ⟨i :: pre, rest, congrArg (i :: ·) split⟩
+    else ⟨[], i :: tail, rfl⟩
 
 structure LoopParts (p : Program) where
   guardCode : Program

@@ -490,6 +490,16 @@ jumps back with `br 0`. Guards and updates may write both parameters
 and locals. The route checker covers one i64 result and up to 64 i64
 parameters and locals in total.
 
+A comparison can also produce a word for later arithmetic or a call.
+[Condition.widen](../x86/DirectX86/ControlChunk.lean) checks the comparison
+and the following `i64.extend_i32_u` at the current stack height. The
+[conversion rules](../x86/DirectX86/ControlWiden.lean) cover the same
+extension immediately after `i32.const` and `i32.wrap_i64`. Each rule proves
+both the Wasm transition and execution at the corresponding machine
+addresses. The load and store emitted for the extension must refer to
+the result slot even when the result already has its upper half clear.
+The enclosing function still takes and returns i64 words.
+
 A [bottom-tested loop](../x86/DirectX86/ControlRepeat.lean) can instead
 end with a comparison and `br_if 0`. It executes its body before the
 first test. The body may contain balanced regions and calls. The

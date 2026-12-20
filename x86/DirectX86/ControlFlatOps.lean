@@ -36,17 +36,6 @@ theorem linearOp (op : Linear.Op) : One op.instr := by
     | zero => rw [execOne.eq_def, execOne.eq_def]; rfl
     | succ => cases b <;> simp only [Linear.Op.instr, ShiftKind.op, execOne.eq_def, values] <;> split <;> rfl
 
-theorem predicate (c : Condition) : One c.op := by
-  intro α fuel m st s host
-  cases fuel with
-  | zero => rw [execOne.eq_def, execOne.eq_def]; rfl
-  | succ =>
-    cases c with
-    | zero => simp only [Condition.op, execOne.eq_def, values]; split <;> rfl
-    | binary r =>
-      cases r <;> simp only [Condition.op, Relation.op, execOne.eq_def, values] <;>
-        split <;> rfl
-
 theorem linear {p : Program} {k n h : Nat} {a : Linear.Effect}
     (ok : Linear.analyze k n h p = some a) : Uniform p := by
   induction p generalizing h a with
@@ -64,6 +53,8 @@ theorem series {m : Module} {im : Image} {entry arity k n want last off h : Nat}
     (s : Series m im entry arity k n body want last off h p) : Uniform p := by
   induction s with
   | done _ valid _ _ _ => exact linear valid
+  | mixed _ valid _ chunk _ _ ih =>
+    exact append (linear valid) (append chunk.packed ih)
   | step _ _ _ valid _ _ _ _ _ ih => exact append (linear valid) (cons (call _) ih)
 
 #print axioms linearOp

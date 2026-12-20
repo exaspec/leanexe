@@ -324,7 +324,37 @@ private def resumeCases : IO Unit := do
       let fn := {Det.fn with body := p ++ suffix}
       moving {Det.source with funcs := [Det.fn, fn], exports := [⟨"resume", 1⟩]} 1
 
+-- Widen a comparison to an ordinary word. Keep another word live
+-- underneath it and use the result as an argument of a native call.
+private def widenedCases : IO Unit := do
+  let mix := {Det.fn with body := [.localGet 3, .localGet 0, .wrapI64, .extendUI32,
+    .const 4294967295, .extendUI32, .localGet 1, .call 0]}
+  moving {Det.source with funcs := [Det.fn, mix], exports := [⟨"mix", 1⟩]} 1
+  for pred in [Condition.zero, .binary .eq, .binary .ne, .binary .ult,
+      .binary .ule, .binary .uge, .binary .slt, .binary .sle] do
+    let g : Wasm.Program := match pred with
+      | .zero => [.localGet 0]
+      | .binary _ => [.localGet 0, .localGet 1]
+    let expr := g ++ [pred.op, .extendUI32]
+    let plain := {Det.fn with body := [.localGet 2] ++ expr ++ [.addI64]}
+    let m := {Det.source with funcs := [plain]}
+    let im ← checked m
+    let starts ← IO.ofExcept (boundaries im.code)
+    let mut found := false
+    for i in [0:im.code.size-20] do
+      if starts[i]! && im.code[i]! == 0x0f && im.code[i+1]! &&& 0xf0 == 0x90 then
+        found := true
+        if (flipCodeBit im (i+1)).checkExecution m then
+          throw (IO.userError "wrong comparison accepted in a widened word")
+        -- SETcc, MOVZX, store, then the extension load's displacement.
+        if (flipCodeBit im (i+18)).checkExecution m then
+          throw (IO.userError "wrong slot accepted in an extension")
+    unless found do throw (IO.userError "missing word comparison")
+    let fn := {Det.fn with body := [.localGet 2] ++ expr ++ [.localGet 1, .localGet 3, .call 0]}
+    moving {Det.source with funcs := [Det.fn, fn], exports := [⟨"cmp", 1⟩]} 1
+
 def main : IO Unit := do
+  widenedCases
   resumeCases
   repeatCases
   carryCases

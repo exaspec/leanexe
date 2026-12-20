@@ -34,16 +34,24 @@ structure Active (X : Setting) (a : IntRegs) (v : MachineView)
 variable {X : Setting} {a b : IntRegs} {v w : MachineView} {base entry arity k start n off : Nat}
     {text : List Byte} {bp low p balance : U64} {ws : Words}
 
+theorem Active.chunk {us : Words} {last : Nat}
+    (atB : Active X a v start n text bp low p balance ws off b w)
+    (ct : Context X a start n text bp low p)
+    (run : At X start text bp n ws off b w →
+      Path X (Arrived X start text bp n us last b w) b w) :
+    Path X (Active X a v start n text bp low p balance us last) b w := by
+  refine (run atB.here).bind ?_
+  rintro c t ⟨pc, regs, writes⟩
+  exact .done ⟨pc, (regs .r12 (by decide) (by decide)).trans atB.ctx,
+    (regs .r13 (by decide) (by decide)).trans atB.dst, atB.regs.trans regs.retains,
+    atB.writes.post writes ct.depth (Nat.le_refl _), writes.field atB.field ct.apart⟩
+
 theorem Active.advance {us : Words} {bytes : List UInt8} {steps : Nat}
     (atB : Active X a v start n text bp low p balance ws off b w)
     (ct : Context X a start n text bp low p)
     (run : Interval n ws us bytes steps) (ok : sliceOK text off bytes = true) :
     Path X (Active X a v start n text bp low p balance us (off+bytes.length)) b w := by
-  refine (inside run ok atB.here).bind ?_
-  rintro c t ⟨pc, regs, writes⟩
-  exact .done ⟨pc, (regs .r12 (by decide) (by decide)).trans atB.ctx,
-    (regs .r13 (by decide) (by decide)).trans atB.dst, atB.regs.trans regs.retains,
-    atB.writes.post writes ct.depth (Nat.le_refl _), writes.field atB.field ct.apart⟩
+  exact atB.chunk ct (inside run ok)
 
 theorem Active.invoke {lim : Depth} {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : Nat}
     {y : UInt64} {body : List UInt8} {prog : Wasm.Program}

@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.ControlPlan
+public import DirectX86.ControlWiden
 public import DirectX86.Reuse
 
 /-! Recover successive calls and their intervening linear intervals.
@@ -38,6 +39,13 @@ inductive Series (m : Module) (im : Image) (entry arity k n : Nat) (body : List 
       (bytes : sliceOK (Copy.window arity body k) off e.code = true)
       (finish : off+e.code.length = last) :
       Series m im entry arity k n body want last off height p
+  | mixed {off height p ops q} (e : Linear.Effect)
+      (source : Linear.analyze k n height p = some e)
+      (bytes : sliceOK (Copy.window arity body k) off e.code = true)
+      (chunk : Chunk (Copy.window arity body k) k n (off+e.code.length) e.height ops)
+      (nonempty : ops ≠ [])
+      (tail : Series m im entry arity k n body want last chunk.last chunk.height q) :
+      Series m im entry arity k n body want last off height (p ++ (ops ++ q))
   | step {off height p idx q} (e : Linear.Effect) (child : DirectTarget m im idx) (h : Nat)
       (source : Linear.analyze k n height p = some e)
       (args : e.height = h+child.fn.numParams)
@@ -63,6 +71,15 @@ def measure (m : Module) (im : Image) (entry arity k n : Nat) (body : List UInt8
         return ⟨e.height, next, by
           rw [eq, split, List.append_nil]
           exact ⟨.done e source rfl ok rfl⟩⟩
+      else none
+    | op :: .extendUI32 :: q =>
+      let chunk ← widened text k n next e.height op
+      if ok : sliceOK text off e.code then
+        let ⟨want, last, tail⟩ ← measure m im entry arity k n body fuel chunk.last chunk.height q
+        return ⟨want, last, by
+          rw [eq, split]
+          obtain ⟨cert⟩ := tail
+          exact ⟨.mixed (ops := [op, .extendUI32]) (q := q) e source ok chunk (by simp) cert⟩⟩
       else none
     | .call idx :: q =>
       let child ← directTarget m im idx

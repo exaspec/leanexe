@@ -44,11 +44,15 @@ def Region.usesLabels : Region → Bool
   | .iterate _ r _ => r.usesLabels
   | .branch _ l r _ | .seq l r => l.usesLabels || r.usesLabels
 
+def hasWiden (p : Program) := p.any fun i => match i with
+  | .extendUI32 => true
+  | _ => false
+
 def combined (fn : Function) : Bool :=
   match parse 64 fn.body with
   | none => false
   | some s => match s.last with
-    | .word _ => s.main.usesLabels || (s.structured && hasCalls s.segments)
+    | .word _ => s.main.usesLabels || (s.structured && hasCalls s.segments) || hasWiden s.segments
     | _ => true
 
 def sites (fn : Function) : Program :=

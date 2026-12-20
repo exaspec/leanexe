@@ -31,6 +31,13 @@ def Targets (m : Module) (im : Native.Image) (e : Disk) (pos : Nat) (p : Program
   ∀ j fn, .call (m.imports.length+j) ∈ p → m.funcs[j]? = some fn →
     Callable m im e pos j fn
 
+theorem Available.drop {X : Setting} {v : MachineView} {base : Nat}
+    {bp low p balance : U64} {d : Depth} {a b q : Program}
+    (av : Available m im e pos X v base bp low p balance (a ++ (b ++ q)) d) :
+    Available m im e pos X v base bp low p balance q d := by
+  obtain ⟨r, cover, next⟩ := av
+  exact ⟨r, fun j h => cover j (List.mem_append_right _ (List.mem_append_right _ h)), next⟩
+
 theorem Series.eval (s : Series m im entry arity k n body want last off height prog)
     (targets : Targets m im e pos prog)
     (ws : Words) :
@@ -51,6 +58,20 @@ theorem Series.eval (s : Series m im entry arity k n body want last off height p
     · intro X a b v w base bp low p balance start text ct bound reserve atB
       rw [← finish]
       exact atB.advance ct last.native bytes
+  | @mixed off height pre ops q eff source bytes chunk _ tail ih =>
+    obtain ⟨us, first⟩ := Linear.analyze_ok m source ws
+    obtain ⟨ts, step, move⟩ := chunk.run us
+    obtain ⟨vs, extra, rest, native⟩ := ih
+      (fun j f h => targets j f (List.mem_append_right _ (List.mem_append_right _ h))) ts
+    refine ⟨vs, extra, ?_, ?_⟩
+    · intro α fuel st host
+      exact (first.wasm (fuel+extra) st host (ops ++ q)).trans
+        ((step (fuel+extra) m st host q).trans (rest fuel st host))
+    · intro X a b v w base bp low p balance start text ct bound reserve atB
+      refine (atB.advance ct first.native bytes).bind ?_
+      intro c t atC
+      refine (atC.chunk ct move).bind ?_
+      exact fun _ _ pc => native ct bound reserve.drop pc
   | @step off height pre idx q eff child h source args fit bytes site tail ih =>
     obtain ⟨us, first⟩ := Linear.analyze_ok m source ws
     have callee := targets child.j child.fn (by rw [← child.index]; simp) child.lookup

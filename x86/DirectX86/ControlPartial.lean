@@ -57,6 +57,30 @@ theorem Series.partialRun (s : Series m im entry arity k n body want last off he
     · intro X a b v w base bp low p balance start text ct bound reserve atB
       rw [← finish]
       exact atB.advance ct last.native bytes
+  | @mixed off height pre ops q eff source bytes chunk nonempty tail ih =>
+    obtain ⟨us, first⟩ := Linear.analyze_ok m source ws
+    obtain ⟨ts, step, move⟩ := chunk.run us
+    cases fuel with
+    | zero =>
+      cases pre with
+      | cons => simp [exec, execOne.eq_def] at ends
+      | nil =>
+        cases ops with
+        | nil => exact False.elim (nonempty rfl)
+        | cons => simp [exec, execOne.eq_def] at ends
+    | succ f =>
+      have before : exec (f+1) m st (frame k height ws) (pre ++ (ops ++ q)) host =
+          exec (f+1) m st (frame k chunk.height ts) q host :=
+        (first.wasm f st host (ops ++ q)).trans (step f m st host q)
+      rw [before] at ends ⊢
+      obtain ⟨vs, rest, native⟩ := ih
+        (fun j fn mem => targets j fn (List.mem_append_right _ (List.mem_append_right _ mem))) ends
+      refine ⟨vs, rest, ?_⟩
+      intro X a b v w base bp low p balance start text ct bound reserve atB
+      refine (atB.advance ct first.native bytes).bind ?_
+      intro c t atC
+      refine (atC.chunk ct move).bind ?_
+      exact fun _ _ pc => native ct bound reserve.drop pc
   | @step off height pre idx q eff child h source args fit bytes site tail ih =>
     obtain ⟨us, first⟩ := Linear.analyze_ok m source ws
     cases fuel with

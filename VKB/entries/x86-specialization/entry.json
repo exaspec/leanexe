@@ -47,6 +47,8 @@
     "x86/DirectX86/ControlSplice.lean": ["LeanExe.X86.Native.Control.Splice.run"],
     "x86/DirectX86/Reuse.lean": ["LeanExe.X86.Slot.Cells.reuse", "LeanExe.X86.Link.Subframe.reuse"],
     "x86/DirectX86/ControlSeries.lean": ["LeanExe.X86.Native.Control.series"],
+    "x86/DirectX86/ControlChunk.lean": ["LeanExe.X86.Native.Control.Chunk", "LeanExe.X86.Native.Control.Condition.widen"],
+    "x86/DirectX86/ControlWiden.lean": ["LeanExe.X86.Native.Control.lift32", "LeanExe.X86.Native.Control.widened"],
     "x86/DirectX86/ControlActive.lean": ["LeanExe.X86.Native.Control.Active.invoke"],
     "x86/DirectX86/ControlSequence.lean": ["LeanExe.X86.Native.Control.Series.eval"],
     "x86/DirectX86/ControlBatch.lean": ["LeanExe.X86.Native.Control.SegmentRun.invoke"],

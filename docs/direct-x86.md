@@ -13,7 +13,7 @@ proves a native execution rule for every definition it accepts. For the
 general compiler, the proofs cover instruction boundaries, relative
 targets, the ELF payload, frame checks, import dispatch and [complete
 calls on the register path](#verified-calls-on-the-register-path). [The stack proofs](#composing-straight-line-stack-code)
-compose i64 local reads and writes, constants and six binary operations. The
+compose i64 local reads and writes, constants and nine binary operations. The
 [determinant](#a-whole-function-body-on-the-stack-path) uses these rules
 from its linked entry through return, including the copies and the
 budget updates. [A two-function example](#a-value-live-across-a-native-call)
@@ -326,6 +326,7 @@ resources in the call rule.
 expression proofs. On the general stack path it can also accept an
 arbitrary straight-line sequence of i64 parameter reads, writes and
 tees, constants, addition, subtraction, multiplication, AND, OR, XOR,
+`i64.shl`, `i64.shr_u`, `i64.shr_s`,
 `nop` and `drop`.
 This automatic call rule requires at most eight i64 parameters, no
 extra locals and one i64 result. With more parameters the ordinary
@@ -1091,6 +1092,13 @@ The theorem gives three facts that share the same result and bytes.
    store. The result replaces the left operand. The postcondition
    specifies the memory update and all general registers. Flags may
    change. A continuation can use `Dispatch.Reaches.halts`.
+
+[Segment.shift](../x86/DirectX86/LinearShift.lean) handles all three
+variable i64 shifts with the same pair of operand loads and result store.
+[ShiftKind.correct](../x86/DirectX86/VariableShift.lean) proves that the
+low six bits of CL give the Wasm count modulo 64. Arithmetic right shift
+replicates the sign bit, including for inputs above 2⁶³. The instruction
+proof allows either behavior for the overflow flag after SAR.
 
 [The instruction rule](../x86/DirectX86/SlotOps.lean) allows the
 compiler's fixed four-byte displacement even when the same instruction

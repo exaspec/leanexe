@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.LinearOps
+public import DirectX86.LinearShift
 public import DirectX86.LinearSkip
 
 /-! Recover a stack effect, exact body and instruction count from an
@@ -18,6 +18,7 @@ inductive Op where
   | lit (x : UInt64)
   | write (tee : Bool) (i : Nat)
   | bin (op : BinOp)
+  | shift (s : ShiftKind)
 
 def Op.instr : Op → Wasm.Instruction
   | .nop => .nop
@@ -26,6 +27,7 @@ def Op.instr : Op → Wasm.Instruction
   | .lit x => .constI64 x
   | .write tee i => if tee then .localTee i else .localSet i
   | .bin op => source op
+  | .shift s => s.op
 
 def parse : Wasm.Instruction → Option Op
   | .nop => some .nop
@@ -40,6 +42,9 @@ def parse : Wasm.Instruction → Option Op
   | .andI64 => some (.bin .and)
   | .orI64 => some (.bin .or)
   | .xorI64 => some (.bin .xor)
+  | .shlI64 => some (.shift .left)
+  | .shrUI64 => some (.shift .logical)
+  | .shrSI64 => some (.shift .signed)
   | _ => none
 
 theorem parsed {i : Wasm.Instruction} {op : Op} (h : parse i = some op) :
@@ -75,6 +80,10 @@ def check (k n : Nat) : Op → Nat → Option Effect
         checkFill ((pushLocal d i).map UInt8.toBitVec) 0 i (.localWord d) then
       some ⟨if tee then h+1 else h, pushLocal d i, d+1, 2⟩
     else none
+  | .shift s, h+2 =>
+    if k+h+1 < n && s.checked (k+h) then
+      some ⟨h+1, pairBytes s.bytes (k+h), k+h+2, 4⟩
+    else none
   | .bin op, h+2 =>
     if k+h+1 < n && verified op (k+h) then
       some ⟨h+1, block op (k+h), k+h+2, 4⟩
@@ -97,6 +106,7 @@ theorem check_ok (m : Wasm.Module) {k n h : Nat} {op : Op} {a : Effect}
   · exact get m good.1.1.1 good.1.1.2 good.1.2 good.2
   · exact lit m _ good.1.1 good.1.2 good.2
   · exact write m _ good.1.1.1 good.1.1.2 good.1.2 good.2
+  · exact shift m _ good.1 good.2
   · exact bin m _ good.1 good.2
 
 #print axioms parsed

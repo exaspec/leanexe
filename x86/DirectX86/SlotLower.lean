@@ -16,6 +16,22 @@ theorem plain_eq (op : BinOp) (m : Wasm.Module) (f : Frame) (base : Nat) (stack 
     plain m f base stack (source op) = numeric f base stack (alu64 op) := by
   cases op <;> rfl
 
+theorem emitPair (bs : List UInt8) (f : Frame) (base : Nat) (tail : Stack)
+    (b : Builder) (above : base ≤ tail.length) {pos : Nat}
+    (atPos : f.locals.length + tail.length = pos) (fits : 8 * (pos+2) < 2^31) :
+    (numeric f base (.i64 :: .i64 :: tail) (bin .i64 .i64 bs)).run b =
+      .ok (.i64 :: tail, { b with
+        slots := max b.slots (pos + 2)
+        code := (pairBytes bs pos).foldl ByteArray.push b.code }) := by
+  have fits' : 8 * (pos+1) < 2^31 := by omega
+  have sameType : (Wasm.ValueType.i64 == Wasm.ValueType.i64) = true := rfl
+  change 8 * (pos+2) < 2147483648 at fits
+  change 8 * (pos+1) < 2147483648 at fits'
+  simp [numeric, bin, consume, above, atPos, loadA, loadC, saveA, raw, emitChunk_eq, slot,
+    StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
+    MonadStateOf.modifyGet, StateT.modifyGet, Except.bind, Except.pure, sameType,
+    fits, fits', pairBytes, List.foldl_append]
+
 theorem emit (op : BinOp) (m : Wasm.Module) (f : Frame) (base : Nat) (tail : Stack)
     (b : Builder) (above : base ≤ tail.length) {pos : Nat}
     (atPos : f.locals.length + tail.length = pos) (fits : 8 * (pos+2) < 2^31) :
@@ -24,14 +40,7 @@ theorem emit (op : BinOp) (m : Wasm.Module) (f : Frame) (base : Nat) (tail : Sta
         slots := max b.slots (pos + 2)
         code := (block op pos).foldl ByteArray.push b.code }) := by
   rw [plain_eq]
-  have fits' : 8 * (pos+1) < 2^31 := by omega
-  have sameType : (Wasm.ValueType.i64 == Wasm.ValueType.i64) = true := rfl
-  change 8 * (pos+2) < 2147483648 at fits
-  change 8 * (pos+1) < 2147483648 at fits'
-  simp [numeric, alu64, bin, consume, above, atPos, loadA, loadC, saveA, raw, emitChunk_eq, slot,
-    StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
-    MonadStateOf.modifyGet, StateT.modifyGet, Except.bind, Except.pure, sameType,
-    fits, fits', block, List.foldl_append]
+  exact emitPair (binaryBytes op) f base tail b above atPos fits
 
 /-- The output bytes also determine the source transition and the
 native continuation for every pair of operand words. -/

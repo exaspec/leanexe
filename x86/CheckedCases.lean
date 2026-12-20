@@ -104,7 +104,32 @@ private def returnCases : IO Unit := do
   unless recursive m recur && (inspectRoute m im 0 recur).isSome do
     throw (IO.userError "self call in a result arm rejected")
 
+-- Four parameters force the general stack path. Keep an operand below
+-- the two being shifted, then combine the result with it.
+private def shiftCases : IO Unit := do
+  let ops : List Wasm.Instruction := [.shlI64, .shrUI64, .shrSI64]
+  let fns := ops.map fun op => {Det.fn with
+    body :=
+      [.localGet 2, .localGet 0, .localGet 1, op, .xorI64]}
+  let m := {Det.source with
+    funcs := fns
+    exports := [⟨"left", 0⟩, ⟨"logical", 1⟩, ⟨"signed", 2⟩]}
+  let im ← checked m
+  unless im.verifyCalls m do throw (IO.userError "missing total shift proof")
+  let starts ← IO.ofExcept (boundaries im.code)
+  let mut seen := 0
+  for i in [0:im.code.size-2] do
+    if starts[i]! && im.code[i]! == 0x48 && im.code[i+1]! == 0xd3 then
+      seen := seen+1
+      let modrm := if im.code[i+2]! == 0xe8 then 0xf8 else 0xe8
+      let other := {im with code := im.code.set! (i+2) modrm}
+      let still ← IO.ofExcept (boundaries other.code)
+      if still != starts || other.checkExecution m then
+        throw (IO.userError "replacement shift should decode and fail validation")
+  unless seen == 3 do throw (IO.userError s!"expected three shifts, saw {seen}")
+
 def main : IO Unit := do
+  shiftCases
   returnCases
   guardCases
   moving LoopCall.source 1

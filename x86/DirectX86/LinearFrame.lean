@@ -42,6 +42,7 @@ theorem Op.frame (m : Wasm.Module) (op : Op) (types : f.locals = g.locals) (s : 
   | nop | drop | read | lit => rfl
   | write tee _ => cases tee <;> rfl
   | bin b => cases b <;> rfl
+  | shift s => cases s <;> rfl
 
 theorem change_frame (m : Wasm.Module) (ok : analyze k n h p = some a)
     (types : f.locals = g.locals) (s : Stack) :

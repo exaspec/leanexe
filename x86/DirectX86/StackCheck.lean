@@ -37,10 +37,13 @@ def check (op : BinOp) (slot : Nat) (bytes : List Byte) : Bool :=
     matchesOp bytes 16 len (op.instr .rax .rcx) &&
     matchesOp bytes (16+len) 8 (store (disp slot))
 
-def block (op : BinOp) (pos : Nat) : List UInt8 :=
+def pairBytes (bs : List UInt8) (pos : Nat) : List UInt8 :=
   ([0x48,0x8b,0x84,0x24] : List UInt8) ++ Native.word (8*pos) ++
   (([0x48,0x8b,0x8c,0x24] : List UInt8) ++ Native.word (8*(pos+1))) ++
-  binaryBytes op ++ (([0x48,0x89,0x84,0x24] : List UInt8) ++ Native.word (8*pos))
+  bs ++ (([0x48,0x89,0x84,0x24] : List UInt8) ++ Native.word (8*pos))
+
+def block (op : BinOp) (pos : Nat) : List UInt8 :=
+  pairBytes (binaryBytes op) pos
 
 def verified (op : BinOp) (pos : Nat) : Bool :=
   8 * (pos+2) < 2^31 && check op pos ((block op pos).map UInt8.toBitVec)

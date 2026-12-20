@@ -32,8 +32,9 @@ theorem Interval.append (h : Interval n ws us one steps) (g : Interval n us vs t
   refine (next after.1).mono fun _ _ result => ?_
   exact ⟨result.1, after.2.1.trans result.2.1, after.2.2.trans result.2.2⟩
 
-theorem Interval.binary {op : BinOp} (h : Implements op i one) (room : i+1 < n) :
-    Interval n ws (put ws i (result op (ws i) (ws (i+1)))) one 4 := by
+theorem Interval.of_computes {out : UInt64}
+    (h : Computes i (one.map UInt8.toBitVec) (ws i) (ws (i+1)) out) (room : i+1 < n) :
+    Interval n ws (put ws i out) one 4 := by
   intro X start sp a v pre post body init
   obtain ⟨rip, rsp, cells⟩ := init
   have lt : i < n := by omega
@@ -45,7 +46,7 @@ theorem Interval.binary {op : BinOp} (h : Implements op i one) (room : i+1 < n) 
   rw [List.drop_left] at code
   have low := cells.low
   simp only [body, List.length_append, List.length_map] at low
-  have run := h.computes (ws i) (ws (i+1)) X v a (start + pre.length)
+  have run := h X v a (start + pre.length)
   dsimp only at run
   rw [rsp] at run
   have out := run rip (by rw [List.length_map]; omega) code.left
@@ -63,7 +64,11 @@ theorem Interval.binary {op : BinOp} (h : Implements op i one) (room : i+1 < n) 
   · intro g left right
     simp [regs, Table.get_set, left, right]
   · rw [mem]
-    exact cells.outside lt (result op (ws i) (ws (i+1)))
+    exact cells.outside lt _
+
+theorem Interval.binary {op : BinOp} (h : Implements op i one) (room : i+1 < n) :
+    Interval n ws (put ws i (result op (ws i) (ws (i+1)))) one 4 := by
+  exact Interval.of_computes (h.computes _ _) room
 
 theorem matches_inside {bytes : List Byte} {off len : Nat} {instr : Instr}
     (h : matchesOp bytes off len instr = true) (pre post : List Byte) :
@@ -87,6 +92,7 @@ theorem Interval.fill {arg : Input}
   exact ⟨matches_inside ok.1 pre post, by simpa using matches_inside ok.2 pre post⟩
 
 #print axioms Interval.append
+#print axioms Interval.of_computes
 #print axioms Interval.binary
 #print axioms Interval.fill
 

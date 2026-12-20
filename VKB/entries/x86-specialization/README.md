@@ -291,3 +291,14 @@ induction hypothesis supplies both source and native behavior for any
 member of the graph. `LeanExe.X86.Native.Control.recursiveCalls` applies
 this argument to a single entry. Prove termination separately for a
 concrete recursive program.
+
+For a two-word instruction, use `LeanExe.X86.Slot.emitPair` to get
+the compiler bytes. `LeanExe.X86.Slot.computePair` proves the memory
+update using a register rule. `LeanExe.X86.Slot.Interval.of_computes`
+places it inside arbitrary surrounding code. For a variable shift
+use `LeanExe.X86.Slot.ShiftKind.shift` for the register effect and
+`LeanExe.X86.Slot.ShiftKind.correct` for the value. These rules
+account for both outcomes of the processor choice for SAR overflow.
+`LeanExe.X86.Slot.Segment.shift` includes code generation and the
+source transition. `LeanExe.X86.Slot.Linear.shift` specializes the
+segment to an arbitrary stack height for the program analyzer.

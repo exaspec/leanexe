@@ -501,6 +501,29 @@ corresponding native intervals and jumps. Imports and any function
 without a supported proof make this driver reject the module. The
 ordinary compiler accepts a wider profile.
 
+### A linked export with nested source calls
+
+`make x86-score-proof` builds and checks a [three-function module](../x86/DirectX86/Score.lean).
+Run `build/x86/score/score score 8 3` to get 18. The private function
+`distance` takes the unsigned absolute difference. Its caller adds one,
+keeping a value on the operand stack across the call. The exported
+function adds the result to an accumulator three times in a loop.
+All arithmetic wraps modulo 2⁶⁴.
+
+[Score.export_rule](../x86/DirectX86/ScoreFile.lean) proves the formula
+for every input pair at the linked export. It includes equality with the
+ordinary object, the entry offset, budget rejection, the Wasm result and
+a native continuation rule under the mapping and budget premises of
+[ExportRule](../x86/DirectX86/ExportRule.lean). The command-line parser
+and printer are outside this rule. This example uses symbolic inlining
+and finite unrolling. For an actual backward jump see `mulLoop`.
+
+The [file proof](../x86/DirectX86/ScoreImage.lean) joins separately
+checked decoding, code generation, [instruction boundaries](../x86/DirectX86/ScoreScan.lean),
+[patches](../x86/DirectX86/ScoreLinks.lean) and per-function checks.
+The boundary table is a proposed witness. Its proof checks the decoder
+at every instruction and accounts for all 931 bytes of the text section.
+
 ### Checking an out-of-line call
 
 The [call planner](../x86/DirectX86/ControlPlan.lean) handles a single
@@ -511,6 +534,11 @@ CALL and status branch. The [source rule](../x86/DirectX86/ControlSplice.lean)
 preserves every operand below the arguments. The [native rule](../x86/DirectX86/ControlInvoke.lean)
 transports the mapped child frame through the caller's stores. It uses
 the remaining budget for the child and returns through both frames.
+
+[DetPlus.installed_wrapper](../x86/DirectX86/DetPlusChecked.lean) derives the linked
+call via `Artifacts.checked_executions` and `DetPlus.certified_wrapper`.
+The proof uses the actual Wasm, object and executable files and does
+not depend on the separate hand proof of the native wrapper body.
 
 For these wrappers, `Image.contract` gives
 [OutOfLine](../x86/DirectX86/ControlCertified.lean). The rule derives a
@@ -1684,6 +1712,9 @@ are also available.
 | `x86-madd-proof` | Complete compiler equality, register call through return and the low-budget rejection path |
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
+| `x86-checked-cases` | Nested native control flow and rejection of damaged branch and call windows |
+| `x86-mul-loop-proof` | Linked multiply-add with an input-dependent native loop |
+| `x86-score-proof` | Linked three-function export, nested source calls, unsigned branch and finite loop |
 | `x86-word-sum-proof` | Repeated calls on an arbitrary stream of 64-bit words and native stdin/stdout checks |
 | `x86-mutable-sum-proof` | Ordinary and verified object equality, mutable call and stream proofs, native stdin/stdout checks |
 | `x86-installed-proofs` | Recover both ELF payloads and all function entries, then derive the linked call rules |

@@ -1492,6 +1492,38 @@ x86-mutable-sum-proof: x86-mutable-sum
 	cmp $(X86_MUTABLE_SUM)/step.o $(X86_MUTABLE_SUM)/verified.o
 	node x86/word-sum.mjs $(X86_MUTABLE_SUM)/sum
 
+# Prove nested source calls and an unrolled loop through a linked export.
+.PHONY: x86-score x86-score-scan x86-score-links x86-score-image x86-score-proof
+X86_SCORE := build/x86/score
+x86-score:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Score DirectX86.Object LeanExe.Encoding
+	mkdir -p $(X86_SCORE)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.Score LeanExe.X86.Score.source $(X86_SCORE)/score.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_SCORE)/score.wasm $(X86_SCORE)/score.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_SCORE)/score.o -o $(X86_SCORE)/score
+
+x86-score-scan: x86-score
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScanParts DirectX86.CompileStages DirectX86.ExportRule DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreBase.olean x86/DirectX86/ScoreBase.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreDraft.olean x86/DirectX86/ScoreDraft.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreScan.olean x86/DirectX86/ScoreScan.lean
+
+x86-score-links: x86-score-scan
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreLinks.olean x86/DirectX86/ScoreLinks.lean
+
+x86-score-image: x86-score-links
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreImage.olean x86/DirectX86/ScoreImage.lean
+
+x86-score-proof: x86-score-image
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreFile.olean x86/DirectX86/ScoreFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ScoreFile
+	$(X86_LEAN) --run x86/Verified.lean $(X86_SCORE)/score.wasm $(X86_SCORE)/verified.o
+	cmp $(X86_SCORE)/score.o $(X86_SCORE)/verified.o
+	test "$$($(X86_SCORE)/score score 3 8)" = 18
+	test "$$($(X86_SCORE)/score score 8 3)" = 18
+	test "$$($(X86_SCORE)/score score 0 18446744073709551615)" = 0
+
 # Exercise the ordinary stack compiler and an input-dependent back edge.
 .PHONY: x86-mul-loop x86-mul-loop-proof
 X86_MUL_LOOP := build/x86/mul-loop
@@ -1778,6 +1810,7 @@ x86-check:
 	$(MAKE) x86-rattle
 	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
+	$(MAKE) x86-checked-cases x86-mul-loop-proof x86-score-proof -j1
 	$(MAKE) x86-functions
 	node x86/check-bodies.mjs build/x86
 	$(MAKE) x86-examples

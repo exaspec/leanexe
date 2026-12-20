@@ -1,0 +1,125 @@
+module
+
+public import DirectX86.ControlShape
+
+/-! Exact stack behavior of structured regions on every non-exhausted
+source run. A loop may restart with new parameters and strictly less fuel. -/
+
+@[expose] public section
+
+open Wasm
+namespace LeanExe.X86.Native.Control
+open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
+
+variable {m : Module} {k : Nat} {g yes no p : Program}
+    {α : Type} {st : Store α} {host : HostEnv α} {ws : Words} {fuel : Nat}
+
+private theorem compareExec (q : Program) :
+    exec (fuel+1) m st (frame k 2 ws) (.geUI64 :: q) host =
+      exec (fuel+1) m st ⟨arguments k ws, [], [.i32 (ge (ws k) (ws (k+1)))]⟩ q host := by
+  rw [exec, execOne.eq_def]
+  rfl
+
+theorem Safe.branch (guardCode : Safe m k 2 g)
+    (left : Safe m k 0 yes) (right : Safe m k 0 no) : Safe m k 0 (choice g yes no) := by
+  intro α host st fuel ws ends
+  cases fuel with
+  | zero =>
+    unfold choice at ends
+    cases g <;> simp [exec, execOne.eq_def] at ends
+  | succ fuel =>
+    rw [choice, exec_append] at ends ⊢
+    have ok : exec (fuel+1) m st (frame k 0 ws) g host ≠ .OutOfFuel := by
+      intro eq
+      rw [eq] at ends
+      exact ends rfl
+    obtain ⟨us, eq⟩ := guardCode ok
+    simp only [eq, compareExec] at ends ⊢
+    let flag := ge (us k) (us (k+1))
+    let arm := if flag ≠ 0 then yes else no
+    have checked : Safe m k 0 arm := by unfold arm; split <;> assumption
+    rw [exec_iff_cons (c := flag) (vs := []) rfl] at ends ⊢
+    have done : exec fuel m st (frame k 0 us) arm host ≠ .OutOfFuel := by
+      intro bad
+      change exec fuel m st ⟨arguments k us, [], []⟩
+        (if flag ≠ 0 then yes else no) host = .OutOfFuel at bad
+      rw [bad] at ends
+      exact ends rfl
+    obtain ⟨vs, final⟩ := checked done
+    change exec fuel m st ⟨arguments k us, [], []⟩ (if flag ≠ 0 then yes else no) host = _ at final
+    refine ⟨vs, ?_⟩
+    rw [final]
+    simp [exec, frame, Linear.values]
+
+private theorem cycleStep (guardCode : Safe m k 2 g) (update : Safe m k 0 p)
+    (ends : exec fuel m st (frame k 0 ws) (cycleBody g p) host ≠ .OutOfFuel) :
+    ∃ vs, exec fuel m st (frame k 0 ws) (cycleBody g p) host = .Break 1 st (frame k 0 vs) ∨
+      exec fuel m st (frame k 0 ws) (cycleBody g p) host = .Break 0 st (frame k 0 vs) := by
+  cases fuel with
+  | zero =>
+    unfold cycleBody at ends
+    cases g <;> simp [exec, execOne.eq_def] at ends
+  | succ f =>
+    rw [cycleBody, exec_append] at ends ⊢
+    have ok : exec (f+1) m st (frame k 0 ws) g host ≠ .OutOfFuel := by
+      intro eq
+      rw [eq] at ends
+      exact ends rfl
+    obtain ⟨us, eq⟩ := guardCode ok
+    simp only [eq, compareExec] at ends ⊢
+    by_cases zero : ge (us k) (us (k+1)) = 0
+    · have skip : exec (f+1) m st ⟨arguments k us, [], [.i32 (ge (us k) (us (k+1)))]⟩
+          (.br_if 1 :: (p ++ [.br 0])) host = exec (f+1) m st (frame k 0 us) (p ++ [.br 0]) host := by
+        rw [exec, execOne.eq_def]
+        simp only [zero]
+        rfl
+      rw [skip, exec_append] at ends ⊢
+      have next : exec (f+1) m st (frame k 0 us) p host ≠ .OutOfFuel := by
+        intro bad
+        rw [bad] at ends
+        exact ends rfl
+      obtain ⟨vs, step⟩ := update next
+      refine ⟨vs, .inr ?_⟩
+      rw [step]
+      simp only [exec, execOne.eq_def]
+    · refine ⟨us, .inl ?_⟩
+      rw [exec, execOne.eq_def]
+      simp [frame, Linear.values]
+
+private theorem cycleSafe (guardCode : Safe m k 2 g) (update : Safe m k 0 p)
+    (ends : execOne fuel m st (frame k 0 ws) (cycle g p) host ≠ .OutOfFuel) :
+    ∃ vs, execOne fuel m st (frame k 0 ws) (cycle g p) host = .Break 0 st (frame k 0 vs) := by
+  induction fuel generalizing ws with
+  | zero => simp [execOne.eq_def] at ends
+  | succ fuel ih =>
+    rw [cycle, execOne_loop_succ] at ends ⊢
+    have ok : exec fuel m st (frame k 0 ws) (cycleBody g p) host ≠ .OutOfFuel := by
+      intro eq
+      rw [eq] at ends
+      exact ends rfl
+    obtain ⟨vs, stop | step⟩ := cycleStep guardCode update ok
+    · refine ⟨vs, ?_⟩
+      rw [stop]
+    · rw [step] at ends ⊢
+      exact ih (ws := vs) ends
+
+theorem Safe.iterate (guardCode : Safe m k 2 g) (update : Safe m k 0 p) :
+    Safe m k 0 [whileLT g p] := by
+  intro α host st fuel ws ends
+  cases fuel with
+  | zero => simp [exec, execOne.eq_def] at ends
+  | succ fuel =>
+    rw [whileLT, exec_block_cons, exec] at ends ⊢
+    have ok : execOne fuel m st (frame k 0 ws) (cycle g p) host ≠ .OutOfFuel := by
+      intro eq
+      rw [eq] at ends
+      exact ends rfl
+    obtain ⟨vs, eq⟩ := cycleSafe guardCode update ok
+    refine ⟨vs, ?_⟩
+    rw [eq]
+    simp [exec, frame, Linear.values]
+
+#print axioms Safe.branch
+#print axioms Safe.iterate
+
+end LeanExe.X86.Native.Control

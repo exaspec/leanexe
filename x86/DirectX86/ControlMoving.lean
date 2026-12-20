@@ -33,9 +33,10 @@ def MovingCalls (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : 
         fn.numParams ≤ count → 0 < count →
         Path X (Copy.Success X a v (caller 2).toBitVec p q balance low sp count args y) a v
 
-theorem movingCalls {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn : Function}
+theorem movingCallsOfTargets {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn : Function}
     (image : compile m = .ok im) (same : im.code.data.toList = e.bytes pos im.code.size)
-    (lookup : m.funcs[i]? = some fn) (cert : Control.Routed m im i fn) :
+    (lookup : m.funcs[i]? = some fn) (cert : Control.Routed m im i fn)
+    (deps : Control.ReadyTargets m im e pos (Control.sites fn)) :
     MovingCalls m im e pos i fn := by
   obtain ⟨text, entries⟩ := im
   obtain ⟨entry, here, n, body, valid, params, locals, results, path⟩ := cert
@@ -48,11 +49,25 @@ theorem movingCalls {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {f
     setup reserve below depth vec policy paid room existsSlot
   have complete : Control.Finish m ⟨text, entries⟩ e pos entry fn.numParams n body
       (Control.sites fn) (Copy.placed scratch args fn.numParams) y :=
-    Control.Motion.finish (scratch := scratch) (path image same)
+    Control.Motion.finish (scratch := scratch) (path deps).2
       lookup params locals results source
   exact complete.invoke frame mapped checks space setup reserve (by omega) depth vec policy
     paid room existsSlot
 
-#print axioms movingCalls
+variable {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn : Function}
+
+theorem MovingCalls.usable (ok : MovingCalls m im e pos i fn)
+    (partialCall : im.verifyCall m i fn ≠ true) : Usable m im e pos i fn := by
+  rw [Usable, ite_eq_right partialCall]
+  obtain ⟨off, here, reject, run⟩ := ok
+  refine ⟨off, here, reject, ?_⟩
+  intro args y success X a v base count sp bp low p q balance caller scratch init space
+  obtain ⟨α, host, st, fuel, source⟩ := success
+  obtain ⟨r, covers, backed⟩ := space
+  exact run (args := args) source init
+    ⟨r, fun j mem => covers j (List.mem_append_right _ mem), backed⟩
+
+#print axioms movingCallsOfTargets
+#print axioms MovingCalls.usable
 
 end LeanExe.X86.Link

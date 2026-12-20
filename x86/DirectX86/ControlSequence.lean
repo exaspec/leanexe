@@ -80,7 +80,10 @@ theorem Series.eval (s : Series m im entry k n body want last off height prog)
     · intro X a b v w base bp low p balance start text ct bound reserve atB
       refine (atB.advance ct first.native bytes).bind ?_
       intro c t atC
-      refine (atC.invoke ct bound reserve (by simp) child callee fit space site result).bind ?_
+      obtain ⟨fuel, done⟩ := result
+      have value : Yields m idx child.fn.numParams (fromSlot us (k+h)) y :=
+        ⟨Unit, {}, m.initialStore, 0+fuel, done 0 _ _⟩
+      refine (atC.invoke ct bound reserve (by simp) child callee.usable fit space site value).bind ?_
       intro d u atD
       exact native ct bound reserve.tail atD
 

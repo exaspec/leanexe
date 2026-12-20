@@ -3,7 +3,7 @@ module
 public import DirectX86.ControlParse
 public import DirectX86.ControlExecution
 public import DirectX86.ControlCertified
-public import DirectX86.ControlMoving
+public import DirectX86.ControlReach
 
 /-! A single executable check for every definition. Use a total proof
 when available. Otherwise recover a decomposition of the source and
@@ -44,14 +44,34 @@ def needsSeries (m : Module) (fn : Function) : Bool :=
       | some child => (selected m s.idx child.numParams).isSome ||
           (Control.callParts child.body).isSome
 
+/-- A straight-line caller of a looping function can no longer use
+the total call rule. Propagate this choice through intermediate wrappers.
+Only the choice of proof depends on this computation. -/
+def Control.usesRoute (m : Module) (fn : Function) : Bool :=
+  if Control.combined fn then true
+  else if !(Control.callParts fn.body).isSome then false
+  else
+    let structured := fun (f : Function) => match Control.parse 64 f.body with
+      | none => false
+      | some s => match s.main with
+        | .plain _ => false
+        | _ => true
+    let direct := fun (prev : List Bool) (f : Function) => f.body.any fun op => match op with
+      | .call idx => prev[idx-m.imports.length]?.getD false
+      | _ => false
+    let nodes := m.funcs.map structured
+    let reached := (List.range m.funcs.length).foldl (fun prev _ =>
+      m.funcs.zipIdx.map fun (f,i) => nodes[i]?.getD false || direct prev f) nodes
+    direct reached fn
+
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
-  if Control.combined fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
+  if Control.usesRoute m fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
   else if im.nested m i fn then
     if needsSeries m fn then ManyCalls m im e pos i fn else OutOfLine m im e pos i fn
   else Execution m im.code im.entries e pos i fn
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
-  if Control.combined fn then (Control.routed m im i fn).isSome
+  if Control.usesRoute m fn then (Control.routed m im i fn).isSome
   else if (Control.callParts fn.body).isSome then
     if needsSeries m fn then Control.linked m im i fn else (Control.plan m im i fn).isSome
   else im.dynamic (m.imports.length+i) fn
@@ -84,11 +104,11 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
     | none => rfl
     | some t => simp [verifyCall, hasCallProof, sel] at total
   have valid := ((checkExecution_iff.mp ok).2 i fn lookup).resolve_left total
-  by_cases moving : Control.combined fn = true
+  by_cases moving : Control.usesRoute m fn = true
   · rw [fallback, ite_eq_left moving] at valid
     simp only [contract, moving, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
       ↓reduceIte]
-    exact movingCalls image same lookup (Option.get _ valid)
+    exact movingCalls image same lookup valid
   rw [fallback, ite_eq_right moving] at valid
   simp only [contract, Bool.eq_false_iff.mpr moving, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   by_cases call : (Control.callParts fn.body).isSome = true

@@ -52,10 +52,10 @@ theorem Active.invoke {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : 
     (bound : base+entry+exitAt k body < 2^47)
     (reserve : Available m im e pos X v base bp low p balance prog)
     (mem : .call idx ∈ prog) (child : DirectTarget m im idx)
-    (correct : Callable m im e pos child.j child.fn)
+    (correct : Usable m im e pos child.j child.fn)
     (fit : slot+child.fn.numParams ≤ n) (space : 0 < child.fn.numParams)
     (site : siteOK (Copy.window k body) (entry+38) off child.target slot (entry+exitAt k body) = true)
-    (word : WordResult m idx child.fn.numParams (fromSlot ws slot) y) :
+    (word : Yields m idx child.fn.numParams (fromSlot ws slot) y) :
     Path X (Active X a v (base+entry+38) n (Copy.window k body) bp low p balance
       (put ws slot y) (off+24)) b w := by
   obtain ⟨j, rfl, fn, lookup, target, dest⟩ := child
@@ -86,7 +86,7 @@ theorem Active.invoke {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : 
   obtain ⟨extent, window⟩ := siteWindow site loc (by omega)
   have room : base+(entry+38+off)+24 ≤ base+entry+38+(Copy.window k body).length := by omega
   have deeper : im.verifyCall m j fn ≠ true → Available m im e pos X w base frame low p
-      (balance - Bits.ofNat 64 (readWord im.code (target+1))) fn.body := by
+      (balance - Bits.ofNat 64 (readWord im.code (target+1))) (fn.body ++ sites fn) := by
     intro other
     exact ⟨r, more (by simpa using other), now⟩
   refine (correct.window lookup dest window prep temp room ctx depth cover deeper ct.policy paid

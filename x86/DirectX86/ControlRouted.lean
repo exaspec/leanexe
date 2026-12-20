@@ -12,24 +12,6 @@ open Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Slot
 
-def Split.segments {p : Program} (s : Split p) := s.main.segments ++ s.rest
-
-def hasCalls (p : Program) := p.any fun i => match i with
-  | .call _ => true
-  | _ => false
-
-def combined (fn : Function) : Bool :=
-  match parse 64 fn.body with
-  | none => false
-  | some s => match s.main with
-    | .plain _ => false
-    | _ => hasCalls s.segments
-
-def sites (fn : Function) : Program :=
-  match parse 64 fn.body with
-  | none => []
-  | some s => s.segments
-
 structure Routed (m : Module) (im : Image) (i : Nat) (fn : Function) where
   entry : Nat
   here : im.entries[m.imports.length+i]? = some entry
@@ -39,12 +21,12 @@ structure Routed (m : Module) (im : Image) (i : Nat) (fn : Function) where
   params : fn.params = List.replicate fn.numParams .i64
   locals : fn.locals = []
   results : fn.results = [.i64]
-  run : ∀ {e : Disk} {pos}, compile m = .ok im →
-    im.code.data.toList = e.bytes pos im.code.size →
+  run : ∀ {e : Disk} {pos}, ReadyTargets m im e pos (sites fn) →
+    Safe m fn.numParams 1 fn.body ∧
     Motion m im e pos entry fn.numParams n body (15*fn.numParams) (15*fn.numParams+body.length)
       1 fn.body (sites fn)
 
-def routed (m : Module) (im : Image) (i : Nat) (fn : Function) :
+def inspectRoute (m : Module) (im : Image) (i : Nat) (fn : Function) :
     Option (Routed m im i fn) := do
   let k := fn.numParams
   let idx := m.imports.length+i
@@ -54,20 +36,30 @@ def routed (m : Module) (im : Image) (i : Nat) (fn : Function) :
   let head ← route m im entry k n body s.main (15*k)
   let tail ← stage m im entry k n body head.last 1 s.rest
   if ok : checkFlow im.code im.entries idx k n body ∧ fn.params = List.replicate k .i64 ∧
-      fn.locals = [] ∧ fn.results = [.i64] ∧ tail.last = 15*k+body.length ∧
-      dependencies m (graph m im m.funcs.length) s.segments then
+      fn.locals = [] ∧ fn.results = [.i64] ∧ tail.last = 15*k+body.length then
     return ⟨entry, here, n, body, ok.1, ok.2.1, ok.2.2.1, ok.2.2.2.1, by
-      intro e pos image same
-      have deps := dependencies_ok (graph_ok image same _) ok.2.2.2.2.2
-      have steps : Motion m im e pos entry k n body (15*k) (head.append tail).last 1
-          (s.main.program ++ s.rest) s.segments := (head.append tail).sound deps
-      have pc : (head.append tail).last = 15*k+body.length := ok.2.2.2.2.1
+      intro e pos deps
       have all : sites fn = s.segments := by rw [sites, parsed]
-      rw [all]
+      rw [all] at deps ⊢
+      obtain ⟨safe, steps⟩ := (head.append tail).sound deps
+      have pc : (head.append tail).last = 15*k+body.length := ok.2.2.2.2
+      rw [← s.eq] at safe
       rw [pc, ← s.eq] at steps
-      exact @steps⟩
+      exact ⟨safe, steps⟩⟩
   else none
 
+def rounds (m : Module) (im : Image) : Nat → List Bool
+  | 0 => []
+  | d+1 =>
+    let prev := rounds m im d
+    m.funcs.zipIdx.map fun (fn,i) =>
+      im.verifyCall m i fn || (dependencies m prev (sites fn) && (inspectRoute m im i fn).isSome)
+
+def routed (m : Module) (im : Image) (i : Nat) (fn : Function) : Option (Routed m im i fn) :=
+  if dependencies m (rounds m im m.funcs.length) (sites fn) then inspectRoute m im i fn
+  else none
+
+#print axioms inspectRoute
 #print axioms routed
 
 end LeanExe.X86.Native.Control

@@ -259,3 +259,14 @@ the low address across repeated writes in the callees.
 `LeanExe.X86.Native.Control.Motion.finish` uses the supplied terminating
 invocation to identify the result at the return site. Apply
 `LeanExe.X86.Link.movingCalls` to include the installed frame and return.
+
+For a callee containing a dynamic loop, do not assume termination on
+other arguments. `LeanExe.X86.Native.Control.Safe.iterate` and
+`LeanExe.X86.Native.Control.Safe.returns` recover the exact stack of a
+non-exhausted invocation. Use
+`LeanExe.X86.Native.Control.Series.partialRun` to resume the caller at
+its original fuel. `LeanExe.X86.Native.Control.rounds_ok` proves source
+stack shape and the native return rule together. The stack reservation
+must include calls under both arms, even at child entries. Use
+`LeanExe.X86.Link.linkedFrame` for the entry, mapped slice, rejected
+budget, argument checks and exit of each function.

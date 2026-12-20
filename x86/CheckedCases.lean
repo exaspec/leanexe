@@ -48,6 +48,18 @@ def main : IO Unit := do
       .localGet 0, .constI64 1, .subI64, .localSet 0])
   let body := (Region.iterate guardCode choose).program ++ MulLoop.suffix
   moving {LoopCall.source with funcs := [Madd.fn, {LoopCall.fn with body}]} 3
+  -- A loop under two straight-line wrappers. A live operand survives
+  -- the outermost CALL. The innermost loop invokes a register child.
+  let wrap := fun (i : Nat) => {MulLoop.fn with body := [.constI64 1, .localGet 0,
+    .localGet 1, .localGet 2, .call i, .addI64]}
+  let nested := {LoopCall.source with
+    funcs := [Madd.fn, LoopCall.fn, wrap 1, wrap 2]
+    exports := [⟨"outer", 3⟩]}
+  let tower ← checked nested
+  for i in [2, 3] do
+    let f := nested.funcs[i]!
+    unless usesRoute nested f && (routed nested tower i f).isSome do
+      throw (IO.userError s!"structured descendant at depth {i} was not certified")
   let loop ← checked dynamic
   unless loop.dynamic 0 dynamic.funcs[0]! do throw (IO.userError "nested conditional rejected")
   let im ← checked MulLoop.source

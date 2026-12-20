@@ -8,8 +8,8 @@ The C compiler builds the host and links it with the generated object.
 The resulting process needs neither Lean nor a Wasm runtime.
 
 **Verification status.** Four fixed-input executables have proofs from
-Wasm decoding through output and exit in Rattle. Four callable word
-functions have all-input proofs through the machine return. For the
+Wasm decoding through output and exit in Rattle. The [checked compiler](#which-native-control-transfers-are-proved)
+proves a native execution rule for every definition it accepts. For the
 general compiler, the proofs cover instruction boundaries, relative
 targets, the ELF payload, frame checks, import dispatch and [complete
 calls on the register path](#verified-calls-on-the-register-path). [The stack proofs](#composing-straight-line-stack-code)
@@ -593,9 +593,12 @@ continuation. [The planner](../x86/DirectX86/ControlRoute.lean) checks both
 branch destinations, including paths skipped by a particular invocation.
 It lists every possible direct target in `Control.sites`. Supply stack
 space and budget for those targets. An iteration can reuse that space
-after each return. The current graph rule requires each child to have a
-total proof or a straight-line sequence of calls to earlier proved targets.
-Cyclic graphs and calls to dynamically looping children are outside that rule.
+after each return. The [graph proof](../x86/DirectX86/ControlReach.lean) can use this
+rule for callees as well as for the exported function. A callee may loop,
+call another function during each iteration and return into a caller with
+live operands. The proof uses the same fuel as the enclosing source
+execution. The caller only resumes when the callee returns. It applies
+to acyclic call graphs, with the functions in any definition order.
 
 Run `make x86-loop-call` for [loopCall](../x86/DirectX86/LoopCall.lean).
 Its Wasm theorem gives `acc + n*x` modulo 2⁶⁴ for arbitrary inputs.

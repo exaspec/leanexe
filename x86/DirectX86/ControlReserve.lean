@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.ControlSeries
+public import DirectX86.ControlSites
 
 /-! Stack reservations are closed under the actual direct call graph.
 The same address may be reused along sibling edges. For descendants,
@@ -32,7 +33,7 @@ def Backed (r : Reservations) (m : Wasm.Module) (im : Image) (e : Disk) (pos : N
       bottom.toNat + 8*extra = frame.toNat ∧
       (p.toNat + 8 ≤ bottom.toNat ∨ sp.toNat + 24 ≤ p.toNat) ∧
       (im.verifyCall m (idx-m.imports.length) fn ≠ true →
-        Covers r frame (balance - Bits.ofNat 64 charge) fn.body)
+        Covers r frame (balance - Bits.ofNat 64 charge) (fn.body ++ sites fn))
 
 def Available (m : Wasm.Module) (im : Image) (e : Disk) (pos : Nat) (X : Setting) (v : MachineView)
     (base : Nat) (bp low p balance : U64) (prog : Wasm.Program) : Prop :=

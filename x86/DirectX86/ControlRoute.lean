@@ -1,5 +1,6 @@
 module
 
+public import DirectX86.ControlPartial
 public import DirectX86.ControlIterate
 public import DirectX86.ControlCond
 
@@ -13,17 +14,11 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 
-def Region.segments : Region → Program
-  | .plain p => p
-  | .seq l r => l.segments ++ r.segments
-  | .iterate g update => g ++ update.segments
-  | .branch g l r => g ++ (l.segments ++ r.segments)
-
 structure Route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     (off height : Nat) (prog calls : Program) where
   last : Nat
-  sound : ∀ {e : Disk} {pos}, Targets m im e pos calls →
-    Motion m im e pos entry k n body off last height prog calls
+  sound : ∀ {e : Disk} {pos}, ReadyTargets m im e pos calls →
+    Safe m k height prog ∧ Motion m im e pos entry k n body off last height prog calls
 
 variable {m : Module} {im : Native.Image} {entry k n : Nat} {body : List UInt8}
 
@@ -31,13 +26,29 @@ def stage (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     (off height : Nat) (p : Program) :
     Option (Route m im entry k n body off height p p) := do
   let ⟨last, s⟩ ← series m im entry k n body height (p.length+1) off 0 p
-  return ⟨last, fun targets => s.elim fun proof => proof.motion targets⟩
+  return ⟨last, by
+    intro e pos targets
+    obtain ⟨proof⟩ := s
+    constructor
+    · intro α host st fuel ws ends
+      obtain ⟨us, step, _⟩ := proof.partialRun targets ends
+      exact ⟨us, step⟩
+    · intro α host st fuel l b w ws ct av start ends
+      obtain ⟨us, step, native⟩ := proof.partialRun targets ends
+      rw [step]
+      refine (native ct.1 ct.2 av start).bind ?_
+      intro d z final
+      exact .done ⟨rfl, us, rfl, final⟩⟩
 
 def Route.append {p q x y : Program} {off height : Nat}
     (left : Route m im entry k n body off 0 p x)
     (right : Route m im entry k n body left.last height q y) :
     Route m im entry k n body off height (p ++ q) (x ++ y) :=
-  ⟨right.last, fun h => Motion.append (left.sound h.split.1) (right.sound h.split.2)⟩
+  ⟨right.last, by
+    intro e pos h
+    obtain ⟨a, b⟩ := left.sound h.split.1
+    obtain ⟨c, d⟩ := right.sound h.split.2
+    exact ⟨a.append c, Motion.append b d⟩⟩
 
 def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8) :
     (r : Region) → (off : Nat) →
@@ -56,9 +67,11 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
         jmpOK text (cond+16) (b.last+5) ∧ jmpOK text b.last off then
       return ⟨b.last+5, by
         intro e pos deps
-        change Targets m im e pos (g ++ r.segments) at deps
+        change ReadyTargets m im e pos (g ++ r.segments) at deps
         obtain ⟨room, cmp, test, exit, back⟩ := ok
-        exact Motion.iterate (a.sound deps.split.1) room cmp test exit (b.sound deps.split.2) back⟩
+        obtain ⟨safe, guardCode⟩ := a.sound deps.split.1
+        obtain ⟨step, update⟩ := b.sound deps.split.2
+        exact ⟨safe.iterate step, Motion.iterate guardCode room cmp test exit update back⟩⟩
     else none
   | .branch g l r, off => do
     let text := Copy.window k body
@@ -70,10 +83,13 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
         jmpOK text b.last c.last then
       return ⟨c.last, by
         intro e pos deps
-        change Targets m im e pos (g ++ (l.segments ++ r.segments)) at deps
+        change ReadyTargets m im e pos (g ++ (l.segments ++ r.segments)) at deps
         obtain ⟨room, cmp, test, skip⟩ := ok
         obtain ⟨left, right⟩ := deps.split.2.split
-        exact Motion.branch (a.sound deps.split.1) room cmp test (b.sound left) skip (c.sound right)⟩
+        obtain ⟨safe, guardCode⟩ := a.sound deps.split.1
+        obtain ⟨yes, thenPath⟩ := b.sound left
+        obtain ⟨no, elsePath⟩ := c.sound right
+        exact ⟨safe.branch yes no, Motion.branch guardCode room cmp test thenPath skip elsePath⟩⟩
     else none
 
 #print axioms route

@@ -16,13 +16,14 @@ private def checkArity (k : Nat) : IO Unit := do
   let obj ← IO.ofExcept (Object.compileObject src)
   match Object.compileVerified src with
   | .ok checked =>
-    unless k ≤ 8 && checked == obj do throw (IO.userError s!"unexpected verified object for {k} arguments")
+    unless k ≤ 64 && checked == obj do throw (IO.userError s!"unexpected verified object for {k} arguments")
   | .error msg =>
-    if k ≤ 8 then throw (IO.userError msg)
+    if k ≤ 64 then throw (IO.userError msg)
 
 def main : IO Unit := do
-  checkArity 8
-  checkArity 9
+  -- The fixed-slot frame now extends to 64 words for homogeneous i64
+  -- signatures. Retain the old boundary and check both sides of the new one.
+  for k in [8, 9, 63, 64, 65] do checkArity k
   let padding := List.replicate 50000 Wasm.Instruction.nop
   let fn := { MutableSum.fn with body := padding ++ MutableSum.fn.body }
   let m := { MutableSum.source with funcs := [fn, MutableSum.fn] }

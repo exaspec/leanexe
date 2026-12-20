@@ -34,14 +34,23 @@ def multiple (fn : Function) : Bool :=
   | none => false
   | some s => (Control.callParts s.post).isSome
 
+/-- Use the full reservation rule for multiple calls and for a child
+with register temporaries below the ordinary frame. -/
+def needsSeries (m : Module) (fn : Function) : Bool :=
+  multiple fn || match Control.callParts fn.body with
+    | none => false
+    | some s => match m.funcs[s.idx-m.imports.length]? with
+      | none => false
+      | some child => (selected m s.idx child.numParams).isSome
+
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
   if im.nested m i fn then
-    if multiple fn then ManyCalls m im e pos i fn else OutOfLine m im e pos i fn
+    if needsSeries m fn then ManyCalls m im e pos i fn else OutOfLine m im e pos i fn
   else Execution m im.code im.entries e pos i fn
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
   if (Control.callParts fn.body).isSome then
-    if multiple fn then (Control.batch m im i fn).isSome else (Control.plan m im i fn).isSome
+    if needsSeries m fn then (Control.batch m im i fn).isSome else (Control.plan m im i fn).isSome
   else im.dynamic (m.imports.length+i) fn
 
 def Image.checkExecution (im : Image) (m : Module) : Bool :=
@@ -76,7 +85,7 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
   · simp only [fallback, call, ↓reduceIte] at valid
     simp only [contract, nested, call, Bool.eq_false_iff.mpr total, Bool.not_false,
       Bool.and_self, ↓reduceIte]
-    by_cases more : multiple fn = true
+    by_cases more : needsSeries m fn = true
     · rw [ite_eq_left more] at valid ⊢
       exact manyCalls image same lookup (Option.get _ valid)
     · rw [ite_eq_right more] at valid ⊢

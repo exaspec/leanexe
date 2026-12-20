@@ -20,16 +20,14 @@ structure Leaf (m : Module) (im : Image) (idx : Nat) where
   lookup : m.funcs[j]? = some fn
   target : Nat
   dest : im.entries[idx]? = some target
-  plain : selected m idx fn.numParams = none
   ok : im.verifyCall m j fn = true
 
 def leaf (m : Module) (im : Image) (idx : Nat) : Option (Leaf m im idx) := do
   let j := idx - m.imports.length
   let ⟨fn, lookup⟩ ← (m.funcs[j]?).attach
   let ⟨target, dest⟩ ← (im.entries[idx]?).attach
-  if h : idx = m.imports.length+j ∧ (selected m idx fn.numParams).isNone ∧
-      im.verifyCall m j fn then
-    return ⟨j, h.1, fn, lookup, target, dest, Option.isNone_iff_eq_none.mp h.2.1, h.2.2⟩
+  if h : idx = m.imports.length+j ∧ im.verifyCall m j fn then
+    return ⟨j, h.1, fn, lookup, target, dest, h.2⟩
   else none
 
 inductive Series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) :

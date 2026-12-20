@@ -548,12 +548,12 @@ mapped frames, disjointness, and enough budget for the sum of their
 charges. The caller's initial low-budget rejection is included.
 The intermediate case where only the outer frame fits still uses
 the separate failure proof in [detPlusOne](../x86/DirectX86/DetPlusFile.lean).
-The automatic rule requires the callee's total stack proof and a
+This single-call rule requires the callee's total stack proof and a
 nonempty argument vector.
 
 ### Successive native calls
 
-When a body has several calls, the [series checker](../x86/DirectX86/ControlSeries.lean)
+When a body has several calls or calls a register-compiled child, the [series checker](../x86/DirectX86/ControlSeries.lean)
 uses the length of the Wasm body as a search bound. It recovers each
 intervening word sequence, checks its bytes and computes the argument
 offset at the current operand height. A successful check gives
@@ -566,7 +566,8 @@ callee. Each callee must fit in the remaining budget after the caller
 reserves its own frame. The stack area can be reused after a return.
 [Subframe.reuse](../x86/DirectX86/Reuse.lean) recovers the permissions
 and new contents of the scratch slots without assuming the old values
-survived. This rule applies to successive calls to total stack callees
+survived. For register callees the reservation also covers the temporary words
+below the frame. The rule applies to total stack or register callees
 with nonempty argument vectors. Recursive calls, calls inside loops and
 native call chains deeper than two frames still require further proofs.
 

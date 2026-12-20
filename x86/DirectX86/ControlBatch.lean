@@ -43,7 +43,7 @@ theorem Series.result (s : Series m im entry k n body (15*k) 0 fn.body)
     (params : fn.params = List.replicate k .i64) (locals : fn.locals = [])
     (results : fn.results = [.i64]) (ws : Words) :
     ∃ vs, WordResult m (m.imports.length+i) k ws (vs k) ∧
-      SegmentRun im e pos entry k n body (15*k) fn.body ws vs := by
+      SegmentRun m im e pos entry k n body (15*k) fn.body ws vs := by
   obtain ⟨vs, extra, step, native⟩ := s.eval image same ws
   refine ⟨vs, ⟨extra, ?_⟩, native⟩
   intro α fuel st host
@@ -60,14 +60,14 @@ theorem Series.result (s : Series m im entry k n body (15*k) 0 fn.body)
 theorem SegmentRun.invoke {size charge extra : Nat} {args scratch vs : Words}
     {X : Setting} {a : IntRegs} {v : MachineView}
     {base count : Nat} {sp bp low p q balance : U64} {caller : Words}
-    (run : SegmentRun im e pos entry k n body (15*k) fn.body (Copy.placed scratch args k) vs)
+    (run : SegmentRun m im e pos entry k n body (15*k) fn.body (Copy.placed scratch args k) vs)
     (frame : FrameContract fn extra size charge (e.bytes (pos+entry) 17)
       (e.bytes (pos+entry+17) 21) (e.bytes (pos+entry+exitAt k body) 21))
     (slice : e.codeSlice (pos+entry+38) (Copy.window k body).length = Copy.window k body)
     (checks : Copy.Checks k) (room : k < n)
     (setup : MappedCall e (pos+entry) (exitAt k body+21) size n X a v (base+entry)
       count sp bp p q balance caller args scratch)
-    (reserve : Available im e pos X v base bp low p (balance - Bits.ofNat 64 charge) fn.body)
+    (reserve : Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) fn.body)
     (below : base+entry+exitAt k body+21 ≤ low.toNat) (depth : low.toNat ≤ bp.toNat)
     (vec : q.toNat + 8*count ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat)
     (policy : Budget.restartSafe X.config) (paid : charge ≤ balance.toNat)
@@ -93,11 +93,14 @@ theorem SegmentRun.invoke {size charge extra : Nat} {args scratch vs : Words}
     ⟨by omega, by omega, depth, apart, by rw [inst]; exact setup.instanceLow,
       by rw [inst]; exact setup.field, policy⟩
   have bound : base+entry+exitAt k body < 2^47 := by have := setup.funds.low; omega
-  have av : Available im e pos X w base bp low p (balance - Bits.ofNat 64 charge) fn.body := by
-    intro j mem target atTarget
-    obtain ⟨paid, cover, inner, low', saves, tmp, deeper, mapped⟩ := reserve j mem target atTarget
-    exact ⟨paid, cover, inner, low', saves, tmp, deeper,
-      mapped.active setup.saves.room setup.stack writes⟩
+  have av : Available m im e pos X w base bp low p (balance - Bits.ofNat 64 charge) fn.body := by
+    intro j mem target atTarget child lookup
+    obtain ⟨paid, cover, inner, low', bottom, saves, tmp, _, deeper, mapped, old, adj, field⟩ :=
+      reserve j mem target atTarget child lookup
+    have live := mapped.active setup.saves.room setup.stack writes
+    have kernel : w.kernel = v.kernel := writes.kernel
+    obtain ⟨regs, fresh⟩ := old.reuse kernel live.reserved.text
+    exact ⟨paid, cover, inner, low', bottom, saves, tmp, regs, deeper, live, fresh, adj, field⟩
   refine (run ct bound av ⟨init, rfl, rfl, .refl, ⟨rfl, rfl, fun held _ _ => held⟩, funds⟩).bind ?_
   rintro d z ⟨⟨ip, top, cells⟩, ctx, dst, regs, mem, field⟩
   exact .done ⟨vs, rfl, ip, top, ctx, dst, regs, mem, field, _, _, cells⟩

@@ -1,6 +1,7 @@
 import DirectX86.ControlCompiler
 import DirectX86.MulLoop
 import DirectX86.DoubleDet
+import DirectX86.Madd
 import LeanExe.Encoding
 
 open LeanExe.X86 LeanExe.X86.Native LeanExe.X86.Native.Control
@@ -53,4 +54,15 @@ def main : IO Unit := do
   let m := {DoubleDet.source with funcs := [Det.fn, many]}
   let several ← checked m
   unless (batch m several 1 many).isSome do throw (IO.userError "six successive calls rejected")
+  -- Force a stack caller and a register-compiled three-argument child.
+  let mixed := {Det.fn with typeIdx := some 1, body := [.localGet 3, .localGet 0, .localGet 1,
+    .localGet 2, .call 0, .addI64]}
+  let mix := {Madd.source with
+    funcs := [Madd.fn, mixed]
+    types := Madd.source.types ++ Det.source.types
+    gcTypes := Madd.source.gcTypes ++ Det.source.gcTypes
+    exports := [⟨"mixed", 1⟩]}
+  let twoPaths ← checked mix
+  unless needsSeries mix mixed && (batch mix twoPaths 1 mixed).isSome do
+    throw (IO.userError "register temporaries in a stack caller rejected")
   IO.println "Checked native control flow, successive calls and damaged branch and call targets"

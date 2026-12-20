@@ -24,7 +24,7 @@ def ManyCalls (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Fu
         {sp bp low p q balance : U64} {caller scratch : Words},
         MappedCall e (pos+entry) (endPos-entry) size (size/8) X a v (base+entry) count sp bp p q
           balance caller args scratch →
-        Control.Available im e pos X v base bp low p (balance - Bits.ofNat 64 charge) fn.body →
+        Control.Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) fn.body →
         base+endPos ≤ low.toNat → low.toNat ≤ bp.toNat →
         (q.toNat + 8*count ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat) →
         Budget.restartSafe X.config → charge ≤ balance.toNat →

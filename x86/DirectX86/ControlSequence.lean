@@ -15,7 +15,7 @@ open LeanExe.X86.Link LeanExe.X86.Dispatch LeanExe.X86.Slot LeanExe.X86.Loop
 variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n off height : Nat}
     {body : List UInt8} {prog : Program}
 
-def SegmentRun (im : Native.Image) (e : Disk) (pos entry k n : Nat)
+def SegmentRun (m : Module) (im : Native.Image) (e : Disk) (pos entry k n : Nat)
     (body : List UInt8) (off : Nat) (prog : Program) (ws vs : Words) : Prop :=
   ∀ {X : Setting} {a b : IntRegs} {v w : MachineView} {base : Nat}
     {bp low p balance : U64},
@@ -23,7 +23,7 @@ def SegmentRun (im : Native.Image) (e : Disk) (pos entry k n : Nat)
     let text := Copy.window k body
     Context X a start n text bp low p →
     base+entry+exitAt k body < 2^47 →
-    Available im e pos X v base bp low p balance prog →
+    Available m im e pos X v base bp low p balance prog →
     Active X a v start n text bp low p balance ws off b w →
     Path X (Active X a v start n text bp low p balance vs (15*k+body.length)) b w
 
@@ -34,7 +34,7 @@ theorem Series.eval (s : Series m im entry k n body off height prog)
       (∀ {α : Type} (fuel : Nat) (st : Store α) (host : HostEnv α),
         exec (fuel+extra+1) m st (frame k height ws) prog host =
           .Fallthrough st (frame k 1 vs)) ∧
-      SegmentRun im e pos entry k n body off prog ws vs := by
+      SegmentRun m im e pos entry k n body off prog ws vs := by
   induction s generalizing ws with
   | @done off height pre eff source result bytes finish =>
     obtain ⟨vs, last⟩ := Linear.analyze_ok m source ws

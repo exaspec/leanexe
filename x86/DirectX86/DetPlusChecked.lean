@@ -28,7 +28,7 @@ theorem installed_wrapper :
   cases tab
   have usesCall : compiled.nested source 1 wrapper = true := by decide +kernel
   have call : compiled.contract source exe pos 1 wrapper := calls 1 wrapper rfl
-  have single : multiple wrapper ≠ true := by decide +kernel
+  have single : needsSeries source wrapper ≠ true := by decide +kernel
   rw [Image.contract, ite_eq_left usesCall, ite_eq_right single] at call
   exact ⟨pos, loc, call⟩
 

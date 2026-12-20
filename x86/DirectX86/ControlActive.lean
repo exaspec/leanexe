@@ -31,14 +31,19 @@ structure Active (X : Setting) (a : IntRegs) (v : MachineView)
   writes : NestedMemory X low (bp.toNat + 8*n) p v w
   field : Budget.Field X w p balance
 
-def Available (im : Image) (e : Disk) (pos : Nat) (X : Setting) (v : MachineView)
+def Available (m : Wasm.Module) (im : Image) (e : Disk) (pos : Nat) (X : Setting) (v : MachineView)
     (base : Nat) (bp low p balance : U64) (prog : Wasm.Program) : Prop :=
   ∀ idx, .call idx ∈ prog → ∀ target, im.entries[idx]? = some target →
+    ∀ fn, m.funcs[idx-m.imports.length]? = some fn →
+    let extra := extraWords m idx fn
     let len := (im.entries[idx+1]?.getD im.code.size) - target
     let size := readWord im.code (target+34)
     readWord im.code (target+1) ≤ balance.toNat ∧ base+target+len ≤ low.toNat ∧
-    ∃ (sp frame : U64) (saves tmp : Words), low.toNat ≤ frame.toNat ∧
-      Subframe e (pos+target) len size (size/8) X v (base+target) sp frame bp p saves tmp
+    ∃ (sp frame bottom : U64) (saves tmp regs : Words), low.toNat ≤ bottom.toNat ∧
+      Subframe e (pos+target) len size (size/8) X v (base+target) sp frame bp p saves tmp ∧
+      Cells X (base+target) (e.codeSlice (pos+target) len) bottom extra regs v ∧
+      bottom.toNat + 8*extra = frame.toNat ∧
+      (p.toNat + 8 ≤ bottom.toNat ∨ sp.toNat + 24 ≤ p.toNat)
 
 variable {X : Setting} {a b : IntRegs} {v w : MachineView} {base entry k start n off : Nat}
     {text : List Byte} {bp low p balance : U64} {ws : Words}
@@ -59,7 +64,7 @@ theorem Active.invoke {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : 
     (atB : Active X a v (base+entry+38) n (Copy.window k body) bp low p balance ws off b w)
     (ct : Context X a (base+entry+38) n (Copy.window k body) bp low p)
     (bound : base+entry+exitAt k body < 2^47)
-    (reserve : Available im e pos X v base bp low p balance prog)
+    (reserve : Available m im e pos X v base bp low p balance prog)
     (mem : .call idx ∈ prog) (child : Leaf m im idx)
     (correct : Execution m im.code im.entries e pos child.j child.fn)
     (fit : slot+child.fn.numParams ≤ n) (space : 0 < child.fn.numParams)
@@ -67,21 +72,27 @@ theorem Active.invoke {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : 
     (word : WordResult m idx child.fn.numParams (fromSlot ws slot) y) :
     Path X (Active X a v (base+entry+38) n (Copy.window k body) bp low p balance
       (put ws slot y) (off+24)) b w := by
-  obtain ⟨j, rfl, fn, lookup, target, dest, plain, ok⟩ := child
-  obtain ⟨paid, cover, sp, frame, _, _, depth, mapped⟩ := reserve _ mem target dest
-  obtain ⟨_, tmp, live⟩ := mapped.reuse atB.writes cover
+  obtain ⟨j, rfl, fn, lookup, target, dest, ok⟩ := child
+  obtain ⟨paid, cover, sp, frame, bottom, _, _, _, depth, mapped, orig, adjacent, field⟩ :=
+    reserve _ mem target dest fn (by simpa using lookup)
+  obtain ⟨_, _, live⟩ := mapped.reuse atB.writes cover
+  obtain ⟨tmp, fresh⟩ := orig.reuse atB.writes.kernel live.reserved.text
   have ctx : CallerFrame X b w (base+entry+38) n slot fn.numParams (Copy.window k body)
-      ws p frame := by
+      ws p bottom := by
     refine ⟨?_, fit, space, ct.stack.trans depth, ct.codeField, ?_⟩ <;> rw [atB.here.2.1]
     · exact atB.here.2.2
     · exact ct.apart
+  have outer : CallerFrame X b w (base+entry+38) n slot fn.numParams (Copy.window k body)
+      ws p frame :=
+    ⟨ctx.old, fit, space, ctx.text.trans (by omega), ctx.field, ctx.disjoint⟩
   have prep := live.prepareCall atB.here.2.1 (by rw [atB.ctx]; exact ct.inst)
-    (by rw [atB.ctx]; exact ct.ptr) atB.field ctx
+    (by rw [atB.ctx]; exact ct.ptr) atB.field outer
   let len := (im.entries[m.imports.length+j+1]?.getD im.code.size)-target
   have temp : Temporaries e (pos+target) len (extraWords m (m.imports.length+j) fn) X w
-      (base+target) fn.numParams sp frame p (addr (b.gpr.get .rsp) slot) frame tmp := by
-    simp only [extraWords, plain]
-    exact ⟨prep.frame.empty, rfl, prep.fieldStack, prep.vectorStack⟩
+      (base+target) fn.numParams sp frame p (addr (b.gpr.get .rsp) slot) bottom tmp := by
+    refine ⟨fresh, adjacent, field, .inr ?_⟩
+    rw [ctx.old.address (i := slot) (by omega), atB.here.2.1, live.top]
+    omega
   have loc := atB.here
   rw [Nat.add_assoc base entry 38] at loc
   obtain ⟨extent, window⟩ := siteWindow site loc (by omega)
@@ -89,7 +100,10 @@ theorem Active.invoke {im : Image} {m : Wasm.Module} {e : Disk} {pos idx slot : 
   refine ((correct.window lookup dest window prep temp room ctx).2 ct.policy paid
     (Nat.le_refl _) y word).bind ?_
   rintro c u ⟨ret, cells, _⟩
-  have touch := ret.nested ctx.old (by omega) prep.below
+  have under : bottom.toNat ≤ (b.gpr.get .rsp).toNat := by
+    have := prep.below
+    omega
+  have touch := ret.nested ctx.old (by omega) under
   rw [atB.here.2.1] at touch
   obtain ⟨ip, rsp, ctx', dst, regs, _, _, _, field, _⟩ := ret
   rw [returnPC, ← Nat.add_assoc] at ip

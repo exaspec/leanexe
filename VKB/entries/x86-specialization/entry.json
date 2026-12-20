@@ -59,6 +59,7 @@
     "x86/DirectX86/ControlIterate.lean": ["LeanExe.X86.Native.Control.Motion.iterate"],
     "x86/DirectX86/ControlOutcome.lean": ["LeanExe.X86.Native.Control.Motion.finish", "LeanExe.X86.Native.Control.Delivers.finish", "LeanExe.X86.Native.Control.Delivers.packed"],
     "x86/DirectX86/ControlReply.lean": ["LeanExe.X86.Native.Control.Reply.leave_one", "LeanExe.X86.Native.Control.Delivers.append"],
+    "x86/DirectX86/ControlResume.lean": ["LeanExe.X86.Native.Control.Settles.resume", "LeanExe.X86.Native.Control.Delivers.resume"],
     "x86/DirectX86/ControlCarry.lean": ["LeanExe.X86.Native.Control.carry_ret", "LeanExe.X86.Native.Control.carry_break", "LeanExe.X86.Native.Control.Active.carry"],
     "x86/DirectX86/ControlExit.lean": ["LeanExe.X86.Native.Control.Safe.exit", "LeanExe.X86.Native.Control.Motion.exit"],
     "x86/DirectX86/ControlExitJoin.lean": ["LeanExe.X86.Native.Control.Settles.branch", "LeanExe.X86.Native.Control.Delivers.branch"],

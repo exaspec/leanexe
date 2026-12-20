@@ -310,7 +310,22 @@ private def repeatCases : IO Unit := do
   let plain := {MulLoop.fn with body := leaf.program ++ MulLoop.suffix}
   discard <| checked {MulLoop.source with funcs := [plain]}
 
+-- A value-producing join supplies an argument of a real native CALL.
+-- The return arm must skip the suffix, but a local break must enter it.
+private def resumeCases : IO Unit := do
+  let suffix : Wasm.Program := [.localGet 1, .localGet 2, .localGet 3, .call 0,
+    .constI64 7, .addI64]
+  let join := fun x => choice [.localGet 0] x [.localGet 2] .zero [.i64]
+  for op in [Wasm.Instruction.ret, .br 0, .br 1] do
+    let arm : Wasm.Program := [.constI64 5, op]
+    let inner := join arm
+    let nested : Wasm.Program := [.block 0 1 (inner ++ [.constI64 3, .mulI64]) [] [.i64]]
+    for p in [inner, nested] do
+      let fn := {Det.fn with body := p ++ suffix}
+      moving {Det.source with funcs := [Det.fn, fn], exports := [⟨"resume", 1⟩]} 1
+
 def main : IO Unit := do
+  resumeCases
   repeatCases
   carryCases
   guardedCases

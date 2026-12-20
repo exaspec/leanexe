@@ -22,6 +22,7 @@ def Region.segments : Region → Program
 def Output.segments : Output → Program
   | .word p => p
   | .exit p _ _ => p
+  | .resume inner tail => inner.segments ++ tail
   | .after r t => r.segments ++ t.segments
   | .scope inner => inner.segments
   | .branch g _ l r => g ++ (l.segments ++ r.segments)

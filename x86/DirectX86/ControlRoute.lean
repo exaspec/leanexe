@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.ControlPartial
+public import DirectX86.ControlResume
 public import DirectX86.ControlIterate
 public import DirectX86.ControlScope
 public import DirectX86.ControlGuardPath
@@ -180,6 +180,16 @@ def routeOutput (m : Module) (im : Native.Image) (entry arity k n : Nat) (body :
       obtain ⟨safe, path⟩ := a.sound deps
       obtain ⟨copy, target⟩ := Bool.and_eq_true_iff.mp ok
       exact ⟨safe.exit transfer, path.exit (by rw [len]; exact transfer) copy target⟩⟩
+  | .resume inner suffix, off, depth => do
+    let a ← routeOutput m im entry arity k n body inner off depth
+    let ⟨last, cert⟩ ← series m im entry arity k n body 1 (suffix.length+1) a.last 1 suffix
+    return ⟨last, Flat.append a.uniform (cert.elim fun s => Flat.series s), a.links, by
+      intro e pos lim labels len ok deps
+      change ReadyTargets m im e pos (inner.segments ++ suffix) lim at deps
+      obtain ⟨left, right⟩ := deps.split
+      obtain ⟨safe, path⟩ := a.sound len ok left
+      obtain ⟨tail⟩ := cert
+      exact ⟨safe.resume tail right, path.resume tail right⟩⟩
   | .scope inner, off, depth => do
     let s ← routeOutput m im entry arity k n body inner off (depth+1)
     return ⟨s.last, Flat.cons (Flat.block s.uniform) Flat.empty,

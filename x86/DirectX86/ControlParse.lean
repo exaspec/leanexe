@@ -19,14 +19,26 @@ inductive Output where
   | exit (p : Program) (op : Instruction) (suffix : Program)
   | after (r : Region) (out : Output)
   | scope (inner : Output)
+  | resume (inner : Output) (tail : Program)
   | branch (g : Program) (pred : Condition) (yes no : Output)
 
 def Output.program : Output → Program
   | .word p => p
   | .exit p op suffix => p ++ op :: suffix
   | .after r out => r.program ++ out.program
+  | .resume inner tail => inner.program ++ tail
   | .scope inner => [.block 0 1 inner.program [] [.i64]]
   | .branch g pred yes no => choice g yes.program no.program pred [.i64]
+
+def Output.followed (inner : Output) : Program → Output
+  | [] => inner
+  | tail => .resume inner tail
+
+theorem Output.followed_program (inner : Output) (tail : Program) :
+    (inner.followed tail).program = inner.program ++ tail := by
+  cases tail with
+  | nil => exact (List.append_nil _).symm
+  | cons => rfl
 
 structure Split (p : Program) where
   main : Region
@@ -86,21 +98,24 @@ def parse : Nat → (p : Program) → Option (Split p)
     | [] => return ⟨.plain [], .word g, by rw [eq, h, List.append_nil]; rfl⟩
     | .ret :: tail => return ⟨.plain [], .exit g .ret tail, by rw [eq, h]; rfl⟩
     | .br i :: tail => return ⟨.plain [], .exit g (.br i) tail, by rw [eq, h]; rfl⟩
-    | [.block 0 1 inner [] [.i64]] =>
+    | .block 0 1 inner [] [.i64] :: tail =>
       let s ← parse d inner
-      return ⟨.plain g, .scope s.output, by
+      return ⟨.plain g, Output.followed (.scope s.output) tail, by
+        rw [Output.followed_program]
         have nested : inner = s.output.program := s.eq
         conv_lhs => rw [eq, h, nested]
         rfl⟩
-    | [op, .iff 0 1 yes no [] [.i64]] =>
+    | op :: .iff 0 1 yes no [] [.i64] :: tail =>
       let ⟨pred, check⟩ ← Condition.read op
       let l ← parse d yes
       let r ← parse d no
-      return ⟨.plain [], .branch g pred l.output r.output, by
+      return ⟨.plain [], Output.followed (.branch g pred l.output r.output) tail, by
+        rw [Output.followed_program]
         have left : yes = l.output.program := l.eq
         have right : no = r.output.program := r.eq
         conv_lhs => rw [eq, h, check, left, right]
-        rfl⟩
+        simp only [Region.program, Output.program, choice, List.nil_append, List.length_cons,
+          List.length_nil, List.append_assoc, List.cons_append]⟩
     | op :: .iff 0 0 yes no [] [] :: tail =>
       let ⟨pred, check⟩ ← Condition.read op
       let ⟨l, left⟩ := (← parse d yes).all

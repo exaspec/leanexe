@@ -512,7 +512,7 @@ these facts with the path proof. An explicit return jumps to the same
 result copy used by fallthrough.
 
 The [route checker](../x86/DirectX86/ControlRoute.lean) also accepts a
-final `if (result i64)`. Both arms must leave exactly one word. Either
+value-producing `if (result i64)`. Each fallthrough arm leaves one word. Either
 arm can contain calls, balanced regions and a further result conditional.
 The [join rule](../x86/DirectX86/ControlCond.lean) preserves the word from
 the selected arm and proves the jump over the other arm. The caller
@@ -520,7 +520,7 @@ reserves space for potential callees on both paths. A conditional used as
 a statement still requires each arm to leave an empty stack.
 
 A [result block](../x86/DirectX86/ControlScope.lean) can also enclose
-the final expression. After producing the word, an arm may use
+a value-producing expression. After producing the word, an arm may use
 [an explicit jump](../x86/DirectX86/ControlExit.lean) to return or to
 branch to any enclosing result label. For example, inside two nested
 result conditionals within a result block, branch depths 0 and 1 select
@@ -530,6 +530,13 @@ every branch displacement against the [stack of label addresses](../x86/DirectX8
 The [exit join](../x86/DirectX86/ControlExitJoin.lean) proves that only
 fallthrough needs the jump over the other arm. The callee list excludes
 unreachable instructions after an unconditional transfer.
+
+The [continuation rule](../x86/DirectX86/ControlResume.lean) starts
+a sequence of arithmetic, local operations and direct calls with the
+word from a block or conditional already on the stack. The sequence must
+finish with one word. A branch to the local join executes that sequence.
+A return or jump to an outer label bypasses it. The checker accounts for
+all potential calls in the suffix when deriving the stack reservation.
 
 An [empty-result block](../x86/DirectX86/ControlGuarded.lean) may
 wrap a balanced region. It may also start with a word comparison and

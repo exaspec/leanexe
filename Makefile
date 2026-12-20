@@ -1616,7 +1616,7 @@ x86-rec-add-object: x86-rec-add
 
 x86-rec-add-proof: x86-rec-add-object
 	objcopy -O binary -j .text $(X86_REC_ADD)/rec.o $(X86_REC_ADD)/text.bin
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.RecAddProof DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation DirectX86.RecAddProof DirectX86.ImageProof LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecAddFile.olean x86/DirectX86/RecAddFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RecAddFile
 

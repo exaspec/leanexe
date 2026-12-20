@@ -1,5 +1,5 @@
 import DirectX86.RecAddProof
-import DirectX86.ControlCompiler
+import DirectX86.ControlSimulation
 import DirectX86.RecAddObject
 import LeanExe.Pipeline.FileBytes
 
@@ -46,7 +46,7 @@ private theorem recovered :
 
 private theorem frame :
     checkFlow candidate.code candidate.entries (source.imports.length+0)
-      fn.numParams 7 payload = true := by
+      fn.numParams 7 payload (fn.numParams + fn.locals.length) = true := by
   simp only [checkFlow, ByteArray.data_extract, Array.toList_extract, List.extract_eq_take_drop]
   decide +kernel
 
@@ -69,18 +69,18 @@ theorem certified : Object.compileChecked wasm = .ok obj.contents := by
   rfl
 
 theorem installed : ∃ code, locate obj exe .code = some code ∧
-    ∀ d, MovingCalls source ⟨obj.text, #[0]⟩ exe code 0 fn (.limit d) := by
+    Implements source compiled exe code 0 fn (.descendants (Control.sites fn) Control.Depth.limit) := by
   obtain ⟨_, entries, code, table, loc, calls⟩ :=
-    files.checked_executions (by decide +kernel) certified
+    files.checked_implements (by decide +kernel) certified
   have entry : obj.entries = some #[0] := by decide +kernel
   rw [entry] at table
   cases table
-  have call := calls 0 fn rfl
-  have stack : (Native.Image.mk obj.text #[0]).verifyCall source 0 fn = false := by
-    change compiled.verifyCall source 0 fn = false
+  have call : Implements source compiled exe code 0 fn (storage source compiled 0 fn) :=
+    calls 0 fn rfl
+  have stack : compiled.verifyCall source 0 fn = false := by
     rw [same]
     decide +kernel
-  simp only [Image.contract, recursive_path, stack, Bool.not_false, Bool.and_self,
+  simp only [storage, recursive_path, stack, Bool.not_false, Bool.and_self,
     ↓reduceIte] at call
   exact ⟨code, loc, call⟩
 
@@ -112,7 +112,8 @@ theorem correct :
               args (answer args) b w → Path X Q b w) →
             Path X Q a v := by
   obtain ⟨code, loc, bound⟩ := installed
-  obtain ⟨off, entry, reject, _⟩ := bound 0
+  have frame := bound
+  obtain ⟨off, entry, reject, _⟩ := frame
   change some 0 = some off at entry
   cases entry
   change RejectsLinked exe code obj.text.size (readWord obj.text 34) (readWord obj.text 1) at reject
@@ -122,17 +123,14 @@ theorem correct :
   refine ⟨src, src.continues (fn := fn) rfl rfl rfl, ?_⟩
   intro X a v start count sp base low p q balance caller scratch init av below deep vec
     policy paid room Q next
-  obtain ⟨off, entry, _, execute⟩ := bound (depth args)
-  change some 0 = some off at entry
-  cases entry
   have success : Wasm.run (depth args) source 0 (source.initialStore : Store Unit)
       (arguments 3 args).reverse {} = .Success [.i64 (answer args)] source.initialStore := by
     have invocation := run (source.initialStore : Store Unit) {} 0 (args 0).toNat
       (args 0) (args 1) (args 2) (Nat.le_refl _)
     rw [Nat.zero_add] at invocation
     exact invocation
-  refine (execute (args := args) (fuel := depth args) (Nat.le_refl _) success
-    init av below deep vec policy paid room (by omega)).bind next
+  exact bound.then_run (off := 0) (base := start) (args := args) rfl success
+    init av below deep vec policy paid room (by omega) next
 
 #print axioms decoded
 #print axioms image

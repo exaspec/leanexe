@@ -734,7 +734,8 @@ two units of interpreter fuel. The base case uses two more.
 to the [actual object](../x86/DirectX86/RecAddObject.lean), checked compiler
 output, linked bytes and continuation through the native return. The
 caller supplies the stack and budget reservation for depth `2*n + 2`.
-The proof does not assume a result for the recursive call.
+The proof applies `Implements.then_run` to that source invocation. The
+compiler theorem discharges the recursive call by induction on fuel.
 
 Run `make x86-double-det-proof` to check the two calls in
 [doubleDet](../x86/DirectX86/DoubleDetFile.lean). The proof compares the

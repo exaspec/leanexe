@@ -56,9 +56,11 @@ def Call (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Functio
 
 variable {m : Module} {im : Native.Image} {fn : Function} {e : Disk} {pos i : Nat}
 
-theorem Source.unique {args : Words} {y z : Value} {d : Nat}
-    (s : Source m i fn args y d) (t : Source m i fn args z d) : y = z := by
-  have eq := (s 0 (m.initialStore : Store Unit) {} []).symm.trans (t 0 m.initialStore {} [])
+theorem Source.unique {args : Words} {y z : Value} {d g : Nat}
+    (s : Source m i fn args y d) (t : Source m i fn args z g) : y = z := by
+  have a := s g (m.initialStore : Store Unit) {} []
+  rw [Nat.add_comm g d] at a
+  have eq := a.symm.trans (t d m.initialStore {} [])
   exact (List.cons.inj (Result.Success.inj eq).1).1
 
 theorem Checked.call (h : Checked m im i fn) (image : compile m = .ok im)

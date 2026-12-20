@@ -64,7 +64,7 @@ theorem installed :
     ∃ pos, locate obj exe .code = some pos ∧
       Implements source compiled exe pos 0 fn .scalar .typed := by
   exact files.scalar (by decide +kernel) certified (by decide +kernel)
-    rfl (by decide +kernel) (by decide +kernel)
+    rfl (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 theorem correct : ScalarExport wasm source obj exe "sum32" fn 0
     (fun args => .i32 (answer args)) :=

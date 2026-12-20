@@ -18,7 +18,9 @@ inductive Storage where
   | descendants (calls : Program) (bound : Nat → Control.Depth)
 
 def storage (m : Module) (im : Native.Image) (i : Nat) (fn : Function) : Storage :=
-  if Typed.mixed fn && !im.verifyCall m i fn then .scalar
+  if Typed.useScalar m fn && !im.verifyCall m i fn then
+    if Control.hasCalls fn.body then .descendants (fn.body ++ Control.sites fn) (fun _ => .unlimited)
+    else .scalar
   else if Control.recursive m fn && !im.verifyCall m i fn then
     .descendants (Control.sites fn) Control.Depth.limit
   else if Control.usesRoute m fn && !im.verifyCall m i fn then
@@ -55,7 +57,7 @@ inductive Convention where
   | typed
 
 def convention (m : Module) (im : Native.Image) (i : Nat) (fn : Function) : Convention :=
-  if Typed.mixed fn && !im.verifyCall m i fn then .typed else .words
+  if Typed.useScalar m fn && !im.verifyCall m i fn then .typed else .words
 
 abbrev Invocation (abi : Convention) (m : Module) (idx : Nat) (fn : Function) {α : Type}
     (st : Store α) (host : HostEnv α) (fuel : Nat) (args : Words) (y : UInt64) : Prop :=

@@ -391,7 +391,40 @@ private def scalarCase (ps : List Wasm.ValueType) (r : Wasm.ValueType)
   let ty := Wasm.FuncType.mk ps [r]
   {funcs := [fn], types := [ty], gcTypes := [{comp := .func ty}], exports := [⟨"typed", 0⟩]}
 
+private def typedCalls : IO Unit := do
+  let outer := {Madd.fn with params := [.i64], body := [.localGet 0, .call 1]}
+  let middle := {outer with body := [.localGet 0, .wrapI64, .localGet 0, .call 2, .extendUI32]}
+  let leaf := {Madd.fn with
+    params := [.i32, .i64], results := [.i32], typeIdx := some 1,
+    body := [.localGet 0, .localGet 1, .wrapI64, .add]}
+  let types := [Wasm.FuncType.mk outer.params outer.results, Wasm.FuncType.mk leaf.params leaf.results]
+  let m : Wasm.Module := {
+    funcs := [outer, middle, leaf], types,
+    gcTypes := types.map fun t => {comp := .func t}, exports := [⟨"twice", 0⟩]}
+  let im ← checked m
+  unless Typed.useScalar m outer && Typed.linkedCalls m im 0 outer do
+    throw (IO.userError "forward mixed call chain not recovered")
+  let twice := {leaf with locals := [.i32], body := [.localGet 0, .localTee 2,
+    .localGet 2, .localGet 1, .call 2, .localGet 1, .call 2, .add]}
+  let next := {m with funcs := [outer, middle, leaf, twice]}
+  let im ← checked next
+  let first := im.entries[3]! + 38 + 30 + 18 + 18 + 16 + 18 + 16
+  for atByte in [first+12, first+24+16+12] do
+    if (flipCodeBit im atByte).checkExecution next then
+      throw (IO.userError "corrupted mixed call accepted")
+  let cycle := {m with funcs := [outer, middle, {leaf with body := [.localGet 0, .localGet 1, .call 2]}]}
+  let (_, recursive) ← IO.ofExcept (fromWasm (← IO.ofExcept (Wasm.Encoding.encode cycle)))
+  if Typed.linkedCalls cycle recursive 0 outer then
+    throw (IO.userError "cycle discharged its own typed call obligation")
+  let args := {leaf with typeIdx := some 1, body :=
+    [.localGet 0, .extendUI32, .localGet 1, .localGet 1, .call 0, .wrapI64]}
+  let types := [Wasm.FuncType.mk Madd.fn.params Madd.fn.results, Wasm.FuncType.mk args.params args.results]
+  discard <| checked {
+    funcs := [Madd.fn, args], types,
+    gcTypes := types.map fun t => {comp := .func t}, exports := [⟨"mixedMadd", 1⟩]}
+
 private def typedCases : IO Unit := do
+  typedCalls
   let a32 := scalarCase [.f32] .i32 [.localGet 0, .f32Abs, .i32ReinterpretF32]
   let a64 := scalarCase [.f64] .i64 [.localGet 0, .f64Abs, .i64ReinterpretF64]
   for (m, pos) in [(a32, 38+15+18+8+1), (a64, 38+15+16+8+4)] do

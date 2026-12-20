@@ -63,13 +63,10 @@ theorem MovingCalls.implements {bound : Nat → Control.Depth}
     policy paid room nonempty
   exact path (args := args) (allows fuel) success setup space below depth vec policy paid room nonempty
 
-theorem scalar_implements (h : Typed.Call m im e pos i fn) :
-    Implements m im e pos i fn .scalar .typed := by
-  obtain ⟨off, _, entry, _, _, reject, runAll⟩ := h
-  refine ⟨off, entry, reject, ?_⟩
-  intro α st host fuel args y success X a v base count sp bp low p q balance caller scratch
-    setup space _ _ _ policy paid room nonempty
-  obtain ⟨z, depth, _, eval, path⟩ := runAll args
+private theorem agrees {α : Type} {st : Store α} {host : HostEnv α} {fuel depth : Nat}
+    {args : Words} {z : Value} {y : UInt64}
+    (success : Invocation .typed m (m.imports.length+i) fn st host fuel args y)
+    (eval : Typed.Source m i fn args z depth) : y = Typed.bits z := by
   obtain ⟨val, rfl, result⟩ := success
   have enough := run_fuel_mono (show fuel ≤ fuel+depth+1 by omega)
     (show run fuel m (m.imports.length+i) st (Typed.params fn.params args).reverse host ≠
@@ -78,9 +75,30 @@ theorem scalar_implements (h : Typed.Call m im e pos i fn) :
   rw [List.append_nil] at exactRun
   have eq : val = z := (List.cons.inj (Result.Success.inj
     ((enough.trans result).symm.trans exactRun)).1).1
+  rw [eq]
+
+theorem scalar_implements (h : Typed.Call m im e pos i fn) :
+    Implements m im e pos i fn .scalar .typed := by
+  obtain ⟨off, _, entry, _, _, reject, runAll⟩ := h
+  refine ⟨off, entry, reject, ?_⟩
+  intro α st host fuel args y success X a v base count sp bp low p q balance caller scratch
+    setup space _ _ _ policy paid room nonempty
+  obtain ⟨z, depth, _, eval, path⟩ := runAll args
+  have eq := agrees success eval
   change low = bp at space
   rw [space, eq]
   exact path setup policy paid room nonempty
+
+theorem nested_implements (h : Typed.Nested m im e pos i fn) :
+    Implements m im e pos i fn (.descendants (fn.body ++ Control.sites fn) (fun _ => .unlimited)) .typed := by
+  obtain ⟨off, _, entry, _, _, reject, runAll⟩ := h
+  refine ⟨off, entry, reject, ?_⟩
+  intro α st host fuel args y success X a v base count sp bp low p q balance caller scratch
+    setup space below limit vec policy paid room nonempty
+  obtain ⟨z, depth, _, eval, path⟩ := runAll args
+  have eq := agrees success eval
+  rw [eq]
+  exact path setup space below limit vec policy paid room nonempty
 
 theorem implements_of_contract (h : im.contract m e pos i fn) :
     Implements m im e pos i fn (storage m im i fn) (convention m im i fn) := by
@@ -89,7 +107,11 @@ theorem implements_of_contract (h : im.contract m e pos i fn) :
   split at h
   · rename_i typed
     rw [ite_eq_left typed, ite_eq_left typed]
-    exact scalar_implements h
+    split at h
+    · rw [ite_eq_left (by assumption)]
+      exact nested_implements h
+    · rw [ite_eq_right (by assumption)]
+      exact scalar_implements h
   rename_i words
   rw [ite_eq_right words, ite_eq_right words]
   split at h

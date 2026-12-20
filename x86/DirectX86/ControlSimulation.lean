@@ -71,6 +71,33 @@ theorem Implements.then_run {m : Module} {im : Native.Image} {e : Disk}
   subst start
   exact (execute (args := args) source layout space below depth apart policy paid room nonempty).bind next
 
+theorem Implements.then_typed {m : Module} {im : Native.Image} {e : Disk}
+    {pos i off fuel : Nat} {fn : Function} {plan : Storage}
+    {α : Type} {st : Store α} {host : HostEnv α} {args : Words} {y : Value}
+    {X : Setting} {a : IntRegs} {v : MachineView} {base count : Nat}
+    {sp bp low p q balance : U64} {caller scratch : Words} {Q : IntRegs → MachineView → Prop}
+    (proof : Implements m im e pos i fn plan .typed)
+    (entry : im.entries[m.imports.length+i]? = some off)
+    (source : run fuel m (m.imports.length+i) st (Typed.params fn.params args).reverse host =
+      .Success [y] st)
+    (layout : MappedCall e (pos+off) (im.entries[m.imports.length+i+1]?.getD im.code.size-off)
+      (readWord im.code (off+34)) (readWord im.code (off+34)/8) X a v (base+off) count sp bp p q
+      balance caller args scratch)
+    (space : plan.ready m im e pos i fn off fuel X v base count sp bp low p q balance)
+    (below : base+im.entries[m.imports.length+i+1]?.getD im.code.size ≤ low.toNat)
+    (depth : low.toNat ≤ bp.toNat)
+    (apart : q.toNat + 8*count ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat)
+    (policy : Budget.restartSafe X.config)
+    (paid : readWord im.code (off+1) ≤ balance.toNat)
+    (room : fn.numParams ≤ count) (nonempty : 0 < count)
+    (next : ∀ b w, Copy.Success X a v (caller 2).toBitVec p q balance low sp count args (Typed.bits y) b w →
+      Path X Q b w) :
+    Path X Q a v := by
+  obtain ⟨start, here, _, execute⟩ := proof
+  have same := Option.some.inj (here.symm.trans entry)
+  subst start
+  exact (execute (args := args) (y := Typed.bits y) ⟨y, rfl, source⟩ layout space below depth apart policy paid room nonempty).bind next
+
 theorem Implements.then_scalar {m : Module} {im : Native.Image} {e : Disk}
     {pos i off fuel : Nat} {fn : Function}
     {α : Type} {st : Store α} {host : HostEnv α} {args : Words} {y : Value}
@@ -97,6 +124,7 @@ theorem Implements.then_scalar {m : Module} {im : Native.Image} {e : Disk}
   exact (execute (args := args) (st := st) (host := host) (fuel := fuel)
     ⟨y, rfl, source⟩ layout rfl below (Nat.le_refl _) apart policy paid room nonempty).bind next
 
+#print axioms Implements.then_typed
 #print axioms Implements.then_scalar
 #print axioms Artifacts.checked_implements
 #print axioms Implements.then_run

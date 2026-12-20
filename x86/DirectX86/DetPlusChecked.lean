@@ -31,7 +31,7 @@ theorem installed_wrapper :
   have single : needsSeries source wrapper ≠ true := by decide +kernel
   have simple : Control.usesRoute source wrapper = false := by decide +kernel
   have directGraph : Control.recursive source wrapper = false := by decide +kernel
-  rw [Image.contract, show Typed.mixed wrapper = false by decide, Bool.false_and,
+  rw [Image.contract, show Typed.useScalar source wrapper = false by decide, Bool.false_and,
     ite_eq_right Bool.false_ne_true, directGraph, Bool.false_and, ite_eq_right Bool.false_ne_true,
     simple, Bool.false_and, ite_eq_right Bool.false_ne_true,
     ite_eq_left usesCall, ite_eq_right single] at call

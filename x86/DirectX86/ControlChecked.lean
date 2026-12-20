@@ -1,7 +1,7 @@
 module
 
 public import DirectX86.ControlParse
-public import DirectX86.TypedCall
+public import DirectX86.TypedGraph
 public import DirectX86.ControlExecution
 public import DirectX86.ControlCertified
 public import DirectX86.ControlCycle
@@ -78,8 +78,24 @@ def Typed.mixed (fn : Function) : Bool :=
       | .br .. | .br_if .. | .ret | .call .. => true
       | _ => false) 4096 fn.body)
 
+/-- Select a typed calling convention through intermediate word wrappers
+when a direct callee has a mixed signature. -/
+def Typed.useScalar (m : Module) (fn : Function) : Bool :=
+  if Typed.mixed fn then true
+  else if !Control.hasCalls fn.body then false
+  else
+    let direct (prev : List Bool) (f : Function) := f.body.any fun op => match op with
+      | .call idx => prev[idx-m.imports.length]?.getD false
+      | _ => false
+    let initial := m.funcs.map fun f =>
+      !(f.params.all (· == .i64) && f.locals.all (· == .i64) && f.results == [.i64])
+    let reached := (List.range m.funcs.length).foldl (fun prev _ =>
+      m.funcs.zipIdx.map fun (f,i) => initial[i]?.getD false || direct prev f) initial
+    direct reached fn
+
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
-  if Typed.mixed fn && !im.verifyCall m i fn then Typed.Call m im e pos i fn
+  if Typed.useScalar m fn && !im.verifyCall m i fn then
+    if Control.hasCalls fn.body then Typed.Nested m im e pos i fn else Typed.Call m im e pos i fn
   else if Control.recursive m fn && !im.verifyCall m i fn then
     ∀ d, MovingCalls m im e pos i fn (.limit d)
   else if Control.usesRoute m fn && !im.verifyCall m i fn then MovingCalls m im e pos i fn
@@ -88,7 +104,8 @@ def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Func
   else Execution m im.code im.entries e pos i fn
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
-  if Typed.mixed fn then (Typed.inspect m im i fn).isSome
+  if Typed.useScalar m fn then
+    if Control.hasCalls fn.body then Typed.linkedCalls m im i fn else (Typed.inspect m im i fn).isSome
   else if Control.recursive m fn then Control.allBodies m im
   else if Control.usesRoute m fn then (Control.routed m im i fn).isSome
   else if (Control.callParts fn.body).isSome then
@@ -123,11 +140,15 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
     | none => rfl
     | some t => simp [verifyCall, hasCallProof, sel] at total
   have valid := ((checkExecution_iff.mp ok).2 i fn lookup).resolve_left total
-  by_cases mixed : Typed.mixed fn = true
+  by_cases mixed : Typed.useScalar m fn = true
   · rw [fallback, ite_eq_left mixed] at valid
     simp only [contract, mixed, Bool.eq_false_iff.mpr total, Bool.not_false, Bool.and_self,
       ↓reduceIte]
-    exact (Option.get _ valid).call image same lookup
+    split at valid
+    · rw [ite_eq_left (by assumption)]
+      exact Typed.linkedCalls_ok image same lookup valid
+    · rw [ite_eq_right (by assumption)]
+      exact (Option.get _ valid).call image same lookup
   have words := Bool.eq_false_iff.mpr mixed
   rw [fallback, ite_eq_right mixed] at valid
   by_cases cycle : Control.recursive m fn = true

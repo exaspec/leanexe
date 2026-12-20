@@ -675,7 +675,7 @@ parameters and result are i64 and the body uses i32 arithmetic.
 retains each bit. [Absolute value](../x86/DirectX86/TypedAbs.lean)
 clears the sign bit with AND for f32 or BTR for f64. Both proofs include
 infinities, signed zeros and every NaN payload. The arithmetic SSE
-instructions and calls between mixed signatures remain outside
+instructions remain outside
 this rule. The [span proof](../x86/DirectX86/TypedSpan.lean) composes the
 type stack, PC, slot contents and memory changes of successive instructions.
 
@@ -685,7 +685,7 @@ the conditional displacement and the jump over the alternative. Each
 arm preserves the older operands and leaves the declared result types.
 For example, an i32 already on the stack can be added to the result of
 an `if` after the join. This rule permits local assignments within an arm.
-Back edges, explicit transfers and nested calls still require the
+Back edges and explicit transfers still require the
 separate word rules below.
 
 [Typed.chunk](../x86/DirectX86/TypedChunk.lean) connects those rules
@@ -729,6 +729,28 @@ adds the selected value to the base after the join.
 the source equation with the exact checked object and the linked
 instructions of a single-entry image. It quantifies over the caller's
 postcondition so the proof can continue at the return address.
+
+### Mixed calls across stack frames
+
+[Typed.recover](../x86/DirectX86/TypedCompose.lean) checks the operand
+types and the destination and status branch at each native call. For
+example, a call taking i32 and i64 and returning i32 leaves a live
+operand below the arguments untouched. [Chain.call](../x86/DirectX86/TypedChain.lean)
+replaces those two arguments by one i32. The caller may pass this
+result to a second call before consuming the older operand.
+
+[Typed.rounds_ok](../x86/DirectX86/TypedGraph.lean) proves the dependency
+check by induction on rounds. Both forward and backward references work.
+Each callee must have a proof in an earlier round. A cycle cannot justify
+itself. The typed path currently handles direct calls between fallthrough
+fragments, including calls to word functions with a total proof. Calls
+inside arms and back edges require the separate word rules.
+
+[Composed.nested](../x86/DirectX86/TypedNested.lean) lifts this reasoning
+through the entire frame. At a linked entry, apply
+[Implements.then_typed](../x86/DirectX86/ControlSimulation.lean) with a
+successful source run and the reservation for descendant frames. The
+continuation receives the exact bits of the source result after RET.
 
 ### A linked export with nested source calls
 

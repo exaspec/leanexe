@@ -557,6 +557,42 @@ corresponding native intervals and jumps. Imports and any function
 without a supported proof make this driver reject the module. The
 ordinary compiler accepts a wider profile.
 
+### Composing a checked call
+
+For a uniform statement over all checked functions, start with
+[Object.compileChecked_implements](../x86/DirectX86/ControlSimulation.lean).
+The only premise is a successful checked compilation of the supplied
+Wasm bytes. The theorem identifies the ordinary compiler output, decoded
+module, image, descriptor and ELF payload. Once the payload is installed,
+every defined function, including each private callee, satisfies
+[Implements](../x86/DirectX86/ControlStorage.lean).
+
+On linked files, use `Artifacts.checked_implements` with the successful
+compilation, section-preservation proof and file-size bound. To continue
+a proof after the call, apply `Implements.then_run`. The caller supplies
+a Wasm execution returning a single i64 without changing the store, the
+mapped entry and ABI state, non-overlap and address bounds, restart policy
+and sufficient budget. [Storage.ready](../x86/DirectX86/ControlStorage.lean)
+describes the remaining memory requirement.
+
+| Lowering | Additional resources |
+| --- | --- |
+| Leaf or inlined expression | Temporary slots used by the register code, if any |
+| One direct stack child | The child's frame and combined budget |
+| Multiple or structured calls | Mapped descendants reachable from the call sites |
+| A recursive path | The same reservation down to the source fuel used in the proof |
+
+The [case analysis](../x86/DirectX86/ControlImplements.lean) derives the
+callee behavior from compiler checks. For recursive paths, instantiating
+the depth bound at the supplied source fuel suffices. The continuation
+receives [Copy.Success](../x86/DirectX86/StackCall.lean), including the
+saved return address, restored budget, zero status, preserved caller
+memory and returned word in vector slot zero. The entry-budget rejection
+rule holds independently of the source result.
+
+The uniform rule is conditional on successful source execution. It
+does not establish termination or matching traps for every input.
+
 ### A linked export with nested source calls
 
 `make x86-score-proof` builds and checks a [three-function module](../x86/DirectX86/Score.lean).

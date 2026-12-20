@@ -19,6 +19,7 @@ def OutOfLine (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Fu
   ∃ entry j target child, im.entries[idx]? = some entry ∧
     m.funcs[j]? = some child ∧ im.entries[m.imports.length+j]? = some target ∧
     ImageCall m im.code im.entries e pos j child ∧
+    Instruction.call (m.imports.length+j) ∈ fn.body ∧
     let childEnd := im.entries[m.imports.length+j+1]?.getD im.code.size
     let size := readWord im.code (entry+34)
     let charge := readWord im.code (entry+1)
@@ -53,7 +54,9 @@ theorem outOfLine {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn 
     exact ⟨y, value, rest⟩
   obtain ⟨reject, stop, size, space, checks, frame, mapped⟩ :=
     linkedFrame image same lookup here valid
-  refine ⟨_, j, target, child, here, called, dest, callee, reject, ?_⟩
+  refine ⟨_, j, target, child, here, called, dest, callee, ?_, reject, ?_⟩
+  · rw [source.body]
+    exact List.mem_append_right _ (List.mem_cons_self ..)
   dsimp only
   rw [← stop, Nat.add_sub_cancel_left, size]
   intro args

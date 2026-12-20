@@ -51,4 +51,5 @@ public import DirectX86.ControlWhile
 public import DirectX86.ScanParts
 public import DirectX86.ControlObject
 public import DirectX86.ControlCompiler
+public import DirectX86.ControlSimulation
 public import DirectX86.ControlWindow

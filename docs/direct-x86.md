@@ -553,11 +553,12 @@ nonempty argument vector.
 
 ### Successive native calls
 
-When a body has several calls or calls a register-compiled child, the [series checker](../x86/DirectX86/ControlSeries.lean)
+For multiple calls, a register callee or a child that calls another
+function, the [series checker](../x86/DirectX86/ControlSeries.lean)
 uses the length of the Wasm body as a search bound. It recovers each
 intervening word sequence, checks its bytes and computes the argument
 offset at the current operand height. A successful check gives
-[ManyCalls](../x86/DirectX86/ControlMany.lean) through the same
+[ManyCalls](../x86/DirectX86/ControlCallee.lean) through the same
 `Artifacts.checked_executions` theorem. The [induction](../x86/DirectX86/ControlSequence.lean)
 keeps the source and native operand values in agreement at each call.
 
@@ -567,9 +568,23 @@ reserves its own frame. The stack area can be reused after a return.
 [Subframe.reuse](../x86/DirectX86/Reuse.lean) recovers the permissions
 and new contents of the scratch slots without assuming the old values
 survived. For register callees the reservation also covers the temporary words
-below the frame. The rule applies to total stack or register callees
-with nonempty argument vectors. Recursive calls, calls inside loops and
-native call chains deeper than two frames still require further proofs.
+below the frame. Each call must have at least one argument.
+
+The [call graph proof](../x86/DirectX86/ControlGraph.lean) starts with
+an empty list of verified targets. Each round can add total leaves and
+callers whose targets were proved in a previous round. At most one round
+per definition suffices for an acyclic graph, even if callers precede
+all their callees in the module. The proof uses no assumed execution
+rule for any callee.
+
+For a deep call chain, [Available](../x86/DirectX86/ControlReserve.lean)
+specifies the required memory. A reservation identifies the caller's
+stack pointer, remaining budget and the callee index. The client
+supplies mappings for those reservations, including each deeper call
+with its own stack pointer and reduced balance. Each return restores
+the previous balance. The graph rule applies to straight-line word
+sequences with direct calls. Cycles and calls inside loops still need
+other proofs.
 
 The [control rules](../x86/DirectX86/ControlRun.lean) can also be used
 individually. The [transfer checker](../x86/DirectX86/ControlTransfer.lean)

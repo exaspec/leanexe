@@ -3,7 +3,7 @@ module
 public import DirectX86.ControlParse
 public import DirectX86.ControlExecution
 public import DirectX86.ControlCertified
-public import DirectX86.ControlMany
+public import DirectX86.ControlGraph
 
 /-! A single executable check for every definition. Use a total proof
 when available. Otherwise recover a decomposition of the source and
@@ -41,7 +41,8 @@ def needsSeries (m : Module) (fn : Function) : Bool :=
     | none => false
     | some s => match m.funcs[s.idx-m.imports.length]? with
       | none => false
-      | some child => (selected m s.idx child.numParams).isSome
+      | some child => (selected m s.idx child.numParams).isSome ||
+          (Control.callParts child.body).isSome
 
 def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
   if im.nested m i fn then
@@ -50,7 +51,7 @@ def Image.contract (im : Image) (m : Module) (e : Disk) (pos i : Nat) (fn : Func
 
 def Image.fallback (im : Image) (m : Module) (i : Nat) (fn : Function) : Bool :=
   if (Control.callParts fn.body).isSome then
-    if needsSeries m fn then (Control.batch m im i fn).isSome else (Control.plan m im i fn).isSome
+    if needsSeries m fn then Control.linked m im i fn else (Control.plan m im i fn).isSome
   else im.dynamic (m.imports.length+i) fn
 
 def Image.checkExecution (im : Image) (m : Module) : Bool :=
@@ -87,7 +88,7 @@ theorem Image.executions {m : Module} {im : Image} {e : Disk} {code : Nat}
       Bool.and_self, ↓reduceIte]
     by_cases more : needsSeries m fn = true
     · rw [ite_eq_left more] at valid ⊢
-      exact manyCalls image same lookup (Option.get _ valid)
+      exact Control.linked_ok image same lookup valid
     · rw [ite_eq_right more] at valid ⊢
       exact outOfLine image same lookup (Option.get _ valid)
   rw [fallback, ite_eq_right call] at valid

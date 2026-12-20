@@ -27,8 +27,12 @@ def SegmentRun (m : Module) (im : Native.Image) (e : Disk) (pos entry k n : Nat)
     Active X a v start n text bp low p balance ws off b w →
     Path X (Active X a v start n text bp low p balance vs (15*k+body.length)) b w
 
+def Targets (m : Module) (im : Native.Image) (e : Disk) (pos : Nat) (p : Program) : Prop :=
+  ∀ j fn, .call (m.imports.length+j) ∈ p → m.funcs[j]? = some fn →
+    Callable m im e pos j fn
+
 theorem Series.eval (s : Series m im entry k n body off height prog)
-    (image : compile m = .ok im) (same : im.code.data.toList = e.bytes pos im.code.size)
+    (targets : Targets m im e pos prog)
     (ws : Words) :
     ∃ (vs : Words) (extra : Nat),
       (∀ {α : Type} (fuel : Nat) (st : Store α) (host : HostEnv α),
@@ -49,15 +53,16 @@ theorem Series.eval (s : Series m im entry k n body off height prog)
       exact atB.advance ct last.native bytes
   | @step off height pre idx q eff child h source args fit space bytes site tail ih =>
     obtain ⟨us, first⟩ := Linear.analyze_ok m source ws
-    have callee := Image.call image same child.lookup child.ok
+    have callee := targets child.j child.fn (by rw [← child.index]; simp) child.lookup
     have value : ∃ y, WordResult m idx child.fn.numParams (fromSlot us (k+h)) y ∧
         Continues m idx child.fn.numParams (fromSlot us (k+h)) y := by
-      obtain ⟨_, _, _, _, _, _, run⟩ := callee
-      obtain ⟨y, result, cont, _⟩ := run (fromSlot us (k+h))
+      obtain ⟨y, result, cont⟩ := callee.value (fromSlot us (k+h))
       rw [← child.index] at result cont
       exact ⟨y, result, cont⟩
     obtain ⟨y, result, extra, cont⟩ := value
-    obtain ⟨vs, more, rest, native⟩ := ih (put us (k+h) y)
+    obtain ⟨vs, more, rest, native⟩ := ih
+      (fun j f h => targets j f (List.mem_append_right _ (List.mem_cons_of_mem _ h)))
+      (put us (k+h) y)
     refine ⟨vs, extra+1+more, ?_, ?_⟩
     · intro α fuel st host
       have before : exec (fuel+(extra+1+more)+1) m st (frame k height ws)
@@ -75,10 +80,9 @@ theorem Series.eval (s : Series m im entry k n body off height prog)
     · intro X a b v w base bp low p balance start text ct bound reserve atB
       refine (atB.advance ct first.native bytes).bind ?_
       intro c t atC
-      refine (atC.invoke ct bound reserve (by simp) child callee.execution fit space site result).bind ?_
+      refine (atC.invoke ct bound reserve (by simp) child callee fit space site result).bind ?_
       intro d u atD
-      exact native ct bound (fun j mem => reserve j (List.mem_append_right _
-        (List.mem_cons_of_mem _ mem))) atD
+      exact native ct bound reserve.tail atD
 
 #print axioms Series.eval
 

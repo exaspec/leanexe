@@ -12,28 +12,10 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Link
 open LeanExe.X86.Native LeanExe.X86.Dispatch LeanExe.X86.Slot LeanExe.X86.Loop
 
-def ManyCalls (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function) : Prop :=
-  let idx := m.imports.length+i
-  let endPos := im.entries[idx+1]?.getD im.code.size
-  ∃ entry, im.entries[idx]? = some entry ∧
-    let size := readWord im.code (entry+34)
-    let charge := readWord im.code (entry+1)
-    RejectsLinked e (pos+entry) (endPos-entry) size charge ∧
-    ∀ args, ∃ y, WordResult m idx fn.numParams args y ∧ Continues m idx fn.numParams args y ∧
-      ∀ {X : Setting} {a : IntRegs} {v : MachineView} {base count : Nat}
-        {sp bp low p q balance : U64} {caller scratch : Words},
-        MappedCall e (pos+entry) (endPos-entry) size (size/8) X a v (base+entry) count sp bp p q
-          balance caller args scratch →
-        Control.Available m im e pos X v base bp low p (balance - Bits.ofNat 64 charge) fn.body →
-        base+endPos ≤ low.toNat → low.toNat ≤ bp.toNat →
-        (q.toNat + 8*count ≤ low.toNat ∨ sp.toNat + 24 ≤ q.toNat) →
-        Budget.restartSafe X.config → charge ≤ balance.toNat →
-        fn.numParams ≤ count → 0 < count →
-        Path X (Copy.Success X a v (caller 2).toBitVec p q balance low sp count args y) a v
-
 theorem manyCalls {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn : Function}
     (image : compile m = .ok im) (same : im.code.data.toList = e.bytes pos im.code.size)
-    (lookup : m.funcs[i]? = some fn) (cert : Control.Batch m im i fn) :
+    (lookup : m.funcs[i]? = some fn) (cert : Control.Batch m im i fn)
+    (targets : Control.Targets m im e pos fn.body) :
     ManyCalls m im e pos i fn := by
   obtain ⟨text, entries⟩ := im
   obtain ⟨entry, here, n, body, valid, params, locals, results, steps⟩ := cert
@@ -62,12 +44,12 @@ theorem manyCalls {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {fn 
   dsimp only
   rw [← stop, Nat.add_sub_cancel_left, size]
   intro args
-  obtain ⟨_, word, _⟩ := steps.result image same lookup params locals results args
+  obtain ⟨_, word, _⟩ := steps.result targets lookup params locals results args
   refine ⟨_, word, word.continues (fn := fn) (List.getElem?_eq_none (by omega))
     (by simpa using lookup) rfl, ?_⟩
   intro X a v base count sp bp low p q balance caller scratch
     setup reserve below depth vec policy paid room existsSlot
-  obtain ⟨vs, exactResult, run⟩ := steps.result image same lookup params locals results
+  obtain ⟨vs, exactResult, run⟩ := steps.result targets lookup params locals results
     (Copy.placed scratch args fn.numParams)
   unfold WordResult at exactResult
   rw [arguments_placed] at exactResult

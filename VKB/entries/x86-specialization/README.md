@@ -234,3 +234,13 @@ of the deepest reservation when composing calls of different sizes.
 for the source and target at each call. It combines the previous
 continuation with the remaining source fuel and transports the frame
 invariant through the returned status branch.
+
+To compose callers that are themselves called, close the reservation
+relation over the stack pointer, remaining budget and target index.
+The relation contains only placement and budget facts. Code validity
+and the source and machine rules come from
+`LeanExe.X86.Native.Control.graph_ok`. Its induction uses the previous
+round of targets, so there is no hypothesis that execution of a caller
+implies execution of itself. Apply
+`LeanExe.X86.Native.Control.Backed.refresh` across changes of frame to
+refresh the arbitrary scratch values for *all* reachable callees.

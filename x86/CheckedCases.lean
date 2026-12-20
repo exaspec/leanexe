@@ -65,4 +65,14 @@ def main : IO Unit := do
   let twoPaths ← checked mix
   unless needsSeries mix mixed && (batch mix twoPaths 1 mixed).isSome do
     throw (IO.userError "register temporaries in a stack caller rejected")
+  -- Place the entry first so a single left-to-right pass cannot certify the chain.
+  let caller := fun idx => {Det.fn with body := [.constI64 1, .localGet 0, .localGet 1,
+    .localGet 2, .localGet 3, .call idx, .addI64]}
+  let chain := {Det.source with funcs := [caller 1, caller 2, caller 3, Det.fn]}
+  let deep ← checked chain
+  unless linked chain deep 0 (caller 1) do throw (IO.userError "four nested frames rejected")
+  let cycle := {chain with funcs := [caller 1, caller 2, caller 0]}
+  let src ← IO.ofExcept (Wasm.Encoding.encode cycle)
+  let _ ← IO.ofExcept (Object.compileObject src)
+  if (Object.compileChecked src).isOk then throw (IO.userError "cyclic proof accepted")
   IO.println "Checked native control flow, successive calls and damaged branch and call targets"

@@ -13,21 +13,20 @@ open Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Slot
 
-structure Leaf (m : Module) (im : Image) (idx : Nat) where
+structure DirectTarget (m : Module) (im : Image) (idx : Nat) where
   j : Nat
   index : idx = m.imports.length+j
   fn : Function
   lookup : m.funcs[j]? = some fn
   target : Nat
   dest : im.entries[idx]? = some target
-  ok : im.verifyCall m j fn = true
 
-def leaf (m : Module) (im : Image) (idx : Nat) : Option (Leaf m im idx) := do
+def directTarget (m : Module) (im : Image) (idx : Nat) : Option (DirectTarget m im idx) := do
   let j := idx - m.imports.length
   let ⟨fn, lookup⟩ ← (m.funcs[j]?).attach
   let ⟨target, dest⟩ ← (im.entries[idx]?).attach
-  if h : idx = m.imports.length+j ∧ im.verifyCall m j fn then
-    return ⟨j, h.1, fn, lookup, target, dest, h.2⟩
+  if h : idx = m.imports.length+j then
+    return ⟨j, h, fn, lookup, target, dest⟩
   else none
 
 inductive Series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) :
@@ -38,7 +37,7 @@ inductive Series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8)
       (bytes : sliceOK (Copy.window k body) off e.code = true)
       (finish : off+e.code.length = 15*k+body.length) :
       Series m im entry k n body off height p
-  | step {off height p idx q} (e : Linear.Effect) (child : Leaf m im idx) (h : Nat)
+  | step {off height p idx q} (e : Linear.Effect) (child : DirectTarget m im idx) (h : Nat)
       (source : Linear.analyze k n height p = some e)
       (args : e.height = h+child.fn.numParams)
       (fit : k+h+child.fn.numParams ≤ n) (space : 0 < child.fn.numParams)
@@ -64,7 +63,7 @@ def series (m : Module) (im : Image) (entry k n : Nat) (body : List UInt8) :
           exact .done e source ok.1 ok.2.1 ok.2.2
       else none
     | .call idx :: q =>
-      let child ← leaf m im idx
+      let child ← directTarget m im idx
       let count := child.fn.numParams
       let h := e.height - count
       if ok : e.height = h+count ∧ k+h+count ≤ n ∧ 0 < count ∧ sliceOK text off e.code ∧

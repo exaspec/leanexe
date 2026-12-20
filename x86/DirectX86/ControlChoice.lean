@@ -12,28 +12,29 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Loop LeanExe.X86.Slot LeanExe.X86.Dispatch
 
-def choice (g yes no : Program) : Program :=
-  g ++ [.geUI64, .iff 0 0 yes no [] []]
+def choice (g yes no : Program) (pred : Condition := .binary .uge)
+    (rs : List ValueType := []) : Program :=
+  g ++ [pred.op, .iff 0 rs.length yes no [] rs]
 
-theorem choice_ok {text : List Byte} {k n off mid stop : Nat}
+theorem choice_ok {pred : Condition} {text : List Byte} {k n off mid stop : Nat}
     {g yes no : Program} {gc : Linear.Effect}
-    (guardCheck : Linear.analyze k n 0 g = some gc) (hg : gc.height = 2)
-    (room : k+1 < n) (sg : sliceOK text off gc.code = true)
-    (cmp : compareOK text (off+gc.code.length) k = true)
-    (test : testOK text (off+gc.code.length+33) k (mid+5) = true)
-    (left : RunsTo text k n (off+gc.code.length+33+16) mid yes)
+    (guardCheck : Linear.analyze k n 0 g = some gc) (hg : gc.height = pred.height)
+    (room : k+pred.lastSlot < n) (sg : sliceOK text off gc.code = true)
+    (cmp : pred.check text (off+gc.code.length) k = true)
+    (test : testOK text (off+gc.code.length+pred.size) k (mid+5) = true)
+    (left : RunsTo text k n (off+gc.code.length+pred.size+16) mid yes)
     (skip : jmpOK text mid stop = true)
     (right : RunsTo text k n (mid+5) stop no) :
-    RunsTo text k n off stop (choice g yes no) := by
+    RunsTo text k n off stop (choice g yes no pred) := by
   intro α X base sp a v ws m host st fuel start
   refine span guardCheck sg start ?_
   intro gs c z atC
   rw [hg]
   refine compare cmp room atC.1 ?_
   intro e y atE
-  let js := compared gs k
-  let flag := ge (gs k) (gs (k+1))
-  have flagEq : js k = flag.toUInt64 := by simp [js, flag, compared, put]
+  let js := pred.changed gs k
+  let flag := pred.test (gs k) (gs (k+1))
+  have flagEq : js k = flag.toUInt64 := by simp [js, flag, Condition.changed, put]
   have restored : arguments k js = arguments k gs := Linear.arguments_keep (Nat.le_refl _)
   apply Follows.single
   refine conditional (x := flag) (vs := []) rfl ?_

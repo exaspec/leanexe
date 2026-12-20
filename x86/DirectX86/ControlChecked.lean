@@ -53,9 +53,7 @@ def Control.usesRoute (m : Module) (fn : Function) : Bool :=
   else
     let structured := fun (f : Function) => match Control.parse 64 f.body with
       | none => false
-      | some s => match s.main with
-        | .plain _ => false
-        | _ => true
+      | some s => s.structured
     let direct := fun (prev : List Bool) (f : Function) => f.body.any fun op => match op with
       | .call idx => prev[idx-m.imports.length]?.getD false
       | _ => false

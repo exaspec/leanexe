@@ -50,6 +50,24 @@ def Route.append {p q x y : Program} {off height : Nat}
     obtain ⟨c, d⟩ := right.sound h.split.2
     exact ⟨a.append c, Motion.append b d⟩⟩
 
+def Route.join (rs : List ValueType) {off : Nat} {pred : Condition} {g p q x y : Program}
+    (a : Route m im entry k n body off pred.height g g)
+    (b : Route m im entry k n body (a.last+pred.size+16) rs.length p x)
+    (c : Route m im entry k n body (b.last+5) rs.length q y) :
+    Option (Route m im entry k n body off rs.length (choice g p q pred rs) (g ++ (x ++ y))) := do
+  let text := Copy.window k body
+  if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧
+      testOK text (a.last+pred.size) k (b.last+5) ∧ jmpOK text b.last c.last then
+    return ⟨c.last, by
+      intro e pos lim deps
+      obtain ⟨room, cmp, test, skip⟩ := ok
+      obtain ⟨left, right⟩ := deps.split.2.split
+      obtain ⟨safe, guardCode⟩ := a.sound deps.split.1
+      obtain ⟨yes, thenPath⟩ := b.sound left
+      obtain ⟨no, elsePath⟩ := c.sound right
+      exact ⟨safe.branch yes no, Motion.branch guardCode room cmp test thenPath skip elsePath⟩⟩
+  else none
+
 def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8) :
     (r : Region) → (off : Nat) →
       Option (Route m im entry k n body off 0 r.program r.segments)
@@ -58,12 +76,12 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
     let left ← route m im entry k n body l off
     let right ← route m im entry k n body r left.last
     return left.append right
-  | .iterate g r, off => do
+  | .iterate g r pred, off => do
     let text := Copy.window k body
-    let a ← stage m im entry k n body off 2 g
-    let cond := a.last+33
+    let a ← stage m im entry k n body off pred.height g
+    let cond := a.last+pred.size
     let b ← route m im entry k n body r (cond+21)
-    if ok : k+1 < n ∧ compareOK text a.last k ∧ testOK text cond k (cond+21) ∧
+    if ok : k+pred.lastSlot < n ∧ pred.check text a.last k ∧ testOK text cond k (cond+21) ∧
         jmpOK text (cond+16) (b.last+5) ∧ jmpOK text b.last off then
       return ⟨b.last+5, by
         intro e pos lim deps
@@ -73,25 +91,28 @@ def route (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8)
         obtain ⟨step, update⟩ := b.sound deps.split.2
         exact ⟨safe.iterate step, Motion.iterate guardCode room cmp test exit update back⟩⟩
     else none
-  | .branch g l r, off => do
-    let text := Copy.window k body
-    let a ← stage m im entry k n body off 2 g
-    let cond := a.last+33
-    let b ← route m im entry k n body l (cond+16)
+  | .branch g l r pred, off => do
+    let a ← stage m im entry k n body off pred.height g
+    let b ← route m im entry k n body l (a.last+pred.size+16)
     let c ← route m im entry k n body r (b.last+5)
-    if ok : k+1 < n ∧ compareOK text a.last k ∧ testOK text cond k (b.last+5) ∧
-        jmpOK text b.last c.last then
-      return ⟨c.last, by
-        intro e pos lim deps
-        change ReadyTargets m im e pos (g ++ (l.segments ++ r.segments)) lim at deps
-        obtain ⟨room, cmp, test, skip⟩ := ok
-        obtain ⟨left, right⟩ := deps.split.2.split
-        obtain ⟨safe, guardCode⟩ := a.sound deps.split.1
-        obtain ⟨yes, thenPath⟩ := b.sound left
-        obtain ⟨no, elsePath⟩ := c.sound right
-        exact ⟨safe.branch yes no, Motion.branch guardCode room cmp test thenPath skip elsePath⟩⟩
-    else none
+    Route.join [] (pred := pred) a b c
 
+def routeOutput (m : Module) (im : Native.Image) (entry k n : Nat) (body : List UInt8) :
+    (t : Output) → (off : Nat) →
+      Option (Route m im entry k n body off 1 t.program t.segments)
+  | .word p, off => stage m im entry k n body off 1 p
+  | .after r t, off => do
+    let head ← route m im entry k n body r off
+    let tail ← routeOutput m im entry k n body t head.last
+    return head.append tail
+  | .branch g pred l r, off => do
+    let a ← stage m im entry k n body off pred.height g
+    let b ← routeOutput m im entry k n body l (a.last+pred.size+16)
+    let c ← routeOutput m im entry k n body r (b.last+5)
+    Route.join [.i64] (pred := pred) a b c
+
+#print axioms Route.join
 #print axioms route
+#print axioms routeOutput
 
 end LeanExe.X86.Native.Control

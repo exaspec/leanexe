@@ -2,7 +2,7 @@ module
 
 public import DirectX86.ControlTransfer
 public import DirectX86.LinearProgram
-public import DirectX86.GuardCalc
+public import DirectX86.ControlCondition
 
 /-! Use the production straight-line validator at any PC. The surrounding
 text stays mapped across the checked interval. -/
@@ -52,19 +52,23 @@ theorem span (valid : Linear.analyze k n h p = some e)
   intro ends
   exact (inside flow.native ok start).bind fun b w post => next us b w post ends
 
-theorem compare (ok : compareOK text off k = true) (room : k+1 < n)
+theorem compareExec {pred : Condition} :
+    exec (fuel+1) m st (frame k pred.height ws) (pred.op :: q) host =
+      exec (fuel+1) m st
+        ⟨arguments k ws, [], [.i32 (pred.test (ws k) (ws (k+1)))]⟩ q host := by
+  cases pred with
+  | zero => rw [exec, execOne.eq_def]; rfl
+  | binary r => cases r <;> rw [exec, execOne.eq_def] <;> rfl
+
+theorem compare {pred : Condition} (ok : pred.check text off k = true) (room : k+pred.lastSlot < n)
     (start : At X base text sp n ws off a v)
-    (next : ∀ b w, Arrived X base text sp n (compared ws k) (off+33) a v b w →
+    (next : ∀ b w, Arrived X base text sp n (pred.changed ws k) (off+pred.size) a v b w →
       Follows X (exec (fuel+1) m st
-        ⟨arguments k ws, [], [.i32 (ge (ws k) (ws (k+1))) ]⟩ q host) Q b w) :
-    Follows X (exec (fuel+1) m st (frame k 2 ws) (.geUI64 :: q) host) Q a v := by
-  have eq : exec (fuel+1) m st (frame k 2 ws) (.geUI64 :: q) host =
-      exec (fuel+1) m st ⟨arguments k ws, [], [.i32 (ge (ws k) (ws (k+1)))]⟩ q host := by
-    rw [exec, execOne.eq_def]
-    rfl
-  rw [eq]
+        ⟨arguments k ws, [], [.i32 (pred.test (ws k) (ws (k+1))) ]⟩ q host) Q b w) :
+    Follows X (exec (fuel+1) m st (frame k pred.height ws) (pred.op :: q) host) Q a v := by
+  rw [compareExec]
   intro ends
-  exact .more (compare_at start room ok) fun b w post => next b w post ends
+  cases pred <;> exact .more (Condition.run start room ok) fun b w post => next b w post ends
 
 #print axioms inside
 #print axioms span

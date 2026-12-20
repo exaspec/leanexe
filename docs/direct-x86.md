@@ -449,14 +449,24 @@ machine proof.
 The [region checker](../x86/DirectX86/ControlRegion.lean) accepts
 stack-balanced sequences, [if/else](../x86/DirectX86/ControlChoice.lean)
 and [loops](../x86/DirectX86/ControlWhile.lean). Both arms and loop updates
-can contain further regions. A linear guard computes two unsigned i64
-words. A conditional uses `i64.ge_u` to choose its arm. A loop exits
-with `i64.ge_u` and `br_if 1`, executes its update and jumps back with
-`br 0`. Guards and updates may write parameter slots. The invariant
-relates every source parameter to its slot and preserves memory outside
-the frame. These functions have i64 parameters, no extra locals and one
-i64 result. Each branch joins with an empty operand stack. A final
-straight-line expression computes the returned word.
+can contain further regions. A [guard](../x86/DirectX86/ControlCondition.lean)
+can test a word with `i64.eqz` or compare two words with `i64.eq`, `i64.ne`,
+`i64.lt_u`, `i64.le_u`, `i64.ge_u`, `i64.lt_s` or `i64.le_s`.
+The [comparison proof](../x86/DirectX86/ControlRelation.lean) relates
+the SETcc instruction to the source predicate, including signed overflow.
+A loop exits with `br_if 1`, executes its update on the other path and
+jumps back with `br 0`. Guards and updates may write parameter slots.
+The invariant relates every source parameter to its slot and preserves
+memory outside the frame. These functions have i64 parameters, no extra
+locals and one i64 result.
+
+The [route checker](../x86/DirectX86/ControlRoute.lean) also accepts a
+final `if (result i64)`. Both arms must leave exactly one word. Either
+arm can contain calls, balanced regions and a further result conditional.
+The [join rule](../x86/DirectX86/ControlCond.lean) preserves the word from
+the selected arm and proves the jump over the other arm. The caller
+reserves space for potential callees on both paths. A conditional used as
+a statement still requires each arm to leave an empty stack.
 
 ### Compiling a checked native loop
 

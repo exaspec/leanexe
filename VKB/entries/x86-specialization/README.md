@@ -181,7 +181,17 @@ includes the optional slot copy. For calls, `LeanExe.X86.Native.Control.window_c
 the installed function contract. In `LeanExe.X86.Native.Control.recurse` the body may invoke
 a recursively proved contract only at a smaller depth.
 
-For stack-balanced word computations, nested conditionals and unsigned loops,
+Use `LeanExe.X86.Native.Control.Condition.run` at a guard. A zero test
+uses one operand and 25 bytes. The binary path uses two words and 33
+bytes. `LeanExe.X86.Loop.compareBy` uses
+`LeanExe.X86.Native.Control.Relation.correct` to account for the sign
+and overflow flags together. At a join use
+`LeanExe.X86.Native.Control.Route.join` with the result type list of
+the conditional. `LeanExe.X86.Native.Control.routeOutput` checks each
+leaf against the single result word and combines dependencies from
+both arms. This includes calls inside a nested result expression.
+
+For stack-balanced word computations, nested conditionals and loops,
 `LeanExe.X86.Native.Control.Region.check_ok` supplies the body simulation. The executable
 checker `LeanExe.X86.Link.Dynamic.validate` takes the image and entry offsets. Its
 [installation theorem](../../../x86/DirectX86/ControlObject.lean)

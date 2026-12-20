@@ -12,10 +12,26 @@ open Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Slot
 
+/-- A result can be supplied on different paths. Each leaf starts with
+an empty expression stack and produces one word. -/
+inductive Output where
+  | word (p : Program)
+  | after (r : Region) (out : Output)
+  | branch (g : Program) (pred : Condition) (yes no : Output)
+
+def Output.program : Output → Program
+  | .word p => p
+  | .after r out => r.program ++ out.program
+  | .branch g pred yes no => choice g yes.program no.program pred [.i64]
+
 structure Split (p : Program) where
   main : Region
-  rest : Program
-  eq : p = main.program ++ rest
+  last : Output
+  eq : p = main.program ++ last.program
+
+def Split.rest {p : Program} (s : Split p) := s.last.program
+
+def Split.output {p : Program} (s : Split p) := Output.after s.main s.last
 
 def Split.all {p : Program} (s : Split p) : { r : Region // p = r.program } :=
   ⟨.seq s.main (.plain s.rest), s.eq⟩
@@ -39,18 +55,20 @@ def runParts (p : Program) : Parts p :=
 structure LoopParts (p : Program) where
   guardCode : Program
   update : Program
-  eq : p = cycleBody guardCode update
+  pred : Condition
+  eq : p = cycleBody guardCode update pred
 
 def splitLoop (p : Program) : Option (LoopParts p) := do
   let ⟨g, rest, eq⟩ := runParts p
   match h : rest with
-  | .geUI64 :: .br_if 1 :: tail =>
+  | op :: .br_if 1 :: tail =>
+    let ⟨pred, check⟩ ← Condition.read op
     match last : tail.reverse with
     | .br 0 :: u =>
-      return ⟨g, u.reverse, by
+      return ⟨g, u.reverse, pred, by
         have endEq : tail = u.reverse ++ [.br 0] := by
           simpa only [List.reverse_reverse, List.reverse_cons] using congrArg List.reverse last
-        rw [eq, h, endEq]
+        rw [eq, h, endEq, check]
         rfl⟩
     | _ => none
   | _ => none
@@ -61,19 +79,29 @@ def parse : Nat → (p : Program) → Option (Split p)
   | d+1, p => do
     let ⟨g, rest, eq⟩ := runParts p
     match h : rest with
-    | [] => return ⟨.plain [], g, by rw [eq, h, List.append_nil]; rfl⟩
-    | .geUI64 :: .iff 0 0 yes no [] [] :: tail =>
+    | [] => return ⟨.plain [], .word g, by rw [eq, h, List.append_nil]; rfl⟩
+    | [op, .iff 0 1 yes no [] [.i64]] =>
+      let ⟨pred, check⟩ ← Condition.read op
+      let l ← parse d yes
+      let r ← parse d no
+      return ⟨.plain [], .branch g pred l.output r.output, by
+        have left : yes = l.output.program := l.eq
+        have right : no = r.output.program := r.eq
+        conv_lhs => rw [eq, h, check, left, right]
+        rfl⟩
+    | op :: .iff 0 0 yes no [] [] :: tail =>
+      let ⟨pred, check⟩ ← Condition.read op
       let ⟨l, left⟩ := (← parse d yes).all
       let ⟨r, right⟩ := (← parse d no).all
       let ⟨t, q, suffix⟩ ← parse d tail
-      return ⟨.seq (.branch g l r) t, q, by
-        rw [eq, h, left, right, suffix]
-        simp only [Region.program, choice, List.append_assoc, List.cons_append, List.nil_append]⟩
+      return ⟨.seq (.branch g l r pred) t, q, by
+        rw [eq, h, check, left, right, suffix]
+        simp only [Region.program, choice, List.length_nil, List.append_assoc, List.cons_append, List.nil_append]⟩
     | .block 0 0 [.loop 0 0 body [] []] [] [] :: tail =>
-      let ⟨guardCode, update, dec⟩ ← splitLoop body
+      let ⟨guardCode, update, pred, dec⟩ ← splitLoop body
       let ⟨u, up⟩ := (← parse d update).all
       let ⟨t, q, suffix⟩ ← parse d tail
-      return ⟨.seq (.plain g) (.seq (.iterate guardCode u) t), q, by
+      return ⟨.seq (.plain g) (.seq (.iterate guardCode u pred) t), q, by
         rw [eq, h, dec, up, suffix]
         simp only [Region.program, whileLT, cycle, List.append_assoc, List.cons_append,
           List.nil_append]⟩

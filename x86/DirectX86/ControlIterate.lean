@@ -14,15 +14,15 @@ open LeanExe.X86.Link LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch
 variable {m : Module} {im : Native.Image} {e : Disk} {pos entry k n off check last stop : Nat}
     {body : List UInt8} {g p x y : Program}
 
-theorem Motion.iterate {lim : Depth}
-    (guardRun : Motion m im e pos entry k n body off check 2 g x lim)
-    (room : k+1 < n)
-    (cmp : compareOK (Copy.window k body) check k = true)
-    (test : testOK (Copy.window k body) (check+33) k (check+33+21) = true)
-    (exit : jmpOK (Copy.window k body) (check+33+16) stop = true)
-    (runs : Motion m im e pos entry k n body (check+33+21) last 0 p y lim)
+theorem Motion.iterate {pred : Condition} {lim : Depth}
+    (guardRun : Motion m im e pos entry k n body off check pred.height g x lim)
+    (room : k+pred.lastSlot < n)
+    (cmp : pred.check (Copy.window k body) check k = true)
+    (test : testOK (Copy.window k body) (check+pred.size) k (check+pred.size+21) = true)
+    (exit : jmpOK (Copy.window k body) (check+pred.size+16) stop = true)
+    (runs : Motion m im e pos entry k n body (check+pred.size+21) last 0 p y lim)
     (restart : jmpOK (Copy.window k body) last off = true) :
-    Motion m im e pos entry k n body off stop 0 [whileLT g p] (x ++ y) lim := by
+    Motion m im e pos entry k n body off stop 0 [whileLT g p pred] (x ++ y) lim := by
   intro α host st fuel L a v ws limit ct av start
   obtain ⟨left, right⟩ := Available.split av
   apply Follows.single
@@ -48,9 +48,9 @@ theorem Motion.iterate {lim : Depth}
       intro gs c z atC
       refine compare cmp room atC.here ?_
       intro e y atE
-      let js := compared gs k
-      let flag := ge (gs k) (gs (k+1))
-      have flagEq : js k = flag.toUInt64 := by simp [js, flag, compared, put]
+      let js := pred.changed gs k
+      let flag := pred.test (gs k) (gs (k+1))
+      have flagEq : js k = flag.toUInt64 := by simp [js, flag, Condition.changed, put]
       have restored : arguments k js = arguments k gs := Linear.arguments_keep (Nat.le_refl _)
       intro ends
       refine .more (branch atE.1 (by omega : k < n) flagEq test) ?_

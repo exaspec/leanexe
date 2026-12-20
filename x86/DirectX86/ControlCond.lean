@@ -1,10 +1,11 @@
 module
 
 public import DirectX86.ControlMotion
+public import DirectX86.ControlSafe
 
 /-! If/else with two independently checked paths. The taken path skips
 the alternate using the installed displacement. Both paths rejoin with
-the stack balanced and with the parameters of the selected arm. -/
+the stack balanced and with the result words and parameters of the selected arm. -/
 
 @[expose] public section
 
@@ -12,17 +13,17 @@ open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Control
 open LeanExe.X86.Link LeanExe.X86.Loop LeanExe.X86.Slot LeanExe.X86.Dispatch
 
-theorem Motion.branch {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
+theorem Motion.branch {rs : List ValueType} {pred : Condition} {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
     {pos entry k n off check mid stop : Nat} {body : List UInt8}
     {g yes no x lhs rhs : Program}
-    (guardRun : Motion m im e pos entry k n body off check 2 g x lim)
-    (room : k+1 < n)
-    (cmp : compareOK (Copy.window k body) check k = true)
-    (test : testOK (Copy.window k body) (check+33) k (mid+5) = true)
-    (left : Motion m im e pos entry k n body (check+33+16) mid 0 yes lhs lim)
+    (guardRun : Motion m im e pos entry k n body off check pred.height g x lim)
+    (room : k+pred.lastSlot < n)
+    (cmp : pred.check (Copy.window k body) check k = true)
+    (test : testOK (Copy.window k body) (check+pred.size) k (mid+5) = true)
+    (left : Motion m im e pos entry k n body (check+pred.size+16) mid rs.length yes lhs lim)
     (skip : jmpOK (Copy.window k body) mid stop = true)
-    (right : Motion m im e pos entry k n body (mid+5) stop 0 no rhs lim) :
-    Motion m im e pos entry k n body off stop 0 (choice g yes no) (x ++ (lhs ++ rhs)) lim := by
+    (right : Motion m im e pos entry k n body (mid+5) stop rs.length no rhs lim) :
+    Motion m im e pos entry k n body off stop rs.length (choice g yes no pred rs) (x ++ (lhs ++ rhs)) lim := by
   intro α host st fuel L a v ws limit ct av start
   obtain ⟨args, arms⟩ := Available.split av
   obtain ⟨yesSpace, noSpace⟩ := Available.split arms
@@ -36,9 +37,9 @@ theorem Motion.branch {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
     intro gs c z atC
     refine compare cmp room atC.here ?_
     intro e y atE
-    let js := compared gs k
-    let flag := ge (gs k) (gs (k+1))
-    have flagEq : js k = flag.toUInt64 := by simp [js, flag, compared, put]
+    let js := pred.changed gs k
+    let flag := pred.test (gs k) (gs (k+1))
+    have flagEq : js k = flag.toUInt64 := by simp [js, flag, Condition.changed, put]
     have restored : arguments k js = arguments k gs := Linear.arguments_keep (Nat.le_refl _)
     apply Follows.single
     refine conditional (x := flag) (vs := []) rfl ?_
@@ -48,7 +49,7 @@ theorem Motion.branch {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
     apply Path.done
     apply block
     change Follows L.X (exec fuel m st (frame k 0 gs) (if flag ≠ 0 then yes else no) host)
-      (Finished (L.ready entry k n body 0 stop st) ∘ leave 0 []) r j
+      (Finished (L.ready entry k n body rs.length stop st) ∘ leave rs.length []) r j
     have restore : frame k 0 gs = frame k 0 js := by simp [frame, Linear.values, restored]
     rw [restore]
     by_cases zero : flag = 0
@@ -59,7 +60,7 @@ theorem Motion.branch {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
       cases out with
       | Fallthrough =>
         obtain ⟨rfl, us, rfl, atB⟩ := post
-        exact .done ⟨rfl, us, rfl, atB⟩
+        exact .done ⟨rfl, us, by simp [carry, frame, values_take], atB⟩
       | _ => exact False.elim post
     · rw [ite_eq_right zero] at atR
       rw [ite_eq_left zero]
@@ -70,7 +71,7 @@ theorem Motion.branch {lim : Depth} {m : Module} {im : Native.Image} {e : Disk}
         obtain ⟨rfl, us, rfl, atB⟩ := post
         refine .more (jump atB.here skip) ?_
         rintro l q ⟨land, regs, rfl⟩
-        exact .done ⟨rfl, us, rfl, move ct atB ⟨land, fun _ _ _ => by rw [regs], .refl⟩⟩
+        exact .done ⟨rfl, us, by simp [carry, frame, values_take], move ct atB ⟨land, fun _ _ _ => by rw [regs], .refl⟩⟩
       | _ => exact False.elim post
 
 #print axioms Motion.branch

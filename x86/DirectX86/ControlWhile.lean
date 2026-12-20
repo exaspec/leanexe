@@ -13,12 +13,14 @@ namespace LeanExe.X86.Native.Control
 
 open LeanExe.X86.Loop LeanExe.X86.Slot LeanExe.X86.Dispatch
 
-def cycleBody (g p : Program) : Program :=
-  g ++ (.geUI64 :: .br_if 1 :: (p ++ [.br 0]))
+def cycleBody (g p : Program) (pred : Condition := .binary .uge) : Program :=
+  g ++ (pred.op :: .br_if 1 :: (p ++ [.br 0]))
 
-def cycle (g p : Program) : Instruction := .loop 0 0 (cycleBody g p) [] []
+def cycle (g p : Program) (pred : Condition := .binary .uge) : Instruction :=
+  .loop 0 0 (cycleBody g p pred) [] []
 
-def whileLT (g p : Program) : Instruction := .block 0 0 [cycle g p] [] []
+def whileLT (g p : Program) (pred : Condition := .binary .uge) : Instruction :=
+  .block 0 0 [cycle g p pred] [] []
 
 def checkWhile (text : List Byte) (k n off stop : Nat) (g p : Program) : Bool :=
   match Linear.analyze k n 0 g, Linear.analyze k n 0 p with
@@ -37,16 +39,16 @@ variable {α : Type} {X : Setting} {base n off k stop fuel : Nat} {sp : U64}
   {text : List Byte} {a : IntRegs} {v : MachineView} {ws : Words}
   {m : Module} {host : HostEnv α} {st : Store α} {g p : Program}
 
-theorem loop_core {gc : Linear.Effect} {last : Nat}
-    (guardCheck : Linear.analyze k n 0 g = some gc) (hg : gc.height = 2)
-    (room : k+1 < n) (sg : sliceOK text off gc.code = true)
-    (cmp : compareOK text (off+gc.code.length) k = true)
-    (test : testOK text (off+gc.code.length+33) k (off+gc.code.length+33+21) = true)
-    (exit : jmpOK text (off+gc.code.length+33+16) stop = true)
-    (runs : RunsTo text k n (off+gc.code.length+33+21) last p)
+theorem loop_core {pred : Condition} {gc : Linear.Effect} {last : Nat}
+    (guardCheck : Linear.analyze k n 0 g = some gc) (hg : gc.height = pred.height)
+    (room : k+pred.lastSlot < n) (sg : sliceOK text off gc.code = true)
+    (cmp : pred.check text (off+gc.code.length) k = true)
+    (test : testOK text (off+gc.code.length+pred.size) k (off+gc.code.length+pred.size+21) = true)
+    (exit : jmpOK text (off+gc.code.length+pred.size+16) stop = true)
+    (runs : RunsTo text k n (off+gc.code.length+pred.size+21) last p)
     (restart : jmpOK text last off = true)
     (start : At X base text sp n ws off a v) :
-    Follows X (execOne fuel m st (frame k 0 ws) (whileLT g p) host)
+    Follows X (execOne fuel m st (frame k 0 ws) (whileLT g p pred) host)
       (Finished (Ready X base text sp n k stop st a v)) a v := by
   cases fuel with
   | zero => rw [execOne.eq_def]; exact fun h => False.elim (h rfl)
@@ -70,9 +72,9 @@ theorem loop_core {gc : Linear.Effect} {last : Nat}
       rw [hg]
       refine compare cmp room atC.1 ?_
       intro e y atE
-      let js := compared gs k
-      let flag := ge (gs k) (gs (k+1))
-      have flagEq : js k = flag.toUInt64 := by simp [js, flag, compared, put]
+      let js := pred.changed gs k
+      let flag := pred.test (gs k) (gs (k+1))
+      have flagEq : js k = flag.toUInt64 := by simp [js, flag, Condition.changed, put]
       have restored : arguments k js = arguments k gs := Linear.arguments_keep (Nat.le_refl _)
       intro ends
       refine .more (branch atE.1 (by omega : k < n) flagEq test) ?_
@@ -115,7 +117,7 @@ theorem while_ok (ok : checkWhile text k n off stop g p = true)
   rename_i gc bc guardCheck bodyCheck
   simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at ok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hg, hb⟩, room⟩, sg⟩, cmp⟩, test⟩, exit⟩, sb⟩, restart⟩, _⟩ := ok
-  exact loop_core guardCheck hg room sg cmp test exit
+  exact loop_core (pred := .binary .uge) guardCheck hg room sg cmp test exit
     (RunsTo.linear bodyCheck hb sb) restart start
 
 #print axioms loop_core

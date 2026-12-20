@@ -40,7 +40,73 @@ private def moving (m : Wasm.Module) (expected : Nat) : IO Unit := do
         throw (IO.userError s!"changed call target accepted at {i}")
   unless seen == expected do throw (IO.userError s!"expected {expected} calls, found {seen}")
 
+-- A valid SETcc with the opposite condition still decodes and fits the
+-- interval. The execution check has to identify the source comparison.
+private def guardCases : IO Unit := do
+  let cases : List Condition := [.zero, .binary .eq, .binary .ne, .binary .ult,
+    .binary .ule, .binary .uge, .binary .slt, .binary .sle]
+  for pred in cases do
+    let g : Wasm.Program := match pred with
+      | .zero => [.localGet 0]
+      | .binary _ => [.constI64 0, .localGet 0]
+    let simple := Region.iterate g (.plain MulLoop.update) pred
+    let single := {MulLoop.fn with body := simple.program ++ MulLoop.suffix}
+    let plain ← checked {MulLoop.source with funcs := [single]}
+    unless plain.dynamic 0 single do throw (IO.userError "loop comparison rejected")
+    let branch := Region.branch g (.plain LoopCall.update) (.plain MulLoop.update) pred
+    let loop := Region.iterate g branch pred
+    let fn := {LoopCall.fn with body := loop.program ++ MulLoop.suffix}
+    let m := {LoopCall.source with funcs := [Madd.fn, fn]}
+    let im ← checked m
+    unless (routed m im 1 fn).isSome do throw (IO.userError "guard with native calls rejected")
+    let starts ← IO.ofExcept (boundaries im.code)
+    let mut seen := 0
+    for i in [im.entries[1]!:im.code.size-2] do
+      if starts[i]! && im.code[i]! == 0x0f && im.code[i+1]! &&& 0xf0 == 0x90 &&
+          im.code[i+2]! == 0xc0 then
+        seen := seen+1
+        let changed := flipCodeBit im (i+1)
+        let after ← IO.ofExcept (boundaries changed.code)
+        unless after == starts do throw (IO.userError "SETcc mutation changed instruction size")
+        if changed.checkExecution m then
+          throw (IO.userError s!"wrong SETcc accepted at {i}")
+    unless seen == 2 do throw (IO.userError s!"expected two comparisons, saw {seen}")
+
+-- Both return arms produce a word. The first contains another choice,
+-- the second a call. Drop the call from either arm to test both layouts.
+private def returnCases : IO Unit := do
+  let signed : Condition := .binary .slt
+  let localArm : Wasm.Program := [.localGet 3]
+  let callArm : Wasm.Program := [.localGet 0, .localGet 1, .localGet 2, .localGet 3, .call 0]
+  let branch := fun x y => choice [.localGet 0, .localGet 1] x y signed [.i64]
+  for (left, right) in [(callArm, localArm), (localArm, callArm), (localArm, localArm)] do
+    let inner := choice [.localGet 2] left [.constI64 9] .zero [.i64]
+    let fn := {Det.fn with body := branch inner right}
+    let m := {Det.source with funcs := [Det.fn, fn], exports := [⟨"choose", 1⟩]}
+    let im ← checked m
+    unless usesRoute m fn && (routed m im 1 fn).isSome do
+      throw (IO.userError "result path rejected")
+    let starts ← IO.ofExcept (boundaries im.code)
+    let mut seen := 0
+    for i in [im.entries[1]!:im.code.size] do
+      if starts[i]! && im.code[i]! == 0xe8 then
+        seen := seen + 1
+        if (flipCodeBit im (i+1)).checkExecution m then
+          throw (IO.userError "damaged call in return arm accepted")
+    unless seen == (if hasCalls (left ++ right) then 1 else 0) do
+      throw (IO.userError "missing return arm call")
+  let expr := choice [.localGet 0] [.localGet 2]
+    [.localGet 1, .localGet 0, .constI64 1, .subI64, .localGet 1, .localGet 2,
+      .call 0, .addI64] .zero [.i64]
+  let recur := {RecAdd.fn with body := expr}
+  let m := {RecAdd.source with funcs := [recur]}
+  let im ← checked m
+  unless recursive m recur && (inspectRoute m im 0 recur).isSome do
+    throw (IO.userError "self call in a result arm rejected")
+
 def main : IO Unit := do
+  returnCases
+  guardCases
   moving LoopCall.source 1
   -- One call is in the guard. Both alternatives call with different operands.
   let guardCode : Wasm.Program := [.constI64 0, .localGet 0, .constI64 1, .constI64 0, .call 0]

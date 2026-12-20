@@ -35,7 +35,7 @@ theorem tick (fuel : Nat) (n x acc : UInt64) :
     exec (fuel+2) source st (state n x acc) (cycleBody guardCode update) host =
       if n = 0 then .Break 1 st (state n x acc)
       else .Break 0 st (state (n-1) x (acc+x)) := by
-  simp only [cycleBody, guardCode, update, List.cons_append, List.nil_append, exec, execOne.eq_def,
+  simp only [cycleBody, Condition.op, Relation.op, guardCode, update, List.cons_append, List.nil_append, exec, execOne.eq_def,
     state, Locals.get, Locals.set?]
   by_cases h : n = 0 <;> simp [h, inner st host fuel x acc, UInt64.add_comm x acc]
 

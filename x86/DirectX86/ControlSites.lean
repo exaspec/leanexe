@@ -13,10 +13,20 @@ namespace LeanExe.X86.Native.Control
 def Region.segments : Region → Program
   | .plain p => p
   | .seq l r => l.segments ++ r.segments
-  | .iterate g update => g ++ update.segments
-  | .branch g l r => g ++ (l.segments ++ r.segments)
+  | .iterate g update _ => g ++ update.segments
+  | .branch g l r _ => g ++ (l.segments ++ r.segments)
 
-def Split.segments {p : Program} (s : Split p) := s.main.segments ++ s.rest
+def Output.segments : Output → Program
+  | .word p => p
+  | .after r t => r.segments ++ t.segments
+  | .branch g _ l r => g ++ (l.segments ++ r.segments)
+
+def Split.segments {p : Program} (s : Split p) := s.output.segments
+
+def Split.structured {p : Program} (s : Split p) : Bool :=
+  match s.main, s.last with
+  | .plain _, .word _ => false
+  | _, _ => true
 
 def hasCalls (p : Program) := p.any fun i => match i with
   | .call _ => true
@@ -25,9 +35,9 @@ def hasCalls (p : Program) := p.any fun i => match i with
 def combined (fn : Function) : Bool :=
   match parse 64 fn.body with
   | none => false
-  | some s => match s.main with
-    | .plain _ => false
-    | _ => hasCalls s.segments
+  | some s => match s.last with
+    | .word _ => s.structured && hasCalls s.segments
+    | _ => true
 
 def sites (fn : Function) : Program :=
   match parse 64 fn.body with

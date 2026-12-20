@@ -33,18 +33,18 @@ def inspectRoute (m : Module) (im : Image) (i : Nat) (fn : Function) :
   let ⟨entry, here⟩ ← (im.entries[idx]?).attach
   let (n, body) := Dynamic.recover im.code im.entries idx k
   let ⟨s, parsed⟩ ← (parse 64 fn.body).attach
-  let head ← route m im entry k n body s.main (15*k)
-  let tail ← stage m im entry k n body head.last 1 s.rest
+  let path ← routeOutput m im entry k n body s.output (15*k)
   if ok : checkFlow im.code im.entries idx k n body ∧ fn.params = List.replicate k .i64 ∧
-      fn.locals = [] ∧ fn.results = [.i64] ∧ tail.last = 15*k+body.length then
+      fn.locals = [] ∧ fn.results = [.i64] ∧ path.last = 15*k+body.length then
     return ⟨entry, here, n, body, ok.1, ok.2.1, ok.2.2.1, ok.2.2.2.1, by
       intro e pos lim deps
       have all : sites fn = s.segments := by rw [sites, parsed]
       rw [all] at deps ⊢
-      obtain ⟨safe, steps⟩ := (head.append tail).sound deps
-      have pc : (head.append tail).last = 15*k+body.length := ok.2.2.2.2
-      rw [← s.eq] at safe
-      rw [pc, ← s.eq] at steps
+      obtain ⟨safe, steps⟩ := path.sound deps
+      have pc : path.last = 15*k+body.length := ok.2.2.2.2
+      have eq : fn.body = s.output.program := s.eq
+      rw [← eq] at safe
+      rw [pc, ← eq] at steps
       exact ⟨safe, steps⟩⟩
   else none
 

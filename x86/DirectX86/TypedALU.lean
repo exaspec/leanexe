@@ -21,7 +21,7 @@ theorem Span.pair64 (value : UInt64 → UInt64 → Value)
         .Fallthrough st ⟨args, [], value x y :: rest⟩)
     (run : ∀ ws, let i := ps.length+ts.length
       Runs text n off last ws (put ws i (bits (value (ws i) (ws (i+1)))))) :
-    Span text ps n off last (.i64 :: .i64 :: ts) (t :: ts) [op] := by
+    Span text ps n off last (.i64 :: .i64 :: ts) (t :: ts) [op] ts.length 0 := by
   apply Span.one
   intro ws vs fit
   cases fit with
@@ -29,7 +29,7 @@ theorem Span.pair64 (value : UInt64 → UInt64 → Value)
     cases more with
     | cons left tail =>
       let i := ps.length + ts.length
-      refine ⟨_, _, tail.push (enc (ws i) (ws (i+1))), ?_, run ws⟩
+      refine ⟨_, _, tail.push (enc (ws i) (ws (i+1))), Holds.pair tail.length.ge, ?_, run ws⟩
       intro α fuel m st host
       rw [← right.read, ← left.read, state, state, params_keep (Nat.le_add_right _ _)]
       exact eval _ _ _ _ _ _ _ _
@@ -38,7 +38,7 @@ theorem Span.binary (s : BinOp) (room : ps.length+ts.length+1 < n)
     (valid : verified s (ps.length+ts.length) = true)
     (bytes : sliceOK text off (Slot.block s (ps.length+ts.length)) = true) :
     Span text ps n off (off+(Slot.block s (ps.length+ts.length)).length)
-      (.i64 :: .i64 :: ts) (.i64 :: ts) [source s] := by
+      (.i64 :: .i64 :: ts) (.i64 :: ts) [source s] ts.length 0 := by
   refine pair64 (fun x y => .i64 (result s x y)) (fun x y => .i64 _) ?_ ?_
   · exact fun x y fuel m st host args rest => source_step s x y fuel m st host args [] rest
   · intro ws i X base sp a v atA
@@ -48,7 +48,7 @@ theorem Span.shift (s : ShiftKind) (room : ps.length+ts.length+1 < n)
     (ok : s.checked (ps.length+ts.length) = true)
     (bytes : sliceOK text off (pairBytes s.bytes (ps.length+ts.length)) = true) :
     Span text ps n off (off+(pairBytes s.bytes (ps.length+ts.length)).length)
-      (.i64 :: .i64 :: ts) (.i64 :: ts) [s.op] := by
+      (.i64 :: .i64 :: ts) (.i64 :: ts) [s.op] ts.length 0 := by
   refine pair64 (fun x y => .i64 (s.eval x y)) (fun x y => .i64 _) ?_ ?_
   · intro α x y fuel m st host args rest
     cases s <;> rw [execOne.eq_def] <;> rfl
@@ -60,7 +60,7 @@ theorem Span.shift (s : ShiftKind) (room : ps.length+ts.length+1 < n)
 
 theorem Span.compare (r : Relation) (room : ps.length+ts.length+1 < n)
     (ok : (Condition.binary r).check text off (ps.length+ts.length) = true) :
-    Span text ps n off (off+33) (.i64 :: .i64 :: ts) (.i32 :: ts) [r.op] := by
+    Span text ps n off (off+33) (.i64 :: .i64 :: ts) (.i32 :: ts) [r.op] ts.length 0 := by
   refine pair64 (fun x y => .i32 (r.test x y)) (fun x y => .i32 _) ?_ ?_
   · intro α x y fuel m st host args rest
     cases r <;> rw [execOne.eq_def] <;> rfl
@@ -69,13 +69,13 @@ theorem Span.compare (r : Relation) (room : ps.length+ts.length+1 < n)
 
 theorem Span.zero (room : ps.length+ts.length < n)
     (ok : Condition.zero.check text off (ps.length+ts.length) = true) :
-    Span text ps n off (off+25) (.i64 :: ts) (.i32 :: ts) [.eqzI64] := by
+    Span text ps n off (off+25) (.i64 :: ts) (.i32 :: ts) [.eqzI64] ts.length 0 := by
   apply Span.one
   intro ws vs fit
   cases fit with
   | cons top tail =>
     let i := ps.length+ts.length
-    refine ⟨_, _, tail.push (.i32 (Condition.zero.test (ws i) (ws (i+1)))), ?_, ?_⟩
+    refine ⟨_, _, tail.push (.i32 (Condition.zero.test (ws i) (ws (i+1)))), Holds.change tail.length.ge, ?_, ?_⟩
     · intro α fuel m st host
       rw [← top.read, state, state, params_keep (Nat.le_add_right _ _), execOne.eq_def]
       rfl

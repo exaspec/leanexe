@@ -26,7 +26,7 @@ theorem Span.pair32 (f : UInt32 → UInt32 → UInt32)
     (run : ∀ (ws : Words), let i := ps.length+ts.length
       (low32 (ws i)).toUInt64 = ws i → (low32 (ws (i+1))).toUInt64 = ws (i+1) →
       Runs text n off last ws (put ws i (f (low32 (ws i)) (low32 (ws (i+1)))).toUInt64)) :
-    Span text ps n off last (.i32 :: .i32 :: ts) (.i32 :: ts) [opcode] := by
+    Span text ps n off last (.i32 :: .i32 :: ts) (.i32 :: ts) [opcode] ts.length 0 := by
   apply Span.one
   intro ws vs fit
   cases fit with
@@ -34,7 +34,7 @@ theorem Span.pair32 (f : UInt32 → UInt32 → UInt32)
     cases more with
     | cons left tail =>
       let i := ps.length + ts.length
-      refine ⟨_, _, tail.push (.i32 (f (low32 (ws i)) (low32 (ws (i+1))))), ?_,
+      refine ⟨_, _, tail.push (.i32 (f (low32 (ws i)) (low32 (ws (i+1))))), Holds.pair tail.length.ge, ?_,
         run ws left.clean right.clean⟩
       intro α fuel m st host
       rw [← right.read, ← left.read, state, state, params_keep (Nat.le_add_right _ _)]
@@ -92,7 +92,7 @@ theorem Span.narrow (s : Narrow) (room : ps.length+ts.length+1 < n)
     (ok : s.checked (ps.length+ts.length) = true)
     (bytes : sliceOK text off (pairBytes s.bytes (ps.length+ts.length)) = true) :
     Span text ps n off (off+(pairBytes s.bytes (ps.length+ts.length)).length)
-      (.i32 :: .i32 :: ts) (.i32 :: ts) [s.op] := by
+      (.i32 :: .i32 :: ts) (.i32 :: ts) [s.op] ts.length 0 := by
   refine pair32 s.eval ?_ ?_
   · intro α x y fuel m st host args rest
     cases s <;> rw [execOne.eq_def]

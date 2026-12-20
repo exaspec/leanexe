@@ -34,12 +34,12 @@ theorem signedMove {s : WpEnv} {a : IntRegs} {x : InstrState} {Q : IntRegs → C
 theorem Span.sign {ps ts : List ValueType} {text : List Byte} {n off : Nat}
     (room : ps.length+ts.length < n)
     (ok : unaryOK text off (ps.length+ts.length) (ps.length+ts.length) 3 signByte = true) :
-    Span text ps n off (off+19) (.i32 :: ts) (.i32 :: ts) [.extend8S] := by
+    Span text ps n off (off+19) (.i32 :: ts) (.i32 :: ts) [.extend8S] ts.length 0 := by
   apply Span.one
   intro ws vs fit
   cases fit with
   | cons top tail =>
-    refine ⟨_, _, tail.push (.i32 (signed8 (low32 (ws (ps.length+ts.length))))), ?_,
+    refine ⟨_, _, tail.push (.i32 (signed8 (low32 (ws (ps.length+ts.length))))), Holds.change tail.length.ge, ?_,
       Runs.unary extendByte (fun x => (signed8 (low32 x)).toUInt64)
         signedMove byte_result room room ok⟩
     intro α fuel m st host

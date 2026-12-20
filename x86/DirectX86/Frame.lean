@@ -38,8 +38,7 @@ def resultBytes (i : Nat) : List UInt8 :=
 arguments. Cap unrolling so a large declared count keeps the compact copy. -/
 def directFrame (f : Function) : Bool :=
   (f.locals.isEmpty && f.params.length ≤ 8) ||
-    (f.params.length + f.locals.length ≤ 64 && f.results == [.i64] &&
-      f.params.all (· == .i64) && f.locals.all (· == .i64))
+    (f.params.length + f.locals.length ≤ 64 && f.results.length == 1)
 
 def enter (f : Function) : Build Frame := do
   let locals := f.params ++ f.locals

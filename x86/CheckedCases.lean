@@ -354,13 +354,39 @@ private def widenedCases : IO Unit := do
     moving {Det.source with funcs := [Det.fn, fn], exports := [⟨"cmp", 1⟩]} 1
 
 private def scalarCase (ps : List Wasm.ValueType) (r : Wasm.ValueType)
-    (body : Wasm.Program) : Wasm.Module :=
-  let fn := {Madd.fn with params := ps, results := [r], body}
+    (body : Wasm.Program) (locals : List Wasm.ValueType := []) : Wasm.Module :=
+  let fn := {Madd.fn with params := ps, results := [r], body, locals}
   let ty := Wasm.FuncType.mk ps [r]
   {funcs := [fn], types := [ty], gcTypes := [{comp := .func ty}], exports := [⟨"typed", 0⟩]}
 
 private def typedCases : IO Unit := do
   let ps : List Wasm.ValueType := [.i32, .i64, .f32, .f64]
+  let arm := Wasm.Instruction.iff 0 1 [.localGet 1] [.localGet 2] [] [.i32]
+  let mx := scalarCase [.i32, .i32, .i32] .i32
+    [.localGet 0, .localGet 1, .localGet 2, .gtU, arm, .add]
+  let compiled ← checked mx
+  -- Leave one i32 below the arms. A damaged else or join must fail.
+  let off := 38+3*15+3*18+33
+  for pos in [off+12, off+16+18+1] do
+    if (flipCodeBit compiled pos).checkExecution mx then
+      throw (IO.userError "damaged typed conditional accepted")
+  let body : Wasm.Program := [.localGet 0, .iff 0 1
+    [.localGet 1, .localTee 3] [.localGet 2, .localTee 3] [] [.i32]]
+  discard <| checked (scalarCase [.i32, .i32, .i32] .i32
+    [.block 0 1 [.loop 0 1 body [] [.i32]] [] [.i32], .localGet 3, .and] [.i32])
+  discard <| checked (scalarCase [.i32, .f64, .f64] .f64
+    [.localGet 0, .iff 0 1 [.localGet 1] [.localGet 2] [] [.f64]])
+  for (t, i) in ps.zipIdx do
+    let z := scalarCase [] t [.localGet i] ps
+    let generated ← checked z
+    if (flipCodeBit generated (38+18*i+2)).checkExecution z then
+      throw (IO.userError "wrong local initializer accepted")
+    let store := scalarCase ps t [.localGet i, .localSet (4+i), .localGet (4+i)] ps
+    discard <| checked store
+  discard <| checked (scalarCase [.i64] .i64
+    [.localGet 0, .wrapI64, .localTee 1, .localGet 1, .add, .extendUI32] [.i32])
+  discard <| checked (scalarCase [.i32] .i32 [.localGet 63, .localGet 0, .add]
+    (List.replicate 63 .i32))
   for (t, i) in ps.zipIdx do
     let m := scalarCase ps t [.localGet i, .localTee i, .drop, .localGet i]
     let im ← checked m

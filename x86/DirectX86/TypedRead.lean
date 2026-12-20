@@ -83,14 +83,14 @@ theorem Runs.get (src : i < n) (dst : j < n) (valid : scalar t = true)
 theorem Span.get (get : ps[i]? = some t) (valid : scalar t = true)
     (room : ps.length+ts.length < n)
     (ok : readOK text off i (ps.length+ts.length) t = true) :
-    Span text ps n off (off+width t) ts (t :: ts) [.localGet i] := by
+    Span text ps n off (off+width t) ts (t :: ts) [.localGet i] ts.length 0 := by
   apply Span.one
   intro ws vs fits
   have src := (List.getElem?_eq_some_iff.mp get).choose
   have enc : Encodes t (bits (decode t (ws i))) (decode t (ws i)) := by
     cases t <;> try contradiction
     all_goals constructor
-  refine ⟨_, _, fits.push enc, ?_, Runs.get (by omega) room valid ok⟩
+  refine ⟨_, _, fits.push enc, Holds.push fits.length.ge Holds.refl, ?_, Runs.get (by omega) room valid ok⟩
   intro α fuel m st host
   rw [execOne.eq_def]
   simp only [state, Locals.get, params_length, ite_eq_left src, params_get get,

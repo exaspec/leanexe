@@ -76,7 +76,7 @@ variable {n off : Nat} {text : List Byte} {ps ts : List ValueType}
 
 theorem Span.compare32 (r : Compare32) (room : ps.length+ts.length+1 < n)
     (ok : compareCode text off (ps.length+ts.length) r.cond = true) :
-    Span text ps n off (off+33) (.i32 :: .i32 :: ts) (.i32 :: ts) [r.op] := by
+    Span text ps n off (off+33) (.i32 :: .i32 :: ts) (.i32 :: ts) [r.op] ts.length 0 := by
   refine pair32 (fun a b => r.test a.toUInt64 b.toUInt64) r.eval ?_
   intro ws i left right
   rw [left, right]
@@ -85,13 +85,13 @@ theorem Span.compare32 (r : Compare32) (room : ps.length+ts.length+1 < n)
 
 theorem Span.zero32 (room : ps.length+ts.length < n)
     (ok : Condition.zero.check text off (ps.length+ts.length) = true) :
-    Span text ps n off (off+25) (.i32 :: ts) (.i32 :: ts) [.eqz] := by
+    Span text ps n off (off+25) (.i32 :: ts) (.i32 :: ts) [.eqz] ts.length 0 := by
   apply Span.one
   intro ws vs fit
   cases fit with
   | cons top tail =>
     let i := ps.length+ts.length
-    refine ⟨_, _, tail.push (.i32 (Condition.zero.test (ws i) (ws (i+1)))), ?_, ?_⟩
+    refine ⟨_, _, tail.push (.i32 (Condition.zero.test (ws i) (ws (i+1)))), Holds.change tail.length.ge, ?_, ?_⟩
     · intro α fuel m st host
       rw [← top.read, state, state, params_keep (Nat.le_add_right _ _), execOne.eq_def]
       have clean : (low32 (ws i)).toUInt64 = ws i := top.clean

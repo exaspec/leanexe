@@ -597,8 +597,10 @@ caller's continuation using `Path.bind`.
 
 The driver first tries the total call checker. The theorem
 `Object.checked_of_verified` guarantees identical output on every
-success of `compileVerified`. For a signature containing other scalar
-types, it tries the typed stack checker below. For word signatures the fallback [parser](../x86/DirectX86/ControlParse.lean)
+success of `compileVerified`. The [choice of fallback](../x86/DirectX86/ControlChecked.lean)
+uses the signature, local types and top-level instructions. It sends
+mixed signatures and mixed local types to the typed stack checker below.
+For word code the fallback [parser](../x86/DirectX86/ControlParse.lean)
 recovers the region and suffix from the Wasm instructions. Its search
 depth is 64, independent of the number of runtime loop iterations.
 The [image checker](../x86/DirectX86/ControlChecked.lean) checks the
@@ -646,9 +648,13 @@ does not establish termination or matching traps for every input.
 
 ### Mixed scalar signatures
 
-[Typed.inspect](../x86/DirectX86/TypedCall.lean) handles straight-line
-functions with a single scalar result, up to eight parameters and no
-extra locals. The checked frame may contain i32, i64, f32 and f64 values.
+[Typed.inspect](../x86/DirectX86/TypedCall.lean) checks functions with a
+single scalar result and up to 64 parameters and locals combined.
+The checked frame may contain i32, i64, f32 and f64 values.
+[Initialization](../x86/DirectX86/TypedInit.lean) checks each zero store
+and proves that its bits represent the declared local's initial value.
+The argument count locates the start of the initializers. The combined
+count locates the return slot.
 [Typed.params](../x86/DirectX86/TypedStack.lean) reads narrow arguments from
 the low 32 bits. [Span.get](../x86/DirectX86/TypedRead.lean) checks the
 32-bit register move that clears the upper half. Every narrow operand
@@ -668,8 +674,19 @@ parameters and result are i64 and the body uses i32 arithmetic.
 Floating-point arithmetic and calls between mixed signatures remain outside
 this rule. The [span proof](../x86/DirectX86/TypedSpan.lean) composes the
 type stack, PC, slot contents and memory changes of successive instructions.
+
+[Nested control](../x86/DirectX86/TypedScope.lean) covers blocks, either
+arm of an `if`, and loops that fall through. The checker follows both
+the conditional displacement and the jump over the alternative. Each
+arm preserves the older operands and leaves the declared result types.
+For example, an i32 already on the stack can be added to the result of
+an `if` after the join. This rule permits local assignments within an arm.
+Back edges, explicit transfers and nested calls still require the
+separate word rules below.
+
 [Typed.Body.run](../x86/DirectX86/TypedBody.lean) evaluates a checked body
-for arbitrary argument and scratch words. Its source equation preserves
+for arbitrary argument and scratch words. Source fuel must exceed the
+maximum nesting depth of the checked body. Its source equation preserves
 an arbitrary suffix of older operands. [Typed.Checked.call](../x86/DirectX86/TypedCall.lean)
 proves the returned bits agree with this value for every permitted frame
 and includes the budget rejection rule.
@@ -1062,7 +1079,7 @@ The initial contents of scratch slots 4 through 6 are arbitrary.
 returned by `Wasm.run` for any host and store and every positive fuel.
 [Frame entry](../x86/DirectX86/Frame.lean) uses fixed displacements for
 up to eight arguments when the function has no extra locals. A function
-with i64 parameters, i64 locals and one i64 result also uses fixed
+with one scalar result also uses fixed
 displacements up to 64 combined slots. It emits a load of zero and a
 store for each extra local. Other frames use compact string instructions
 for incoming copies and local initialization. The epilogue copies one

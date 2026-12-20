@@ -69,9 +69,9 @@ theorem scalar_implements (h : Typed.Call m im e pos i fn) :
   refine ⟨off, entry, reject, ?_⟩
   intro α st host fuel args y success X a v base count sp bp low p q balance caller scratch
     setup space _ _ _ policy paid room nonempty
-  obtain ⟨z, _, eval, path⟩ := runAll args
+  obtain ⟨z, depth, _, eval, path⟩ := runAll args
   obtain ⟨val, rfl, result⟩ := success
-  have enough := run_fuel_mono (Nat.le_succ fuel)
+  have enough := run_fuel_mono (show fuel ≤ fuel+depth+1 by omega)
     (show run fuel m (m.imports.length+i) st (Typed.params fn.params args).reverse host ≠
       .OutOfFuel by rw [result]; simp)
   have exactRun := eval fuel st host []

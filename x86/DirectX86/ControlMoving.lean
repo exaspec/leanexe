@@ -1,5 +1,6 @@
 module
 
+public import DirectX86.ControlLinked
 public import DirectX86.ControlRouted
 
 /-! An installed native path for terminating source executions whose
@@ -38,37 +39,18 @@ theorem movingCalls {m : Module} {im : Native.Image} {e : Disk} {pos i : Nat} {f
     MovingCalls m im e pos i fn := by
   obtain ⟨text, entries⟩ := im
   obtain ⟨entry, here, n, body, valid, params, locals, results, path⟩ := cert
-  obtain ⟨off, atEntry, _, fits, frame, reject⟩ := image_frame image same lookup
-  have eq : off = entry := Option.some.inj (atEntry.symm.trans here)
-  subst entry
+  obtain ⟨reject, stop, size, space, checks, frame, mapped⟩ :=
+    linkedFrame image same lookup here valid
   refine ⟨_, here, reject, ?_⟩
-  simp only [checkFlow, here, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq,
-    ByteArray.data_extract, Array.toList_extract, List.extract_eq_take_drop,
-    Nat.add_sub_cancel_left] at valid
-  obtain ⟨⟨⟨⟨⟨stop, size⟩, space⟩, get⟩, put⟩, bytes⟩ := valid
-  have within : off+38 + (argumentsBytes fn.numParams ++
-      (body ++ Copy.normalBytes fn.numParams)).length ≤ text.size := by
-    have extent : exitAt fn.numParams body = 38 + (15*fn.numParams + body.length + 39) := rfl
-    have normal : (Copy.normalBytes fn.numParams).length = 19 := rfl
-    simp only [List.length_append, Copy.argLength, normal]
-    omega
-  rw [same, e.sliceBytes _ _ (off+38) _ within, ← Nat.add_assoc pos off 38] at bytes
-  have mapped : e.codeSlice (pos+off+38) (Copy.window fn.numParams body).length =
-      Copy.window fn.numParams body := by
-    unfold Disk.codeSlice Copy.window
-    simp only [List.length_append, List.length_map] at bytes ⊢
-    rw [bytes, List.map_append, List.map_append]
-  rw [← stop, show off + (exitAt fn.numParams body + 21) - 21 =
-    off + exitAt fn.numParams body by omega, ← Nat.add_assoc] at frame
   dsimp only
   rw [← stop, Nat.add_sub_cancel_left, size]
   intro α host st fuel args y source X a v base count sp bp low p q balance caller scratch
     setup reserve below depth vec policy paid room existsSlot
-  have complete : Control.Finish m ⟨text, entries⟩ e pos off fn.numParams n body
+  have complete : Control.Finish m ⟨text, entries⟩ e pos entry fn.numParams n body
       (Control.sites fn) (Copy.placed scratch args fn.numParams) y :=
     Control.Motion.finish (scratch := scratch) (path image same)
       lookup params locals results source
-  exact complete.invoke frame mapped ⟨get, put⟩ space setup reserve (by omega) depth vec policy
+  exact complete.invoke frame mapped checks space setup reserve (by omega) depth vec policy
     paid room existsSlot
 
 #print axioms movingCalls

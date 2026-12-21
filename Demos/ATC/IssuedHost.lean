@@ -2,7 +2,7 @@ module
 
 public import Demos.ATC.IssuedWords
 public import Demos.ATC.IssuedUncertain
-public import Demos.ATC.Shared
+public import Demos.ATC.SharedHost
 
 @[expose] public section
 
@@ -13,20 +13,33 @@ state word 0.  The strip test folds `strip` over every slot from the accumulator
 
 The host follows these rules.
 
+* Storage: the table starts empty, the host serializes its calls, and the stored words change
+  only through the saves below.
 * Binding: a new movement gets a fresh key, bound once to the airport, strip, point, aircraft,
   and issuer words of its movement.  Every later observation of that movement carries the same
   six words.  A key never names another movement.
 * Order: the host passes the observations of each visit in the order in which they occurred.
   Before it runs the strip test for a decision, it passes every observation that occurred
-  before the decision, and none that occurred after it.  The issue of a movement that the
-  decision concerns occurs after the decision and follows it, even on a refusal.
+  before the decision, and none that occurred after it.  An issue transmitted after a decision
+  follows that decision, also after a refusal.  An issue transmitted before a decision
+  precedes it and holds the strip for that decision.
+* Requests: for every request the host calls the shared export with its stored words.  For a
+  new grant it also runs the strip test over every slot, and for any other request it runs
+  none, so the test never blocks a release or a completion report.  Its reply is `guarded` of
+  the authority's reply and the verdict.  It saves the shared export's results unless the
+  request is a new grant with a nonzero verdict, which leaves the authority's words as they
+  were.
 * Deduplication: each observation has an identity at its source, and the host passes it once.
   An immediate repeat of the last observation of a visit changes nothing (`observe_twice`),
   so a retry before any other observation of that visit is harmless.  A later repeat is a new
   event: a repeated issue opens a resolved duty again, and a repeated report can complete a
   sequence that a later issue began, so the host drops repeats by identity.
-* Errors: code 1 (tag above 10) and code 2 (invalid state word) save nothing, and the host
-  resolves the cause before the next decision on that strip. -/
+* Errors: code 1 means a tag outside the order of `Fact`.  The host saves nothing, passes no
+  later observation of that visit, and grants nothing on its strip until it passes the same
+  observation with a tag of at most 10.  Code 2 means an invalid stored state word.  The host
+  rebuilds that slot by passing the visit's retained observations to `observe` from word 0.
+  Until then every strip test returns 2, which refuses every grant, and the host reports the
+  storage error apart from the reply `outstanding`. -/
 
 namespace Demos.ATC.Issued
 
@@ -381,55 +394,111 @@ theorem answer_fold {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
       Authority.answer c (execute c xs).book q = .ok ∧ Slots.fold t airport runway = 0 := by
   rw [answer_ok_iff, fold_blocked c xs rep grant]
 
-/-- The browser host's order for a new grant: the strip test first, and the authority only on
-verdict 0. -/
-def prospective (verdict : UInt64) (authority : Authority.Reply) : Reply :=
-  if verdict = 0 then
-    match authority with
-    | .ok => .ok
-    | .refused d => .refused d
-    | .conflict => .conflict
-  else .outstanding
+/-- The host's reply: the authority's refusal or conflict first, then `outstanding` for a
+verdict other than 0. -/
+def guarded (authority : Authority.Reply) (verdict : UInt64) : Reply :=
+  match authority with
+  | .refused d => .refused d
+  | .conflict => .conflict
+  | .ok => if verdict = 0 then .ok else .outstanding
 
-theorem prospective_ok (verdict : UInt64) (authority : Authority.Reply) :
-    prospective verdict authority = .ok ↔ verdict = 0 ∧ authority = .ok := by
-  unfold prospective
-  split
-  · cases authority <;> simp_all
-  · simp_all
-
-/-- The prospective order commits exactly the grants that `Demos.ATC.Issued.answer` accepts,
-and both are `Demos.ATC.Authority.Allows` on the forwarded requests with no open duty on the
-strip. -/
-theorem prospective_iff {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
+/-- For a grant, the reply from the authority's answer and the strip test of represented words
+is the joint answer. -/
+theorem guarded_grant {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
     (xs : List (Input ι UInt64)) {t : Slots} (rep : Slots.Represents t (events xs))
     {q : Authority.Request ι} {airport runway : UInt64} {u : Authority.Owner ι}
     (grant : q.change c = .grant (runwayOf airport runway) u) :
-    (prospective (Slots.fold t airport runway) (Authority.answer c (execute c xs).book q) = .ok ↔
-      answer c (execute c xs) q = .ok) ∧
-    (answer c (execute c xs) q = .ok ↔
-      Authority.Allows c (Authority.ledger c (forwarded c xs)) q ∧
-        ¬ Occupied (events xs) (runwayOf airport runway)) := by
-  refine ⟨?_, ?_⟩
-  · rw [prospective_ok, answer_fold c xs rep grant, and_comm]
-  · rw [answer_iff, grant]
-    rfl
+    guarded (Authority.answer c (execute c xs).book q) (Slots.fold t airport runway) =
+      answer c (execute c xs) q := by
+  have same := fold_blocked c xs rep grant
+  unfold guarded answer
+  cases Authority.answer c (execute c xs).book q with
+  | refused d => rfl
+  | conflict => rfl
+  | ok =>
+    by_cases zero : Slots.fold t airport runway = 0
+    · simp [zero, same.mp zero]
+    · have held : blocked c (execute c xs).table q = true := by
+        simpa using mt same.mpr zero
+      simp [zero, held]
+
+/-- For any other request, the reply with verdict 0 is the joint answer. -/
+theorem guarded_nongrant {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
+    (xs : List (Input ι UInt64)) {q : Authority.Request ι}
+    (none : ∀ r u, q.change c ≠ .grant r u) :
+    guarded (Authority.answer c (execute c xs).book q) 0 = answer c (execute c xs) q := by
+  have free : blocked c (execute c xs).table q = false := by
+    unfold blocked
+    cases eq : q.change c with
+    | grant r u => exact absurd eq (none r u)
+    | _ => rfl
+  unfold guarded answer
+  cases Authority.answer c (execute c xs).book q <;> simp [free]
+
+/-- The host saves the shared export's results exactly for the requests that the joint stream
+forwards to the authority. -/
+theorem forwarded_fold {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
+    (xs : List (Input ι UInt64)) {t : Slots} (rep : Slots.Represents t (events xs))
+    {q : Authority.Request ι} {airport runway : UInt64} {u : Authority.Owner ι}
+    (grant : q.change c = .grant (runwayOf airport runway) u) :
+    forwarded c (xs ++ [.request q]) =
+      if Slots.fold t airport runway = 0 then forwarded c xs ++ [q] else forwarded c xs := by
+  rw [forwarded_concat]
+  simp only [grant, rep.verdict]
+  by_cases o : Occupied (events xs) (runwayOf airport runway)
+  · simp [o, Blocks]
+  · simp [o, Blocks]
+
+theorem forwarded_nongrant {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
+    (xs : List (Input ι UInt64)) {q : Authority.Request ι}
+    (none : ∀ r u, q.change c ≠ .grant r u) :
+    forwarded c (xs ++ [.request q]) = forwarded c xs ++ [q] := by
+  rw [forwarded_concat]
+  simp only
+  cases eq : q.change c with
+  | grant r u => exact absurd eq (none r u)
+  | keep => simp [Blocks]
+  | release r u => simp [Blocks]
 
 /-- With the reply word of the shared export, whose theorem states `Demos.ATC.Shared.Agrees`
-for the represented book, the host's grant succeeds exactly when the joint answer is ok. -/
+for the represented book, the host commits a grant exactly when the joint answer is ok, and
+the joint answer is `outstanding` exactly when the shared export accepts and the strip test
+is not 0. -/
 theorem shared_fold (c : Authority.Setup UInt64) (xs : List (Input UInt64 UInt64))
     {t : Slots} (rep : Slots.Represents t (events xs)) {q : Authority.Request UInt64}
     {airport runway : UInt64} {u : Authority.Owner UInt64}
     (grant : q.change c = .grant (runwayOf airport runway) u)
     {out : UInt64 × UInt64 × Shared.Slot} (agrees : Shared.Agrees c (execute c xs).book q out) :
-    (Slots.fold t airport runway = 0 ∧ out.2.1 = Shared.answerCode q.message .ok) ↔
-      answer c (execute c xs) q = .ok := by
-  rw [agrees.reply, Shared.answerCode_ok, answer_fold c xs rep grant, and_comm]
+    ((Slots.fold t airport runway = 0 ∧ out.2.1 = Shared.answerCode q.message .ok) ↔
+      answer c (execute c xs) q = .ok) ∧
+    ((Slots.fold t airport runway ≠ 0 ∧ out.2.1 = Shared.answerCode q.message .ok) ↔
+      answer c (execute c xs) q = .outstanding) := by
+  rw [agrees.reply, Shared.answerCode_ok, ← guarded_grant c xs rep grant]
+  unfold guarded
+  cases Authority.answer c (execute c xs).book q with
+  | refused d => simp
+  | conflict => simp
+  | ok =>
+    by_cases zero : Slots.fold t airport runway = 0 <;> simp [zero]
+
+/-- Shared storage that represents the authority's run over the saved requests represents the
+joint book and accounts for the authority's ledger. -/
+theorem shared_book (c : Authority.Setup UInt64) (xs : List (Input UInt64 UInt64))
+    {m : Shared.Storage} (saved : m.Represents (Authority.execute c (forwarded c xs))) :
+    m.Represents (execute c xs).book ∧ m.AccountsFor c (forwarded c xs) :=
+  ⟨by rw [execute_book]; exact saved, saved.accountsFor⟩
+
+/-- The order of the slots does not change the strip test. -/
+theorem fold_perm {t₁ t₂ : Slots} (p : t₁.Perm t₂) (airport runway : UInt64) :
+    Slots.fold t₁ airport runway = Slots.fold t₂ airport runway := by
+  rw [fold_eq, fold_eq]
+  simp only [p.mem_iff]
 
 /-! Possible histories. -/
 
 /-- The strip test on each possible table, combined with the authority's answer at the same
-book, decides `Demos.ATC.Issued.judge` for a grant on the runway of the words. -/
+book, decides `Demos.ATC.Issued.judge` for a grant on the runway of the words.  A branch's
+history drops its observations with tags above 10, so `fits` must reject such a branch. -/
 theorem judge_fold {ι : Type} [DecidableEq ι] (c : Authority.Setup ι) (book : Authority.Book ι)
     (fits : List (Event UInt64) → Bool) (branches : List (List (Binding × UInt64)))
     {q : Authority.Request ι} {airport runway : UInt64} {u : Authority.Owner ι}

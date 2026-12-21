@@ -127,6 +127,8 @@ The [word encoding](IssuedWords.lean) uses an unsigned 64-bit word per visit, in
 
 Fact numbers 0 through 10 follow the order in [the event type](IssuedSpec.lean).  The host calls `observe` for every observation, including an entry with no recorded issuance.  For a grant it folds `strip` over every visit in each possible history and requires the authority's approval and a zero result in every history.  The [host proof](IssuedHost.lean) relates the fold to the history, including the case of several possible histories.
 
+The host saves a grant only if both checks pass.  `guarded_grant` preserves the authority's specific refusal when both checks fail.  `shared_book` relates the stored words to the saved requests.  `fold_perm` permits iteration in storage order.  A malformed word anywhere in a table invalidates the strip test, including a word for another airport.
+
 The [stop decision](IssuedStop.lean) uses the outputs of `unresolved` on both sides of the same stop report.  The [export proofs](IssuedExport.lean) cover all four calls, their signatures, and the issued-movement series of observations, queries, and grant checks.  The [file proof](IssuedFile.lean) connects the module to `atcIssued.wasm`.  The caller applies the authority's slot update and the stop decision to the right strip.  The series proof uses the original book operations.  `onStop` and `next_grant` cover the separate stop update and its effect on the next request.
 
 ## Native comparison

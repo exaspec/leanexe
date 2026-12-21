@@ -115,6 +115,14 @@ def Behavior (mod : Wasm.Module) : Prop :=
       (word = 2 ↔ valid state = false) ∧
       (valid state = true → (word = 1 ↔ (unpack state).unresolved = true) ∧
         (word = 0 ↔ (unpack state).unresolved = false))) ∧
+    (∀ acc airport runway slotAirport slotRunway state,
+      Answers mod env store 12 [acc, airport, runway, slotAirport, slotRunway, state] fun res =>
+        ∃ word, res = [word] ∧
+          (∀ k, word ≤ k ↔
+            acc ≤ k ∧ slotCode airport runway slotAirport slotRunway state ≤ k) ∧
+          (slotCode airport runway slotAirport slotRunway state = 2 ↔ valid state = false) ∧
+          (slotCode airport runway slotAirport slotRunway state = 1 ↔ valid state = true ∧
+            slotAirport = airport ∧ slotRunway = runway ∧ (unpack state).unresolved = true)) ∧
     (∀ (t : Slots) (airport runway : UInt64),
       Folds mod env store airport runway 0 t
         (if ∃ s ∈ t, valid s.state = false then 2
@@ -134,12 +142,16 @@ def Behavior (mod : Wasm.Module) : Prop :=
 
 theorem behavior : Behavior compiled.module := by
   intro env store
-  refine ⟨fun state tag => ?_, fun state => ?_, fun t airport runway => ?_,
-    fun v h tag low => ?_, fun v h => ?_, fun s v h x stored => ?_⟩
+  refine ⟨fun state tag => ?_, fun state => ?_, fun acc airport runway sa sr state => ?_,
+    fun t airport runway => ?_, fun v h tag low => ?_, fun v h => ?_, fun s v h x stored => ?_⟩
   · refine answers_of (call_observe env store state tag) ⟨_, _, rfl, ?_⟩
     exact observe_spec state tag
   · refine answers_of (call_unresolved env store state) ⟨_, rfl, ?_⟩
     exact unresolved_spec state
+  · refine answers_of (call_strip env store acc airport runway sa sr state) ⟨_, rfl, ?_, ?_, ?_⟩
+    · exact fun k => strip_le_iff acc airport runway sa sr state k
+    · exact (slotCode_spec airport runway sa sr state).1
+    · exact (slotCode_spec airport runway sa sr state).2.1
   · have f := folds env store airport runway t 0
     rw [← Slots.fold, fold_eq] at f
     exact f
@@ -168,8 +180,9 @@ def Command.Bound {ι : Type} (c : Authority.Setup ι) : Command ι → Prop
 /-- Each call reads the words that the earlier calls left.  The joint stream `xs` holds the
 requests and the events of the observations so far.  Observations call `observe` and save
 the result for code 0.  A query calls `unresolved`.  A grant runs the strip test over the
-whole table, and the prospective order then commits exactly the grants that the joint answer
-accepts.  At the end the words represent the slot table of the evidence. -/
+whole table, the reply `guarded` of the authority's answer and the verdict is the joint
+answer, and the host saves the shared export's results exactly for the requests that the
+joint stream forwards.  At the end the words represent the slot table of the evidence. -/
 def Calls {ι : Type} [DecidableEq ι] (mod : Wasm.Module) (env : HostEnv Unit)
     (store : Store Unit) (c : Authority.Setup ι) :
     Slots → List (Input ι UInt64) → List (Command ι) → Prop
@@ -188,14 +201,18 @@ def Calls {ι : Type} [DecidableEq ι] (mod : Wasm.Module) (env : HostEnv Unit)
     (∀ r u, q.change c = .grant r u →
       Folds mod env store airport runway 0 t
           (if Occupied (events xs) (runwayOf airport runway) then 1 else 0) ∧
-        (prospective (if Occupied (events xs) (runwayOf airport runway) then 1 else 0)
-            (Authority.answer c (execute c xs).book q) = .ok ↔
-          answer c (execute c xs) q = .ok) ∧
+        guarded (Authority.answer c (execute c xs).book q)
+            (if Occupied (events xs) (runwayOf airport runway) then 1 else 0) =
+          answer c (execute c xs) q ∧
         (answer c (execute c xs) q = .ok ↔
           Authority.Allows c (Authority.ledger c (forwarded c xs)) q ∧
-            ¬ Occupied (events xs) (runwayOf airport runway))) ∧
+            ¬ Occupied (events xs) (runwayOf airport runway)) ∧
+        forwarded c (xs ++ [.request q]) =
+          if Occupied (events xs) (runwayOf airport runway) then forwarded c xs
+          else forwarded c xs ++ [q]) ∧
       ((∀ r u, q.change c ≠ .grant r u) →
-        (answer c (execute c xs) q = .ok ↔ Authority.answer c (execute c xs).book q = .ok)) ∧
+        guarded (Authority.answer c (execute c xs).book q) 0 = answer c (execute c xs) q ∧
+          forwarded c (xs ++ [.request q]) = forwarded c xs ++ [q]) ∧
       Calls mod env store c t (xs ++ [.request q]) rest
 
 theorem calls_from {ι : Type} [DecidableEq ι] (env : HostEnv Unit) (store : Store Unit)
@@ -225,14 +242,20 @@ theorem calls_from {ι : Type} [DecidableEq ι] (env : HostEnv Unit) (store : St
       rw [word] at call
       exact call
     | request q airport runway =>
-      refine ⟨fun r u grant => ?_, fun none => nongrant_iff c _ none, ?_⟩
+      refine ⟨fun r u grant => ?_,
+        fun none => ⟨guarded_nongrant c xs none, forwarded_nongrant c xs none⟩, ?_⟩
       · have strip_ := bound _ (.head _) r u grant
         subst strip_
         have f := folds env store airport runway t 0
         rw [← Slots.fold, rep.verdict] at f
-        refine ⟨f, ?_⟩
-        rw [← rep.verdict]
-        exact prospective_iff c xs rep grant
+        have reply := guarded_grant c xs rep grant
+        have saved := forwarded_fold c xs rep grant
+        rw [rep.verdict] at reply saved
+        refine ⟨f, reply, ?_, ?_⟩
+        · rw [answer_iff, grant]
+          rfl
+        · rw [saved]
+          by_cases o : Occupied (events xs) (runwayOf airport runway) <;> simp [o]
       · apply ih _ _ _ later
         rw [request_events]
         exact rep

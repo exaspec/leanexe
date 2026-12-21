@@ -181,4 +181,6 @@ run_cmd do
 #print axioms Demos.ATC.Issued.valid_iff
 #print axioms Demos.ATC.Issued.Slots.Represents.verdict
 #print axioms Demos.ATC.Issued.shared_fold
+#print axioms Demos.ATC.Issued.shared_book
+#print axioms Demos.ATC.Issued.fold_perm
 #print axioms Demos.ATC.Issued.judge_fold

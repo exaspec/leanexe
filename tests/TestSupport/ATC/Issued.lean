@@ -85,8 +85,8 @@ def Host.check (h : Host) (airport runway intended : UInt64) : IO Unit := do
   require (verdict == intended) s!"runway {airport}/{runway}: verdict {verdict}, intended {intended}"
 
 /-- A request to the shared authority of the fixture, with the words of its grant's strip.
-The prospective order must commit exactly when the joint answer accepts, and its reply must
-be the intended one. -/
+The reply `guarded` of the authority's answer and the strip test must be the joint answer of
+`Demos.ATC.Issued.answer` and the intended reply. -/
 def Host.request (h : Host) (q : Authority.Request Nat) (airport runway : UInt64)
     (intended : Reply) : IO Host := do
   let c := Cases.setup
@@ -96,10 +96,10 @@ def Host.request (h : Host) (q : Authority.Request Nat) (airport runway : UInt64
     | .grant r _ => do
       require (r == runwayOf airport runway) s!"request words {airport}/{runway} name another strip"
       let verdict ← h.verdict airport runway
-      pure (prospective verdict authority)
-    | _ => pure (prospective 0 authority)
-  require ((reply == .ok) == (answer c joint q == .ok))
-    s!"request on {airport}/{runway}: prospective {repr reply}, joint {repr (answer c joint q)}"
+      pure (guarded authority verdict)
+    | _ => pure (guarded authority 0)
+  require (reply == answer c joint q)
+    s!"request on {airport}/{runway}: guarded {repr reply}, joint {repr (answer c joint q)}"
   require (reply == intended) s!"request on {airport}/{runway}: reply {repr reply}"
   return { h with stream := h.stream ++ [.request q] }
 
@@ -213,13 +213,18 @@ def scenarios : IO Unit := do
   h.check 1 1 1
   h.query visit2 0
 
-/-- The joint stream with the fixture's authority: an endorsable crossing by Local 1 waits for
-Local 2's movement on the same strip, and the issue of the endorsed crossing, recorded after
-the decision, holds the strip against another episode's reservation. -/
+/-- The joint stream with the fixture's authority.  A proposal before approval is refused on a
+free strip.  An endorsable crossing by Local 1 waits for Local 2's movement on the same strip.
+The issue of the endorsed crossing, recorded after the decision, holds the strip: the
+authority's own owner answers first, and after the authority's completion report releases its
+owner, the open visit still refuses a reservation until the evidence resolves it. -/
 def joint : IO Unit := do
   let approve : Authority.Request Nat := ⟨0, .observe (.verbalCross Cases.plan1)⟩
   let pass : Authority.Request Nat := ⟨0, .observe (.passed Cases.lead1 Cases.crossing1.point)⟩
+  let cleared : Authority.Request Nat := ⟨0, .observe (.clear Cases.crossing1)⟩
+  let report : Authority.Request Nat := ⟨0, .propose .reportComplete⟩
   let mut h := Host.empty
+  h ← h.request Cases.propose 1 1 (.refused .missingApproval)
   h ← h.request approve 1 1 .ok
   h ← h.request pass 1 1 .ok
   h ← h.observe visit2 issued
@@ -227,11 +232,14 @@ def joint : IO Unit := do
   h ← observeAll h [(visit2, clear), (visit2, completionReport)]
   h ← h.request Cases.propose 1 1 .ok
   h ← h.observe visit1 issued
+  h ← h.request Cases.reserve 1 1 .conflict
+  h ← h.request cleared 1 1 .ok
+  h ← h.request report 1 1 .ok
   h ← h.request Cases.reserve 1 1 .outstanding
-  h ← h.observe visit3 issued
-  h ← h.request Cases.reserve2 1 2 .outstanding
   h ← observeAll h [(visit1, clear), (visit1, completionReport)]
-  discard <| h.request Cases.reserve 1 1 .conflict
+  h ← h.request Cases.reserve 1 1 .ok
+  h ← h.observe visit3 issued
+  discard <| h.request Cases.reserve2 1 2 .outstanding
 
 /-! Raw words. -/
 
@@ -253,6 +261,16 @@ def historyOf? (w : UInt64) : IO (List (Event UInt64)) := do
 
 def tags : List UInt64 := (List.range 13).map Nat.toUInt64 ++ [255, top]
 
+/-- The flags that the meanings of `Demos.ATC.Issued.Represents` give to a history. -/
+def meaning (v : Visit UInt64) (h : List (Event UInt64)) : Flags :=
+  let rest := since v h
+  ⟨decide (∃ x ∈ h, Opening v x), decide (Event.mk v .entered ∈ h),
+    decide (Event.mk v .clear ∈ rest), decide (Cleared v rest),
+    decide (Event.mk v .cancel ∈ rest),
+    decide (List.Sublist [⟨v, .cancel⟩, ⟨v, .acknowledge⟩] rest),
+    decide (List.Sublist [⟨v, .cancel⟩, ⟨v, .acknowledge⟩, ⟨v, .stopShort⟩] rest),
+    decide (StoppedShort v rest)⟩
+
 def invalidWords : List UInt64 := [256, 257, 4095, 2 ^ 32, 2 ^ 63, top]
 
 def sweepObserve : IO Unit := do
@@ -267,6 +285,8 @@ def sweepObserve : IO Unit := do
           let after := h ++ [⟨sample, factOf tag⟩]
           require (out.2 == 0 && unresolved out.1 == indicator (Open after sample))
             s!"state {w} tag {tag}: {repr out}"
+          require (unpack out.1 == meaning sample after && out.1 == pack (meaning sample after))
+            s!"state {w} tag {tag}: flags {repr (unpack out.1)} differ from their meanings"
         else
           require (out == (w, 1)) s!"state {w} tag {tag}: {repr out}"
       else
@@ -318,6 +338,30 @@ def stops : IO Unit := do
     require (result == expected) s!"stop report for {k} with owner {owner}"
     IO.println s!"atcIssued|closeStop|i64|{args [k, a, b, tag, owner, ac, op]}|{result}|0|0"
 
+/-- Tables with an invalid state word on another strip or airport: the strip test returns 2
+for every runway. -/
+def sweepTables : IO Unit := do
+  let resolved := pack (meaning sample [⟨sample, .issued⟩, ⟨sample, .clear⟩,
+    ⟨sample, .completionReport⟩])
+  let held := pack (meaning sample [⟨sample, .issued⟩])
+  let tables : List Slots :=
+    [[⟨visit1, resolved⟩, ⟨visit3, 2⟩], [⟨visit5, 256⟩, ⟨visit1, held⟩],
+      [⟨visit3, held⟩, ⟨visit5, held⟩, ⟨visit1, resolved⟩], [⟨visitTop, top⟩],
+      [⟨visit3, held⟩, ⟨visit5, held⟩], []]
+  for t in tables do
+    for (airport, runway) in [((1 : UInt64), (1 : UInt64)), (1, 2), (2, 1), (top, top)] do
+      let mut acc : UInt64 := 0
+      for s in t do
+        let next := strip acc airport runway s.binding.airport s.binding.strip s.state
+        IO.println (stripLine acc airport runway s.binding.airport s.binding.strip s.state next)
+        acc := next
+      let expected : UInt64 :=
+        if t.any (fun s => !wellFormed s.state) then 2
+        else if t.any (fun s => s.binding.airport == airport && s.binding.strip == runway &&
+          s.state == held) then 1
+        else 0
+      require (acc == expected) s!"table {repr t} on {airport}/{runway}: {acc}, expected {expected}"
+
 def cases : IO Unit := do
   stops
   scenarios
@@ -325,5 +369,6 @@ def cases : IO Unit := do
   sweepObserve
   sweepUnresolved
   sweepStrip
+  sweepTables
 
 end TestSupport.ATC.Issued

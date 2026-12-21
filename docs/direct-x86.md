@@ -612,6 +612,17 @@ and the effects through the first rejected entry.
 native execution.  Its result includes the final store, the returned
 values, and a proof that the call makes no host requests.
 
+[Program.master](../x86/DirectX86/MasterCall.lean) uses an export's
+[master theorem](../Verified/Master.lean) for any closed module.
+[Lookup by name](../x86/DirectX86/MasterLookup.lean) uses the uniqueness
+of all exported names to recover the function index and native entry.
+The argument values must match the function signature, and the
+initial store must satisfy the ABI and heap requirements.  With enough
+stack, the call satisfies the specified relation, preserves the ready
+heap and the regions apart from moved arguments, and respects the
+allocation bound.  The same statement gives status 4 and the store
+at rejection for each smaller stack budget.
+
 [The compiler reduction](../x86/DirectX86/FromBodies.lean) requires
 proofs of function entry, execution of straight-line operations, and
 result transfer.  [The case split](../x86/DirectX86/BodyCases.lean)
@@ -2630,6 +2641,14 @@ and ELF writers. The kernel compares every other byte, including globals,
 active data, signatures, imports, exports, alignment, symbols and section
 headers. It also checks the resulting text and descriptor against the
 linked symbols.
+
+For an object smaller than 2⁶⁴ bytes,
+[the section table proof](../x86/DirectX86/ElfTable.lean) reads the
+offset of the section table at byte 40.  The first two section
+headers after the null header give the position and size of the text and the descriptor.
+[Preserved.payloads](../x86/DirectX86/ElfPayloads.lean) then recovers
+both byte sequences in the linked executable from object equality
+and preservation of the two sections.
 
 For the integer sum, [the image proof](../x86/DirectX86/SumImage.lean)
 also checks the compiler's output against all 97,436 bytes of text and

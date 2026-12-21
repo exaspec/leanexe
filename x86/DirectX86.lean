@@ -56,9 +56,11 @@ public import DirectX86.PieceStore
 public import DirectX86.LoadRule
 public import DirectX86.StoreRule
 public import DirectX86.LinkedImage
+public import DirectX86.ElfPayloads
 public import DirectX86.TotalCall
 public import DirectX86.InfoLinked
 public import DirectX86.ClosedRun
+public import DirectX86.MasterCall
 public import DirectX86.TickExports
 public import DirectX86.InfoResult
 public import DirectX86.StaticDepth

@@ -1,5 +1,6 @@
 import DirectX86.StateImage
 import DirectX86.StateRepeat
+import DirectX86.StateSimulation
 import DirectX86.LinkedImage
 
 set_option Elab.async false
@@ -77,6 +78,11 @@ theorem insufficient
       (Returned sample installed X (nullSite s) h x (counter st old rest) 4 []) [] x :=
   installed_entries.reject start rip short
 
+theorem counter_definitions :
+    DefinedCorrect sample installed 12 trap ∧ DefinedCorrect sample installed 3 touch :=
+  installed_entries.definitions
+
+#print axioms counter_definitions
 #print axioms installed_entries
 #print axioms observe77
 #print axioms insufficient

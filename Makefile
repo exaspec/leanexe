@@ -1774,7 +1774,8 @@ x86-state:
 .PHONY: x86-state-proof
 x86-state-proof: x86-state
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ImageProof DirectX86.PackedImage DirectX86.LinkedImage DirectX86.StateRepeat LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ImageProof DirectX86.PackedImage \
+		DirectX86.LinkedImage DirectX86.StateRepeat DirectX86.StateSimulation LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateObject.olean x86/DirectX86/StateObject.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateImage.olean x86/DirectX86/StateImage.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateRun.olean x86/DirectX86/StateRun.lean

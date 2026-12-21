@@ -83,7 +83,7 @@ theorem Handles.transfers {m : Module} {i : Nat} {bytes : List Byte}
   rw [ite_eq_right nonnull] at run
   refine run.mono fun b w done => ?_
   simp only [Result, ite_eq_right nonnull] at done
-  obtain ⟨rfl, toHost, gpr⟩ := done
+  obtain ⟨rfl, _, toHost, gpr⟩ := done
   have index : (b.gpr.get .rdx).toNat = i := by
     simp [gpr, Table.get_set, Bits.ofNat]
     omega

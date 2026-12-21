@@ -100,7 +100,7 @@ cases the kernel state, trace and memory are unchanged. -/
 def Result (idx : Nat) (before : IntRegs) (initial : MachineView) (fn target : U64)
     (after : IntRegs) (final : MachineView) : Prop :=
   let args := before.gpr.set .rdx (Bits.ofNat 64 idx)
-  final = initial ∧
+  final = initial ∧ after.flags.df = before.flags.df ∧
     if fn = 0 then
       after.rip = target ∧
       after.gpr = (args.set .rax 5).set .rsp (before.gpr.get .rsp + 8)
@@ -121,6 +121,17 @@ def Handles (idx : Nat) (code : List Byte) : Prop :=
       PointsTo v.kernel.space X.footprint v.mem .read (a.gpr.get .rsp).toNat target.toBytes ∧
       target.toNat < 2 ^ 47) →
     Reaches X (Result idx a v fn target) ((if fn = 0 then 2 else 1) + 4) a v
+
+theorem testDF {s : WpEnv} {a : IntRegs} {x : InstrState}
+    {Q : IntRegs → Contents → Prop} {g : Gpr}
+    (k : ∀ f : Flags, f.zf = (a.gpr.get g == 0#64) → f.df = a.flags.df →
+      Q { a with flags := f } x.mem) : s.Computes (User.testSelf g) a x Q := by
+  rintro r _ rfl
+  rw [← BitVec.and_self (x := Table.get _ g)] at k
+  refine ⟨trivial, fun free _ => ?_⟩
+  cases free
+  · refine ⟨rfl, _, rfl, k _ ?_ ?_⟩ <;> rfl
+  · refine ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _ ?_ ?_⟩⟩ <;> rfl
 
 theorem handles {idx : Nat} {bytes : List Byte} (ok : Native.dispatchOK idx bytes = true) :
     Handles idx bytes := by
@@ -146,7 +157,7 @@ theorem handles {idx : Nat} {bytes : List Byte} (ok : Native.dispatchOK idx byte
   rw [extend]
   refine next code room load rfl fun _ _ _ plain restarts =>
     loadCallback plain restarts slotEq (by omega) (by omega) held ?_
-  refine next code room test rfl fun _ _ _ _ _ => .testSelf fun f z _ _ => ?_
+  refine next code room test rfl fun _ _ _ _ _ => testDF fun f z df => ?_
   change f.zf = (((a.gpr.set .rdx _).set .rax fn).get .rax == 0#64) at z
   rw [Table.get_set_self] at z
   refine next code room jump rfl fun _ _ _ _ _ => .jcc destLow (fun yes => ?_) fun no => ?_
@@ -159,7 +170,7 @@ theorem handles {idx : Nat} {bytes : List Byte} (ok : Native.dispatchOK idx byte
     · simp [IntRegs.set, Table.get_set]
     · rw [Reaches]
       unfold Result
-      refine ⟨rfl, ?_⟩
+      refine ⟨rfl, df, ?_⟩
       rw [ite_eq_left missing]
       exact ⟨rfl, by simp [IntRegs.set, Table.set_set]⟩
   · have present : fn ≠ 0 := by
@@ -171,7 +182,7 @@ theorem handles {idx : Nat} {bytes : List Byte} (ok : Native.dispatchOK idx byte
     · simpa [IntRegs.set, Table.get_set] using valid
     · rw [Reaches]
       unfold Result
-      refine ⟨rfl, ?_⟩
+      refine ⟨rfl, df, ?_⟩
       rw [ite_eq_right present]
       exact ⟨by simp [IntRegs.set, Table.get_set], rfl⟩
 

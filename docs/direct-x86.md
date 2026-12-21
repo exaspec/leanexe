@@ -317,6 +317,17 @@ that successful compilation uses the decoded module and that the whole
 text passed to the ELF writer partitions into instructions accepted by
 Rattle's strict decoder. This is a decoding guarantee. Semantic proofs
 cover the instruction sequences and examples described below.
+
+[The execution goal](../x86/DirectX86/ExecutionGoal.lean) relates the
+Talos call, its ordered host requests, and the native execution from the
+installed entry.  [The import proof](../x86/DirectX86/ImportRun.lean)
+covers every imported entry of a successfully compiled module.  The
+caller supplies typed arguments and a resolved, responsive host.  The
+stub dispatches one request at zero stack charge.  The host must admit
+a reply, and the continuation must hold for every permitted reply.
+[The reduction to definitions](../x86/DirectX86/Defined.lean) leaves
+`DefinedCorrect` open for arbitrary emitted bodies.
+
 [Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
 decoded instructions occupy exactly the slice starting at offset 64 of
 the returned object, up to the length of the generated code. Its layout
@@ -2149,6 +2160,12 @@ and returns 77 in its single result slot.  Both calls restore the budget.
 sets RIP, RSP, RDI, and RSI for the second call and reuses the returned
 memory.  This models the caller's actions.  The proof assumes the ABI
 state and code mapping at the first entry.
+
+`counter_definitions` proves `DefinedCorrect` for both counter functions
+at every prepared call with the required host and ABI state.  The
+[simulation proof](../x86/DirectX86/StateSimulation.lean) quantifies
+over the initial counter, the argument of `touch`, the stack budget,
+and the interpreter fuel.
 
 With 32 to 47 bytes the first call changes the counter and the second
 returns status 4.  Below 32 bytes, `insufficient` proves status 4 and

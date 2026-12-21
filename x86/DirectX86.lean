@@ -17,6 +17,7 @@ public import DirectX86.BodyExit
 public import DirectX86.WordDF
 public import DirectX86.UpdateCall
 public import DirectX86.StateRepeat
+public import DirectX86.StateSimulation
 public import DirectX86.LinkedImage
 public import DirectX86.FrameAdjust
 public import DirectX86.FrameBudget

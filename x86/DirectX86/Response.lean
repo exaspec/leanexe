@@ -95,6 +95,7 @@ def callback (m : Wasm.Module) (im : Native.Image) (X : Setting) (outer : Site) 
   ∃ (s : Site) (f : Wasm.HostFn α), s.code = outer.code ∧ s.instancePtr = outer.instancePtr ∧
     s.stackLow = outer.stackLow ∧ s.stackTop ≤ outer.stackTop ∧
     DispatchAt m im X s h r x f ∧
+    (∃ y, replied m im X s h x (f.invoke r.store r.args) y) ∧
     ∀ y, replied m im X s h x (f.invoke r.store r.args) y → post y
 
 end LeanExe.X86.Execution

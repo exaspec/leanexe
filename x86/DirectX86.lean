@@ -19,7 +19,7 @@ public import DirectX86.UpdateCall
 public import DirectX86.StateRepeat
 public import DirectX86.StateSimulation
 public import DirectX86.RegisterRange
-public import DirectX86.BranchChoice
+public import DirectX86.ControlStep
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
 public import DirectX86.FrameAdjust

@@ -423,6 +423,14 @@ the mapped frame as premises.  The
 [conditional rule](../x86/DirectX86/BranchChoice.lean) reads the low
 32 bits of the condition.  Zero skips the moves and the jump.
 
+[The control stack](../x86/DirectX86/Scopes.lean) relates the emitter's
+labels and operand heights to Talos frames.  A frame records its
+protected operands and continuation.  A loop also records the pass
+that starts at its header.  [The execution rules](../x86/DirectX86/ControlStep.lean)
+match a Talos step to a sequence of Rattle instructions.  When that
+sequence is empty, the size of the remaining program and continuations
+plus the number of open frames decreases.
+
 ### Which call proofs come with an object?
 
 [Object.compiled_contracts](../x86/DirectX86/Backend.lean) starts from

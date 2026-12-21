@@ -282,6 +282,19 @@ lake -R -K leanThreads=1 build Demos.ATC.SignalsExport LeanExe.Pipeline.FileByte
 make file-atcSignals
 ```
 
+## Exclusive taxiway segment
+
+The [segment model](LaneSpec.lean) assumes a complete queue in priority order.  The project assigns the free segment to the first eligible request.  The [word interface](LaneWords.lean) starts closed with state `1 0 0 0` for the closure flag, holder, entry end, and incursion flag.  Each proposal calls `currentBlocker`, then `pickStep` once per request, starting with choice `0 0`.  Each call takes the previous choice.  The caller passes the final choice to `grant`.  Only grant code 0 authorizes entry.
+
+The [call proofs](LaneExport.lean) require the caller to preserve the returned state, supply current facts, identify every movement with a distinct positive word, and report every unauthorized entry.  The caller applies closures, reopenings, verified exits, sightings, and verified clear observations through `event`.  A release requires the holder’s identifier and the far end.  A closure or a clear observation leaves the holder in place.  The [file proof](LaneFile.lean) covers the four exports.
+
+The [progress proof](LaneProgress.lean) assumes the request stays eligible, the segment stays open without incursions, and new requests join behind it.  Served requests leave the queue.  Each holder eventually exits and the caller eventually makes a proposal when the segment is free with an eligible request.  [Examples](LaneCases.lean) include passage, blocked exits, and starvation when a caller keeps placing requests ahead.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.LaneExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcLane
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

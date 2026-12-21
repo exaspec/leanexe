@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.LaneCases
+public import Demos.ATC.LaneWords
 public import Demos.ATC.SignalsProof
 public import Demos.ATC.DepartCases
 public import Demos.ATC.DepartWords
@@ -303,3 +305,15 @@ run_cmd do
 #print axioms Demos.ATC.Signals.stol_exact
 #print axioms Demos.ATC.Signals.lengthReport_exact
 #print axioms Demos.ATC.Signals.tailwind_exact
+#print axioms Demos.ATC.Lane.exclusive
+#print axioms Demos.ATC.Lane.intervening_release
+#print axioms Demos.ATC.Lane.old_release
+#print axioms Demos.ATC.Lane.run_represents
+#print axioms Demos.ATC.Lane.decide_iff
+#print axioms Demos.ATC.Lane.Trace.served_after
+#print axioms Demos.ATC.Lane.Trace.blocked_exit
+#print axioms Demos.ATC.Lane.Trace.held_forever
+#print axioms Demos.ATC.Lane.Cases.old_release_kept
+#print axioms Demos.ATC.Lane.Cases.starve_fails
+#print axioms Demos.ATC.Lane.pickStep_raw
+#print axioms Demos.ATC.Lane.event_raw

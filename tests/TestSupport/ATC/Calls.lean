@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.LaneWords
 import Demos.ATC.Signals
 import Demos.ATC.DepartWords
 import Demos.ATC.Special
@@ -51,6 +52,41 @@ private instance : Apply Depart.Grades where
   run f
     | [] => some [f.fresh, f.separation, f.outstanding, f.reason, f.need, f.safety,
         f.entry, f.authority, f.conflict]
+    | _ => none
+
+private instance [Apply α] : Apply (Lane.Clock → α) where
+  run f
+    | a :: b :: rest => Apply.run (f ⟨a,b⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Lane.StateWords → α) where
+  run f
+    | a :: b :: c :: d :: rest => Apply.run (f ⟨a,b,c,d⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Lane.ChoiceWords → α) where
+  run f
+    | a :: b :: rest => Apply.run (f ⟨a,b⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Lane.RequestWords → α) where
+  run f
+    | a :: b :: c :: d :: e :: g :: h :: i :: rest => Apply.run (f ⟨a,b,c,d,e,g,h,i⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Lane.EventWords → α) where
+  run f
+    | a :: b :: c :: rest => Apply.run (f ⟨a,b,c⟩) rest
+    | _ => none
+
+private instance : Apply (Lane.StateWords × UInt64) where
+  run s
+    | [] => some [s.1.closed, s.1.holder, s.1.side, s.1.intruded, s.2]
+    | _ => none
+
+private instance : Apply (Lane.ChoiceWords × UInt64) where
+  run s
+    | [] => some [s.1.id, s.1.side, s.2]
     | _ => none
 
 private instance [Apply α] : Apply (Shared.Slot → α) where
@@ -191,6 +227,10 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Signals", "stol" => Apply.run Signals.stol
   | "Signals", "lengthReport" => Apply.run Signals.lengthReport
   | "Signals", "tailwind" => Apply.run Signals.tailwind
+  | "Lane", "pickStep" => Apply.run Lane.pickStep
+  | "Lane", "currentBlocker" => Apply.run Lane.currentBlocker
+  | "Lane", "grant" => Apply.run Lane.grant
+  | "Lane", "event" => Apply.run Lane.event
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

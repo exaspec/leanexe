@@ -259,3 +259,4 @@ Demos.ATC.LahsoVerified:Demos.ATC.Lahso.compiled.module:atcLahso
 Demos.ATC.SpecialVerified:Demos.ATC.Special.compiled.module:atcSpecial
 Demos.ATC.DepartVerified:Demos.ATC.Depart.compiled.module:atcDepart
 Demos.ATC.SignalsVerified:Demos.ATC.Signals.compiled.module:atcSignals
+Demos.ATC.LaneVerified:Demos.ATC.Lane.compiled.module:atcLane

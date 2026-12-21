@@ -88,6 +88,14 @@ By the [trip theorem](Itinerary.lean), `mayCross` accepts a visit exactly when t
 
 The original count below omitted imported theorems.  In a Lean module an imported theorem can appear as an axiom constant even though `Lean.collectAxioms` returns the dependencies of its proof.  The [corrected audit](Axioms.lean) checks every visible ATC declaration and requires `run_sound` to occur in the scan.  It rejected an imported theorem whose forbidden dependency lay outside the namespace.  The separate repository walk checks the compiled modules and their dependencies.  The file checks read the emitted bytes during elaboration.
 
+## Verification of the three WebAssembly files
+
+At [the checked revision](https://github.com/exaspec/leanexe/tree/adba70eb442a98ec012de9d9eaf53646e421f44b/Demos/ATC), I ran `LEAN_NUM_THREADS=1 make verification-record WORKERS=6` with Lean 4.36.0 on AArch64.  The full test suite, the import check, and kernel replay of the built project modules passed.  The [separate export check](README.md#recheck-the-proofs) with `leanchecker` and `lean4lean` passed for the source results named in [the audit](Axioms.lean).
+
+The [file targets](Interface.md#build-and-replay) checked the proofs against the emitted bytes.  These checks ran after emission, outside the module replay.  The axiom reports for [the decision file](File.lean), [the single-plan file](StepFile.lean), and [the shared file](SharedFile.lean) listed `propext`, `Classical.choice`, and `Quot.sound`.
+
+Wasmtime and the native AArch64 executables agreed with Lean on every [registered ATC case](../../tests/TestSupport/ATC).  The cases exercise all four application exports.  The separate [aligned build](../../tests/native/verified.sh) skipped the three ATC modules because they lack alignment proofs.
+
 ## Original source checks
 
 On Lean 4.36.0 the build-time namespace audit covered 66 theorems, including

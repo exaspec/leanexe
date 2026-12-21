@@ -23,7 +23,7 @@ inductive Scheduled (sys : System) (log : Log) (op : Operation) (ptr : U64) :
 
 structure Entered (X : Setting) (op : Operation) (p next : U64) (x : Machine) : Prop where
   cycle : ToKernel X x next (RequestAt op p)
-  low : p.toNat + op.requested ≤ 2^47
+  low : p.toNat + op.requested ≤ taskSize
   fit : op.requested < 2^64
   buffer : BufferOK X x.v p.toNat op
 

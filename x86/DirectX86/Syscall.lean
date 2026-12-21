@@ -21,7 +21,7 @@ structure Issue (X : Setting) (op : Operation) (p next : U64) (x : Machine) : Pr
   fd : x.a.gpr.get .rdi = widen op.fd
   ptr : x.a.gpr.get .rsi = p
   amount : x.a.gpr.get .rdx = Bits.ofNat 64 op.requested
-  low : p.toNat + op.requested ≤ 2^47
+  low : p.toNat + op.requested ≤ taskSize
   fit : op.requested < 2^64
   access : BufferOK X x.v p.toNat op
 

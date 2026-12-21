@@ -92,6 +92,8 @@ theorem after (o : Ordinary X.config r)
     | zero => exact .inl regs.same
     | succ => exact .inr (progress o regs (by omega) lt)
   refine ⟨prior,h.ordinary o,?_⟩
+  obtain ⟨_,_,saved⟩ := h.1
+  rw [saved]
   rcases h.2 with ⟨rfl,wrote⟩|⟨i,gt,lt,wrote,b,rf,rfl⟩
   · refine ⟨⟨rfl,⟨o.hidden,.same _⟩,⟨rfl,rfl,o.user.data⟩,⟨rfl,rfl,rfl⟩,fun _ => ⟨rfl,rfl⟩⟩,
       .inl ⟨.inl rfl,count,pos,Nat.le_refl _,?_,?_,?_,?_,wrote.recover out⟩⟩

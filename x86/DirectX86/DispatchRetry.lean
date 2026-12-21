@@ -40,7 +40,7 @@ theorem Calling.issue (call : Calling s start op ptr len a)
     apply BitVec.eq_of_toNat_eq
     change (widen len).toNat = len.toNat % 2^64
     rw [widen_addr, Nat.mod_eq_of_lt (by omega)]
-  · rw [size, buffer_addr, show layout.heap.toNat = 0x41a5e0 from rfl]
+  · rw [size, buffer_addr, show layout.heap.toNat = 0x41a5e0 from rfl,taskSize, pageBytes]
     omega
   · rw [size]
     omega

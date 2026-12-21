@@ -17,7 +17,8 @@ variable {X : Setting} {x : Machine} {p next : U64} {op : Operation} {status : B
 def ToKernel (X : Setting) (x : Machine) (next : U64) (args : Regs → Prop) :=
   Execution.Cycle X x fun r u y =>
     y.saved = r ∧ y.mem = x.v.mem ∧ SyscallEntry r u ∧
-      u.gpr.get .rcx = next ∧ args u
+      u.gpr.get .rcx = next ∧ args u ∧ Plain (syscallContext r u) ∧
+      ∃ r11, agrees { (x.a.set .rcx next).set .r11 r11 with rip := next } x.f (syscallContext r u)
 
 theorem KernelEntry.cycle (fetch : KernelEntry X x.a x.v next) (args : Regs → Prop)
     (ready : ∀ u : Regs, (∀ g, g ≠ .rcx → g ≠ .r11 → u.gpr.get g = x.a.gpr.get g) → args u) :
@@ -31,7 +32,8 @@ theorem KernelEntry.cycle (fetch : KernelEntry X x.a x.v next) (args : Regs → 
   refine WpEnv.Wp.cycle (s := s) (Q := _) (fetch.inSubset _ o rfl) rfl o rfl
     fetch.low fetch.code (fetch.decodes j) restart ?_
   refine .systemCall (o.fetched _) fun _ _ _ =>
-    ⟨masked_tf _ o.user.noStep,rfl,rfl,o.called,rfl,ready _ ?_⟩
+    ⟨masked_tf _ o.user.noStep,rfl,rfl,o.called,rfl,ready _ ?_,
+      {o.user with},_,rfl,rfl⟩
   intro g ne nc
   simp [kernelEntry,Table.get_set,ne,nc,intRegs,User.fetched]
 

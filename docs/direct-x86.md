@@ -296,6 +296,10 @@ on rejection and zero when all lines are valid.
 Rattle's fetch, decode, and dispatch rules.  [At kernel entry](../x86/DirectX86/SystemCycle.lean),
 RCX holds the address after SYSCALL.  The proof checks the number and
 arguments of each read, write, and exit in the kernel registers.
+The buffers end at or below Linux's `taskSize`.  On return from the
+kernel the machine resumes with the saved vector state.  For an
+instruction that saved partial progress, Rattle checks privileged
+registers at retirement against the most recent save.
 [After an interruption](../x86/DirectX86/CycleRun.lean), the next
 syscall must retry the same operation with the same pointer.
 

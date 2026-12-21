@@ -50,7 +50,7 @@ def Restorable (s : WpEnv) (X : Setting) (x : Machine) (ready post : Machine →
   ∀ y, Resumes X x ready post r y → s.Restarts y
 
 def After (X : Setting) (x : Machine) (ready post : Machine → Prop) (r u : Regs) (y : InstrState) :=
-  (y.saved = r ∨ Progress X r y.saved) ∧ Ordinary X.config u ∧ PrivilegedUnchanged r u ∧
+  (y.saved = r ∨ Progress X r y.saved) ∧ Ordinary X.config u ∧ PrivilegedUnchanged y.saved u ∧
     (((u.systemFlags.rf = false ∨ Counted r u) ∧ post (viewAfter x u y)) ∨
       (Stalled r u ∧ ready (viewAfter x u y)))
 
@@ -94,7 +94,8 @@ theorem Instruction.single {bytes i next}
   cases fetch.next
   refine (run _ _ r o ⟨rfl,rfl⟩ restart _ (o.fetched _) ⟨rfl,rfl⟩).mono ?_
   rintro _ _ y ⟨saved,b,g,rfl,post⟩
-  exact ⟨.inl saved,⟨{o.user with},o.system,o.hidden⟩,
+  rw [After,saved]
+  exact ⟨.inl rfl,⟨{o.user with},o.system,o.hidden⟩,
     ⟨rfl,⟨o.hidden,.same _⟩,⟨rfl,rfl,o.user.data⟩,⟨rfl,rfl,rfl⟩,fun _ => ⟨rfl,rfl⟩⟩,.inl ⟨.inl rfl,post⟩⟩
 
 variable {ready : Machine → Prop}

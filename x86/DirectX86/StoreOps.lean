@@ -2,7 +2,7 @@ module
 
 public import DirectX86.ReadsCompose
 
-/-! An aligned store to a linear-memory word. Preserve both code and
+/-! An aligned 64-bit store through a base register. Preserve both code and
 frame permissions and expose the new word for further operations. -/
 
 @[expose] public section
@@ -11,23 +11,26 @@ open X86 X86.Insn X86.User X86.User.WpEnv X86.Demo
 namespace LeanExe.X86.Bounds
 open LeanExe.X86.Dispatch LeanExe.X86.Slot
 
-def writeData : Instr :=
-  .move (.mov .b64 (.mem ⟨.ds, .regs (some .rax) none, 0, .b64⟩ (.reg (.low .rcx))))
+def storeAt (base src : Gpr) (d : U64) : Instr :=
+  .move (.mov .b64 (.mem ⟨.ds, .regs (some base) none, d, .b64⟩ (.reg (.low src))))
+
+def writeData := storeAt .rax .rcx 0
 
 variable {s : WpEnv} {a : IntRegs} {x : InstrState} {Q : IntRegs → Contents → Prop}
     {p value : U64}
 
-theorem store_data (plain : Plain x.saved.user) (restarts : s.Restarts x)
-    (atResult : a.gpr.get .rax = p)
+theorem storeAt_run {base src : Gpr} {d : U64}
+    (plain : Plain x.saved.user) (restarts : s.Restarts x)
+    (atResult : a.gpr.get base + d = p)
     (aligned : p.toNat % 8 = 0) (low : p.toNat < 2 ^ 47)
     (held : PointsTo s.space s.footprint x.mem .write p.toNat value.toBytes)
-    (k : Q a (s.space.store x.mem p.toNat (a.gpr.get .rcx).toBytes)) :
-    s.Computes writeData a x Q := by
+    (k : Q a (s.space.store x.mem p.toNat (a.gpr.get src).toBytes)) :
+    s.Computes (storeAt base src d) a x Q := by
   rintro r o rfl
   refine .bind (.done rfl (.bind (.done rfl (.bind (.bind (.done (a := p) (r' := r) ?_ ?_))))))
   · refine bind_done rfl ?_
-    change (.ret (Bits.zext 64 (Bits.zext 64 (r.gpr.get .rax + 0#64 + 0#64)), r) : Prog _) = _
-    rw [BitVec.add_zero, BitVec.add_zero]
+    change (.ret (Bits.zext 64 (Bits.zext 64 (r.gpr.get base + 0#64 + d)), r) : Prog _) = _
+    rw [BitVec.add_zero]
     exact congrArg (fun v => Prog.ret (v, r)) atResult
   have span : Span p 8 := ⟨by omega, by omega⟩
   have flat (seg : Seg) (base : Segmentation.longModeBase r seg = 0#64) :
@@ -41,6 +44,14 @@ theorem store_data (plain : Plain x.saved.user) (restarts : s.Restarts x)
     rw [← (flat .ds rfl).trans (flat .ss rfl).symm] at same
     exact same
   exact storeData ⟨rfl, _, rfl, k⟩
+
+theorem store_data (plain : Plain x.saved.user) (restarts : s.Restarts x)
+    (atResult : a.gpr.get .rax = p)
+    (aligned : p.toNat % 8 = 0) (low : p.toNat < 2 ^ 47)
+    (held : PointsTo s.space s.footprint x.mem .write p.toNat value.toBytes)
+    (k : Q a (s.space.store x.mem p.toNat (a.gpr.get .rcx).toBytes)) :
+    s.Computes writeData a x Q :=
+  storeAt_run plain restarts ((BitVec.add_zero _).trans atResult) aligned low held k
 
 def Writable (X : Setting) (v : MachineView) (p word : U64) : Prop :=
   Readable X v p word ∧ PointsTo v.kernel.space X.footprint v.mem .write p.toNat word.toBytes
@@ -73,6 +84,7 @@ theorem write_word (h : Writable X v p value) (apart : v.kernel.space.Apart) (wo
   exact ⟨⟨⟨h.1.1, h.1.2.1, holds .read h.1.2.2⟩, holds .write h.2⟩,
     ⟨rfl, rfl, fun held sep => held.store_outside apart sep⟩⟩
 
+#print axioms storeAt_run
 #print axioms store_data
 #print axioms write_frame
 #print axioms write_word

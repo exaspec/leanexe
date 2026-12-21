@@ -13,6 +13,7 @@ public import DirectX86.FrameProof
 public import DirectX86.FrameSave
 public import DirectX86.HostCall
 public import DirectX86.UpdateWord
+public import DirectX86.GlobalWord
 public import DirectX86.FrameAdjust
 public import DirectX86.FrameBudget
 public import DirectX86.FrameStart

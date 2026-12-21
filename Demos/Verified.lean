@@ -2,6 +2,7 @@ module
 
 public import Demos.ATC.Export
 public import Demos.ATC.StepExport
+public import Demos.ATC.SharedExport
 public import Demos.Gpt.Verified
 public import Demos.Gpt.VerifiedGeneration
 public import Demos.Gpt32.VerifiedHost

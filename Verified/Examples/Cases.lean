@@ -13,6 +13,7 @@ public import TestSupport.Regex.Cases
 public import TestSupport.Slew.Cases
 public import TestSupport.ATC.Cases
 public import TestSupport.ATC.Steps
+public import TestSupport.ATC.Shared
 public import TestSupport.Energy.Cases
 public import TestSupport.OrderBook.Cases
 public import TestSupport.Rcv.Cases
@@ -820,6 +821,7 @@ def main : IO Unit := do
   TestSupport.Slew.Cases.cases
   TestSupport.ATC.Cases.cases
   TestSupport.ATC.Steps.cases
+  TestSupport.ATC.Shared.cases
   TestSupport.Energy.Cases.cases
   TestSupport.OrderBook.Cases.cases
   TestSupport.Rcv.Cases.cases

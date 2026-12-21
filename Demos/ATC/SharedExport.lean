@@ -1,0 +1,122 @@
+module
+
+public import Demos.ATC.SharedVerified
+public import Verified.Call
+
+@[expose] public section
+
+namespace Demos.ATC.Shared
+
+open Wasm LeanExe.Pipeline
+open Demos.ATC.Stream (Fields)
+
+/-- The 30 argument words in host order. -/
+def arguments (site active : UInt64) (p : Fields) (state op condition : UInt64) (w : Fields)
+    (episode : UInt64) (x : Slot) : List Value :=
+  ([site, active] ++ p.words ++ [state, op, condition] ++ w.words ++
+    [episode, x.tag, x.episode, x.aircraft, x.operation]).map Value.i64
+
+/-- The six result words in host order: state, reply, and the slot's four words. -/
+def results (out : UInt64 × UInt64 × Slot) : List Value :=
+  [out.1, out.2.1, out.2.2.tag, out.2.2.episode, out.2.2.aircraft, out.2.2.operation].map
+    Value.i64
+
+/-- Every run of function 22 returns results that meet `P` and keeps the store. -/
+def Answers (mod : Wasm.Module) (env : HostEnv Unit) (store : Store Unit)
+    (site active : UInt64) (p : Fields) (state op condition : UInt64) (w : Fields)
+    (episode : UInt64) (x : Slot) (P : UInt64 × UInt64 × Slot → Prop) : Prop :=
+  Runs false env mod 22 store (arguments site active p state op condition w episode x).reverse
+    fun final vs => final = store ∧ ∃ out, vs = (results out).reverse ∧ P out
+
+def Returned (mod : Wasm.Module) (env : HostEnv Unit) (store : Store Unit)
+    (site active : UInt64) (p : Fields) (state op condition : UInt64) (w : Fields)
+    (episode : UInt64) (x : Slot) (out : UInt64 × UInt64 × Slot) : Prop :=
+  Runs false env mod 22 store (arguments site active p state op condition w episode x).reverse
+    fun final vs => final = store ∧ vs = (results out).reverse
+
+theorem call (env : HostEnv Unit) (store : Store Unit) (site active : UInt64) (p : Fields)
+    (state op condition : UInt64) (w : Fields) (episode : UInt64) (x : Slot) :
+    Returned compiled.module env store site active p state op condition w episode x
+      (shared site active p state op condition w episode x) := by
+  have h := compiled.shared.pure env store (site, active, p, state, op, condition, w, episode, x)
+  refine h.mono fun _ vs ⟨hs, hv⟩ => ⟨hs, ?_⟩
+  have hw := congrArg List.reverse hv
+  simp only [Scalar.values, List.reverse_reverse] at hw
+  rw [hw]
+  rfl
+
+theorem answers_of (mod : Wasm.Module) (env : HostEnv Unit) (store : Store Unit)
+    {site active : UInt64} {p : Fields} {state op condition : UInt64} {w : Fields}
+    {episode : UInt64} {x : Slot} {out : UInt64 × UInt64 × Slot}
+    {P : UInt64 × UInt64 × Slot → Prop}
+    (ran : Returned mod env store site active p state op condition w episode x out) (hp : P out) :
+    Answers mod env store site active p state op condition w episode x P :=
+  ran.mono fun _ _ ⟨hs, hv⟩ => ⟨hs, out, hv, hp⟩
+
+/-- Arbitrary words: code 16 exactly for malformed storage, with the state and
+slot words returned as received, and agreement with a book that the words
+represent otherwise.  For every book that the words represent: agreement with
+`Authority.answer` and `Authority.advance`.  For every book that a list of
+requests reaches: the ok code exactly when `Authority.Allows` holds. -/
+def Behavior (mod : Wasm.Module) : Prop :=
+  ∀ (env : HostEnv Unit) (store : Store Unit),
+    (∀ site active p state op condition w e x,
+      Answers mod env store site active p state op condition w e x fun out =>
+        (out.2.1 = 16 ↔ Malformed state x) ∧ (Malformed state x → out = (state, 16, x)) ∧
+        (¬ Malformed state x → ∃ (c : Authority.Setup UInt64) (s : Authority.Book UInt64),
+          Represented c s ⟨e, decode op condition w⟩ site active p state x ∧
+          Agrees c s ⟨e, decode op condition w⟩ out)) ∧
+    (∀ (c : Authority.Setup UInt64) (s : Authority.Book UInt64)
+        site active p state op condition w e x,
+      Represented c s ⟨e, decode op condition w⟩ site active p state x →
+      Answers mod env store site active p state op condition w e x
+        (Agrees c s ⟨e, decode op condition w⟩)) ∧
+    (∀ (c : Authority.Setup UInt64) (qs : List (Authority.Request UInt64))
+        site active p state op condition w e x,
+      Represented c (Authority.execute c qs) ⟨e, decode op condition w⟩ site active p state x →
+      Answers mod env store site active p state op condition w e x fun out =>
+        Agrees c (Authority.execute c qs) ⟨e, decode op condition w⟩ out ∧
+        (out.2.1 = answerCode (decode op condition w) .ok ↔
+          Authority.Allows c (Authority.ledger c qs) ⟨e, decode op condition w⟩))
+
+theorem behavior : Behavior compiled.module := by
+  intro env store
+  refine ⟨fun site active p state op condition w e x => ?_,
+    fun c s site active p state op condition w e x rep => ?_,
+    fun c qs site active p state op condition w e x rep => ?_⟩
+  · refine answers_of _ env store (call env store site active p state op condition w e x)
+      ⟨(shared_storage site active p state op condition w e x).1,
+        (shared_storage site active p state op condition w e x).2, fun good => ?_⟩
+    obtain ⟨c, s, rep⟩ := represented_exists site active p state op condition w e x good
+    exact ⟨c, s, rep, shared_agrees c s e site active state op condition p w x rep⟩
+  · exact answers_of _ env store (call env store site active p state op condition w e x)
+      (shared_agrees c s e site active state op condition p w x rep)
+  · exact answers_of _ env store (call env store site active p state op condition w e x)
+      ⟨shared_agrees c _ e site active state op condition p w x rep,
+        shared_allows c qs e site active state op condition p w x rep⟩
+
+def inventory : List (UInt8 × String × Nat) :=
+  [(0, "alloc", 0), (0, "release", 1), (0, "shared", 22),
+    (3, "allocCount", 2), (3, "freeCount", 3), (2, "memory", 0)]
+
+def Interface (mod : Wasm.Module) : Prop :=
+  Wasm.Encoding.Spec.Validity.Module mod ∧ Wasm.Encoding.Spec.exports mod = inventory ∧
+    mod.findExport "shared" = some 22 ∧ mod.imports = [] ∧
+    (Wasm.Encoding.Spec.Validity.functionTypes mod)[22]? =
+      some ⟨List.replicate 30 .i64, List.replicate 6 .i64⟩ ∧
+    Wasm.Encoding.Spec.dataSegments mod = [] ∧ mod.startFunc = none ∧
+    Verified.Ready mod [] (Verified.initialHeap []) mod.initialStore ∧
+    ∀ env store site active p state op condition w e x,
+      Returned mod env store site active p state op condition w e x
+        (shared site active p state op condition w e x)
+
+theorem interface : Interface compiled.module := by
+  refine ⟨compiled.validity, ?_, ?_, ?_, ?_, ?_, compiled.validity.shape.start,
+    compiled.initial, call⟩
+  all_goals rw [compiled.module_eq_stated]; decide +kernel
+
+#print axioms call
+#print axioms behavior
+#print axioms interface
+
+end Demos.ATC.Shared

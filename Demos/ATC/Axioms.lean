@@ -90,3 +90,14 @@ run_cmd do
 #print axioms Demos.ATC.Recovery.consume_history
 #print axioms Demos.ATC.Recovery.processed_iff
 #print axioms Demos.ATC.Recovery.stream_sound
+#print axioms Demos.ATC.Shared.Slot.canonical_iff
+#print axioms Demos.ATC.Shared.Slot.read_injective
+#print axioms Demos.ATC.Shared.select_eq
+#print axioms Demos.ATC.Shared.advance_frame
+#print axioms Demos.ATC.Shared.resolve
+#print axioms Demos.ATC.Shared.shared_agrees
+#print axioms Demos.ATC.Shared.shared_rejects
+#print axioms Demos.ATC.Shared.shared_storage
+#print axioms Demos.ATC.Shared.shared_allows
+#print axioms Demos.ATC.Shared.represented_empty
+#print axioms Demos.ATC.Shared.represented_exists

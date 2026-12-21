@@ -74,7 +74,7 @@ theorem crossing_word (valid gap same conditional approved passed due issued res
       word (crossingMet valid gap same conditional approved passed due issued reserved) := by
   have bound (b : Bool) : word b ≤ 1 := by cases b <;> decide
   have decode (b : Bool) : (word b == 1) = b := by cases b <;> decide
-  simp only [crossing, bound, and_self, if_true, decode]
+  simp only [crossing, bound, and_self, ite_true, decode]
   rfl
 
 theorem word_eq_one (b : Bool) : word b = 1 ↔ b = true := by cases b <;> decide

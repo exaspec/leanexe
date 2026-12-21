@@ -3,21 +3,22 @@ module
 public import Demos.ATC.Cases
 import Lean
 
-/-! Audit every theorem in the ATC namespace, including generated lemmas.
-The named reports also give a short list of entry points for proof replay. -/
+/-! Audit every visible ATC declaration.  Imported theorems can appear as
+axiom constants in a module.  Filtering for theorem bodies would skip them. -/
 
 open Lean Elab Command in
 run_cmd do
   let permitted := #[``propext, ``Classical.choice, ``Quot.sound]
   let env ← getEnv
-  let theorems := env.constants.toList.filterMap fun (n, info) =>
-    if (`Demos.ATC).isPrefixOf n && info matches .thmInfo _ then some n else none
-  if theorems.isEmpty then throwError "No ATC theorems to check"
-  for n in theorems do
+  let declarations := env.constants.toList.filterMap fun (n, _) =>
+    if (`Demos.ATC).isPrefixOf (privateToUserName n) then some n else none
+  unless declarations.contains ``Demos.ATC.run_sound do
+    throwError "Missing Demos.ATC.run_sound in the axiom audit"
+  for n in declarations do
     for ax in ← collectAxioms n do
       unless permitted.contains ax do
         throwError "{n} uses forbidden axiom {ax}"
-  logInfo m!"Checked the axiom dependencies of {theorems.length} ATC theorems"
+  logInfo m!"Checked the axiom dependencies of {declarations.length} ATC declarations"
 
 #print axioms Demos.ATC.authorize_iff
 #print axioms Demos.ATC.run_sound

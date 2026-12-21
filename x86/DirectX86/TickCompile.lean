@@ -21,10 +21,6 @@ set_option maxRecDepth 60000
 
 run_cmd Verified.Wasi.Reflect.emitValidity `ticks ``sample
 
-theorem integer : Sim.Syntax.Checked sample Sim.integerOnly := by
-  apply Sim.Syntax.checked (d := 8)
-  decide +kernel
-
 private def facts : Option (Nat × Nat × Bool) := do
   let im ← (Native.compile sample).toOption
   let info ← (Object.describe sample im).toOption
@@ -60,7 +56,7 @@ theorem compiled :
     change (do return Object.elf im.code (← Object.describe sample im)) = _
     rw [desc]
     rfl
-  obtain ⟨j, _, gen, _, _, text, body⟩ := Sim.compiled_integer ticks.validity decoded file integer
+  obtain ⟨j, _, gen, _, _, text, body⟩ := Sim.compiler_correct _ _ _ ticks.validity decoded file
   cases Except.ok.inj (gen.symm.trans code)
   obtain ⟨c, read, describes, fits⟩ := Object.Info.read_describe ticks.validity code desc small len
   exact ⟨_, _, c, file, code, desc, text, read, ⟨ticks.validity, describes, fits, body⟩, one, two⟩

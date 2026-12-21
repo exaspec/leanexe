@@ -67,8 +67,10 @@ theorem Host.stateless.resolved (pure : h.stateless m) : h.resolved m := by
   · subst_vars
     exact ⟨shape, ok⟩
 
-theorem Host.stateless.responsive (pure : h.stateless m) (stable : h.stable X) :
-    h.responsive m im X := by
+theorem Host.stateless.reply (pure : h.stateless m) (stable : h.stable X) :
+    ∀ s r x f, DispatchAt m im X s h r x f →
+      ∃ y, replied m im X s h x (f.invoke r.store r.args) y ∧
+        y.v.kernel = x.v.kernel ∧ y.v.trace = x.v.trace := by
   intro s r x f call
   let d := m.imports[r.index]'call.imported
   have atD : m.imports[r.index]? = some d := List.getElem?_eq_getElem call.imported
@@ -81,9 +83,15 @@ theorem Host.stateless.responsive (pure : h.stateless m) (stable : h.stable X) :
   cases eq : f.invoke r.store r.args <;> rw [eq] at answer <;> dsimp only at answer
   · obtain ⟨output, rfl⟩ := answer
     exact ⟨_, call.ready.replyWith stable 0 output
-      (output.length.le.trans ((Nat.le_max_right ..).trans space))⟩
+      (output.length.le.trans ((Nat.le_max_right ..).trans space)),rfl,rfl⟩
   · subst_vars
-    exact ⟨_, call.ready.replyWith stable _ (ts := []) (vs := []) trivial (Nat.zero_le _)⟩
+    exact ⟨_, call.ready.replyWith stable _ (ts := []) (vs := []) trivial (Nat.zero_le _),rfl,rfl⟩
+
+theorem Host.stateless.responsive (pure : h.stateless m) (stable : h.stable X) :
+    h.responsive m im X := by
+  intro s r x f call
+  obtain ⟨y,answer,_⟩ := pure.reply stable s r x f call
+  exact ⟨y,answer⟩
 
 #print axioms Start.replyWith
 #print axioms Host.stateless.responsive

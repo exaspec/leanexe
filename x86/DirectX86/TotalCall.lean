@@ -78,6 +78,30 @@ theorem Implements.total (all : Implements m im) (v : Encoding.Spec.Validity.Mod
   obtain ⟨a, entry, fuel, sim⟩ := all h X s x i st args resolved stable responsive start rip reserved
   exact ⟨a, entry, fuel, sim, sim.total start v resolved entry fuel⟩
 
+theorem Implements.reject {off : Nat} (all : Implements m im) (resolved : h.resolved m)
+    (stable : h.stable X) (response : h.responsive m im X)
+    (start : Start m im X s h i st args x) (entry : im.entries[i]? = some off)
+    (pc : x.a.rip = Dispatch.pc s.code off) (short : s.budget.toNat < charge m im i) :
+    Runs X (fun (_ : Request α) _ _ => False) (Returned m im X s h x st 4 []) [] x := by
+  have internal : m.imports.length ≤ i := by
+    apply Nat.le_of_not_lt
+    intro imported
+    simp [charge,imported] at short
+  obtain ⟨j,fn,rfl,found,types,_⟩ := start.1.defined internal
+  have init := begin_defined (m := m) (im := im) (h := h) (st := st) found types
+  have unpaid : s.budget.toNat <
+      (definedStart m im h (m.imports.length+j) fn st args).charges.sum := by
+    simpa only [definedStart,Source.charges,List.map_cons,List.map_nil,List.sum_cons,
+      List.sum_nil,Nat.add_zero,allocate] using short
+  obtain ⟨a,entered,_,sim⟩ := all h X s x _ st args resolved stable response start
+    ⟨_,entry,pc⟩ (by
+      intro a atEntry xs b path
+      cases atEntry.unique init
+      exact False.elim (Nat.not_lt_of_ge path.initial unpaid))
+  cases entered.unique init
+  exact (sim.exhaustAt (Nat.zero_le _) [] st (.inl ⟨unpaid,rfl,rfl⟩)).silent
+
+#print axioms Implements.reject
 #print axioms Start.divergence_iff
 #print axioms Simulation.infinite
 #print axioms Implements.total

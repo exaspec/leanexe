@@ -1,6 +1,6 @@
-import Verified.Examples.WasiReadAllMessage
-import DirectX86.CommandProof
-import DirectX86.ObjectFile
+import Verified.Examples.WasiReadAllSteady
+import DirectX86.CommandStart
+import DirectX86.CopyImage
 import LeanExe.Pipeline.FileBytes
 
 namespace LeanExe.X86.CopyFile
@@ -33,9 +33,6 @@ theorem wasm_copy (F : OpenFlags) (L : ShimLayout) (I : Launch) (replies : Linux
 
 #print axioms wasm_copy
 
-def objectFile : Disk :=
-  ⟨file_nat% "build/x86/commands/copy.o", file_size% "build/x86/commands/copy.o"⟩
-
 def executable : Disk :=
   ⟨file_nat% "build/x86/commands/copy", file_size% "build/x86/commands/copy"⟩
 
@@ -50,11 +47,73 @@ theorem files : Artifacts (binary_file% "../../build/x86/commands/copy.wasm")
 
 #print axioms files
 
+theorem exact_object : Native.Object.compileObject
+    (binary_file% "../../build/x86/commands/copy.wasm") = .ok objectFile.contents :=
+  (files.compile_iff (by decide +kernel)).mpr ⟨image_entries, image_entries_eq, image⟩
+
+#print axioms exact_object
+
 theorem wired : Command.Wired command.module objectFile executable
     (Wrappers.effectIndex command.pure.module 2) :=
   Command.wired rfl rfl (by decide +kernel)
 
 #print axioms wired
+
+theorem guest : Command.Guest command.module objectFile executable
+    (Wrappers.effectIndex command.pure.module 2) :=
+  ⟨Native.Object.Info.linked files (by decide +kernel) command.validity exact_object,
+    wired, by decide +kernel⟩
+
+#print axioms guest
+
+theorem stack {src : ByteArray} {e : Disk} (a : Artifacts src command.module objectFile e) :
+    Execution.Depth.Limit command.module (linkedImage objectFile e)
+      (Wrappers.effectIndex command.pure.module 2) 880 := by
+  rw [a.linkedImage_eq image_entries_eq]
+  apply Execution.Depth.limit_of_check (d := 128)
+  simp only [Execution.Depth.checkLimit, Execution.charge, Disk.text_word]
+  decide +kernel
+
+#print axioms stack
+
+theorem guest_copy (F : OpenFlags) (L : ShimLayout) (I : Launch) (replies : Linux.Replies)
+    {h : Execution.Host (Observed LinuxWorld)} (env : h.env = linuxEnv F L I replies [])
+    {X : _root_.X86.Demo.Setting} {s : Execution.Site} {x : Execution.Machine}
+    (call : Command.Invocation command.module objectFile executable 880 X s h linuxStart x) :
+    ∃ final why rc, Command.Trapped command.module objectFile executable
+      (Wrappers.effectIndex command.pure.module 2) 880 X s h linuxStart x final why rc ∧
+      (ReadsSucceed final.host.world.events → WritesAdvance final.host.world.events →
+        why = .host exitTrap ∧ rc = h.failure exitTrap ∧
+        final.host.world.exited = some (statusOf (Linux.readData 0 final.host.world.events)) ∧
+        Copies final.host.world.events) := by
+  obtain ⟨fuel,result⟩ := linux_message F L I replies (by unfold budget; omega) budget_bounded
+  obtain ⟨final,msg,run,summary⟩ := result fuel (Nat.le_refl _)
+  rw [← env] at run
+  obtain ⟨why,rc,message,hit,steps⟩ := guest.trap (stack files) call run
+  refine ⟨final,why,rc,steps,?_⟩
+  intro reads writes
+  obtain ⟨exit,copy⟩ := summary reads writes
+  obtain ⟨reason,code⟩ := Command.exit_reported (message.trans exit) hit
+  exact ⟨reason,code,copy⟩
+
+#print axioms guest_copy
+
+theorem guest_steady (F : OpenFlags) (L : ShimLayout) (I : Launch) (replies : Linux.Replies)
+    (steady : Steady F L I replies)
+    {h : Execution.Host (Observed LinuxWorld)} (env : h.env = linuxEnv F L I replies [])
+    {X : _root_.X86.Demo.Setting} {s : Execution.Site} {x : Execution.Machine}
+    (call : Command.Invocation command.module objectFile executable 880 X s h linuxStart x) :
+    ∃ final, Command.Trapped command.module objectFile executable
+      (Wrappers.effectIndex command.pure.module 2) 880 X s h linuxStart x final
+        (.host exitTrap) (h.failure exitTrap) ∧
+      final.host.world.exited = some (statusOf (Linux.readData 0 final.host.world.events)) ∧
+      Copies final.host.world.events := by
+  obtain ⟨fuel,result⟩ := linux_steady F L I replies steady
+  obtain ⟨final,run,copy⟩ := result fuel (Nat.le_refl _)
+  rw [← env] at run
+  exact ⟨final,guest.exit (stack files) call run,copy⟩
+
+#print axioms guest_steady
 
 theorem dispatch : Command.Dispatches objectFile executable
     (Wrappers.effectIndex command.pure.module 2) :=

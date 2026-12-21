@@ -25,8 +25,8 @@ def Linked (m : Wasm.Module) (o e : Disk) :=
     read.run (e.bytes data (o.length 2)) = .ok (c, []) ∧ Program m (linkedImage o e) c
 
 theorem linked (files : Artifacts src m o e) (size : o.size < 2^64)
-    (v : Wasm.Encoding.Spec.Validity.Module m) (built : compileObject src = .ok o.contents)
-    (rules : BodyRules m (linkedImage o e)) : Linked m o e := by
+    (v : Wasm.Encoding.Spec.Validity.Module m) (built : compileObject src = .ok o.contents) :
+    Linked m o e := by
   obtain ⟨code, pos, data, info, lx, ro, text, desc, raw⟩ := files.linkedImage_of_compile size built
   have extent {b : ByteArray} {j addr : Nat}
       (same : b.data.toList = e.bytes addr (o.length j)) : b.size < 256^8 := by
@@ -37,18 +37,7 @@ theorem linked (files : Artifacts src m o e) (size : o.size < 2^64)
   obtain ⟨c, parsed, describes, fits⟩ := read_describe v code desc (extent text) (extent raw)
   rw [raw] at parsed
   exact ⟨pos, data, c, lx, ro, text, parsed, v, describes, fits,
-    Sim.linked files size v built rules⟩
-
-theorem linked_fixed (files : Artifacts src m o e) (size : o.size < 2^64)
-    (v : Wasm.Encoding.Spec.Validity.Module m) (built : compileObject src = .ok o.contents)
-    (all : Syntax.Checked m fixedWidth) : Linked m o e :=
-  linked files size v built (BodyRules.of_casts fun same => .checked (same.symm ▸ all))
-
-theorem linked_of_casts (files : Artifacts src m o e) (size : o.size < 2^64)
-    (v : Wasm.Encoding.Spec.Validity.Module m) (built : compileObject src = .ok o.contents)
-    (promote : ∀ x, Wasm.f64PromoteF32 x = SSE.promote x)
-    (demote : ∀ x, Wasm.f32DemoteF64 x = SSE.demote x) : Linked m o e :=
-  linked files size v built (BodyRules.of_casts fun _ => ⟨fun _ => promote, fun _ => demote⟩)
+    Sim.linked files size v built⟩
 
 theorem Program.invoke (p : Program m im c) {α : Type} {X : Setting} {s : Site} {x : Machine}
     {h : Host α} {z : α} {args : List Wasm.Value} {name : String} {idx : Nat}
@@ -73,8 +62,7 @@ theorem Program.invoke (p : Program m im c) {α : Type} {X : Setting} {s : Site}
   have ready := p.desc.start p.valid p.fits ident ⟨_, sig, argsOK⟩ space stable call
   exact Implements.total p.body p.valid resolved stable response ready ⟨_, ident.1, rfl⟩ reserved
 
-#print axioms linked_fixed
-#print axioms linked_of_casts
+#print axioms linked
 #print axioms Program.invoke
 
 end LeanExe.X86.Native.Object.Info

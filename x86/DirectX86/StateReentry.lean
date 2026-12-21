@@ -32,7 +32,7 @@ theorem dispatch (all : Implements sample im) (entry : im.entries[17]? = some of
     (ret : back.toNat < 2^47)
     (call : callbackAt sample im X outer host 48 (request st maxWord) x post) :
     reentrant im X outer off pad back (request st maxWord) x post := by
-  obtain ⟨s, f, code, shared, low, top, ⟨d, limit, debit, slack⟩, atHost, _, next⟩ := call
+  obtain ⟨s, f, ⟨code, shared, low, top, ⟨d, limit, debit, slack⟩⟩, atHost, _, next⟩ := call
   have same : some twice = some f := atHost.function
   cases same
   have align := atHost.ready.1.placed.call

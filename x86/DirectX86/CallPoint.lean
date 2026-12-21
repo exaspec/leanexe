@@ -27,12 +27,12 @@ theorem Callers.extend (trail : Callers g s origin rs calls stack) {P : Machine 
     (run : Execution.Runs X (Execution.callbackAt e.m g.image X s e.h n) P xs y) :
     Execution.Runs X (g.hostAt (cost stack + n)) P xs y := by
   refine run.mapHost ?_
-  rintro _ _ _ ⟨site, f, text, instancePtr, floor, top, ⟨d, le, budget, space⟩, reply⟩
+  rintro _ _ _ ⟨site, f, ⟨text, instancePtr, floor, top, ⟨d, le, budget, space⟩⟩, reply⟩
   obtain ⟨base, shared, lo, hi⟩ := trail.bound
   have := trail.budget
   have := trail.stackBytes
-  exact ⟨site, f, text.trans base, instancePtr.trans shared, floor.trans lo, Nat.le_trans top hi,
-    ⟨cost stack + d, Nat.add_le_add_left le _, by omega, by omega⟩, reply⟩
+  exact ⟨site, f, ⟨text.trans base, instancePtr.trans shared, floor.trans lo, Nat.le_trans top hi,
+    ⟨cost stack + d, Nat.add_le_add_left le _, by omega, by omega⟩⟩, reply⟩
 
 def calling (c : Context e X) (st : Store α) (i : Nat) (args : List Value)
     (l : Locals) (prog : Program) (cs : List ControlFrame) (child : Site)

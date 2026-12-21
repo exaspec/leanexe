@@ -101,8 +101,8 @@ theorem System.callback {outer : Site} (fixed : outer.instancePtr = layout)
     {r : Request Guest} {post : Machine → Prop}
     (call : Execution.callback m im X outer (sys.host X) r x post) :
     Process X sys post x := by
-  obtain ⟨s, f, _, eq, _, _, _, dispatch, _, next⟩ := call
-  have atInstance := eq.trans fixed
+  obtain ⟨s, f, bound, dispatch, _, next⟩ := call
+  have atInstance := bound.shared.trans fixed
   have target := dispatch.target
   rw [atInstance] at target
   have native := dispatcher (dispatchCase imports dispatch) dispatch.ready target dispatch.index

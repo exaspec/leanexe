@@ -1,5 +1,5 @@
 import Demos.RunningSum.Correct
-import DirectX86.CommandProof
+import DirectX86.CommandStart
 import DirectX86.SumImage
 import LeanExe.Pipeline.FileBytes
 
@@ -68,6 +68,45 @@ theorem wired : Command.Wired Demos.RunningSum.module objectFile executable
   Command.wired rfl rfl (by decide +kernel)
 
 #print axioms wired
+
+theorem guest : Command.Guest Demos.RunningSum.module objectFile executable
+    startIndex :=
+  ⟨Native.Object.Info.linked files (by decide +kernel) Demos.RunningSum.command.validity exact_object,
+    wired, by decide +kernel⟩
+
+#print axioms guest
+
+theorem stack {src : ByteArray} {e : Disk} (a : Artifacts src Demos.RunningSum.module objectFile e) :
+    Execution.Depth.Limit Demos.RunningSum.module (linkedImage objectFile e)
+      startIndex 12560 := by
+  rw [a.linkedImage_eq image_entries_eq]
+  apply Execution.Depth.limit_of_check (d := 128)
+  simp only [Execution.Depth.checkLimit, Execution.charge, Disk.text_word]
+  decide +kernel
+
+#print axioms stack
+
+theorem guest_stdout {World : Type} (host : Host World)
+    {h : Execution.Host (Observed World)} (world : Observed World)
+    (rep : StreamPosition → World → Prop) (streams : StreamHost host rep)
+    {position : StreamPosition} (represented : rep position world.world)
+    (events : world.events = []) (empty : position.output = [])
+    (bounds : InputBounds position.input) {L D : Nat} (limits : InputLimits L D position.input)
+    (valid : h.env.Satisfies Demos.RunningSum.module (hostSpec host))
+    (room : 4104 + limitMemory L D ≤ 65536 * 65535) (accepted : ExitAccepted host rep)
+    {X : _root_.X86.Demo.Setting} {s : Execution.Site} {x : Execution.Machine}
+    (call : Command.Invocation Demos.RunningSum.module objectFile executable 12560 X s h world x) :
+    ∃ values status final, InputValues position.input values status ∧
+      Command.Trapped Demos.RunningSum.module objectFile executable startIndex 12560
+        X s h world x final (.host exitTrap) (h.failure exitTrap) ∧
+      stdoutWords final.host.events = cumulativeOutput values ∧
+      host.exited final.host.world = some status := by
+  obtain ⟨values,status,input,fuel,result⟩ := initial_terminates_integer host h.env world rep
+    streams represented events empty bounds limits valid room accepted
+  obtain ⟨final,run,out,code⟩ := result fuel (Nat.le_refl _)
+  exact ⟨values,status,final,input,guest.exit (stack files) call run,out,code⟩
+
+#print axioms guest_stdout
 
 theorem dispatch : Command.Dispatches objectFile executable startIndex :=
   wired.dispatch

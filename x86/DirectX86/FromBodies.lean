@@ -33,7 +33,7 @@ theorem Root.simulation (entries : Entries g) (body : Bodies g)
     Execution.Simulation e.m g.image X g.site e.h g.origin
       (definedStart e.m g.image e.h (e.m.imports.length+j) fn st args) := by
   have trail : Callers g g.site g.origin fn.results [] [] := .root
-  refine body.simulation safe (FromEntry.start found)
+  refine body.simulation safe
     (reserve _ (begin_defined (h := e.h) found types)) ?_ ?_
   · intro fits room
     exact entries found types trail entry (trail.space.mp fits) (trail.available room)

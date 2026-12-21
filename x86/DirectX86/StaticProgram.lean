@@ -1,9 +1,8 @@
 import DirectX86.StaticLoader
 import DirectX86.StaticLaunch
-import DirectX86.StaticDepth
+import DirectX86.StaticRun
 import DirectX86.StaticBounds
 import DirectX86.FairRun
-import DirectX86.StaticRules
 import DirectX86.LinkedBodies
 
 namespace LeanExe.X86.StaticSum
@@ -12,18 +11,14 @@ open Demos.RunningSum Execution X86.Demo SumFile Link
 set_option maxRecDepth 100000
 set_option maxHeartbeats 6000000
 
-theorem file_charges : Depth.costs sum installed charges = true := by
-  rw [installed, artifacts.linkedImage_eq image_entries_eq]
-  simp only [Depth.costs, charge, Disk.text_word]
-  decide +kernel
-
-theorem file_budget (sys : System) : Budgeted installed sys := budgeted file_charges sys
+theorem file_budget (sys : System) : Budgeted installed sys :=
+  fun _ start => SumFile.stack artifacts (Nat.le_refl _) start
 
 #print axioms file_budget
 
 theorem installed_execution :
     Implements sum installed :=
-  Sim.linked artifacts (by decide +kernel) command.validity exact_object (bodies installed)
+  Sim.linked artifacts (by decide +kernel) command.validity exact_object
 
 theorem program
     {sys : System}
@@ -116,6 +111,33 @@ theorem linux_bytes {input : List UInt8} (small : input.length ≤ lineLimit)
     LinuxResult input read write choices :=
   linux_lines (byte_limits small).1 (byte_limits small).2 read write choices pid
 
+open _root_.X86 _root_.X86.User in
+theorem linux_stdio {input : List UInt8} (count : input.length < 10^20)
+    (sizes : ∀ line ∈ Demos.StreamFold.Model.lines (input.map UInt8.toUInt64), line.size ≤ lineLimit) :
+    ∃ values status, InputValues (input.map UInt8.toUInt64) values status ∧
+      ∀ choices : Linux.LoaderChoices, Linux.isTaskId choices.pid = true →
+      ∃ s, Linux.load zen.boot elf.asFile invocation choices = some s ∧
+        ∀ read write : Log → Nat,
+        let world := Kernel.streams (io input read write)
+        (∃ r : Run x86Isa zen.config Linux.Scope.alone.linux world (Kernel.booted s), r.Fair) ∧
+        Total x86Isa zen.config Linux.Scope.alone.linux world (Kernel.booted s)
+          (fun _ log code => Linux.output 1 log = stdout values ∧
+            code = .exited status.toUInt8.toBitVec) := by
+  obtain ⟨values,status,parsed⟩ := inputValues_exist (stream_limits count sizes).1
+  refine ⟨values,status,parsed,?_⟩
+  intro choices pid
+  obtain ⟨s,_,load,_⟩ := startup choices pid
+  refine ⟨s,load,?_⟩
+  intro read write
+  obtain ⟨t,_,_,_,loaded,same,_,whole,_,run,fair,_⟩ := linux_lines count sizes read write choices pid
+  cases Option.some.inj (load.symm.trans loaded)
+  obtain ⟨rfl,rfl⟩ := inputValues_unique parsed same
+  refine ⟨⟨run,fair⟩,⟨whole.1.1,?_⟩,whole.2⟩
+  intro state code seen done
+  obtain ⟨⟨_,_,out⟩,exitCode⟩ := whole.1.2 state code seen done
+  exact ⟨out,exitCode⟩
+
+#print axioms linux_stdio
 #print axioms linux_bytes
 #print axioms linux_lines
 #print axioms linux_total

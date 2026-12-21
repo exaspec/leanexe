@@ -18,9 +18,6 @@ theorem text_eq {obj : Link.Disk} {code : ByteArray}
   apply Array.toList_inj.mp
   rw [Link.Disk.text, List.toList_data_toByteArray, Link.Disk.agrees_bytes eq]
 
-def bitsOf (size bits : Nat) : Array Bool :=
-  ((List.range size).map bits.testBit).toArray
-
 open Lean Elab Command
 
 /-- The kernel checks the parse of each distinct instruction and the combined walk. -/
@@ -63,8 +60,6 @@ meta def checkDecoder (name obj : Ident) (code : ByteArray) (table : Array Nat) 
   let scan := ident "_scan"
   elabCommand (← `(theorem $scan :
       (boundaries $text).toOption.map Array.toList = some (Array.toList $mask) :=
-    Row.boundaries_eq (rows := $seq) rfl (by decide +kernel)
-      (by apply eq_of_beq; decide +kernel) (by decide +kernel)))
-
+    Row.boundaries_eq (rows := $seq) rfl (by decide +kernel) (by decide +kernel)))
 
 end LeanExe.X86.Native

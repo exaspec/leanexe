@@ -12,19 +12,8 @@ with a valid decoded module and successful object generation.  It
 relates the emitted text to Talos calls, including returns, traps,
 ordered host requests, stack exhaustion, and divergence while the
 stack suffices.  It covers register and stack code, including recursion,
-compact frames, and multiple results.  For `f64.promote_f32` and
-`f32.demote_f64` the proof assumes that Talos's two opaque conversions
-agree with the [integer rounding formulas](#supported-wasm-and-verification-scope).
-`Sim.compiled_fixed` discharges those premises for modules whose
-definitions omit both instructions.
-[Fixed.pure](../x86/DirectX86/FixedProgram.lean) proves the syntax
-condition for every `Verified.compileWith` output, including its
-allocator, entries, and table wrappers.
-[Fixed.wasi](../x86/DirectX86/FixedCommand.lean) and
-[Fixed.process](../x86/DirectX86/FixedProcess.lean) preserve the
-condition through `Verified.Wasi.compileCalls` and
-`Verified.Wasi.compileProcessWith`.  Both compiler proofs therefore
-apply to these generated modules without a conversion hypothesis.
+compact frames, multiple results, and both [floating-point width
+conversions](#supported-wasm-and-verification-scope).
 
 The [static integer running sum](#linux-commands) has a proof from
 Rattle's Linux loader through the linked startup, guest, and C host
@@ -35,8 +24,10 @@ describe the separate results for the general WASI host.  Four
 [fixed-input executables](#static-executables) have proofs from Wasm
 decoding through output and exit in Rattle.
 
-The [20 December handoff](direct-x86-handoff.md) records the state
-of the branch at recovery and the gaps in the earlier claims.
+The [trusted base](trusted-base.md#x86-direct-x86-64) lists the
+assumptions for each kind of executable.  The
+[20 December handoff](direct-x86-handoff.md) records the state of
+the branch at recovery and the gaps in the earlier claims.
 
 ## Try it
 
@@ -256,9 +247,10 @@ iovec layout.  The general WASI executable remains `sum`.
 `make x86-sum-proof` also checks the
 [static ELF](../x86/DirectX86/StaticFile.lean).  `StaticSum.file_layout`
 checks the guest bytes, entry pointer, host instructions, initialized
-words, and zero-fill range against its load segments.  A compiler or
-linker change that alters those instructions or addresses requires a
-new proof.  From the [loader and CPU assumptions](../x86/DirectX86/ElfLoad.lean),
+words, and zero-fill range against its load segments.  The checked build
+uses GCC 13.3.0 and GNU ld 2.42 for x86-64 Linux on Ubuntu 24.04.
+A compiler or linker change that alters those instructions or addresses
+requires a new proof.  From the [loader and CPU assumptions](../x86/DirectX86/ElfLoad.lean),
 `Launch.toGuest` follows the linked startup instructions and
 [`Launch.ready`](../x86/DirectX86/StaticReady.lean) establishes the
 initial Talos store and guest ABI at entry 23.  After a return to the
@@ -322,10 +314,14 @@ relates the kernel's buffer contents to the request.  At
 [exit](../x86/DirectX86/LinuxExit.lean) the last thread releases its
 locks and Linux takes the low eight bits of the status.
 
-[The stack check](../x86/DirectX86/StaticDepth.lean) uses 12,560 bytes
-as the upper bound on the sum of live guest charges.  Its two checks
-compare the per-function charges to the linked entry instructions and
-check every call against the calling function's remaining allowance.
+[The stack check](../x86/DirectX86/DepthLimit.lean) gives an upper
+bound of 12,560 bytes on the sum of live guest charges.  It reads
+the charge from each linked entry, estimates the peak at each
+function in definition order, and then checks every call against the
+caller's remaining allowance using the completed table.  The check
+excludes exception handlers.  If an import throws, [the unwinding
+proof](../x86/DirectX86/DepthStep.lean) shows that each subsequent
+step preserves the charge until the uncaught exception traps.
 [The file theorem](../x86/DirectX86/StaticProgram.lean)
 `StaticSum.linux` takes the loader choices, a valid process ID, and
 the OS and input hypotheses of the stream proof.  It constructs the
@@ -351,6 +347,13 @@ most 9,758,825 bytes before the newline or EOF.  A sum of at most 10²⁰
 integers with at most L decimal digits each has at most L + 20 digits.
 This bound applies to every valid prefix, including one followed by a
 malformed line.
+
+[StaticSum.linux_stdio](../x86/DirectX86/StaticProgram.lean) fixes the
+integers and exit status from the input before quantifying over loader
+choices and transfer sizes.  The [uniqueness proof](../Demos/RunningSum/StreamCorrect.lean)
+identifies the same integers and status for every such choice.  For
+each schedule there exists a fair run, and every fair run terminates
+with the same standard output bytes and status.
 
 The [instruction proof](../x86/DirectX86/FairCycle.lean) allows a
 delayed fault to preserve the current step.  A suspension that sets
@@ -437,8 +440,9 @@ after each host call, including reentrant calls.
 
 ## Supported Wasm and verification scope
 
-The input contract is a valid module in the [LeanExe encoding
-profile](../LeanExe/Encoding/README.md). This includes i32, i64, f32 and
+The ordinary compiler theorem assumes a valid module in the
+[LeanExe encoding profile](../LeanExe/Encoding/README.md).  The
+profile includes i32, i64, f32, and
 f64, all 61 scalar numeric operations, globals, locals, multi-result
 functions, direct calls and recursion, imports, structured control, traps,
 one optional 32-bit memory, active data and the empty WASI function table.
@@ -455,8 +459,8 @@ checks its fixup targets against instruction starts after patching.
 [Object.compileObject_decoded](../x86/DirectX86/ObjectProof.lean) proves
 that successful compilation uses the decoded module and that the whole
 text passed to the ELF writer partitions into instructions accepted by
-Rattle's strict decoder. This is a decoding guarantee. Semantic proofs
-cover the instruction sequences and examples described below.
+Rattle's strict decoder.  [Sim.compiler_correct](../x86/DirectX86/Compiler.lean)
+proves execution for each function of every such module.
 
 [The execution goal](../x86/DirectX86/ExecutionGoal.lean) relates the
 Talos call, its ordered host requests, and the native execution from the
@@ -553,6 +557,26 @@ instructions and match the same request sequence.  In either case,
 an unaffordable entry returns status 4 with the store and requests
 preceding the rejection.
 
+[Behavior.steps](../x86/DirectX86/GuestPath.lean) gives an execution
+of one thread.  At entry the caller supplies Rattle's plain user
+registers and the address space of thread zero.  Each host call must
+admit a reply with that thread current.  The proof takes one permitted
+answer to each processor request, uses the current translation, and
+[drains each buffered store](../x86/DirectX86/UserRequests.lean).
+Between host calls it constructs steps of `X86.User.Step` with
+`x86Isa`.  A [guest instruction](../x86/DirectX86/GuestSteps.lean)
+reaches a commit.  If the first attempt sets RF without advancing,
+the second must advance.  Each dispatcher call uses the initial code
+address, instance, and stack base.  [Site.Within](../x86/DirectX86/Response.lean)
+keeps the stack debit for the suspended frames in the path.
+
+For divergence, `SingleThread.Follows` gives one sequence of user
+registers and memory states.  Consecutive states span at least one
+instruction commit and at least one source step.  The requests between
+them equal the requests on that interval of the source run.  For a
+finite call without host requests, `SingleThread.silent` gives a
+Rattle path from the entry to the returned state.
+
 Persistent fuel exhaustion characterizes source divergence.
 [Start.diverges](../x86/DirectX86/FuelDivergence.lean) uses Talos step
 determinism to extend one execution when `Wasm.run` yields
@@ -572,6 +596,9 @@ with the updated global.  The loop returns status 4 before the first
 request if `b < 32`.  Otherwise it continues with one live frame.
 [The source trace](../x86/DirectX86/TickSource.lean) gives the first
 `n` loop requests after `4n + 1` steps for every natural number `n`.
+`Tick.Repeats.steps` gives a path through those requests at any budget
+of at least 32 bytes.  `Tick.Exhausts.steps` gives the path through
+the last reply and return for the exhaustion cases.
 
 [The stack reservation](../x86/DirectX86/ExecutionGoal.lean) covers
 the sum of live charges at every source prefix that fits the budget.
@@ -623,25 +650,52 @@ heap and the regions apart from moved arguments, and respects the
 allocation bound.  The same statement gives status 4 and the store
 at rejection for each smaller stack budget.
 
+[Program.verified](../x86/DirectX86/ProgramCall.lean) takes an export's
+`Wasm.Runs false` theorem.  The [GCD example](../x86/DirectX86/GcdModule.lean)
+uses [gcd_call](../Library/Numerics/Arithmetic/Gcd/Compiled.lean) for all
+pairs of unsigned 64-bit words.  [Gcd.execution](../x86/DirectX86/GcdFile.lean)
+identifies the guest text and descriptor in the linked file.  With the
+ABI mapping and two vector slots, the call needs exactly 224 bytes of
+guest stack plus the return address.  [Gcd.cost_eq](../x86/DirectX86/GcdModule.lean)
+uses the entry charge as a lower bound.  The compiler translates
+tail recursion into a loop, so the charge also bounds all live frames.
+With that budget and mapped capacity, the call returns the greatest
+common divisor in slot zero and preserves the store.  At every smaller
+budget, [Implements.reject](../x86/DirectX86/TotalCall.lean) gives status
+4 with the original store and no host requests.  The rejection needs
+only the return address on the guest stack.  For either result,
+[ClosedRun](../x86/DirectX86/ProgramCall.lean) gives a path of Rattle
+user steps from the initialized entry for thread zero through the return.
+The command-line driver parses and prints the words outside the guest proof.
+
 [The compiler reduction](../x86/DirectX86/FromBodies.lean) requires
 proofs of function entry, execution of straight-line operations, and
 result transfer.  [The case split](../x86/DirectX86/BodyCases.lean)
-uses reachability from a function entry to identify operations and
-result counts.  The [syntax proof](../x86/DirectX86/SyntaxProof.lean)
-transfers a test of all definition bodies to every reachable
-instruction, including after a branch or a nested call.
+uses the rule for the current instruction, including direct calls,
+branches, traps, and explicit and implicit returns.
 
-[Sim.compiled_integer](../x86/DirectX86/IntegerBodies.lean) proves
-`Execution.Implements` for definition bodies that pass the integer
-syntax test.  [Sim.compiled_fixed](../x86/DirectX86/Compiler.lean)
-includes every floating-point operation in the profile except the
-two conversions between binary32 and binary64.  `Sim.compiler_of_casts`
-derives `Execution.CompilerCorrect` for the full profile from the two
-conversion equations.  Each proof recovers the image, descriptor,
-object bytes, and text from validity, decoding, and successful ordinary
-compilation.  [Sim.linked](../x86/DirectX86/LinkedBodies.lean)
-identifies the compiled image with the text and entries read from
-the linked file.
+[Sim.compiler_correct](../x86/DirectX86/Compiler.lean) proves
+`Execution.CompilerCorrect`.  For any bytes that decode to a valid
+module and compile with `Object.compileObject`, it identifies the
+image, descriptor, object bytes, and text and proves
+[Execution.Implements](../x86/DirectX86/ExecutionGoal.lean) for the
+image.  [Info.compiled](../x86/DirectX86/ObjectProgram.lean) also
+recovers the parsed descriptor from an object smaller than 2⁶⁴
+bytes.  For a linked executable, `Info.executable` uses preservation
+of the two payloads to identify the text and the descriptor at their
+file offsets.  [Sim.linked](../x86/DirectX86/LinkedBodies.lean)
+gives the execution theorem for the image reconstructed by the file
+checker.
+
+The [syntax proof](../x86/DirectX86/SyntaxProof.lean) transfers a
+test on definition bodies to reachable instructions.  For example,
+[Fixed.pure](../x86/DirectX86/FixedProgram.lean) proves the absence
+of width conversions in every `Verified.compileWith` output, including
+the allocator, entries, and table wrappers.
+[Fixed.wasi](../x86/DirectX86/FixedCommand.lean) and
+[Fixed.process](../x86/DirectX86/FixedProcess.lean) preserve this
+property through `Verified.Wasi.compileCalls` and
+`Verified.Wasi.compileProcessWith`.
 
 [Info.Program.invoke](../x86/DirectX86/InfoLinked.lean) starts with a
 fresh allocation and a call by export name.  The [descriptor reader](../x86/DirectX86/InfoParse.lean)
@@ -658,10 +712,9 @@ identifies every byte with Talos's initial store, including the zeros
 reserved for future growth.  The caller supplies disjoint writable
 storage, a zero-filled heap up to the declared capacity, executable
 text, and the arguments, stack, and host conditions of
-[Info.Caller](../x86/DirectX86/InfoCall.lean).  `Info.linked_fixed` and
-`Info.linked_of_casts` use the same conversion conditions as the
-compiler proofs.  The general host assumes that its allocator, C
-reader, and call wrapper implement these operations.
+[Info.Caller](../x86/DirectX86/InfoCall.lean).  The general host
+assumes that its allocator, C reader, and call wrapper implement
+these operations.
 
 [Frame entry](../x86/DirectX86/FrameOpening.lean) records the saved
 registers and return address, the reduced budget, and the memory
@@ -735,9 +788,10 @@ for the rounded value.  Finite binary32 and binary64 magnitudes use
 units of 2⁻¹⁴⁹ and 2⁻¹⁰⁷⁴.  Promotion multiplies the integer magnitude
 by 2⁹²⁵.  Demotion rounds once with 925 fractional bits.  Cancelling
 the common factor preserves both the quotient and the comparison with
-the rounding midpoint.  The pinned [Talos interpreter](https://github.com/jsmorph/talos/blob/468f66de75d4386ebe08808af2cb6970257ec6f2/interpreter/Interpreter/Wasm/Float.lean#L136-L137)
-uses opaque Lean float conversions.  Agreement of each such conversion
-with the integer formula remains a hypothesis of its source step.
+the rounding midpoint.  The proof identifies the canonicalized
+Rattle result with the [Talos conversions](https://github.com/jsmorph/talos/blob/241855d0be0094c4ca386b74dba220cdb0faa05d/interpreter/Interpreter/Wasm/Float.lean#L133-L143)
+for every input bit pattern, including NaNs, signed zeros, and
+infinities.
 
 [The unsigned i64 conversion](../x86/DirectX86/FloatUnsigned.lean)
 branches on bit 63.  For a set bit, the emitter shifts the input right
@@ -845,26 +899,24 @@ plus the number of open frames decreases.
 ### Which call proofs come with an object?
 
 [Object.compiled_contracts](../x86/DirectX86/Backend.lean) starts from
-a single hypothesis, `Object.compileObject src = .ok obj`. The proof
-recovers a decoded module, a compiler image and an ELF descriptor.
-It identifies the emitted text at offset 64 in the returned object and
-proves instruction boundaries with the model’s decoder. It supplies a dispatch theorem for each
-import. Given a copy of that exact text at any file position, it gives
-a `FunctionContract` for every defined function. The caller need not
-supply the compiler image, an expression tree or a second compilation.
+successful ordinary compilation.  It recovers the decoded module,
+compiler image, and ELF descriptor.  It identifies the text at offset
+64, proves the instruction boundaries with Rattle's decoder, and
+gives the dispatch rule for each import.  With validity of the decoded
+module, [Sim.compiler_correct](../x86/DirectX86/Compiler.lean) gives
+the execution rule for every entry.
 
-Each function contract gives an entry offset, a bound on its extent,
-the frame rules and a five-instruction rejection theorem if its budget
-is too small. For a function recognized by one of the two expression
-paths it also supplies `ImplementsCall`. This disjunction identifies
-the chosen path and gives its full `RunsRegister` or `RunsLinked` rule
-through the return, with the count of executed instructions. Both
-rules relate the machine result to `Wasm.run` for arbitrary argument
-words under the calling assumptions below. A function without a
-recognized expression still gets the frame contract.
+Given the same text at any file position, `Object.compiled_contracts`
+also gives a `FunctionContract` for every definition.  It gives the entry
+offset, a bound on the extent, the frame rules, and a five-instruction
+rejection path when the budget is too small.  For a function that
+either expression compiler recognizes, `ImplementsCall` provides the
+`RunsRegister` or `RunsLinked` rule, with the number of instructions
+through return.  Both rules relate the machine result to `Wasm.run`
+for arbitrary argument words under the calling assumptions below.
 
-To require an execution rule for **every** defined function before
-writing an object, use `x86-compile-verified`.
+`x86-compile-verified` requires a specialized call rule for every
+definition before writing the object.
 
 ```sh
 make x86-mutable-sum
@@ -899,9 +951,10 @@ arbitrary straight-line sequence of i64 parameter reads, writes and
 tees, constants, addition, subtraction, multiplication, AND, OR, XOR,
 `i64.shl`, `i64.shr_u`, `i64.shr_s`,
 `nop` and `drop`.
-This straight-line rule checks up to 64 i64 parameters, no extra locals
-and one i64 result. Larger frames use a string instruction to copy
-arguments. The current call proof covers the individual loads and stores.
+The straight-line rule covers up to 64 i64 parameters, no extra locals,
+and one i64 result.  It checks the individual loads and stores in the
+direct frame layout.  The ordinary compiler proof also covers the
+[counted loops](../x86/DirectX86/BulkFrame.lean) for larger frames.
 The analysis checks stack depth, local indices, slot bounds and instruction
 encodings. It compares the argument moves, entire body and result moves
 to the corresponding slice of emitted text. A failed check rejects the
@@ -1094,8 +1147,9 @@ use the [result move](../x86/DirectX86/ControlCarry.lean). The checker
 computes the operand height after the last call or expression. For one
 word no copy is needed. Otherwise it verifies the load of the top word
 and store to the first operand slot before checking the jump. The source
-keeps the older values until the destination consumes its result. General
-conditional transfers across multiple labels still need additional rules.
+keeps the older values until the destination consumes its result.
+For conditional transfers across multiple labels, the general
+simulation uses the [branch rule](../x86/DirectX86/BranchChoice.lean).
 
 ### Compiling a checked native loop
 
@@ -1178,8 +1232,9 @@ saved return address, restored budget, zero status, preserved caller
 memory and returned word in vector slot zero. The entry-budget rejection
 rule holds independently of the source result.
 
-The uniform rule is conditional on successful source execution. It
-does not establish termination or matching traps for every input.
+The uniform rule takes a successful source execution.  For traps
+and divergence, [Implements.total](../x86/DirectX86/TotalCall.lean)
+classifies the behavior of an ordinary compiled call.
 
 ### Mixed scalar signatures
 
@@ -1723,9 +1778,9 @@ returned by `Wasm.run` for any host and store and every positive fuel.
 up to eight arguments when the function has no extra locals. A function
 with one scalar result also uses fixed
 displacements up to 64 combined slots. It emits a load of zero and a
-store for each extra local. Other frames use compact string instructions
-for incoming copies and local initialization. The epilogue copies one
-result with fixed displacements and multiple results with a string copy.
+store for each extra local.  Other frames use counted loops to copy
+incoming arguments and zero the locals.  The epilogue uses fixed
+displacements for one result and a counted loop for several results.
 
 **Through return.** `Det.native_determinant` combines complete compiler
 equality with execution from the linked entry to the saved return
@@ -2650,15 +2705,30 @@ headers after the null header give the position and size of the text and the des
 both byte sequences in the linked executable from object equality
 and preservation of the two sections.
 
-For the integer sum, [the image proof](../x86/DirectX86/SumImage.lean)
-also checks the compiler's output against all 97,436 bytes of text and
-the 24 entry offsets.  `SumFile.exact_object` proves that ordinary
-`Object.compileObject` on the Wasm file returns the whole object on disk.
-The [state test](../x86/DirectX86/StateImage.lean) uses the same proof.
-Both use [equivalence of the two text representations](../x86/DirectX86/PackedLink.lean)
+For each command, `exact_object` states that ordinary
+`Object.compileObject` on the Wasm file returns the entire relocatable
+object on disk.  The image proofs check the generated text and all
+function offsets, including those of the import stubs.
+
+| Image proof | Text bytes | Function offsets | Guest stack bound in bytes |
+| --- | ---: | ---: | ---: |
+| [Integer sum](../x86/DirectX86/SumImage.lean) | 97,436 | 24 | 12,560 |
+| [Binary64 sum](../x86/DirectX86/SumFpImage.lean) | 231,517 | 75 | 15,536 |
+| [Copy](../x86/DirectX86/CopyImage.lean) | 23,278 | 11 | 880 |
+
+The commands and the [state test](../x86/DirectX86/StateImage.lean)
+use [equivalence of the two text representations](../x86/DirectX86/PackedLink.lean)
 and [a separate kernel check per definition](../x86/DirectX86/PackedPass.lean).
-The kernel checks each distinct instruction encoding and the positions
-of all occurrences in the [decoder walk](../x86/DirectX86/InstructionRows.lean).
+For linking and checking each displacement, [the label table proof](../x86/DirectX86/PackedImage.lean)
+replaces array indexing with extraction of a 64-bit digit.  The kernel
+checks each digit's range and the equality with the original lookup.
+It also checks the offset of every E8 byte against the running count.
+Only an E8 at an instruction boundary requires the call-site check.
+[The decoder proof](../x86/DirectX86/InstructionRows.lean) checks each
+distinct instruction encoding and the positions of all its occurrences.
+An instruction of length `n` contributes a one followed by `n - 1` zero
+bits, in increasing order of byte offset.  The proof identifies the set
+bits of the combined mask with the decoder's instruction starts.
 
 [The state execution proof](../x86/DirectX86/StateRun.lean) takes the
 offsets of `trap` and `touch` from entries 15 and 6 of the checked
@@ -2706,18 +2776,46 @@ guest instructions, the nested stack and vector, and the host's ABI
 actions.  The native test executes [the C dispatcher](../x86/state.c)
 and checks the restoration of the caller's MXCSR.
 
-For the floating-point sum and copy command, `files.compile_of_image`
-requires equality of the generated text and entry offsets.  Native stream
-and exit behavior for the three dynamically linked commands requires a
-proof of the general WASI host.  [The static sum](#linux-commands)
-uses the same integer object with a separate host whose machine code
-is part of the file proof.
+Each `guest` theorem establishes the signature of `_start` and relates
+the parsed descriptor and the installed text to the source module.
+[Guest.start](../x86/DirectX86/CommandStart.lean) gives the simulation
+and the behavior at the caller's budget.  The caller can pass a null
+argument vector.  The theorem requires an ABI allocation, a stack
+reservation, and a host that implements the imports and can answer
+each permitted request.
+
+For each command the `stack` theorem bounds the live guest frames from
+entry to `_start` through calls and loops.  The check descends up to
+128 levels into the syntax of each definition.  [Guest.trap](../x86/DirectX86/CommandStart.lean)
+takes that bound, a caller with enough mapped stack and budget, and a
+Talos run ending in a trap.  It gives the linked entry, the same
+ordered requests and final store, the trap reason, and a return with
+the host's code for that reason.  For an accepted process exit,
+`Guest.exit` identifies the reason as the host trap `exitTrap`.
+
+The [integer](../x86/DirectX86/SumFile.lean) and
+[binary64](../x86/DirectX86/SumFpFile.lean) theorems `guest_stdout`
+relate the guest's return to the output bytes and exit status for
+each input satisfying the stream and size hypotheses.  For
+[copy](../x86/DirectX86/CopyFile.lean), `guest_copy` gives the copy
+result when reads succeed and writes advance.  The theorem
+`guest_steady` uses bounds on the reply to each read and write
+instead of hypotheses on the final trace.  The host must implement
+the imports and exclude Wasm exceptions on admitted calls.  The
+dynamically linked commands rely on the C host to turn the return
+into a process exit.
+[The static sum](#linux-commands) uses the same integer object and
+includes the linked host instructions in its proof.
 
 ## Checks
 
-Run `make x86-check` for the complete x86 suite. It needs Node.js for
-the differential, command and object-byte checks. The individual targets
-are also available.
+The [Makefile](../Makefile) runs the x86 suite with `make x86-check`.
+Node.js runs the differential, command, and object-byte tests.  The
+[WASI directory test](../x86/wasi.mjs) requires Linux `openat2` on the
+machine executing the x86 binaries.  QEMU 8.2.2 user mode reports
+unknown syscall 437 for that call, giving WASI error 52.  On native
+x86-64 Linux, `node x86/wasi.mjs build/x86/wasi` runs the same tests
+on the binaries from `make x86-wasi-check`.
 
 | Target | Coverage |
 | --- | --- |
@@ -2726,6 +2824,7 @@ are also available.
 | `x86-det-proof` | Complete compiler equality, all-input call through return and the low-budget rejection path |
 | `x86-det-plus-proof` | Two-function compiler equality and an all-input caller with a live operand across an out-of-line call |
 | `x86-rec-add-proof` | Prove and run a linked self-call with a live operand |
+| `x86-gcd-proof` | Connect the library's GCD proof to the ordinary compiler and linked export for all unsigned 64-bit arguments |
 | `x86-weighted-sum-proof` | Prove all prefixes of the linked weighted sum at the word interface |
 | `x86-reset-sum-proof` | Prove all prefixes with a mixed-signature call in each arm |
 | `x86-mixed-sum-proof` | Prove the linked i32 + i64 sum for arbitrary argument words, including high bits |

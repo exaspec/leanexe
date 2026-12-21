@@ -101,7 +101,7 @@ theorem Outputs.many (large : 1 < c.view.frame.results.length) : Outputs c := by
   exact endAt.leave (clear.zero jump c.exits.exit) stored (typed.rev ok) cap
 
 theorem Results.all : Results e X := by
-  intro c _
+  intro c
   by_cases short : c.view.frame.results.length ≤ 1
   · exact Outputs.short short
   · exact Outputs.many (Nat.lt_of_not_ge short)

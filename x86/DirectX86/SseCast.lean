@@ -68,18 +68,6 @@ theorem scale_ratio (w s : Bool) (n d : Nat) {m : Nat} (pos : 0 < m) :
   simp only [ratio, Nat.mul_div_mul_right _ _ pos]
   rw [Nat.mul_right_comm d, scale_round n _ pos]
 
-def promote (x : UInt32) : UInt64 :=
-  if Wasm.IEEE32.isNaN x then Wasm.IEEE64.canonicalNaN
-  else if Wasm.IEEE32.isInfinite x then Wasm.IEEE64.infinity (Wasm.IEEE32.sign x)
-  else Wasm.IEEE64.roundScaledMagnitude (Wasm.IEEE32.sign x)
-    (Wasm.IEEE32.scaledMagnitude x * 2^925)
-
-def demote (x : UInt64) : UInt32 :=
-  if Wasm.IEEE64.isNaN x then Wasm.IEEE32.canonicalNaN
-  else if Wasm.IEEE64.isInfinite x then Wasm.IEEE32.infinity (Wasm.IEEE64.sign x)
-  else Wasm.IEEE32.roundDyadicMagnitude (Wasm.IEEE64.sign x)
-    (Wasm.IEEE64.scaledMagnitude x) 925
-
 set_option exponentiation.threshold 1074
 
 theorem scale_up (s : Bool) (n : Nat) :
@@ -99,13 +87,13 @@ theorem scale_down (s : Bool) (n : Nat) :
     Nat.pow_add, scale_ratio _ _ _ _ (Nat.two_pow_pos _)]
 
 theorem promote_eq (x : UInt32) :
-    canonical true (castBits false x.toBitVec) = (promote x).toBitVec := by
-  simp only [promote, ← scale_up]
+    canonical true (castBits false x.toBitVec) = (Wasm.f64PromoteF32 x).toBitVec := by
+  simp only [Wasm.f64PromoteF32, show 1074 - 149 = 925 by rfl, ← scale_up]
   exact cast_source false x
 
 theorem demote_eq (x : UInt64) :
-    canonical false (castBits true x.toBitVec) = (demote x).toUInt64.toBitVec := by
-  simp only [demote, ← scale_down]
+    canonical false (castBits true x.toBitVec) = (Wasm.f32DemoteF64 x).toUInt64.toBitVec := by
+  simp only [Wasm.f32DemoteF64, show 1074 - 149 = 925 by rfl, ← scale_down]
   exact cast_source true x
 
 #print axioms promote_eq

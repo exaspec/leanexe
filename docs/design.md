@@ -284,7 +284,7 @@ The theorems' semantics, premises, float arguments, frame, emitted files, WASI h
 
 - [ ] A proof of the I/O adapter.
 
-`make talos` runs the interpreter over the WebAssembly testsuite.  Its run passes 64,751 commands, with 346 skips and 27 decode errors on unsupported text forms, and its report equals the one that Talos commits.  No proof relates Talos to the WebAssembly specification, so the interpreter remains trusted.
+`make talos` runs the interpreter over the WebAssembly testsuite.  Its report matches the one that Talos commits.  Of 65,142 commands, 64,751 pass, 346 are skipped, 27 produce decode errors, and 18 refer to unavailable modules.  No proof relates Talos to the WebAssembly specification, so the interpreter remains trusted.
 
 ## Commands
 

@@ -23,18 +23,6 @@ variable {g : Root e X} {stack : List Activation} {s : Site} {origin : Machine}
     {fn : Wasm.Function} {out : ObservableOutcome} {why : TrapReason}
     {src dst : Source α} {xs : List (Request α)} {lab : Builder}
 
-inductive FromEntry (e : Fuel.Env α) : Config α → Prop where
-  | start {j : Nat} {fn : Wasm.Function} {st : Store α} {args : List Value}
-      (hit : e.m.funcs[j]? = some fn) :
-      FromEntry e ⟨.running ⟨fn.toLocals args,fn.body,fn.results.length,[],[],[]⟩,e.store st⟩
-  | step {a b : Config α} {kind : StepKind} (before : FromEntry e a) (one : Step a kind b) :
-      FromEntry e b
-
-theorem FromEntry.move (before : FromEntry e src.config) (one : Move e.m im src xs dst) :
-    FromEntry e dst.config := by
-  cases one with
-  | step act => exact before.step act
-
 def active (c : Context e X) (st : Store α) (l : Locals) (prog : Program)
     (cs : List ControlFrame) (calls : List CallFrame) (stack : List Activation) : Source α :=
   ⟨ActiveConfig c st l prog cs calls, current c stack⟩
@@ -99,13 +87,12 @@ theorem Matched.terminal (ok : Matched g src k y) (last : Execution.terminal src
 def Bodies (g : Root e X) : Prop :=
   ∀ {c : Context e X} {st l prog cs calls stack y},
     Emitted g c → Callers g c.site c.origin c.view.frame.results calls stack →
-    FromEntry e (ActiveConfig c st l prog cs calls) →
     Visit c st l prog cs y → Next g (active c st l prog cs calls stack) (work prog cs) y
 
 theorem Matched.next (body : Bodies g)
-    (ok : Matched g src k y) (path : FromEntry e src.config) : Next g src k y := by
+    (ok : Matched g src k y) : Next g src k y := by
   cases ok with
-  | running code trail act => exact body code trail path act
+  | running code trail act => exact body code trail act
   | finished last val =>
     intro _ _ move
     exact False.elim (last.noMove move)

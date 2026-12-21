@@ -23,9 +23,13 @@ def check (peak : Nat → Nat) (n : Nat) : Nat → Program → Bool
 
 def Code (peak : Nat → Nat) (n : Nat) (p : Program) : Prop := ∃ d, check peak n d p = true
 
+def plain : ControlKind → Bool
+  | .block | .loop => true
+  | _ => false
+
 def Labels (peak : Nat → Nat) (n : Nat) : List ControlFrame → Prop
   | [] => True
-  | f :: rest => f.kind.isThrowing = false ∧ Code peak n f.body ∧
+  | f :: rest => plain f.kind = true ∧ Code peak n f.body ∧
     Code peak n f.continuation ∧ Labels peak n rest
 
 variable {peak : Nat → Nat} {n : Nat} {p q : Program} {i : Wasm.Instruction} {cs : List ControlFrame}

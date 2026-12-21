@@ -1,6 +1,6 @@
 import Demos.RunningSumFp.Correct
-import DirectX86.CommandProof
-import DirectX86.ObjectFile
+import DirectX86.CommandStart
+import DirectX86.SumFpImage
 import LeanExe.Pipeline.FileBytes
 
 -- Point file_theorems at the existing encoding lemmas so the kernel
@@ -56,9 +56,6 @@ theorem wasm_stdout {World : Type} (host : Host World)
 
 #print axioms wasm_stdout
 
-def objectFile : Disk :=
-  ⟨file_nat% "build/x86/commands/sumfp.o", file_size% "build/x86/commands/sumfp.o"⟩
-
 def executable : Disk :=
   ⟨file_nat% "build/x86/commands/sumfp", file_size% "build/x86/commands/sumfp"⟩
 
@@ -73,11 +70,56 @@ theorem files : Artifacts (binary_file% "../../build/x86/commands/sumfp.wasm")
 
 #print axioms files
 
+theorem exact_object : Native.Object.compileObject
+    (binary_file% "../../build/x86/commands/sumfp.wasm") = .ok objectFile.contents :=
+  (files.compile_iff (by decide +kernel)).mpr ⟨image_entries, image_entries_eq, image⟩
+
+#print axioms exact_object
+
 theorem wired : Command.Wired Demos.RunningSumFp.module objectFile executable
     startIndex :=
   Command.wired rfl rfl (by decide +kernel)
 
 #print axioms wired
+
+theorem guest : Command.Guest Demos.RunningSumFp.module objectFile executable
+    startIndex :=
+  ⟨Native.Object.Info.linked files (by decide +kernel) Demos.RunningSumFp.command.validity exact_object,
+    wired, by decide +kernel⟩
+
+#print axioms guest
+
+theorem stack {src : ByteArray} {e : Disk} (a : Artifacts src Demos.RunningSumFp.module objectFile e) :
+    Execution.Depth.Limit Demos.RunningSumFp.module (linkedImage objectFile e)
+      startIndex 15536 := by
+  rw [a.linkedImage_eq image_entries_eq]
+  apply Execution.Depth.limit_of_check (d := 128)
+  simp only [Execution.Depth.checkLimit, Execution.charge, Disk.text_word]
+  decide +kernel
+
+#print axioms stack
+
+theorem guest_stdout {World : Type} (host : Host World)
+    {h : Execution.Host (Observed World)} (world : Observed World)
+    (rep : StreamPosition → World → Prop) (streams : StreamHost host rep)
+    {position : StreamPosition} (represented : rep position world.world)
+    (events : world.events = []) (empty : position.output = [])
+    (short : ShortLines position.input) {L : Nat} (limits : InputLimits L position.input)
+    (valid : h.env.Satisfies Demos.RunningSumFp.module (hostSpec host))
+    (room : 4096 + limitMemory L ≤ 65536 * 65535) (accepted : ExitAccepted host rep)
+    {X : _root_.X86.Demo.Setting} {s : Execution.Site} {x : Execution.Machine}
+    (call : Command.Invocation Demos.RunningSumFp.module objectFile executable 15536 X s h world x) :
+    ∃ numbers status final, InputValues position.input numbers status ∧
+      Command.Trapped Demos.RunningSumFp.module objectFile executable startIndex 15536
+        X s h world x final (.host exitTrap) (h.failure exitTrap) ∧
+      stdoutWords final.host.events = cumulativeOutput numbers ∧
+      host.exited final.host.world = some status := by
+  obtain ⟨numbers,status,input,fuel,result⟩ := initial_terminates_fp host h.env world rep
+    streams represented events empty short limits valid room accepted
+  obtain ⟨final,run,out,code⟩ := result fuel (Nat.le_refl _)
+  exact ⟨numbers,status,final,input,guest.exit (stack files) call run,out,code⟩
+
+#print axioms guest_stdout
 
 theorem dispatch : Command.Dispatches objectFile executable startIndex :=
   wired.dispatch

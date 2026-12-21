@@ -12,6 +12,9 @@ structure Row where
   size : 0 < bytes.length
   parsed : acceptSlice (_root_.X86.decode dialect) bytes = true
 
+def bitsOf (size bits : Nat) : Array Bool :=
+  ((List.range size).map bits.testBit).toArray
+
 namespace Row
 
 def offsets : Nat → List Row → List Nat
@@ -53,18 +56,32 @@ theorem scan {code : ByteArray} {rows : List Row} {i : Nat}
     simp only [ite_eq_right (Nat.not_le_of_gt lt)]
     exact ih rest next fuel _
 
-def starts (marks : Array Bool) : List Nat :=
-  (marks.toList.zipIdx.filter (·.1)).map Prod.snd
+def mask : List Row → Nat
+  | [] => 0
+  | r :: rs => 2 ^ r.bytes.length * mask rs + 1
 
-theorem mem_starts {marks : Array Bool} {i : Nat} :
-    i ∈ starts marks ↔ marks[i]? = some true := by
-  simp only [starts, List.mem_map, List.mem_filter, Prod.exists, List.mk_mem_zipIdx_iff_getElem?,
-    Array.getElem?_toList]
-  constructor
-  · rintro ⟨_, _, ⟨h, rfl⟩, rfl⟩
-    exact h
-  · intro h
-    exact ⟨true, i, ⟨h, rfl⟩, rfl⟩
+theorem mem_offsets (rows : List Row) (start i : Nat) :
+    i ∈ offsets start rows ↔ start ≤ i ∧ (mask rows).testBit (i - start) = true := by
+  induction rows generalizing start with
+  | nil => simp [offsets, mask]
+  | cons r rs ih =>
+    have big : 1 < 2 ^ r.bytes.length := Nat.one_lt_pow (Nat.ne_of_gt r.size) (by decide)
+    rw [offsets, List.mem_cons, ih, mask, Nat.testBit_two_pow_mul_add _ big]
+    split
+    · rw [Nat.testBit_one_eq_true_iff_self_eq_zero]
+      omega
+    · have positive := r.size
+      have past : start + r.bytes.length ≤ i := by omega
+      simp only [Nat.sub_sub, past, Nat.le_trans (Nat.le_add_right _ _) past,
+        true_and, or_iff_right (show i ≠ start by omega)]
+
+theorem length_le (rows : List Row) : rows.length ≤ (rows.flatMap bytes).length := by
+  induction rows with
+  | nil => exact Nat.le_refl _
+  | cons r rs ih =>
+    simp only [List.length_cons, List.flatMap_cons, List.length_append]
+    have := r.size
+    omega
 
 theorem size_recordStarts (a : Array Bool) (xs : List Nat) :
     (recordStarts a xs).size = a.size := by
@@ -86,27 +103,28 @@ theorem marked_recordStarts {a : Array Bool} {xs : List Nat} {i : Nat} (hi : i <
       simp [Array.getElem?_setIfInBounds_self_of_lt hi]
     · simp [Array.getElem?_setIfInBounds_ne h, Ne.symm h]
 
-theorem record_eq {marks : Array Bool} {xs : List Nat} {n : Nat}
-    (size : marks.size = n) (ok : starts marks = xs) :
-    recordStarts (Array.replicate n false) xs = marks := by
-  subst xs
-  apply Array.ext
-  · rw [size_recordStarts, Array.size_replicate, size]
-  intro i hi hj
-  have room : i < (Array.replicate n false).size := by rwa [size_recordStarts] at hi
-  have fact := marked_recordStarts (xs := starts marks) room
-  rw [mem_starts, Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hj,
-    Array.getElem?_eq_getElem room, Array.getElem_replicate] at fact
-  simp only [Option.some.injEq, Bool.false_eq_true, or_false] at fact
-  exact Bool.eq_iff_iff.mpr fact
-
-theorem boundaries_eq {code : ByteArray} {rows : List Row} {marks : Array Bool}
-    (bytes : code.data.toList = rows.flatMap Row.bytes) (size : marks.size = code.size)
-    (ok : starts marks = offsets 0 rows) (enough : rows.length ≤ code.size) :
-    (boundaries code).toOption.map Array.toList = some marks.toList := by
+theorem boundaries_eq {code : ByteArray} {rows : List Row} {n bits : Nat}
+    (bytes : code.data.toList = rows.flatMap Row.bytes)
+    (size : code.size = n) (packed : mask rows = bits) :
+    (boundaries code).toOption.map Array.toList = some (bitsOf n bits).toList := by
+  subst n bits
   have part := scan (i := 0) (List.drop_zero.symm.trans bytes) (Nat.zero_le _)
-  rw [part.boundaries rfl (by rwa [length_offsets]), record_eq size ok]
-  rfl
+  have enough : rows.length ≤ code.size := by
+    have h := length_le rows
+    rwa [← bytes, Array.length_toList] at h
+  rw [part.boundaries rfl (by rwa [length_offsets])]
+  apply congrArg (fun a : Array Bool => some a.toList)
+  apply Array.ext
+  · rw [size_recordStarts]
+    simp [bitsOf]
+  intro i hi hj
+  have room : i < (Array.replicate code.size false).size := by rwa [size_recordStarts] at hi
+  have fact := marked_recordStarts (xs := offsets 0 rows) room
+  rw [mem_offsets, Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem room,
+    Array.getElem_replicate] at fact
+  simp only [Option.some.injEq, Bool.false_eq_true, or_false, Nat.zero_le, true_and,
+    Nat.sub_zero] at fact
+  simpa [bitsOf] using Bool.eq_iff_iff.mpr fact
 
 #print axioms boundaries_eq
 

@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.FloatRule
+public import DirectX86.SyntaxProof
 public import Verified.CodeMask
 
 @[expose] public section
@@ -9,6 +9,10 @@ namespace LeanExe.X86.Execution.Sim.Fixed
 open Wasm Verified
 
 register_simp_attr x86_code
+
+def fixedWidth : Wasm.Instruction → Bool
+  | .f64PromoteF32 | .f32DemoteF64 => false
+  | _ => true
 
 def Code (p : Program) : Prop := Syntax.Code fixedWidth p
 

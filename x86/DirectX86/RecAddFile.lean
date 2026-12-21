@@ -21,7 +21,7 @@ set_option exponentiation.threshold 1024
 set_option maxHeartbeats 8000000
 
 theorem execution : Execution.Implements source (linkedImage obj exe) :=
-  Execution.Sim.linked files (by decide +kernel) recursive.validity exact_object (direct _)
+  Execution.Sim.linked files (by decide +kernel) recursive.validity exact_object
 
 private def compiled : Image := ⟨obj.text, #[0]⟩
 

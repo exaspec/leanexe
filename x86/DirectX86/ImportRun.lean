@@ -13,11 +13,6 @@ open Wasm Wasm.SmallStep
 variable {α : Type} {m : Module} {im : Native.Image} {X : Setting} {s : Site}
     {x : Machine} {h : Host α} {st : Store α} {i : Nat} {args : List Value} {f : HostFn α}
 
-theorem callbackAt.realized {n : Nat} {r : Request α} {post : Machine → Prop}
-    (step : callbackAt m im X s h n r x post) : ∃ y, post y := by
-  obtain ⟨_, _, _, _, _, _, _, _, ⟨y, reply⟩, k⟩ := step
-  exact ⟨y, k y reply⟩
-
 theorem importRun (built : Native.compile m = .ok im)
     (start : Start m im X s h i st args x)
     (rip : ∃ off, im.entries[i]? = some off ∧ x.a.rip = Dispatch.pc s.code off)
@@ -31,7 +26,7 @@ theorem importRun (built : Native.compile m = .ok im)
   change fp = x.f at eq
   subst fp
   refine .callback (p := replied m im X s h ⟨a, v, x.f⟩ (f.invoke st args)) ?_ ?_
-  · exact ⟨s, f, rfl, rfl, rfl, Nat.le_refl _, ⟨0, Nat.le_refl _, rfl, Nat.le_refl _⟩,
+  · exact ⟨s, f, ⟨rfl, rfl, rfl, Nat.le_refl _, ⟨0, Nat.le_refl _, rfl, Nat.le_refl _⟩⟩,
       dispatch, live _ _ _ _ dispatch, fun _ r => r⟩
   · exact fun y r => .done (keep.replied r)
 

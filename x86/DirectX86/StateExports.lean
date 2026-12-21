@@ -40,7 +40,7 @@ theorem compiled :
       Object.Info.read.run (exe.bytes data (obj.length 2)) = .ok (c, []) ∧
       Program sample installed c := by
   obtain ⟨_, data, c, _, found, _, parsed, proved⟩ :=
-    linked_fixed files (by decide +kernel) state.validity exact_object fixed
+    Object.Info.linked files (by decide +kernel) state.validity exact_object
   exact ⟨c, data, found, parsed, proved⟩
 
 noncomputable def descriptor := compiled.choose

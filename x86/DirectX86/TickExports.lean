@@ -2,6 +2,7 @@ module
 
 public import DirectX86.TickCompile
 public import DirectX86.TickSource
+public import DirectX86.GuestPath
 
 @[expose] public section
 
@@ -93,5 +94,21 @@ theorem exports :
     ⟨recur program cost caller, repeat_calls program cost header caller⟩⟩
 
 #print axioms exports
+
+variable {a : SingleThread.Boundary}
+
+theorem Repeats.steps (run : Repeats im X s a.guest) (enough : 32 ≤ s.budget.toNat) :
+    SingleThread.Follows sample im X s host 32 a trace ∧
+    ∀ n, ∃ b, SingleThread.Path sample im X s host 32 a ((List.range n).map request) b := by
+  have full := SingleThread.follows (a := a) (SingleThread.responds stateless stable) (run.2 enough)
+  exact ⟨full, fun n => (loop_events n) ▸ full.prefix (4*n+1)⟩
+
+theorem Exhausts.steps {n : Nat} (run : Exhausts im X s n a.guest) :
+    ∃ b, SingleThread.Path sample im X s host (32*n) a ((List.range n).map request) b ∧
+      Returned sample im X s host a.guest (state n) 4 [] b.guest :=
+  SingleThread.path (SingleThread.responds stateless stable) run
+
+#print axioms Repeats.steps
+#print axioms Exhausts.steps
 
 end LeanExe.X86.Tick

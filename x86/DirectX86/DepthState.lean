@@ -9,9 +9,6 @@ open Wasm Wasm.SmallStep
 
 set_option maxRecDepth 12000
 
-def NoThrow {α : Type} (env : HostEnv α) : Prop :=
-  ∀ (i : Nat) (fn : HostFn α), env.funcs[i]? = some fn → ∀ st args t tag vs, fn.invoke st args ≠ .Throw t tag vs
-
 structure Bound (m : Wasm.Module) (im : Native.Image) (peak : Nat → Nat) : Prop where
   body : ∀ i f, m.imports.length ≤ i → m.funcs[i-m.imports.length]? = some f →
     charge m im i ≤ peak i ∧ Code peak (peak i - charge m im i) f.body
@@ -30,15 +27,25 @@ structure Active {α : Type} (m : Wasm.Module) (peak : Nat → Nat) (k : Nat)
     (fs : List CallFrame) : Prop where
   same : r.currentModule = m
   resolved : m.imports.length ≤ r.currentHost.funcs.length
-  noThrow : NoThrow r.currentHost
   room : Room peak k s p cs
   saved : Saved peak k r.entry s fs
 
-def Invariant {α : Type} (m : Wasm.Module) (peak : Nat → Nat) (k : Nat)
+def Normal {α : Type} (m : Wasm.Module) (peak : Nat → Nat) (k : Nat)
     (s : List Activation) (x : Config α) :=
   match x.expr with
   | .running t => Active m peak k x.store.runtime s t.code t.control t.calls
   | _ => (s.map Activation.bytes).sum ≤ k
+
+def Unwinding {α : Type} (m : Wasm.Module) (peak : Nat → Nat) (k : Nat) (x : Config α) :=
+  match x.expr with
+  | .running ⟨_,[],_,_,f :: cs,fs⟩ =>
+    f.kind.isThrowing = true ∧ ∃ s p, Active m peak k x.store.runtime s p cs fs
+  | .running _ => False
+  | _ => True
+
+def Invariant {α : Type} (m : Wasm.Module) (peak : Nat → Nat) (k : Nat)
+    (s : List Activation) (x : Config α) :=
+  Normal m peak k s x ∨ (s.map Activation.bytes).sum ≤ k ∧ Unwinding m peak k x
 
 variable {peak : Nat → Nat} {n : Nat} {p q : Program} {i : Wasm.Instruction} {cs : List ControlFrame}
 variable {α : Type} {m : Wasm.Module} {im : Native.Image} {k : Nat}
@@ -49,7 +56,9 @@ theorem Active.fits (h : Active m peak k r s p cs fs) : (s.map Activation.bytes)
   omega
 
 theorem Invariant.fits {x : Config α} (h : Invariant m peak k s x) : (s.map Activation.bytes).sum ≤ k := by
-  unfold Invariant at h
+  rcases h with h | ⟨fits,_⟩
+  case inr => exact fits
+  unfold Normal at h
   split at h
   · exact h.fits
   · exact h
@@ -83,7 +92,7 @@ theorem Active.exit {f : ControlFrame} (h : Active m peak k r s p (f :: cs) fs) 
   exact {h with room := ⟨n, le, cont, outer⟩}
 
 theorem Active.enter {f : ControlFrame} (h : Active m peak k r s (i :: p) cs fs)
-    (cont : f.continuation = p) (eq : f.body = q) (ok : f.kind.isThrowing = false)
+    (cont : f.continuation = p) (eq : f.body = q) (ok : plain f.kind = true)
     (sub : ∀ n nested, permits peak n nested i = true → nested q = true) :
     Active m peak k r s q (f :: cs) fs := by
   obtain ⟨n, le, code, labels⟩ := h.room

@@ -27,9 +27,9 @@ or an infinity, the copy returns Talos's `Wasm.IEEE64` or `Wasm.IEEE32` result, 
 which happens exactly when the Talos operation returns its canonical NaN, the copy computes the
 NaN as `Floats.v` does, from the architecture's choice function `Archi.choose_nan_64` or
 `choose_nan_32` of `Archi.lean`.  `Float.binop` and `Float32.binop`, which replace a Talos NaN
-result by Flocq's, have no counterpart in `Floats.v`.  `of_single` and `to_single`, which Talos
-computes with Lean's native floats, are defined here from Talos's exact rounding helpers.  Only the
-operations that `Cop.lean` and `Events.lean` use are copied.
+result by Flocq's, have no counterpart in `Floats.v`.  `of_single` and `to_single` use Talos's
+integer conversions for non-NaN inputs and CompCert's rules for NaN signs and payloads.  The copy
+covers the operations that `Cop.lean` and `Events.lean` use.
 -/
 
 namespace LClight

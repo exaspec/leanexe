@@ -21,14 +21,14 @@ variable {α : Type} {e : Fuel.Env α} {X : Setting} {c : Context e X}
     {ty : ValueType} {val : Value} {vs ps₀ ls : List Value} {prog : Program}
 
 def FloatRules (e : Fuel.Env α) (X : Setting) : Prop :=
-  ∀ {c : Context e X} {op}, Uses e op → (floating op).isSome = true → Handles c op
+  ∀ {c : Context e X} {op}, (floating op).isSome = true → Handles c op
 
 theorem Operations.of_float (floats : FloatRules e X) : Operations e X := by
-  intro c op use _ normal
+  intro c op _ normal
   by_cases number : (Native.integer c.view.frame.division op).isSome
   · exact Handles.integer number
   by_cases fp : (floating op).isSome
-  · exact floats use fp
+  · exact floats fp
   have noInt := Option.not_isSome_iff_eq_none.mp number
   have noFloat := Option.not_isSome_iff_eq_none.mp fp
   intro seen level start

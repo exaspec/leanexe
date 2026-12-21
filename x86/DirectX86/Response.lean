@@ -34,6 +34,14 @@ def Host.resolved (h : Host α) (m : Wasm.Module) : Prop :=
       | .Trap t _ => Shape m t ∧ h.admits t.host
       | .Throw .. => False
 
+theorem Host.resolved.length {h : Host α} {m : Wasm.Module} (ok : h.resolved m) :
+    m.imports.length ≤ h.env.funcs.length := by
+  apply Nat.le_of_not_lt
+  intro missing
+  obtain ⟨_,hit,_⟩ := ok _ _ (List.getElem?_eq_getElem missing)
+  rw [List.getElem?_eq_none (Nat.le_refl _)] at hit
+  contradiction
+
 def PrivateDisjoint (h : Host α) (r : Region) : Prop :=
   ∀ i, r.base ≤ i → i < r.base + r.size → ¬ h.privateByte i
 
@@ -87,16 +95,21 @@ def Host.responsive (h : Host α) (m : Wasm.Module) (im : Native.Image) (X : Set
   ∀ s r x f, DispatchAt m im X s h r x f →
     ∃ y, replied m im X s h x (f.invoke r.store r.args) y
 
+structure Site.Within (s outer : Site) (limit : Nat) : Prop where
+  code : s.code = outer.code
+  shared : s.instancePtr = outer.instancePtr
+  low : s.stackLow = outer.stackLow
+  top : s.stackTop ≤ outer.stackTop
+  debit : ∃ d, d ≤ limit ∧ s.budget.toNat + d = outer.budget.toNat ∧
+    outer.stackBytes ≤ s.stackBytes + d
+
 /-- The host rule is available only at the instance's dispatcher and with
 the request passed in the guest ABI.  The continuation accepts every reply
 allowed by the specified host function. -/
 def callbackAt (m : Wasm.Module) (im : Native.Image) (X : Setting) (outer : Site) (h : Host α)
     (limit : Nat)
     (r : Request α) (x : Machine) (post : Machine → Prop) : Prop :=
-  ∃ (s : Site) (f : Wasm.HostFn α), s.code = outer.code ∧ s.instancePtr = outer.instancePtr ∧
-    s.stackLow = outer.stackLow ∧ s.stackTop ≤ outer.stackTop ∧
-    (∃ debit, debit ≤ limit ∧ s.budget.toNat + debit = outer.budget.toNat ∧
-      outer.stackBytes ≤ s.stackBytes + debit) ∧
+  ∃ (s : Site) (f : Wasm.HostFn α), s.Within outer limit ∧
     DispatchAt m im X s h r x f ∧
     (∃ y, replied m im X s h x (f.invoke r.store r.args) y) ∧
     ∀ y, replied m im X s h x (f.invoke r.store r.args) y → post y
@@ -107,6 +120,11 @@ abbrev callback (m : Wasm.Module) (im : Native.Image) (X : Setting) (outer : Sit
 variable {m : Wasm.Module} {im : Native.Image} {X : Setting} {s : Site} {h : Host α}
     {x : Machine} {xs : List (Request α)} {p : Machine → Prop} {n k : Nat}
     {first second : Request α → Machine → (Machine → Prop) → Prop}
+
+theorem callbackAt.realized {n : Nat} {r : Request α} {post : Machine → Prop}
+    (step : callbackAt m im X s h n r x post) : ∃ y, post y := by
+  obtain ⟨_, _, _, _, ⟨y, reply⟩, k⟩ := step
+  exact ⟨y, k y reply⟩
 
 theorem Runs.mapHost (run : Runs X first p xs x)
     (lift : ∀ r y post, first r y post → second r y post) : Runs X second p xs x := by
@@ -125,7 +143,8 @@ theorem Runs.silent (run : Runs X first p [] x) : Runs X second p [] x := by
 theorem Runs.relax (run : Runs X (callbackAt m im X s h n) p xs x) (le : n ≤ k) :
     Runs X (callbackAt m im X s h k) p xs x := by
   refine run.mapHost ?_
-  rintro _ _ _ ⟨child, f, base, same, low, top, ⟨d, lt, debit⟩, reply⟩
-  exact ⟨child, f, base, same, low, top, ⟨d, Nat.le_trans lt le, debit⟩, reply⟩
+  rintro _ _ _ ⟨child, f, bound, reply⟩
+  obtain ⟨d, lt, debit⟩ := bound.debit
+  exact ⟨child, f, {bound with debit := ⟨d, Nat.le_trans lt le, debit⟩}, reply⟩
 
 end LeanExe.X86.Execution

@@ -2,7 +2,7 @@ module
 
 public import DirectX86.StaticDispatch
 public import DirectX86.Schedule
-public import DirectX86.Within
+public import DirectX86.CommandStart
 
 @[expose] public section
 
@@ -32,14 +32,6 @@ theorem bytes_output {log : Log} (words : outputWords log = cumulativeOutput val
   simpa [outputWords, wordOfByte, cumulativeOutput, integerWords, stdout, raw,
     List.map_flatMap, Function.comp_def] using eq
 
-theorem accepted {why : Wasm.SmallStep.TrapReason} {rc : UInt32}
-    (message : why.message = exitTrap) (recorded : reported (sys.host X) why = some rc) :
-    rc = 256 := by
-  cases why <;> simp [reported] at recorded
-  all_goals simp [Wasm.SmallStep.TrapReason.message, exitTrap] at message
-  subst_vars
-  rfl
-
 theorem toExit {expected : Log} {a : Source Guest} {out : Wasm.SmallStep.ObservableOutcome}
     (decoded : InputValues (input.map UInt8.toUInt64) values status)
     (resultEq : result a out = .Trap final exitTrap)
@@ -54,7 +46,7 @@ theorem toExit {expected : Log} {a : Source Guest} {out : Wasm.SmallStep.Observa
     obtain ⟨same, message⟩ := Wasm.Result.Trap.inj resultEq
     subst final
     obtain ⟨rc, reportedEq, ret⟩ := post
-    have eq := accepted message reportedEq
+    have eq : rc = 256 := (Command.exit_reported message reportedEq).2
     subst rc
     have state : Consistent X a.config.store.wasm.host y.v := ret.world
     have clean : a.config.store.wasm.host.world.status = status.toUInt32 := by

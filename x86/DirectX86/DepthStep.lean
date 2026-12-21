@@ -23,10 +23,39 @@ theorem unchanged (other : ∀ j, i ≠ .call j) : live m im s (.instruction i) 
   · contradiction
   · rfl
 
+theorem Unwinding.step {x y : Config α} {kind : StepKind}
+    (act : SmallStep.Step x kind y) (h : Unwinding m peak k x) :
+    live m im s kind = s ∧ Unwinding m peak k y := by
+  obtain ⟨expr,store⟩ := x
+  cases expr with
+  | done | trapped => cases act
+  | running t =>
+    obtain ⟨locals,code,arity,rest,control,calls⟩ := t
+    cases code
+    case cons => contradiction
+    cases control
+    case nil => contradiction
+    obtain ⟨throwing,_,_,active⟩ := h
+    cases act
+    case exitControl hkind => cases throwing.symm.trans hkind
+    case unwindExceptionFrame | unwindNestedException =>
+      exact ⟨rfl,throwing,_,_,active.exit⟩
+    case catchException =>
+      obtain ⟨_,_,_,bad,_⟩ := active.room
+      contradiction
+    case unwindExceptionCall => exact ⟨rfl,throwing,_,_,active.returning.2⟩
+    case uncaughtException => exact ⟨rfl,trivial⟩
+
 theorem preserve {x y : Config α} {kind : StepKind}
     (b : Bound m im peak) (act : SmallStep.Step x kind y) (h : Invariant m peak k s x) :
     Invariant m peak k (live m im s kind) y := by
-  cases act <;> simp only [Invariant] at h ⊢
+  rcases h with h | ⟨fits,unwind⟩
+  case inr =>
+    obtain ⟨eq,next⟩ := unwind.step (im := im) (s := s) act
+    exact .inr ⟨by rw [eq]; exact fits, next⟩
+  cases act <;> simp only [Normal] at h
+  case callHostThrow => exact .inr ⟨h.fits, rfl, _, _, h⟩
+  all_goals left; simp only [Normal]
   all_goals first | exact h.next | exact h.fits | skip
   case exitControl => exact h.exit
   case call =>
@@ -36,9 +65,6 @@ theorem preserve {x y : Config α} {kind : StepKind}
     rename_i imp _ missing _ _ _
     rw [h.same] at imp
     exact False.elim ((Nat.not_le_of_lt (Nat.lt_of_lt_of_le imp h.resolved)) missing)
-  case callHostThrow =>
-    rename_i host invoke
-    exact False.elim (h.noThrow _ _ host _ _ _ _ _ invoke)
   case returnFromCallExplicit | returnFromCallFallthrough => exact h.returning.2
   case returnFromCallCrossInstanceExplicit | returnFromCallCrossInstanceFallthrough =>
     rename_i other

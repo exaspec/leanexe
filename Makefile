@@ -1395,11 +1395,13 @@ x86-lower:
 	cmp lean-toolchain x86/lean-toolchain
 	lake -d x86 -R -K leanThreads=1 build DirectX86.Check
 
+X86_AUDIT := DirectX86 DirectX86.Check DirectX86.BranchCheck DirectX86.InlineCheck \
+  DirectX86.RuntimeCheck DirectX86.AssemblerCheck DirectX86.ScalarCheck DirectX86.NativeCheck
+
 x86-rattle:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86 DirectX86.Check \
-	  DirectX86.BranchCheck DirectX86.InlineCheck DirectX86.RuntimeCheck
-	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86
+	lake -d x86 -R -K leanThreads=1 build $(X86_AUDIT)
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only $(X86_AUDIT)
 
 # Requires Linux on x86-64 with permission to execute files in build/x86.
 # Always re-elaborate the file theorem, even when only the ELF changed.
@@ -1743,8 +1745,25 @@ x86-installed-proofs: x86-pure-check
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/InstalledFiles.olean x86/DirectX86/InstalledFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.InstalledFiles
 
+.PHONY: x86-gcd x86-gcd-proof
+X86_GCD := build/x86/gcd/gcd
+x86-gcd:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding Library.Numerics.Arithmetic.Gcd.Compiled
+	mkdir -p $(dir $(X86_GCD))
+	$(X86_LEAN) --run tools/Emit.lean Library.Numerics.Arithmetic.Gcd.Compiled \
+	  Library.Numerics.Arithmetic.Gcd.compiled.module $(X86_GCD).wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_GCD).wasm $(X86_GCD).o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_GCD).o -o $(X86_GCD)
+
+x86-gcd-proof: x86-gcd
+	lake -d x86 -R -K leanThreads=1 build DirectX86.GcdModule DirectX86.ObjectProgram DirectX86.PackedImage LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/GcdFile.olean x86/DirectX86/GcdFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.GcdFile
+	result=$$($(X86_GCD) gcd 18446744073709551615 12297829382473034410) && test "$$result" = 6148914691236517205
+
 .PHONY: x86-verified-check
-x86-verified-check: x86-pure-check x86-mutable-sum-proof
+x86-verified-check: x86-pure-check x86-mutable-sum-proof x86-gcd-proof
 	lake -d x86 -R -K leanThreads=1 build DirectX86.LinearPass DirectX86.VerifiedCoverage DirectX86.ExportRule DirectX86.ObjectCalls
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/VerifiedFiles.olean x86/DirectX86/VerifiedFiles.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.VerifiedFiles
@@ -1840,20 +1859,25 @@ x86-commands:
 
 # These modules read the artifact files at elaboration, so always recheck.
 .PHONY: x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs
+X86_SUM_DEPS := DirectX86.StaticRun DirectX86.StaticBounds DirectX86.FairRun DirectX86.StaticLaunch Demos.RunningSum.Correct
+X86_SUM_FILES := SumObject SumImage SumFile StaticFile StaticLoader StaticProgram
+X86_FP_FILES := SumFpObject SumFpImage SumFpFile
+X86_COPY_FILES := CopyImage CopyFile
+
 x86-sum-proof: x86-sum-static
-x86-sum-proof: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth DirectX86.StaticBounds DirectX86.FairRun DirectX86.StaticLaunch DirectX86.StaticRules DirectX86.LinkedBodies Demos.RunningSum.Correct
-x86-sum-proof: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile StaticLoader StaticProgram
+x86-sum-proof: X86_PROOF_DEPS := $(X86_SUM_DEPS)
+x86-sum-proof: X86_FILE_PROOFS := $(X86_SUM_FILES)
 x86-copy-proof: x86-copy
-x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllMessage
-x86-copy-proof: X86_FILE_PROOFS := CopyFile
+x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllSteady
+x86-copy-proof: X86_FILE_PROOFS := $(X86_COPY_FILES)
 x86-sumfp-proof: x86-sumfp
 x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Correct
-x86-sumfp-proof: X86_FILE_PROOFS := SumFpFile
+x86-sumfp-proof: X86_FILE_PROOFS := $(X86_FP_FILES)
 x86-command-proofs: x86-commands
-x86-command-proofs: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth DirectX86.StaticBounds DirectX86.FairRun DirectX86.StaticLaunch DirectX86.StaticRules DirectX86.LinkedBodies Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
-x86-command-proofs: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile StaticLoader StaticProgram SumFpFile CopyFile
+x86-command-proofs: X86_PROOF_DEPS := $(X86_SUM_DEPS) Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllSteady
+x86-command-proofs: X86_FILE_PROOFS := $(X86_SUM_FILES) $(X86_FP_FILES) $(X86_COPY_FILES)
 x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
-	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof DirectX86.ObjectFile DirectX86.ImportProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
+	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandStart DirectX86.PackedImage DirectX86.ImportProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
 	set -e; for mod in $(X86_FILE_PROOFS); do \
 	  $(X86_LEAN) -R x86 -o "x86/.lake/build/lib/lean/DirectX86/$$mod.olean" "x86/DirectX86/$$mod.lean"; \
 	done

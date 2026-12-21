@@ -25,7 +25,7 @@ variable {wide : Bool} {bytes : List UInt8} {instr : Instr}
 
 theorem Calculates.promote (x : UInt32) :
     Calculates c (Native.raw (FP.input false ++ [0xf3,0x0f,0x5a,0xc0] ++ FP.canonical true))
-      x.toUInt64 none (some (SSE.promote x)) := by
+      x.toUInt64 none (some (Wasm.f64PromoteF32 x)) := by
   rintro a b st ws y seen ⟨here,lhs,_⟩
   obtain ⟨code,stop⟩ := seen.raw
   rw [stop]
@@ -33,8 +33,7 @@ theorem Calculates.promote (x : UInt32) :
   rintro z ⟨r,eq⟩
   exact ⟨r,by rw [eq,lhs,narrowValue]; exact SSE.promote_eq x⟩
 
-theorem Handles.f64PromoteF32 (h : ∀ x, Wasm.f64PromoteF32 x = SSE.promote x) :
-    Handles c .f64PromoteF32 := by
+theorem Handles.f64PromoteF32 : Handles c .f64PromoteF32 := by
   refine Handles.unary (Native.unary .f32 .f64
     (FP.input false ++ [0xf3,0x0f,0x5a,0xc0] ++ FP.canonical true))
     (fun _ _ => rfl) rfl (Stays.unary_t _ _ _) ?_
@@ -42,12 +41,11 @@ theorem Handles.f64PromoteF32 (h : ∀ x, Wasm.f64PromoteF32 x = SSE.promote x) 
   obtain ⟨x,rfl⟩ := Fuel.type_f32 ok
   refine .ok (val := .f64 (Wasm.f64PromoteF32 x)) (fun _ _ _ => .scalarFloat1 rfl rfl)
     (.f64 _) ?_
-  rw [h]
   exact Calculates.promote x
 
 theorem Calculates.demote (x : UInt64) :
     Calculates c (Native.raw (FP.input true ++ [0xf2,0x0f,0x5a,0xc0] ++ FP.canonical false))
-      x none (some (SSE.demote x).toUInt64) := by
+      x none (some (Wasm.f32DemoteF64 x).toUInt64) := by
   rintro a b st ws y seen ⟨here,lhs,_⟩
   obtain ⟨code,stop⟩ := seen.raw
   rw [stop]
@@ -55,8 +53,7 @@ theorem Calculates.demote (x : UInt64) :
   rintro z ⟨r,eq⟩
   exact ⟨r,by rw [eq,lhs,wideValue]; exact SSE.demote_eq x⟩
 
-theorem Handles.f32DemoteF64 (h : ∀ x, Wasm.f32DemoteF64 x = SSE.demote x) :
-    Handles c .f32DemoteF64 := by
+theorem Handles.f32DemoteF64 : Handles c .f32DemoteF64 := by
   refine Handles.unary (Native.unary .f64 .f32
     (FP.input true ++ [0xf2,0x0f,0x5a,0xc0] ++ FP.canonical false))
     (fun _ _ => rfl) rfl (Stays.unary_t _ _ _) ?_
@@ -64,7 +61,6 @@ theorem Handles.f32DemoteF64 (h : ∀ x, Wasm.f32DemoteF64 x = SSE.demote x) :
   obtain ⟨x,rfl⟩ := Fuel.type_f64 ok
   refine .ok (val := .f32 (Wasm.f32DemoteF64 x)) (fun _ _ _ => .scalarFloat1 rfl rfl)
     (.f32 _) ?_
-  rw [h]
   exact Calculates.demote x
 
 #print axioms Calculates.promote

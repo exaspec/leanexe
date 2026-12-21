@@ -519,6 +519,14 @@ for the rounded value.  The pinned [Talos interpreter](https://github.com/jsmorp
 uses opaque Lean float conversions.  Agreement of each such conversion
 with the integer formula remains a hypothesis of its source step.
 
+[The unsigned i64 conversion](../x86/DirectX86/FloatUnsigned.lean)
+branches on bit 63.  For a set bit, the emitter shifts the input right
+one bit and ORs the discarded bit into the low bit.  [The rounding
+lemma](../x86/DirectX86/SseHalf.lean) preserves the quotient and
+the comparison of the remainder with the midpoint.  [Doubling the
+converted value](../x86/DirectX86/SseDouble.lean) gives the bits of a
+single rounding of the original integer at either precision.
+
 [The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
 and the store's distinct global identifiers to identify the same slot in
 Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)

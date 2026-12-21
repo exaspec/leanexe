@@ -407,3 +407,7 @@ For a stream proof, `LeanExe.X86.StaticSum.Reliable.stream` represents the unrea
 ## Stack bounds for direct calls
 
 `LeanExe.X86.Execution.Depth.of_checks` takes two Boolean checks.  One compares each entry charge with the immediate in its code.  The other checks the peak of each callee against the caller's peak less its own charge.  The scan descends into blocks, loops, and both arms.  `LeanExe.X86.Execution.Depth.preserve` carries that bound through Talos steps, including branches to stored continuations and returns to saved callers.  `LeanExe.X86.Execution.Depth.Bound.within` requires a single instance with resolved imports that never throw Wasm exceptions.  `LeanExe.X86.Execution.Within.take` then changes a finite derivation's budget without changing its calls or store.
+
+## Byte ranges across linking
+
+For an ordinary compilation, `LeanExe.X86.Native.Interval.definition` recovers the builder states at a function's entry and the next entry, or the text end.  `LeanExe.X86.Native.Interval.Stays.function_t` preserves earlier bytes, labels, and fixups across either emitter.  For a sequence inside one function, `LeanExe.X86.Native.Interval.Seen.split` carries the final labels and frame capacity into both parts.  Apply `LeanExe.X86.Native.Interval.Seen.raw` to read ordinary bytes and `LeanExe.X86.Native.Interval.Seen.rel` to recover the signed jump target.  The proof uses `LeanExe.X86.Native.Interval.link_keep` for bytes outside displacement fields.

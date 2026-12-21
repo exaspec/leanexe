@@ -396,6 +396,13 @@ label, also an instruction start. The proof partitions the bytes on both
 sides of the instruction. It does not establish that the compiler chose
 the right Wasm label or recorded every branch.
 
+The [function extent proof](../x86/DirectX86/DefinitionRange.lean)
+identifies the first byte and the end offset of every definition.
+[Interval.Seen.split](../x86/DirectX86/Exposure.lean) carries the frame's
+slot bound and the final label table into successive emissions.  For a
+relative branch, `Seen.rel` recovers the opcode in the linked text and
+the destination assigned to the label passed to the emitter.
+
 ### Which call proofs come with an object?
 
 [Object.compiled_contracts](../x86/DirectX86/Backend.lean) starts from

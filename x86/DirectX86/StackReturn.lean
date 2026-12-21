@@ -20,6 +20,7 @@ structure Back (X : Setting) (s : Site) (P : Nat → Prop) (status : U64)
   direction : d.flags.df = false
   wrote : Writes X (s.changed P) v z
   budget : word X z s.debit.base s.budget
+  saved : word X z (s.stackTop-8) s.returnTo
   post : ∃ u, Q u ∧ Writes X s.debit.contains u z
 
 variable {α : Type} {s : Site} {m : Wasm.Module} {im : Native.Image}
@@ -108,7 +109,7 @@ theorem Body.invoke {steps : Nat}
   have refund := Writes.refund (f := l) (X := X) last.apart
   have keep := Retains.allocate entered.2.2
   refine ⟨ret.trans target, ?_, ?_, (keep.trans out.retained).restore regs,
-    ?_, ?_, direction.trans out.df, ?_, ?_, u, out.post, refund⟩
+    ?_, ?_, direction.trans out.df, ?_, ?_, ?_, u, out.post, refund⟩
   · have top : BitVec.toNat (a.gpr.get .rsp) + 8 = s.stackTop := call.rsp
     have := call.placed.top
     simp [regs, returned, Table.get_set, BitVec.toNat_add]
@@ -126,6 +127,16 @@ theorem Body.invoke {steps : Nat}
     rintro k (rfl | rfl)
     · exact money.read
     · exact money.write
+  · have := l.top
+    have := l.bottom
+    have := l.base
+    have atTop : word X u (addr l.sp 2).toNat (caller 2).toBitVec := last.data 2 (by decide)
+    rw [last.address (by decide : 2 < 3), show l.sp.toNat + 8*2 = s.stackTop-8 by omega, target] at atTop
+    apply refund.word atTop
+    intro j hit
+    apply call.placed.stack_debit.exclude
+    simp only [Region.contains, Site.stack] at *
+    omega
 
 theorem Back.after {x y : Machine} {h : Host α} {code : UInt32} {values : List Wasm.Value}
     {final : Wasm.Store α} (ready : Ready m im idx X s args st x.a x.v)

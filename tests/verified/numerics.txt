@@ -42,6 +42,7 @@ slew:Demos.Slew.Verified:Demos/Slew/File.lean
 conjunction:Demos.Conjunction.Verified:Demos/Conjunction/File.lean
 energy:Demos.Energy.Verified:Demos/Energy/File.lean
 atc:Demos.ATC.Verified:Demos/ATC/File.lean
+atcStep:Demos.ATC.StepVerified:Demos/ATC/StepFile.lean
 orderbook:Demos.OrderBook.Verified:Demos/OrderBook/File.lean
 sgp4:Demos.Sgp4.Verified:Demos/Sgp4/File.lean
 sgp4box:Demos.Sgp4.BoxVerified:Demos/Sgp4/BoxFile.lean

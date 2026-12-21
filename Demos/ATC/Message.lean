@@ -23,6 +23,10 @@ structure Fields where
   operation : UInt64
   deriving Repr
 
+def Fields.words (w : Fields) : List UInt64 :=
+  [w.airport, w.strip, w.point, w.aircraft, w.issuer, w.controller,
+    w.departureAirport, w.departureStrip, w.departureAircraft, w.operation]
+
 namespace Fields
 
 def runway (w : Fields) : Runway := ⟨⟨w.airport.toNat⟩, ⟨w.strip.toNat⟩⟩

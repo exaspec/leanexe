@@ -96,6 +96,7 @@ Demos.Frames.Verified:Demos.Frames.compiled.module:frames
 Demos.Geolocation.Verified:Demos.Geolocation.compiled.module:geolocation
 Demos.Energy.Verified:Demos.Energy.Verified.compiled.module:energy
 Demos.ATC.Verified:Demos.ATC.Verified.compiled.module:atc
+Demos.ATC.StepVerified:Demos.ATC.Stream.compiled.module:atcStep
 Demos.OrderBook.Verified:Demos.OrderBook.Verified.compiled.module:orderbook
 Demos.Rcv.Compiled:Demos.Rcv.Program.compiled.module:rcvCount
 Demos.Rcv.Tabulate:Demos.Rcv.TabulateProgram.compiled.module:rcvTabulate

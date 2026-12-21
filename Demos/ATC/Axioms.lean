@@ -76,3 +76,17 @@ run_cmd do
 #print axioms Demos.ATC.Authority.local_safe
 #print axioms Demos.ATC.Authority.outstanding_active
 #print axioms Demos.ATC.Authority.outstanding_blocks_grant
+#print axioms Demos.ATC.Recovery.ordered_iff
+#print axioms Demos.ATC.Recovery.restore_iff
+#print axioms Demos.ATC.Recovery.receive_next
+#print axioms Demos.ATC.Recovery.restore_next
+#print axioms Demos.ATC.Recovery.stale
+#print axioms Demos.ATC.Recovery.blocked_stays
+#print axioms Demos.ATC.Recovery.resume
+#print axioms Demos.ATC.Recovery.restart
+#print axioms Demos.ATC.Recovery.duplicate_iff
+#print axioms Demos.ATC.Recovery.blocked_stream
+#print axioms Demos.ATC.Recovery.invalid_blocks
+#print axioms Demos.ATC.Recovery.consume_history
+#print axioms Demos.ATC.Recovery.processed_iff
+#print axioms Demos.ATC.Recovery.stream_sound

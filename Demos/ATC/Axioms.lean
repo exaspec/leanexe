@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.SpacingProof
 public import Demos.ATC.TaxiCoverage
 public import Demos.ATC.TaxiHost
 public import Demos.ATC.IssuedHost
@@ -197,3 +198,7 @@ run_cmd do
 #print axioms Demos.ATC.Taxi.covered_iff
 #print axioms Demos.ATC.Issued.shared_saves
 #print axioms Demos.ATC.Issued.strip_eq_max
+#print axioms Demos.ATC.Spacing.srs_iff
+#print axioms Demos.ATC.Spacing.same_exact
+#print axioms Demos.ATC.Spacing.converge_exact
+#print axioms Demos.ATC.Spacing.paths_exact

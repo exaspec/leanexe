@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.SpacingProof
 import Demos.ATC.TaxiWords
 import Demos.ATC.TaxiIssue
 import Demos.ATC.IssuedStop
@@ -95,6 +96,10 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Issued", "closeStop" => Apply.run Issued.closeStop
   | "Taxi", "taxi" => Apply.run Taxi.taxi
   | "Taxi", "issue" => Apply.run Taxi.issue
+  | "Spacing", "srs" => Apply.run Spacing.srs
+  | "Spacing", "same" => Apply.run Spacing.same
+  | "Spacing", "converge" => Apply.run Spacing.converge
+  | "Spacing", "paths" => Apply.run Spacing.paths
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

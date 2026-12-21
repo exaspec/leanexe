@@ -145,6 +145,24 @@ The host saves a grant only if both checks pass.  `guarded_grant` preserves the 
 
 The [stop decision](IssuedStop.lean) uses the outputs of `unresolved` on both sides of the same stop report.  The [export proofs](IssuedExport.lean) cover all four calls, their signatures, and the issued-movement series of observations, queries, and grant checks.  The [file proof](IssuedFile.lean) connects the module to `atcIssued.wasm`.  The caller applies the authority's slot update and the stop decision to the right strip.  The series proof uses the original book operations.  `onStop` and `next_grant` cover the separate stop update and its effect on the next request.
 
+## Departure roll spacing
+
+The [spacing predicates](SpacingSpec.lean) describe the instant a following aircraft begins its takeoff roll.  The [decision proofs](SpacingProof.lean) cover each alternative in the selected predicates.  The [call proofs](SpacingExport.lean) and [file proof](SpacingFile.lean) give the results for all input words.  The caller checks applicable conditions such as traffic information and wake turbulence separately.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.SpacingExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcSpacing
+```
+
+| Export | Arguments, in order | Result |
+|---|---|---|
+| `srs` | Leading and following same-runway categories I, II, or III as 1, 2, or 3 | Minimum distance in feet under §3-9-6(a)(1–4) |
+| `same` | Categories (leading 0 for an arrival), lower distance bound in feet, airborne, beyond runway end, turned to avert conflict, landmarks available, following helicopter or powered-lift, authorized visual separation in effect, arrival clear | 1 met, 2 failed |
+| `converge` | Distance from each departure end in thousandths of a nautical mile, use of aids in a facility directive | 1 apply §3-9-8, 2 apply §3-9-9(a) |
+| `paths` | Method (1 for intersecting, or the result of `converge`), prior arrival, departed, past intersection, turning to avert conflict, clear, roll complete, hold acknowledgment, exit acknowledgment, turning off before intersection, applicable LAHSO acknowledgment, will hold short, crossed departure runway | 1 met, 2 failed |
+
+A zero result means malformed input.  Each flag is 0 or 1.  The host establishes identities, category assignments, applicability, observation time, and the qualifications of each alternative.  On a converging pair the host supplies the applicable intersection and the aircraft's relationship to it under the selected method.  For uncertain evidence it evaluates the calls for each possible set of facts before combining the findings.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

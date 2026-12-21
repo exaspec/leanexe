@@ -122,16 +122,23 @@ def Handles (idx : Nat) (code : List Byte) : Prop :=
       target.toNat < 2 ^ 47) →
     Reaches X (Result idx a v fn target) ((if fn = 0 then 2 else 1) + 4) a v
 
-theorem testDF {s : WpEnv} {a : IntRegs} {x : InstrState}
+theorem testFlags {s : WpEnv} {a : IntRegs} {x : InstrState}
     {Q : IntRegs → Contents → Prop} {g : Gpr}
-    (k : ∀ f : Flags, f.zf = (a.gpr.get g == 0#64) → f.df = a.flags.df →
+    (k : ∀ f : Flags, f.zf = (a.gpr.get g == 0#64) → f.sf = (a.gpr.get g).msb →
+      f.df = a.flags.df →
       Q { a with flags := f } x.mem) : s.Computes (User.testSelf g) a x Q := by
   rintro r _ rfl
   rw [← BitVec.and_self (x := Table.get _ g)] at k
   refine ⟨trivial, fun free _ => ?_⟩
   cases free
-  · refine ⟨rfl, _, rfl, k _ ?_ ?_⟩ <;> rfl
-  · refine ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _ ?_ ?_⟩⟩ <;> rfl
+  · refine ⟨rfl, _, rfl, k _ ?_ ?_ ?_⟩ <;> rfl
+  · refine ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _ ?_ ?_ ?_⟩⟩ <;> rfl
+
+theorem testDF {s : WpEnv} {a : IntRegs} {x : InstrState}
+    {Q : IntRegs → Contents → Prop} {g : Gpr}
+    (k : ∀ f : Flags, f.zf = (a.gpr.get g == 0#64) → f.df = a.flags.df →
+      Q { a with flags := f } x.mem) : s.Computes (User.testSelf g) a x Q :=
+  testFlags fun f z _ df => k f z df
 
 theorem handles {idx : Nat} {bytes : List Byte} (ok : Native.dispatchOK idx bytes = true) :
     Handles idx bytes := by

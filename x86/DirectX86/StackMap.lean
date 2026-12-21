@@ -74,27 +74,26 @@ theorem chunk_length (im : Native.Image) (pos len : Nat) (fit : pos + len ≤ im
   change min len (im.code.size-pos) = len
   omega
 
-theorem Prepared.stack_cells (call : Prepared m im idx X s args st a v)
-    (base : U64) (n pos len : Nat)
-    (lo : s.stackLow ≤ base.toNat) (hi : base.toNat + 8*n ≤ s.stackTop)
-    (aligned : base.toNat % 8 = 0) (fit : pos + len ≤ im.code.size) :
-    ∃ ws, Cells X (s.code+pos) ((chunk im pos len).map UInt8.toBitVec) base n ws v := by
+theorem Placed.stack_cells (place : Placed s m im)
+    (apart : v.kernel.space.Apart)
+    (frame : ∀ i, s.stackLow + 8*(i+1) ≤ s.stackTop → ∃ x, word X v (s.stackLow + 8*i) x)
+    {start : Nat} {text : List Byte} (code : PointsTo v.kernel.space X.footprint v.mem .execute start text)
+    (base : U64) (n : Nat) (lo : s.stackLow ≤ base.toNat) (hi : base.toNat + 8*n ≤ s.stackTop)
+    (aligned : base.toNat % 8 = 0) (before : start + text.length ≤ base.toNat) :
+    ∃ ws, Cells X start text base n ws v := by
   have defined : ∀ i, ∃ x, i < n → word X v (base.toNat + 8*i) x := by
     intro i
     by_cases lt : i < n
     · let j := (base.toNat - s.stackLow) / 8 + i
-      have al := call.placed.floor
+      have al := place.floor
       have eq : s.stackLow + 8*j = base.toNat + 8*i := by dsimp [j]; omega
-      obtain ⟨x, hx⟩ := call.frame j (by omega)
+      obtain ⟨x, hx⟩ := frame j (by omega)
       exact ⟨x, fun _ => eq ▸ hx⟩
     · exact ⟨0, fun l => (lt l).elim⟩
   have all := Classical.axiomOfChoice defined
   obtain ⟨xs, slots⟩ := all
-  have top := call.placed.top
-  have code := call.placed.before_stack
-  refine ⟨fun i => UInt64.ofBitVec (xs i), call.apart, ?_, aligned, by omega, call.code.slice pos len, ?_⟩
-  · rw [chunk_length _ _ _ fit]
-    omega
+  have top := place.top
+  refine ⟨fun i => UInt64.ofBitVec (xs i),apart,before,aligned,by omega,code,?_⟩
   intro i lt k access
   have eq : (addr base i).toNat = base.toNat + 8*i := by
     change BitVec.toNat base + 8*n ≤ s.stackTop at hi
@@ -102,6 +101,16 @@ theorem Prepared.stack_cells (call : Prepared m im idx X s args st a v)
     omega
   rw [eq]
   exact slots i lt k access
+
+theorem Prepared.stack_cells (call : Prepared m im idx X s args st a v)
+    (base : U64) (n pos len : Nat)
+    (lo : s.stackLow ≤ base.toNat) (hi : base.toNat + 8*n ≤ s.stackTop)
+    (aligned : base.toNat % 8 = 0) (fit : pos + len ≤ im.code.size) :
+    ∃ ws, Cells X (s.code+pos) ((chunk im pos len).map UInt8.toBitVec) base n ws v := by
+  refine call.placed.stack_cells call.apart call.frame (call.code.slice pos len) base n lo hi aligned ?_
+  rw [chunk_length _ _ _ fit]
+  have := call.placed.before_stack
+  omega
 
 theorem Prepared.field (call : Prepared m im idx X s args st a v) (f : StackMap s size) :
     Budget.Field X v f.field s.budget := by

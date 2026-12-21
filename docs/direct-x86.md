@@ -400,6 +400,15 @@ records the nested call depths and the return to the original caller.
 bytes to the live charge.  The source steps can therefore match a
 single register computation without host effects.
 
+[The register entry proof](../x86/DirectX86/RegisterStart.lean) follows
+the selected function from its installed entry through argument loads,
+the expression, the result store, and the return to the caller.
+[The byte range](../x86/DirectX86/RegisterSlice.lean) comes from the
+successful emitter run.  [The frame proof](../x86/DirectX86/RegisterTravel.lean)
+derives the scratch area below the frame pointer from the entry debit
+and preserves the saved registers and direction flag.  The remaining
+entry obligation covers stack functions that use the compact copy.
+
 [The simulation rule](../x86/DirectX86/StepSimulation.lean) composes
 individual steps for a fixed initial state.  Each step either fetches
 an instruction or leaves the machine unchanged, emits no host request,

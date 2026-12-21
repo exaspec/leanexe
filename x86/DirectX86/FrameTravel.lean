@@ -15,17 +15,33 @@ variable {α : Type} {m : Wasm.Module} {im : Native.Image} {X : Setting} {s : Si
   {ws us : Words} {args vs : List Wasm.Value} {fn : Wasm.Function}
   {debit p q : Nat} {F : Allocation m im X s h x size debit stop}
 
-theorem StackMap.scratch_safe (l : StackMap s size) : clear l.scratch.contains l.saves := by
-  have := l.base
-  intro i hit claim
-  simp only [StackMap.saves,StackMap.scratch,Region.contains] at hit claim
-  omega
-
-theorem StackMap.scratch_writes (l : StackMap s size) (step : Outside X l.bp (size/8) v w) :
-    Writes X l.scratch.contains v w := by
-  refine Writes.of_outside step ?_
-  intro i lo hi
-  exact ⟨lo,by dsimp [scratch]; omega⟩
+theorem Resident.local {z : Machine} {low : U64} {count : Nat} (r : Resident F st ws y)
+    (step : Outside X low count y.v z.v)
+    (bottom : s.stackLow ≤ low.toNat) (top : low.toNat + 8*count ≤ F.layout.sp.toNat)
+    (cells : Cells X s.code (Interval.text im) F.layout.bp (size/8) us z.v)
+    (sp : z.a.gpr.get .rsp = F.layout.bp)
+    (inst : z.a.gpr.get .r12 = y.a.gpr.get .r12)
+    (vec : z.a.gpr.get .r13 = y.a.gpr.get .r13)
+    (keep : Retains y.a z.a) (df : z.a.flags.df = y.a.flags.df)
+    (fp : z.f.standard) : Resident F st us z := by
+  let region : Region := ⟨low.toNat,8*count⟩
+  have writes : Writes X region.contains y.v z.v :=
+    Writes.of_outside step fun _ lo hi => ⟨lo,hi⟩
+  have stack : ∀ i, region.contains i → s.stack.contains i := by
+    have := F.layout.top
+    intro i hit
+    simp only [region,Region.contains,Site.stack] at *
+    omega
+  have inside : ∀ i, region.contains i → s.owned m i :=
+    fun _ hit => Site.owns_local (.inl (stack _ hit))
+  have clear : Execution.clear region.contains F.layout.saves := by
+    intro i hit claim
+    simp only [StackMap.saves,region,Region.contains] at hit claim
+    omega
+  exact ⟨r.backing.change writes inside clear,
+    r.data.stable F.placed writes (fun _ hit => .inl (stack _ hit)),
+    (writes.weaken inside).preserves F.stable F.clean r.world, r.admits,cells,sp,
+    inst.trans r.instanceReg,vec.trans r.vectorReg,r.retained.trans keep,df.trans r.df,fp⟩
 
 theorem Resident.scratch {z : Machine} (r : Resident F st ws y)
     (step : Outside X F.layout.bp (size/8) y.v z.v)
@@ -35,13 +51,7 @@ theorem Resident.scratch {z : Machine} (r : Resident F st ws y)
     (vec : z.a.gpr.get .r13 = y.a.gpr.get .r13)
     (keep : Retains y.a z.a) (df : z.a.flags.df = y.a.flags.df)
     (fp : z.f.standard) : Resident F st us z := by
-  have writes := F.layout.scratch_writes step
-  have inside : ∀ i, F.layout.scratch.contains i → s.owned m i :=
-    fun _ e => Site.owns_local (.inl (F.layout.inner e))
-  exact ⟨r.backing.change writes inside F.layout.scratch_safe,
-    r.data.stable F.placed writes (fun _ e => .inl (F.layout.inner e)),
-    (writes.weaken inside).preserves F.stable F.clean r.world, r.admits,cells,sp,
-    inst.trans r.instanceReg,vec.trans r.vectorReg,r.retained.trans keep,df.trans r.df,fp⟩
+  exact r.local step F.layout.bottom (by have := F.layout.base; omega) cells sp inst vec keep df fp
 
 theorem InFrame.travel (r : InFrame F st ws p y) (run : Interval.Travel im (size/8) p q ws us n) :
     Reaches X (fun b w => InFrame F st us q ⟨b,w,y.f⟩) n y.a y.v := by
@@ -50,6 +60,7 @@ theorem InFrame.travel (r : InFrame F st ws p y) (run : Interval.Travel im (size
   exact ⟨r.1.scratch step cells sp (keep _ (by decide) (by decide))
     (keep _ (by decide) (by decide)) keep.retains df r.1.fp,rip⟩
 
+#print axioms Resident.local
 #print axioms InFrame.travel
 
 end LeanExe.X86.Execution

@@ -29,11 +29,11 @@ theorem loads (small : k ≤ 3) (room : k ≤ n)
     (rip : a.rip = pc start i) (rsp : a.gpr.get .rsp = sp) :
     Reaches X (fun b w => w = v ∧ b.rip = pc start j ∧ b.gpr.get .rsp = sp ∧
       b.gpr.get .r12 = a.gpr.get .r12 ∧ b.gpr.get .r13 = a.gpr.get .r13 ∧
-      Retains a b ∧ ∀ u, u < k → b.gpr.get (target u) = (ws u).toBitVec) k a v := by
+      b.flags.df = a.flags.df ∧ Retains a b ∧ ∀ u, u < k → b.gpr.get (target u) = (ws u).toBitVec) k a v := by
   induction k generalizing j with
   | zero =>
     rw [Reaches, enc.after]
-    exact ⟨rfl, rip, rsp, rfl, rfl, .refl, fun u h => False.elim (by omega)⟩
+    exact ⟨rfl, rip, rsp, rfl, rfl, rfl, .refl, fun u h => False.elim (by omega)⟩
   | succ k ih =>
     rw [inputsCode] at enc
     obtain ⟨mid, pre, op⟩ := enc.split
@@ -46,11 +46,11 @@ theorem loads (small : k ≤ 3) (room : k ≤ n)
       split <;> decide
     rw [Nat.add_comm k 1]
     refine (ih (by omega) (by omega) pre).bind ?_
-    rintro b _ ⟨rfl, atOp, stack, ctx, out, quiet, saved⟩
+    rintro b _ ⟨rfl, atOp, stack, ctx, out, df, quiet, saved⟩
     refine Dispatch.next cells.text cells.low ins atOp fun _ _ _ plain restarts =>
       loadWord (value := (ws k).toBitVec) plain restarts (by rw [stack]; rfl) align low old ?_
     rw [Reaches]
-    refine ⟨rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨rfl, rfl, ?_, ?_, ?_, df, ?_, ?_⟩
     · simp [IntRegs.set, Table.get_set, Ne.symm fixed.1, stack]
     · simp [IntRegs.set, Table.get_set, Ne.symm fixed.2.1, ctx]
     · simp [IntRegs.set, Table.get_set, Ne.symm fixed.2.2, out]

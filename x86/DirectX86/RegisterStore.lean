@@ -27,13 +27,14 @@ theorem writeResult (room : k < n)
     (rip : a.rip = pc start i) (rsp : a.gpr.get .rsp = sp)
     {y : UInt64} (value : a.gpr.get .rax = y.toBitVec) :
     Reaches X (fun b w =>
-      At X start bytes sp n (put ws k y) (i+8) b w ∧ b.gpr = a.gpr ∧ Outside X sp n v w) 1 a v := by
+      At X start bytes sp n (put ws k y) (i+8) b w ∧ b.gpr = a.gpr ∧
+        b.flags.df = a.flags.df ∧ Outside X sp n v w) 1 a v := by
   obtain ⟨align, low⟩ := cells.limits room
   have old := cells.data k room .write (.inr rfl)
   refine Slot.step cells.text cells.low enc rip fun _ _ _ plain restarts =>
     storeWord (value := (ws k).toBitVec) plain restarts (by rw [rsp]; rfl) align low old ?_
   rw [Reaches]
-  refine ⟨⟨rfl, rsp, ?_⟩, rfl, ?_⟩
+  refine ⟨⟨rfl, rsp, ?_⟩, rfl, rfl, ?_⟩
   · simpa only [updated, value] using cells.update room y
   · simpa only [updated, value] using cells.outside room y
 

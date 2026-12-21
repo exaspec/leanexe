@@ -18,13 +18,13 @@ theorem run (t : Tree arity) (inputs : ∀ i, a.gpr.get (reg i) = (args i).toBit
     (rip : a.rip = pc start i) (rsp : a.gpr.get .rsp = addr sp n) (room : Native.peak t ≤ n) :
     Reaches X (fun b w => b.rip = pc start j ∧ Kept a.gpr b.gpr ∧
       b.gpr.get .rsp = a.gpr.get .rsp ∧ b.gpr.get .rax = (t.close args).eval.toBitVec ∧
-      Outside X sp n v w) (steps args t) a v := by
-  have cur : Cursor X start bytes sp n v i a.gpr ws a v := ⟨rip, rfl, cells, .refl⟩
+      b.flags.df = a.flags.df ∧ Outside X sp n v w) (steps args t) a v := by
+  have cur : Cursor X start bytes sp n v a.flags.df i a.gpr ws a v := ⟨rip, rfl, cells, .refl, rfl⟩
   rw [← Nat.zero_add (steps args t)]
   refine cur.tree t inputs enc (.refl _) rsp (Nat.le_refl _) room fun b w r us h kept top y _ => ?_
   rw [Reaches]
-  exact ⟨h.rip, h.regs.symm ▸ kept, by rw [h.regs, top, rsp], by rw [h.regs, y], h.outside⟩
-
+  exact ⟨h.rip, h.regs.symm ▸ kept, by rw [h.regs, top, rsp], by rw [h.regs, y],
+    h.direction, h.outside⟩
 
 #print axioms run
 

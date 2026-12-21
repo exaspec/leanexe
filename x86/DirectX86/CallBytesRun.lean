@@ -27,11 +27,6 @@ theorem vectorMove (i : Nat) :
     simp [Bits.zext, addr]
   · exact ⟨rfl, _, rfl, k _ rfl⟩
 
-theorem copyReg (d g : Gpr) :
-    SetsKeepingDF (_root_.X86.Demo.mov d g) d (fun t => t.get g) := by
-  rintro _ _ _ _ k r _ rfl
-  exact ⟨rfl, _, rfl, k _ rfl⟩
-
 theorem CallBytes.launch (ops : CallBytes im p first target exit)
     (rip : r.rip = pc base p) (low : base + (text im).length < 2^47)
     (code : PointsTo w.kernel.space X.footprint w.mem .execute base (text im))
@@ -46,7 +41,7 @@ theorem CallBytes.launch (ops : CallBytes im p first target exit)
     rw [BitVec.add_comm,BitVec.sub_add_cancel]
     rw [text_size] at low
     exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (by omega)
-  refine Slot.step code low ops.mov rip fun _ _ _ _ _ => copyReg _ _ _ _ _ _ fun f df => ?_
+  refine Slot.step code low ops.mov rip fun _ _ _ _ _ => SetsKeepingDF.mov _ _ _ _ fun f df => ?_
   refine Slot.step code low ops.vector rfl fun _ _ _ _ _ => vectorMove _ _ _ _ _ fun g dg => ?_
   refine Slot.step code low (ops.call base) rfl fun _ _ _ plain restart =>
     Runtime.nearCall plain restart align small ?_ (held _ (.inr rfl)) rfl valid ?_

@@ -11,7 +11,7 @@ open X86 X86.User X86.User.WpEnv X86.Demo
 namespace LeanExe.X86.Register
 open LeanExe.X86.Dispatch LeanExe.X86.Slot LeanExe.X86.Runtime
 
-variable {bytes : List Byte} {i j start n k : Nat} {a : IntRegs} {v initial : MachineView}
+variable {df : Bool} {bytes : List Byte} {i j start n k : Nat} {a : IntRegs} {v initial : MachineView}
     {sp : U64} {ws : Words} {X : Setting} {g : Registers} {post : IntRegs → MachineView → Prop}
 
 theorem Span.head {instr : Instr} {rest : Code} (h : Span bytes i j (instr :: rest)) :
@@ -21,9 +21,9 @@ theorem Span.head {instr : Instr} {rest : Code} (h : Span bytes i j (instr :: re
 def choose (g : Registers) : Registers :=
   if (g.get .r8).msb then g.set .rax (g.get .rcx) else g
 
-theorem Cursor.choose (c : Cursor X start bytes sp n initial i g ws a v)
+theorem Cursor.choose (c : Cursor X start bytes sp n initial df i g ws a v)
     (enc : Span bytes i j (ifNegative .r8 [mov .rax .rcx]))
-    (next : ∀ b w, Cursor X start bytes sp n initial j (Register.choose g) ws b w →
+    (next : ∀ b w, Cursor X start bytes sp n initial df j (Register.choose g) ws b w →
       Reaches X post k b w) :
     Reaches X post (k + (if (g.get .r8).msb then 1 else 0) + 2) a v := by
   unfold ifNegative at enc
@@ -40,7 +40,7 @@ theorem Cursor.choose (c : Cursor X start bytes sp n initial i g ws a v)
     exact Nat.lt_of_le_of_lt (Nat.mod_le _ _)
       (Nat.lt_of_le_of_lt (Nat.add_le_add_left move.bound start) c.cells.low)
   refine Dispatch.next c.cells.text c.cells.low first c.rip fun _ _ _ _ _ =>
-    .testSelf fun f _ sign _ => ?_
+    Dispatch.testFlags fun f _ sign kept => ?_
   change f.sf = (a.gpr.get .r8).msb at sign
   rw [c.regs] at sign
   refine Dispatch.next c.cells.text c.cells.low second rfl fun _ _ _ _ _ =>
@@ -50,12 +50,12 @@ theorem Cursor.choose (c : Cursor X start bytes sp n initial i g ws a v)
     simp only [taken, Bool.false_eq_true, ite_eq_right, not_false_eq_true, Nat.add_zero]
     apply next
     rw [Register.choose, taken]
-    exact ⟨target, c.regs, c.cells, c.outside⟩
+    exact ⟨target, c.regs, c.cells, c.outside, kept.trans c.direction⟩
   · change (!f.sf) = false at skipped
     simp only [sign, Bool.not_eq_false'] at skipped
     rw [ite_eq_left skipped]
-    have before : Cursor X start bytes sp n initial (i+u+w) g ws
-        { a with flags := f, rip := pc start (i+u+w) } v := ⟨rfl, c.regs, c.cells, c.outside⟩
+    have before : Cursor X start bytes sp n initial df (i+u+w) g ws
+        { a with flags := f, rip := pc start (i+u+w) } v := ⟨rfl, c.regs, c.cells, c.outside, kept.trans c.direction⟩
     refine before.sets move .mov fun b z after => next b z ?_
     rw [Register.choose, ite_eq_left skipped]
     exact after

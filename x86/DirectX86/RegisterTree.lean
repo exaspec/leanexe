@@ -12,7 +12,7 @@ open X86 X86.User X86.User.WpEnv X86.Demo
 namespace LeanExe.X86.Register
 open LeanExe.X86.Dispatch LeanExe.X86.Slot LeanExe.X86.Runtime
 
-variable {bytes : List Byte} {i j start n d k arity : Nat} {a : IntRegs} {v initial : MachineView}
+variable {df : Bool} {bytes : List Byte} {i j start n d k arity : Nat} {a : IntRegs} {v initial : MachineView}
     {sp : U64} {ws : Words} {X : Setting} {g base : Registers} {post : IntRegs → MachineView → Prop}
 
 def steps (args : Fin arity → UInt64) : Tree arity → Nat
@@ -24,17 +24,15 @@ def steps (args : Fin arity → UInt64) : Tree arity → Nat
       1 + steps args y + 1 + steps args z
 
 theorem unary (op : UnOp) :
-    Sets (op.instr .rax) .rax (fun g => (op.eval (.ofBitVec (g.get .rax))).toBitVec) := by
-  cases op
-  · exact .neg
-  · exact .not
+    Native.SetsKeepingDF (op.instr .rax) .rax (fun g => (op.eval (.ofBitVec (g.get .rax))).toBitVec) := by
+  cases op <;> rintro _ _ _ _ k r _ rfl <;> refine ⟨rfl, _, rfl, k _ ?_⟩ <;> rfl
 
 theorem Cursor.tree (t : Tree arity) {args : Fin arity → UInt64}
     (inputs : ∀ i, base.get (reg i) = (args i).toBitVec)
-    (c : Cursor X start bytes sp n initial i g ws a v)
+    (c : Cursor X start bytes sp n initial df i g ws a v)
     (enc : Span bytes i j t.code) (kept : Kept base g)
     (rsp : g.get .rsp = addr sp d) (top : d ≤ n) (room : Native.peak t ≤ d)
-    (next : ∀ b w r us, Cursor X start bytes sp n initial j r us b w →
+    (next : ∀ b w r us, Cursor X start bytes sp n initial df j r us b w →
       Kept base r → r.get .rsp = addr sp d → r.get .rax = (t.close args).eval.toBitVec →
       (∀ h, d ≤ h → us h = ws h) → Reaches X post k b w) :
     Reaches X post (k + steps args t) a v := by
@@ -64,7 +62,7 @@ theorem Cursor.tree (t : Tree arity) {args : Fin arity → UInt64}
     refine cur.save pushOp s (by omega) fun _ _ saved => ?_
     refine ihl saved left h.rsp rfl (by omega) (by omega) fun _ _ g2 ws2 cur h s x intact => ?_
     refine cur.restore popOp s (by omega) fun _ _ loaded => ?_
-    refine loaded.sets binOp (Slot.binary op) fun _ _ final =>
+    refine loaded.sets binOp (Slot.binaryDF op) fun _ _ final =>
       next _ _ _ _ final h.rsp.rcx.rax rfl ?_ ?_
     · have word : ws2 d = UInt64.ofBitVec (g1.get .rax) := by rw [intact d (Nat.le_refl _)]; simp [put]
       simp [Table.get_set, word, x, y, Tree.close, Expr.eval]

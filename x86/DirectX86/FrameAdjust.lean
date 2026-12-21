@@ -18,6 +18,15 @@ def SetsKeepingDF (i : Instr) (g : Gpr) (value : Table Gpr U64 → U64) : Prop :
     (∀ f : Flags, f.df = a.flags.df → Q { a.set g (value a.gpr) with flags := f } x.mem) →
     s.Computes i a x Q
 
+theorem SetsKeepingDF.mov {g src : Gpr} :
+    SetsKeepingDF (_root_.X86.Demo.mov g src) g (·.get src) :=
+  fun _ _ _ _ k => .movReg (k _ rfl)
+
+theorem SetsKeepingDF.movImm {g : Gpr} {v : U64} :
+    SetsKeepingDF (.move (.mov .b64 (.reg (.low g) (.imm v)))) g (fun _ => v) := by
+  rintro _ _ _ _ k r _ rfl
+  exact ⟨rfl, _, rfl, k _ rfl⟩
+
 theorem subtractSize (size : Nat) :
     SetsKeepingDF (stackOp .sub size) .rsp (fun g => g.get .rsp - Bits.ofNat 64 size) := by
   rintro _ _ _ _ k r _ rfl

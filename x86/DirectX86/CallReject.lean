@@ -39,7 +39,8 @@ theorem MappedCall.reject {exe : Disk} {pos len size n start m charge : Nat}
     (fun _ => ⟨al, lt, ret, h.valid⟩)
   rw [ite_eq_left short] at path
   refine path.mono fun b w result => ?_
-  simpa only [Budget.Outcome, ite_eq_left short] using result
+  simp only [Budget.Outcome, ite_eq_left short] at result
+  exact ⟨result.1, result.2.2⟩
 
 #print axioms MappedCall.reject
 

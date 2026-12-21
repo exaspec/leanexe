@@ -55,7 +55,7 @@ theorem admitted (h : FrameContract fn extra size charge guardBytes reserve rest
     init.guardCode init.instanceLow (by omega) (atSlot ▸ init.funds.read) (fun lt => absurd lt pass)
   rw [ite_eq_right pass] at guardRun
   refine guardRun.bind (k := 6) ?_
-  rintro b _ ⟨rfl, ok⟩
+  rintro b _ ⟨rfl, _, ok⟩
   rw [ite_eq_right pass] at ok
   obtain ⟨rip, regs⟩ := ok
   refine (h.startFrame (a := b) policy init.room rip

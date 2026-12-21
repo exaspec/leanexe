@@ -1,0 +1,100 @@
+module
+
+public import DirectX86.GuestMachine
+
+@[expose] public section
+
+open X86 X86.User X86.Demo
+namespace LeanExe.X86.Execution
+open Dispatch Slot
+
+structure Host (α : Type) where
+  env : Wasm.HostEnv α
+  world : α → MachineView → Prop
+  admits : α → Prop
+  privateByte : Nat → Prop
+  failure : String → UInt32
+  nonzero : ∀ msg, failure msg ≠ 0
+
+variable {α : Type}
+
+def Host.stable (h : Host α) (X : Setting) : Prop :=
+  ∀ z (v w : MachineView), h.world z v → w.kernel = v.kernel → w.trace = v.trace →
+    (∀ {k : AccessKind} {a : Nat} {bs : List Byte},
+      PointsTo v.kernel.space X.footprint v.mem k a bs →
+      (∀ i, a ≤ i → i < a+bs.length → h.privateByte i) →
+      PointsTo w.kernel.space X.footprint w.mem k a bs) → h.world z w
+
+def Host.resolved (h : Host α) (m : Wasm.Module) : Prop :=
+  ∀ (i : Nat) (d : Wasm.ImportDecl), m.imports[i]? = some d → ∃ f : Wasm.HostFn α,
+    h.env.funcs[i]? = some f ∧
+    ∀ (st : Wasm.Store α) args, typed args d.params → Shape m st → h.admits st.host →
+      match f.invoke st args with
+      | .Return vs t => typed vs.reverse d.results ∧ Shape m t ∧ h.admits t.host
+      | .Trap t _ => Shape m t ∧ h.admits t.host
+      | .Throw .. => False
+
+def PrivateDisjoint (h : Host α) (r : Region) : Prop :=
+  ∀ i, r.base ≤ i → i < r.base + r.size → ¬ h.privateByte i
+
+def Kept (m : Wasm.Module) (X : Setting) (s : Site) (h : Host α) (v w : MachineView) : Prop :=
+  ∀ {k : AccessKind} {addr : Nat} {bs : List Byte},
+    PointsTo v.kernel.space X.footprint v.mem k addr bs →
+    PrivateDisjoint h ⟨addr, bs.length⟩ →
+    (∀ r ∈ s.stack :: s.args :: s.instancePtr.regions m, Region.apart ⟨addr, bs.length⟩ r) →
+    PointsTo w.kernel.space X.footprint w.mem k addr bs
+
+structure Returned (m : Wasm.Module) (im : Native.Image) (X : Setting) (s : Site) (h : Host α)
+    (x : Machine) (st : Wasm.Store α) (code : UInt32) (values : List Wasm.Value)
+    (y : Machine) : Prop where
+  rip : y.a.rip = s.returnTo
+  rsp : (y.a.gpr.get .rsp).toNat = s.stackTop
+  status : (y.a.gpr.get .rax).setWidth 32 = code.toBitVec
+  retained : Retains x.a y.a
+  instanceSave : y.a.gpr.get .r12 = x.a.gpr.get .r12
+  vectorSave : y.a.gpr.get .r13 = x.a.gpr.get .r13
+  direction : y.a.flags.df = false
+  rounding : y.f.standard
+  results : VectorAt X y.v s.vector values
+  writable : ∀ i, i < s.count → ∃ v, word X y.v (s.vector.toNat + 8*i) v
+  memory : Data m X s.instancePtr st y.v s.budget
+  world : h.world st.host y.v
+  apart : y.v.kernel.space.Apart
+  installed : Installed X y.v s im
+  frame : ∀ i, s.stackLow + 8*(i+1) ≤ s.stackTop → ∃ v, word X y.v (s.stackLow + 8*i) v
+  caller : Kept m X s h x.v y.v
+
+def replied (m : Wasm.Module) (im : Native.Image) (X : Setting) (s : Site)
+    (h : Host α) (x : Machine) : Wasm.HostResult α → Machine → Prop
+  | .Return vs st => Returned m im X s h x st 0 vs.reverse
+  | .Trap st msg => Returned m im X s h x st (h.failure msg) []
+  | .Throw .. => fun _ => False
+
+def Start (m : Wasm.Module) (im : Native.Image) (X : Setting) (s : Site)
+    (h : Host α) (i : Nat) (st : Wasm.Store α) (args : List Wasm.Value) (x : Machine) : Prop :=
+  Prepared m im i X s args st x.a x.v ∧ x.f.standard ∧ h.world st.host x.v ∧
+    h.admits st.host ∧ ∀ r ∈ s.regions m im, PrivateDisjoint h r
+
+structure DispatchAt (m : Wasm.Module) (im : Native.Image) (X : Setting)
+    (s : Site) (h : Host α) (r : Request α) (x : Machine) (f : Wasm.HostFn α) : Prop where
+  ready : Start m im X s h r.index r.store r.args x
+  target : x.a.rip = s.instancePtr.dispatch
+  index : (x.a.gpr.get .rdx).toNat = r.index
+  imported : r.index < m.imports.length
+  function : h.env.funcs[r.index]? = some f
+
+def Host.responsive (h : Host α) (m : Wasm.Module) (im : Native.Image) (X : Setting) : Prop :=
+  ∀ s r x f, DispatchAt m im X s h r x f →
+    ∃ y, replied m im X s h x (f.invoke r.store r.args) y
+
+/-- The host rule is available only at the instance's dispatcher and with
+the request passed in the guest ABI.  The continuation accepts every reply
+allowed by the specified host function. -/
+def callback (m : Wasm.Module) (im : Native.Image) (X : Setting) (outer : Site) (h : Host α)
+    (r : Request α) (x : Machine) (post : Machine → Prop) : Prop :=
+  ∃ (s : Site) (f : Wasm.HostFn α), s.code = outer.code ∧ s.instancePtr = outer.instancePtr ∧
+    s.stackLow = outer.stackLow ∧ s.stackTop ≤ outer.stackTop ∧
+    DispatchAt m im X s h r x f ∧
+    ∀ y, replied m im X s h x (f.invoke r.store r.args) y → post y
+
+end LeanExe.X86.Execution

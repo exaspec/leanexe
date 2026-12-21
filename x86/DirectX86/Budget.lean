@@ -47,7 +47,7 @@ theorem ops :
 
 def Outcome (charge : Nat) (balance target : U64) (start : Nat) (before : IntRegs)
     (initial : MachineView) (after : IntRegs) (final : MachineView) : Prop :=
-  final = initial ∧
+  final = initial ∧ after.flags.df = before.flags.df ∧
     if balance.toNat < charge then
       after.rip = target ∧ after.gpr = (before.gpr.set .rax 4).set .rsp (before.gpr.get .rsp + 8)
     else
@@ -114,7 +114,7 @@ theorem guards {charge : Nat} {code : List Byte} (ok : check charge code = true)
     rw [ite_eq_right pass, Reaches]
     unfold Outcome
     rw [ite_eq_right pass]
-    exact ⟨rfl, dest, rfl⟩
+    exact ⟨rfl, rfl, dest, rfl⟩
   · change (!(compareFlags balance ((a.gpr.set .rax _).get .rax) a.flags).cf) = false at no
     rw [Table.get_set_self] at no
     have short : balance.toNat < charge := cf.mp (by simpa using no)
@@ -127,7 +127,7 @@ theorem guards {charge : Nat} {code : List Byte} (ok : check charge code = true)
     · rw [Reaches]
       unfold Outcome
       rw [ite_eq_left short]
-      exact ⟨rfl, rfl, by simp [IntRegs.set, Table.set_set]⟩
+      exact ⟨rfl, rfl, rfl, by simp [IntRegs.set, Table.set_set]⟩
 
 #print axioms guards
 

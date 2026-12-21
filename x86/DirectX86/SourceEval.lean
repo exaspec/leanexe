@@ -36,11 +36,14 @@ def Env.store (e : Env α) (st : Store α) := machineStore e.m e.h.env st
 def Env.active (e : Env α) (f : Frame) (st : Store α) (l : Locals) (p : Program) : Config α :=
   ⟨.running ⟨l,p,f.results.length,[],f.control,f.calls⟩,e.store st⟩
 
-def Env.endCall (e : Env α) (f : Frame) (st : Store α) (vs : List Value) : Config α :=
-  match f.calls with
+def Env.backTo (e : Env α) (calls : List CallFrame) (st : Store α) (vs : List Value) : Config α :=
+  match calls with
   | [] => ⟨.done vs,e.store st⟩
   | c :: cs => ⟨.running ⟨{ c.locals with values := vs ++ c.locals.values },
       c.continuation,c.resultArity,c.callerRemainder,c.control,cs⟩,e.store st⟩
+
+def Env.endCall (e : Env α) (f : Frame) (st : Store α) (vs : List Value) : Config α :=
+  e.backTo f.calls st vs
 
 def Env.good (e : Env α) (st : Store α) := Shape e.m st ∧ e.h.admits st.host
 

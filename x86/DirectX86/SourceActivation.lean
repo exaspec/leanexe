@@ -35,7 +35,7 @@ theorem Frame.finish (empty : f.control = []) :
   | nil =>
     have step := Step.finish (store := e.store st) (locals := l)
       (arity := f.results.length) (remainder := [])
-    simpa only [List.append_nil] using Path.single step
+    simpa only [Env.backTo,List.append_nil] using Path.single step
   | cons c cs =>
     exact .single (.returnFromCallFallthrough (f.same c (by rw [eq]; exact .head _)))
 

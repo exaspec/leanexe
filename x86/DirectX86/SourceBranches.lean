@@ -72,7 +72,7 @@ theorem Checks.ret : Checks e (n+1) f .ret (input ++ f.results) output := by
   | nil =>
     have step := Step.returnFromFunction (store := e.store st) (locals := l) (code := p)
       (arity := f.results.length) (remainder := []) (controls := f.control)
-    simpa only [List.append_nil] using Path.single step
+    simpa only [Env.backTo,List.append_nil] using Path.single step
   | cons c cs =>
     exact .single (.returnFromCallExplicit (f.same c (by rw [eq]; exact .head _)))
 

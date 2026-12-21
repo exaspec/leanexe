@@ -401,6 +401,23 @@ fetch after a finite prefix of any infinite execution whose frames
 fit the budget.  Separate premises cover rejection at entry and
 unwinding after a nested call exceeds the remaining budget.
 
+[The caller stack](../x86/DirectX86/Callers.lean) relates each suspended
+frame to the saved Talos continuation.  The budget at the current
+entry plus the outstanding charges equals the initial budget.
+[Defined calls](../x86/DirectX86/DefinedStep.lean) either enter the
+callee or reject its charge and unwind the stack.  An
+[imported call](../x86/DirectX86/ImportedStep.lean) records the source
+arguments and store, invokes the dispatcher, and checks the response
+before resuming or unwinding.  [The return proof](../x86/DirectX86/ReturnRun.lean)
+covers fallthrough and explicit return.
+
+[The compiler reduction](../x86/DirectX86/FromBodies.lean) requires
+proofs of function entry, execution of straight-line operations, and
+result transfer.  [The case split](../x86/DirectX86/BodyCases.lean)
+uses reachability from a function entry to identify operations and
+result counts.  The general theorem remains conditional on those
+three proofs.
+
 [Frame entry](../x86/DirectX86/FrameOpening.lean) records the saved
 registers and return address, the reduced budget, and the memory
 available to the function.  [The call rule](../x86/DirectX86/ChildStart.lean)

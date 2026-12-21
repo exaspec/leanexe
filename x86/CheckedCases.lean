@@ -2,7 +2,7 @@ import DirectX86.ControlCompiler
 import DirectX86.LoopCall
 import DirectX86.RecAdd
 import DirectX86.DoubleDet
-import DirectX86.Madd
+import DirectX86.Outward
 import LeanExe.Encoding
 
 open LeanExe.X86 LeanExe.X86.Native LeanExe.X86.Native.Control
@@ -392,15 +392,11 @@ private def scalarCase (ps : List Wasm.ValueType) (r : Wasm.ValueType)
   {funcs := [fn], types := [ty], gcTypes := [{comp := .func ty}], exports := [⟨"typed", 0⟩]}
 
 private def typedCalls : IO Unit := do
-  let outer := {Madd.fn with params := [.i64], body := [.localGet 0, .call 1]}
-  let middle := {outer with body := [.localGet 0, .wrapI64, .localGet 0, .call 2, .extendUI32]}
-  let leaf := {Madd.fn with
-    params := [.i32, .i64], results := [.i32], typeIdx := some 1,
-    body := [.localGet 0, .localGet 1, .wrapI64, .add]}
-  let types := [Wasm.FuncType.mk outer.params outer.results, Wasm.FuncType.mk leaf.params leaf.results]
-  let m : Wasm.Module := {
-    funcs := [outer, middle, leaf], types,
-    gcTypes := types.map fun t => {comp := .func t}, exports := [⟨"twice", 0⟩]}
+  let outer := Outward.outer
+  let middle := Outward.middle
+  let leaf := Outward.leaf
+  let m := Outward.base
+  let types := m.types
   let im ← checked m
   unless Typed.useScalar m outer && Typed.linkedCalls m im 0 outer do
     throw (IO.userError "forward mixed call chain not recovered")
@@ -481,13 +477,12 @@ private def typedCalls : IO Unit := do
     body := [.localGet 0, .wrapI64, .localGet 0, .call 3, .extendUI32]}, leaf, guarded]}
   -- The inner block has an i32 below it. The taken transfer must
   -- overwrite that slot and the untaken one must leave it intact.
-  let get := [Wasm.Instruction.localGet 0, .localGet 1, .call 2]
   for suffix in [[Wasm.Instruction.br 1, .unreachable], [.br 2, .unreachable],
-      [.ret, .unreachable], [.localGet 0, .br_if 1, .localSet 0]] do
-    let exits := {leaf with body := [.block 0 1 [.const 73,
-      .block 0 0 (get ++ suffix) [] []] [] [.i32]]}
-    let escapes := {m with funcs := [outer, middle, leaf, exits]}
+      [.ret, .unreachable], Outward.conditional] do
+    let escapes := Outward.exampleOf suffix
     let image ← checked escapes
+    unless Typed.loops escapes image 3 (Outward.body suffix) do
+      throw (IO.userError "missing typed proof of an outward transfer")
     let starts ← IO.ofExcept (boundaries image.code)
     let (_, body) := Link.Dynamic.recover image.code image.entries 3 2
     let first := image.entries[3]! + 38+30
@@ -495,6 +490,13 @@ private def typedCalls : IO Unit := do
     for i in [first:first+body.length] do
       if starts[i]! && image.code[i]! == 0xe9 then
         changed := changed + 1
+        let wrong := {image with code := put32 image.code (i+1) (2^32-5)}
+        unless relativeTarget image.code (i+1) != (i : Int) &&
+            relativeTarget wrong.code (i+1) == (i : Int) &&
+            (← IO.ofExcept (boundaries wrong.code)) == starts do
+          throw (IO.userError "expected a jump to its own instruction boundary")
+        if wrong.checkExecution escapes then
+          throw (IO.userError "accepted outward jump retargeted to itself")
         for byte in [i-4, i+1] do
           if (flipCodeBit image byte).checkExecution escapes then
             throw (IO.userError "damaged carried slot or destination accepted")

@@ -784,20 +784,26 @@ continuation receives the exact bits of the source result after RET.
 
 ### Mixed loops and calls
 
-The [typed loop checker](../x86/DirectX86/TypedLoopCheck.lean) recognizes
-both common back edges. A loop ending in `br_if 0` executes its body
-at least once. A block containing a loop with `br_if 1` before its
-update and `br 0` after the update can exit without running the update.
-Both the guard and the update may contain checked mixed-signature calls.
+The [typed loop checker](../x86/DirectX86/TypedLoopCheck.lean) uses
+[passageAt](../x86/DirectX86/TypedPass.lean) to follow nested blocks,
+loops, and both arms of an `if`.  Each label records the operand types
+below it and the values that a branch carries.  An unconditional
+transfer ends the current sequence.  For `br_if`, the checker requires
+both the taken move and a jump past it on the untaken path.
 
-[Fragment.repeatRun](../x86/DirectX86/TypedRepeat.lean) follows the
-post-test jump. [Fragment.whileRun](../x86/DirectX86/TypedWhile.lean)
-also follows the branch out of the enclosing block. The induction uses
-source fuel. The operand stack below the loop is unchanged on every
-restart, including after the callee modifies its argument slots.
-[Typed.loops_ok](../x86/DirectX86/TypedLoop.lean) gives a linked
-machine path for every successful source invocation under the frame and
-reservation assumptions. It does not assert that the loop terminates.
+[Passage.loopRun](../x86/DirectX86/TypedBack.lean) uses source fuel to
+follow restarts.  [Landing.finish](../x86/DirectX86/TypedExit.lean)
+identifies the returned value for fallthrough, a branch to the function
+label, and an explicit return.  [Typed.loops_ok](../x86/DirectX86/TypedLoop.lean)
+lifts a successful source invocation into a linked execution under the
+frame and reservation assumptions.  [Outward.returned](../x86/DirectX86/Outward.lean)
+applies the rule to a nested branch after a mixed-signature call.
+For inputs `a : i32` and `b : i64`, the function returns 73 for zero
+`a` and the low 32 bits of `a + b` otherwise.
+
+The [post-test loop](../x86/DirectX86/TypedRepeat.lean) and
+[pre-test loop](../x86/DirectX86/TypedWhile.lean) remain checked examples
+of the two fixed shapes.
 
 ### Recursive calls with mixed arguments
 

@@ -1698,7 +1698,7 @@ x86-rec-add-proof: x86-rec-add-object
 .PHONY: x86-checked-cases
 x86-checked-cases:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.DoubleDet DirectX86.LoopCall DirectX86.RecAdd LeanExe.Encoding
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.Outward DirectX86.DoubleDet DirectX86.LoopCall DirectX86.RecAdd LeanExe.Encoding
 	$(X86_LEAN) --run x86/CheckedCases.lean
 
 # Require execution on every terminating word invocation, including native loops.

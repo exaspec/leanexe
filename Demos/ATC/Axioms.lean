@@ -32,5 +32,10 @@ run_cmd do
 #print axioms Demos.ATC.Wake.assess_iff
 #print axioms Demos.ATC.Wake.hold_exact
 #print axioms Demos.ATC.Words.crossingMet_iff
+#print axioms Demos.ATC.Words.crossing_eq
+#print axioms Demos.ATC.Words.crossing_check
+#print axioms Demos.ATC.Words.crossing_iff
+#print axioms Demos.ATC.Words.crossing_reachable
+#print axioms Demos.ATC.Words.crossing_positive
 #print axioms Demos.ATC.Words.wakeMet_iff
 #print axioms Demos.ATC.Cases.scenario_answers

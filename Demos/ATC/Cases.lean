@@ -119,5 +119,9 @@ def met (start now : UInt64) : Bool :=
 #guard !Words.wakeMet true true true true true .F .I 0 0 endOfClock endOfClock
 #guard Words.crossingMet true false true false true true false false false
 #guard !Words.crossingMet true true true false true true false false false
+#guard Words.crossing 1 0 1 0 1 1 0 0 0 == 1
+#guard Words.crossing 1 0 1 0 1 1 0 0 2 == 0
+#guard Words.crossing 3 0 1 0 1 1 0 0 0 == 0
+#guard Words.crossing 1 0 1 0 1 1 0 0 (2 ^ 63) == 0
 
 end Demos.ATC.Cases

@@ -88,6 +88,14 @@ An accepted completion report releases the crossing.  An observation that the ai
 
 `Authority.ledger` retains accepted requests in reverse order.  Its definition tests the local history and looks for an earlier grant with no matching release.  A later grant cannot erase the witness.  `Authority.execute_sound` proves agreement with the ledger over every finite input list, and `Authority.local_safe` projects the result to one episode.
 
+## Recovery from a trusted journal
+
+[Delivery and replay](Recovery.lean) binds a cursor to an airport configuration and generation.  The host supplies the intended episode independently of the request, records each processed request including refusals, and preserves an independent count of those records.  The model assumes the host authenticates the records and updates the log and count together.  It uses unbounded sequence numbers beginning at one.
+
+`Recovery.restore_iff` characterizes the journals accepted for restart.  A journal must match the trusted count and generation and name the intended episode on every record, with no skipped, repeated, or reordered number.  The `restart` theorem identifies the result of every subsequent ordered stream with continuous execution.  Replacing a record with different contents under the same identity and number is outside this check.
+
+The live model has two explicit retry rules.  `stop` blocks the stream on a repeated packet.  `acknowledgeLast` accepts an exact repeat of the last typed packet as a duplicate without repeating its action.  Neither rule processes another packet after a sequence gap, an older packet, a change of generation, or an episode mismatch.  `Recovery.stream_sound` relates each processed request to the shared authority ledger for any input sequence.
+
 ## Recheck the proofs
 
 [Axioms.lean](Axioms.lean) audits the imported ATC theorems and reports the

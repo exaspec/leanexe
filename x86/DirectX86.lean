@@ -46,6 +46,7 @@ public import DirectX86.FloatUnsigned
 public import DirectX86.FloatClamp
 public import DirectX86.FloatRule
 public import DirectX86.Compiler
+public import DirectX86.FixedProgram
 public import DirectX86.GlobalRule
 public import DirectX86.PageRule
 public import DirectX86.PieceLoad

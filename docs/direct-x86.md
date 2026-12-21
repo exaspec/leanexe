@@ -17,6 +17,9 @@ compact frames, and multiple results.  For `f64.promote_f32` and
 agree with the [integer rounding formulas](#supported-wasm-and-verification-scope).
 `Sim.compiled_fixed` discharges those premises for modules whose
 definitions omit both instructions.
+[Fixed.pure](../x86/DirectX86/FixedProgram.lean) proves the syntax
+condition for every `Verified.compileWith` output, including its
+allocator, entries, and table wrappers.
 
 The [static integer running sum](#linux-commands) has a proof from
 Rattle's Linux loader through the linked startup, guest, and C host

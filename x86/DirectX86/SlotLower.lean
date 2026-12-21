@@ -27,7 +27,7 @@ theorem emitPair (bs : List UInt8) (f : Frame) (base : Nat) (tail : Stack)
   have sameType : (Wasm.ValueType.i64 == Wasm.ValueType.i64) = true := rfl
   change 8 * (pos+2) < 2147483648 at fits
   change 8 * (pos+1) < 2147483648 at fits'
-  simp [numeric, bin, consume, above, atPos, loadA, loadC, saveA, raw, emitChunk_eq, slot,
+  simp [numeric, bin, consume, above, atPos, loadA, loadC, saveA, raw, TextBuffer.append_bytes, slot,
     StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
     MonadStateOf.modifyGet, StateT.modifyGet, Except.bind, Except.pure, sameType,
     fits, fits', pairBytes, List.foldl_append]

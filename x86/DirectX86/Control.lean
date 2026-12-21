@@ -9,7 +9,9 @@ open Wasm
 
 namespace LeanExe.X86.Native
 
-def branch (f : Frame) (base : Nat) (stack : Stack) (t : Target) : Build Unit := do
+variable {B : Type} [TextBuffer B]
+
+def branch (f : Frame) (base : Nat) (stack : Stack) (t : Target) : Emit B Unit := do
   let tail ← consume base stack t.carried
   unless t.height ≤ tail.length do throw "branch into a deeper frame"
   -- Move in increasing slot order. The destination is below the source.
@@ -17,24 +19,24 @@ def branch (f : Frame) (base : Nat) (stack : Stack) (t : Target) : Build Unit :=
     moveSlot (f.locals.length+t.height+j) (f.locals.length+tail.length+j)
   jump t.label
 
-def exitIfZero (f : Frame) (base : Nat) (stack : Stack) (label : Label) : Build Stack := do
+def exitIfZero (f : Frame) (base : Nat) (stack : Stack) (label : Label) : Emit B Stack := do
   let tail ← consume base stack [.i32]
   loadA (f.locals.length+tail.length)
   raw [0x85,0xc0]
   jcc 4 label
   return tail
 
-def checkEnd (expected : Stack) (actual : Option Stack) : Build Unit := do
+def checkEnd (expected : Stack) (actual : Option Stack) : Emit B Unit := do
   if actual.any (· != expected) then
     throw s!"stack at end: expected {repr expected}, got {repr actual}"
 
-def checkBlock (pa ra : Nat) (ps rs : Stack) : Build Unit := do
+def checkBlock (pa ra : Nat) (ps rs : Stack) : Emit B Unit := do
   unless pa == 0 && ps.isEmpty && ra == rs.length && ra ≤ 1 do
     throw "block signature outside the LeanExe profile"
 
 /-- The nesting limit only decreases on entry to a construct. Straight
 sequences use an iterative pass. Each label records the stack it accepts. -/
-def sequence (m : Module) (f : Frame) : Nat → List Target → Stack → Program → Build (Option Stack)
+def sequence (m : Module) (f : Frame) : Nat → List Target → Stack → Program → Emit B (Option Stack)
   | 0, _, _, _ => throw "construct nesting limit"
   | depth+1, targets, initial, body => do
     let mut stack := initial
@@ -82,7 +84,7 @@ def sequence (m : Module) (f : Frame) : Nat → List Target → Stack → Progra
       | _ => stack ← plain m f base stack i
     return some stack
 
-def compileFunction (m : Module) (index : Nat) (fn : Function) (depth : Nat) : Build Unit := do
+def compileFunction (m : Module) (index : Nat) (fn : Function) (depth : Nat) : Emit B Unit := do
   mark index
   let plan := selected m index fn.numParams
   -- A register tree reads only parameters. Keep the original local
@@ -92,7 +94,7 @@ def compileFunction (m : Module) (index : Nat) (fn : Function) (depth : Nat) : B
   if let some t := plan then
     -- Enforce the same type and label checks, including for scratch locals.
     let typed := { f with locals := fn.params ++ fn.locals }
-    let (endStack, _) ← (sequence m typed depth [top] [] fn.body).run {}
+    let (endStack, _) ← (sequence (B := B) m typed depth [top] [] fn.body).run {}
     let _ ← slot typed.locals.length
     checkEnd top.carried endStack
     return ← registerBody f t

@@ -77,7 +77,7 @@ private theorem emit_write (m : Wasm.Module) (f : Frame) (base : Nat) (s : Stack
   change 8 * (src+1) < 2147483648 at fits
   cases tee <;>
     simp [plain, valid, atSrc, consume, above, sameType, moveSlot, different, loadA,
-      saveA, raw, emitChunk_eq, slot, StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
+      saveA, raw, TextBuffer.append_bytes, slot, StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
       MonadStateOf.modifyGet, StateT.modifyGet, Except.bind, Except.pure, fits, lim, pushLocal,
       extend, List.foldl_append, Nat.max_assoc, Nat.max_eq_left below]
 

@@ -16,9 +16,11 @@ structure Target where
   height : Nat
   carried : Stack
 
+variable {B : Type} [TextBuffer B]
+
 /-- The head is the top word. A construct cannot pop values belonging
 to its caller, even if the types happen to match. -/
-def consume (base : Nat) (stack required : Stack) : Build Stack := do
+def consume (base : Nat) (stack required : Stack) : Emit B Stack := do
   let tail := stack.drop required.length
   unless stack.take required.length == required && base ≤ tail.length do
     throw s!"expected {repr required} at height {base} in {repr stack}"
@@ -29,7 +31,7 @@ def signature (m : Module) (index : Nat) : Except String (Stack × Stack) := do
   let some f := m.funcs[index-m.imports.length]? | throw s!"unknown function {index}"
   return (f.params, f.results)
 
-def call (m : Module) (f : Frame) (base : Nat) (stack : Stack) (index : Nat) : Build Stack := do
+def call (m : Module) (f : Frame) (base : Nat) (stack : Stack) (index : Nat) : Emit B Stack := do
   let (ps, rs) ← signature m index
   let tail ← consume base stack ps.reverse
   let first := f.locals.length + tail.length
@@ -42,7 +44,7 @@ def call (m : Module) (f : Frame) (base : Nat) (stack : Stack) (index : Nat) : B
         saveA (first+j)
   return rs.reverse ++ tail
 
-def numeric (f : Frame) (base : Nat) (stack : Stack) (op : Scalar) : Build Stack := do
+def numeric (f : Frame) (base : Nat) (stack : Stack) (op : Scalar) : Emit B Stack := do
   let tail ← consume base stack (if op.binary then [op.arg, op.arg] else [op.arg])
   let pos := f.locals.length + tail.length
   loadA pos
@@ -52,14 +54,14 @@ def numeric (f : Frame) (base : Nat) (stack : Stack) (op : Scalar) : Build Stack
   return op.result :: tail
 
 def memoryOp (m : Module) (f : Frame) (base : Nat) (stack : Stack) (off : UInt32)
-    (width : UInt8) (write : Bool) : Build Stack := do
+    (width : UInt8) (write : Bool) : Emit B Stack := do
   if m.memory.isNone then throw "memory operation without memory"
   let t : ValueType := if width == 8 then .i64 else .i32
   let tail ← consume base stack (if write then [t,.i32] else [.i32])
   access f (f.locals.length + tail.length) off width write
   return if write then tail else t :: tail
 
-def plain (m : Module) (f : Frame) (base : Nat) (stack : Stack) (i : Instruction) : Build Stack := do
+def plain (m : Module) (f : Frame) (base : Nat) (stack : Stack) (i : Instruction) : Emit B Stack := do
   let first := f.locals.length
   let next := first + stack.length
   match i with

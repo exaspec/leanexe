@@ -44,7 +44,7 @@ private theorem emit_wrap (m : Wasm.Module) (f : Frame) (base : Nat) (s : Stack)
   have sameType : (Wasm.ValueType.i64 == Wasm.ValueType.i64) = true := rfl
   change 8 * (i+1) < 2147483648 at fits
   rw [lower]
-  simp [numeric, unary, consume, above, sameType, atSrc, loadA, saveA, raw, emitChunk_eq, slot, StateT.run,
+  simp [numeric, unary, consume, above, sameType, atSrc, loadA, saveA, raw, TextBuffer.append_bytes, slot, StateT.run,
     StateT.bind, StateT.pure, bind, pure, modify, modifyGet, MonadStateOf.modifyGet,
     StateT.modifyGet, Except.bind, Except.pure, fits, extend, wrapBytes, List.foldl_append]
 

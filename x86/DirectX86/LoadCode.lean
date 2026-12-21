@@ -34,7 +34,7 @@ theorem access_load (f : Frame) (b : Builder) (off : UInt32) {i : Nat}
     (access f i off 8 false).run b = .ok ((), reserveLoad b f i off) := by
   unfold access loadA saveA slot
   simp only [fits, ite_true]
-  simp only [raw, emitChunk_eq, jcc, rel, here, StateT.run, StateT.bind, StateT.pure, bind, pure, modify,
+  simp only [raw, TextBuffer.append_bytes, jcc, rel, here, TextBuffer.size_bytes, StateT.run, StateT.bind, StateT.pure, bind, pure, modify,
     modifyGet, MonadStateOf.modifyGet, StateT.modifyGet, get, getThe, MonadStateOf.get, StateT.get,
     Except.bind, Except.pure, reserveLoad, extend, loadBytes, List.foldl_append, Nat.max_assoc,
     Nat.max_self, pushSize, List.length_cons, List.length_nil, wordLength, Bool.false_eq_true,

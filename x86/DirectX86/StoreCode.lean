@@ -36,7 +36,7 @@ theorem access_store (f : Frame) (b : Builder) (off : UInt32) {i : Nat}
   have first : 8 * (i+1) < 2^31 := by omega
   unfold access loadA loadC slot
   simp only [fits, first, ite_true]
-  simp only [raw, emitChunk_eq, jcc, rel, here, StateT.run, StateT.bind, StateT.pure, bind, pure, modify,
+  simp only [raw, TextBuffer.append_bytes, jcc, rel, here, TextBuffer.size_bytes, StateT.run, StateT.bind, StateT.pure, bind, pure, modify,
     modifyGet, MonadStateOf.modifyGet, StateT.modifyGet, get, getThe, MonadStateOf.get, StateT.get,
     Except.bind, Except.pure, reserveStore, extend, storeBytes, List.foldl_append, Nat.max_assoc,
     Nat.max_eq_right (show i+1 ≤ i+2 by omega), pushSize, List.length_cons, List.length_nil, wordLength]

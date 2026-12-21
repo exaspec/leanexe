@@ -18,7 +18,9 @@ def globalType (g : GlobalDecl) : Except String ValueType := do
   if g.declaredType.any (· != t) then throw "global type mismatch"
   return t
 
-def global (index slotIndex : Nat) (write : Bool) (ty : ValueType) : Build Unit := do
+variable {B : Type} [TextBuffer B]
+
+def global (index slotIndex : Nat) (write : Bool) (ty : ValueType) : Emit B Unit := do
   unless 8*index < 2^31 do throw "global index too large"
   raw [0x49,0x8b,0x4c,0x24,24]
   if write then
@@ -32,7 +34,7 @@ def global (index slotIndex : Nat) (write : Bool) (ty : ValueType) : Build Unit 
 /-- Calculate the exclusive end in 64 bits, so neither a large offset
 nor the final width can wrap around a 32-bit Wasm address. -/
 def access (f : Frame) (base : Nat) (off : UInt32) (width : UInt8) (write : Bool) :
-    Build Unit := do
+    Emit B Unit := do
   loadA base
   raw ([0x89,0xc0, 0xb9] ++ word off.toNat ++ [0x48,0x01,0xc8, 0x48,0x8d,0x48,width])
   raw [0x49,0x8b,0x54,0x24,8, 0x48,0xc1,0xe2,16, 0x48,0x39,0xd1]
@@ -45,7 +47,7 @@ def access (f : Frame) (base : Nat) (off : UInt32) (width : UInt8) (write : Bool
     raw (if width == 8 then [0x48,0x8b,0] else if width == 4 then [0x8b,0] else [0x0f,0xb6,0])
     saveA base
 
-def pages (base : Nat) (grow : Bool) : Build Unit := do
+def pages (base : Nat) (grow : Bool) : Emit B Unit := do
   if grow then
     let failed ← fresh
     let done ← fresh

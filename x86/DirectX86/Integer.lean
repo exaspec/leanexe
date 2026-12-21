@@ -14,13 +14,13 @@ structure Scalar where
   arg : ValueType
   result : ValueType
   binary : Bool
-  emit : Build Unit
+  emit : {B : Type} → [TextBuffer B] → Emit B Unit
 
 def unary (src dst : ValueType) (bs : List UInt8) : Scalar :=
-  ⟨src, dst, false, raw bs⟩
+  ⟨src, dst, false, fun {_} _ => raw bs⟩
 
 def bin (src dst : ValueType) (bs : List UInt8) : Scalar :=
-  ⟨src, dst, true, raw bs⟩
+  ⟨src, dst, true, fun {_} _ => raw bs⟩
 
 def setcc (cc : UInt8) : List UInt8 := [0x0f,0x90+cc,0xc0,0x0f,0xb6,0xc0]
 
@@ -32,7 +32,7 @@ def zeroTest (t : ValueType) := unary t .i32 ([0x48,0x85,0xc0] ++ setcc 4)
 def alu64 (op : X86.Demo.BinOp) := bin .i64 .i64 (binaryBytes op)
 
 def divide (fault : Label) (remainder : Bool) : Scalar :=
-  ⟨.i64, .i64, true, do
+  ⟨.i64, .i64, true, fun {_} _ => do
     raw [0x48,0x85,0xc9]
     jcc 4 fault
     raw [0x31,0xd2,0x48,0xf7,0xf1]

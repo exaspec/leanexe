@@ -49,7 +49,7 @@ def sqrt (wide : Bool) := unary (ty wide) (ty wide)
 /-- For the upper half, shift right with a sticky bit and double the
 rounded result. This avoids rounding through an intermediate double. -/
 def fromUnsigned (wide : Bool) : Scalar :=
-  ⟨.i64, ty wide, false, do
+  ⟨.i64, ty wide, false, fun {_} _ => do
     let small ← fresh
     let done ← fresh
     let convert := [scalarPrefix wide,0x48,0x0f,0x2a,0xc0]
@@ -65,7 +65,7 @@ def fromUnsigned (wide : Bool) : Scalar :=
     raw (outputBits wide)⟩
 
 def toUnsigned (wide : Bool) : Scalar :=
-  ⟨ty wide, .i64, false, do
+  ⟨ty wide, .i64, false, fun {_} _ => do
     let clampZero ← fresh
     let large ← fresh
     let small ← fresh

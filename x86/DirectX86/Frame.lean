@@ -40,7 +40,9 @@ def directFrame (f : Function) : Bool :=
   (f.locals.isEmpty && f.params.length ≤ 8) ||
     (f.params.length + f.locals.length ≤ 64 && f.results.length == 1)
 
-def enter (f : Function) : Build Frame := do
+variable {B : Type} [TextBuffer B]
+
+def enter (f : Function) : Emit B Frame := do
   let locals := f.params ++ f.locals
   if (locals.length + f.results.length + 4) * 8 ≥ 2^31 then throw "frame too large"
   modify fun s => { s with slots := locals.length }
@@ -63,11 +65,11 @@ def enter (f : Function) : Build Frame := do
       raw ([0x31,0xc0,0xb9] ++ word f.locals.length ++ [0xf3,0x48,0xab]) -- rep stosq
   return ⟨budgetPos, reservePos, ← fresh, ← fresh, ← fresh, ← fresh, locals, f.results⟩
 
-def fault (f : Frame) (code : UInt8) : Build Unit := do
+def fault (f : Frame) (code : UInt8) : Emit B Unit := do
   raw [0xb8,code,0,0,0]
   jump f.exit
 
-def leave (f : Frame) (extraWords : Nat := 0) : Build Unit := do
+def leave (f : Frame) (extraWords : Nat := 0) : Emit B Unit := do
   mark f.returned
   if !f.results.isEmpty then
     let _ ← slot (f.locals.length + f.results.length - 1)
@@ -91,10 +93,10 @@ def leave (f : Frame) (extraWords : Nat := 0) : Build Unit := do
   raw ([0x49,0x81,0x44,0x24,32] ++ word charge ++ [0x48,0x81,0xc4] ++ word size ++
     [0x41,0x5d, 0x41,0x5c, 0xc3])
 
-def narrow (t : ValueType) : Build Unit := do
+def narrow (t : ValueType) : Emit B Unit := do
   if t == .i32 || t == .f32 then raw [0x89,0xc0]
 
-def invoke (f : Frame) (index start count : Nat) : Build Unit := do
+def invoke (f : Frame) (index start count : Nat) : Emit B Unit := do
   let _ ← slot (start + count - 1)
   raw ([0x4c,0x89,0xe7, 0x48,0x8d,0xb4,0x24] ++ (← slot start))
   rel [0xe8] index
@@ -106,7 +108,7 @@ def callbackBytes : List UInt8 :=
 
 /-- Pass the import index as a third argument to the host callback.
 Missing callbacks trap without performing an indirect call. -/
-def importStub (index : Nat) : Build Unit := do
+def importStub (index : Nat) : Emit B Unit := do
   raw ([0xba] ++ word index ++ callbackBytes)
 
 end LeanExe.X86.Native

@@ -53,7 +53,7 @@ def back (b : Builder) (label : Label) : Builder :=
 theorem branch_empty (f : Frame) (label : Label) (b : Builder) (s : Stack) :
     (branch f s.length s ⟨label,s.length,[]⟩).run b = .ok ((), back b label) := by
   simp [branch, consume, Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, jump,
-    rel, raw, emitChunk_eq, here, StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
+    rel, raw, TextBuffer.append_bytes, here, TextBuffer.size_bytes, StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
     MonadStateOf.modifyGet, StateT.modifyGet, get, getThe, MonadStateOf.get, StateT.get,
     Except.bind, Except.pure, back]
 

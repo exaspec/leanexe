@@ -27,7 +27,7 @@ theorem emit_ge (m : Wasm.Module) (f : Frame) (base : Nat) (tail : Stack)
   have sameType : (Wasm.ValueType.i64 == Wasm.ValueType.i64) = true := rfl
   change 8 * (i+2) < 2147483648 at fits
   change 8 * (i+1) < 2147483648 at fits'
-  simp [numeric, compareWords, setcc, bin, consume, above, atPos, loadA, loadC, saveA, raw, emitChunk_eq,
+  simp [numeric, compareWords, setcc, bin, consume, above, atPos, loadA, loadC, saveA, raw, TextBuffer.append_bytes,
     slot, StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
     MonadStateOf.modifyGet, StateT.modifyGet, Except.bind, Except.pure, sameType,
     fits, fits', cmpBytes, Slot.extend, List.foldl_append]
@@ -61,7 +61,7 @@ theorem test_code (f : Frame) (b : Builder) (exit : Label) {i : Nat} (eq : f.loc
   change 8*(i+1) < 2147483648 at fits
   have sameType : (Wasm.ValueType.i32 == Wasm.ValueType.i32) = true := rfl
   simp [testCode, fresh, exitIfZero, branch, consume, sameType, loadA, slot, eq, fits,
-    Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, jump, jcc, rel, raw, emitChunk_eq, here,
+    Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, jump, jcc, rel, raw, TextBuffer.append_bytes, here, TextBuffer.size_bytes,
     mark, StateT.run, StateT.bind, StateT.pure, bind, pure, modify, modifyGet,
     MonadStateOf.modifyGet, StateT.modifyGet, get, getThe, MonadStateOf.get, StateT.get,
     Except.bind, Except.pure, guarded, Slot.extend, jumpBytes, List.foldl_append, pushes, wordLength]

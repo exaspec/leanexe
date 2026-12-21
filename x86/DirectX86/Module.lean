@@ -15,14 +15,16 @@ structure Image where
   code : ByteArray
   entries : Array Nat
 
-def generate (m : Module) (depth : Nat) : Build Unit := do
+variable {B : Type} [TextBuffer B]
+
+def generate (m : Module) (depth : Nat) : Emit B Unit := do
   for i in [:m.imports.length] do
     mark i
     importStub i
   for fn in m.funcs, i in [:m.funcs.length] do
     compileFunction m (m.imports.length + i) fn depth
 
-def entryOffsets (b : Builder) (count : Nat) : Except String (Array Nat) := do
+def entryOffsets (b : BuilderOf B) (count : Nat) : Except String (Array Nat) := do
   let mut entries := #[]
   for i in [:count] do
     let some (some pos) := b.labels[i]? | throw s!"missing entry {i}"

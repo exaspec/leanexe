@@ -3,6 +3,8 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.TaxiWords
+import Demos.ATC.TaxiIssue
 import Demos.ATC.IssuedStop
 
 open Demos.ATC
@@ -41,6 +43,41 @@ private instance : Apply Shared.Slot where
     | [] => some [s.tag, s.episode, s.aircraft, s.operation]
     | _ => none
 
+private instance [Apply α] : Apply (Taxi.Words → α) where
+  run fn
+    | a :: b :: c :: d :: e :: f :: g :: h :: i :: j :: k :: rest =>
+      Apply.run (fn ⟨a,b,c,d,e,f,g,h,i,j,k⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Taxi.Lookup → α) where
+  run fn
+    | a :: b :: c :: d :: e :: f :: g :: rest =>
+      Apply.run (fn ⟨a,b,c,d,e,f,g⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Taxi.Entry → α) where
+  run fn
+    | a :: b :: c :: d :: e :: f :: g :: h :: i :: j :: k :: l ::
+        m :: n :: o :: p :: q :: r :: rest =>
+      Apply.run (fn ⟨a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Taxi.Issue → α) where
+  run fn
+    | a :: b :: c :: d :: e :: f :: g :: h :: i :: j :: k :: l ::
+        m :: n :: o :: p :: q :: r :: s :: t :: u :: v :: w :: x ::
+        y :: rest =>
+      Apply.run (fn ⟨a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y⟩) rest
+    | _ => none
+
+private instance : Apply (Taxi.Words × UInt64) where
+  run out
+    | [] =>
+      let w := out.1
+      some [w.number, w.taken, w.present, w.crossed, w.due, w.dueRevision, w.dueOrdinal,
+        w.clock, w.count, w.verdict, w.index, out.2]
+    | _ => none
+
 private def dispatch (program name : String) : List UInt64 → Option (List UInt64) :=
   match program, name with
   | "Shared", "shared" => Apply.run Shared.shared
@@ -56,6 +93,8 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Issued", "unresolved" => Apply.run Issued.unresolved
   | "Issued", "strip" => Apply.run Issued.strip
   | "Issued", "closeStop" => Apply.run Issued.closeStop
+  | "Taxi", "taxi" => Apply.run Taxi.taxi
+  | "Taxi", "issue" => Apply.run Taxi.issue
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

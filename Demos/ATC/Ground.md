@@ -102,6 +102,20 @@ The [history proof](TaxiProof.lean) identifies the first deviation or break in c
 
 The caller identifies the aircraft, binds each revision number to one route, and supplies complete sightings between explicit gap records.  Missing a loop back to the same vertex can defeat a contiguity check.  The [cases](TaxiCases.lean) exercise that limit, closed segments, repeated visits, changes of route, and the [separate rule for issuing crossing clearances](TaxiRule.lean).  Eligibility to include several crossings in one clearance supplies no evidence of a runway grant on entry.
 
+The [call proofs](TaxiExport.lean) cover both exports of [the file](TaxiFile.lean).  The [reference host](TaxiHost.lean) binds revision numbers to routes, runs the directed route validator, and looks up the next step before each record.  The host must supply the same information to the [word interface](TaxiWords.lean), including the identity of the grant in effect at the observation.  A crossing record represents a completed traversal.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.TaxiExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcTaxi
+```
+
+| Export | Arguments in field order | Results |
+|---|---|---|
+| `taxi` | State, lookup, record | Updated state followed by 0 for a valid record, 1 for a malformed record counted as a gap, 2 for invalid storage or lookup, or 3 for an exhausted counter.  Codes 2 and 3 preserve the input state. |
+| `issue` | One named crossing with the [clearance, route, and site facts](TaxiIssue.lean) | Zero if the crossing passes the issuance tests.  Codes 1 through 9 identify the first failed test in the order given with `issue`. |
+
+The initial state has the origin in the third word and zeroes elsewhere.  State word ten holds the first deviation (1 through 8) or break in coverage (9 through 13), and word eleven gives its zero-based record index.  While tracking, both words are zero.  The [issuance proof](TaxiIssue.lean) assumes the host checks each listed crossing, in consecutive order from the first visit.  The theorem `linked` relates successful checks to the grants and completion times on the current leg, including a leg still in progress.  The host must compare the number of named crossings with the fourth state word.  An omitted crossing would pass every call for those that the log does name.
+
 ## Issued instructions
 
 The [evidence history](IssuedSpec.lean) records a transmitted instruction even when the checker withheld endorsement.  Either issuance or observed entry opens a duty for one visit.  The [monitor](Issued.lean) treats a subsequent issue or entry as a new opening and discards prior release evidence.  The host removes duplicate packets, assigns a distinct key to each visit, and supplies the order of events and the recipients of reports.

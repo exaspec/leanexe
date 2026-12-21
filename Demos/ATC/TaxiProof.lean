@@ -459,7 +459,7 @@ theorem step_unknown {j : Nat} {y : Cause} :
       cases y <;> simp [ha, ht, Faulty, eq_comm]
   | gap => cases y <;> simp [Faulty, eq_comm]
 
-private theorem snoc_induction {α : Type} {motive : List α → Prop} (nil : motive [])
+theorem snoc_induction {α : Type} {motive : List α → Prop} (nil : motive [])
     (snoc : ∀ xs x, motive xs → motive (xs ++ [x])) (xs : List α) : motive xs := by
   rw [← List.reverse_reverse xs]
   induction xs.reverse with

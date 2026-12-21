@@ -249,3 +249,4 @@ Demos.ATC.ControlVerified:Demos.ATC.Control.compiled.module:atcControl
 Demos.ATC.FindingsVerified:Demos.ATC.Findings.compiled.module:atcFindings
 Demos.ATC.FootprintVerified:Demos.ATC.Footprint.compiled.module:atcFootprint
 Demos.ATC.IssuedVerified:Demos.ATC.Issued.compiled.module:atcIssued
+Demos.ATC.TaxiVerified:Demos.ATC.Taxi.compiled.module:atcTaxi

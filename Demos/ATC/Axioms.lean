@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.TaxiHost
 public import Demos.ATC.IssuedHost
 public import Demos.ATC.IssuedStop
 public import Demos.ATC.StopRelease
@@ -184,3 +185,11 @@ run_cmd do
 #print axioms Demos.ATC.Issued.shared_book
 #print axioms Demos.ATC.Issued.fold_perm
 #print axioms Demos.ATC.Issued.judge_fold
+#print axioms Demos.ATC.Taxi.taxi_step
+#print axioms Demos.ATC.Taxi.feed_judged
+#print axioms Demos.ATC.Taxi.issueCalls_iff
+#print axioms Demos.ATC.Taxi.linked
+#print axioms Demos.ATC.Taxi.host_faithful
+#print axioms Demos.ATC.Taxi.history_words
+#print axioms Demos.ATC.Taxi.complete_words
+#print axioms Demos.ATC.Taxi.due_words

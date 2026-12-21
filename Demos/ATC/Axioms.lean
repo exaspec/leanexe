@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.VortexProof
 public import Demos.ATC.SpacingProof
 public import Demos.ATC.TaxiCoverage
 public import Demos.ATC.TaxiHost
@@ -202,3 +203,7 @@ run_cmd do
 #print axioms Demos.ATC.Spacing.same_exact
 #print axioms Demos.ATC.Spacing.converge_exact
 #print axioms Demos.ATC.Spacing.paths_exact
+#print axioms Demos.ATC.Vortex.geometry_exact
+#print axioms Demos.ATC.Vortex.seconds_exact
+#print axioms Demos.ATC.Vortex.elapsed_exact
+#print axioms Demos.ATC.Vortex.exception_exact

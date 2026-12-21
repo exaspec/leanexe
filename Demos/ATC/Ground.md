@@ -163,6 +163,28 @@ make file-atcSpacing
 
 A zero result means malformed input.  Each flag is 0 or 1.  The host establishes identities, category assignments, applicability, observation time, and the qualifications of each alternative.  On a converging pair the host supplies the applicable intersection and the aircraft's relationship to it under the selected method.  For uncertain evidence it evaluates the calls for each possible set of facts before combining the findings.
 
+## Wake separation
+
+The [wake rules](VortexSpec.lean) use [departure procedures](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_9.html) and [arrival procedures](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_10.html) from JO 7110.65BB Change 3.  The [proofs](VortexProof.lean) reuse the category relation in [Wake](Wake.lean).  The [call proofs](VortexExport.lean) and [file proof](VortexFile.lean) cover all argument words.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.VortexExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcVortex
+```
+
+The caller selects every candidate clause for the operations, directions, and runway configuration.  Clause numbers 1 through 7 denote §3-9-6(f, g, h, i, j, k, m) in order.  Numbers 8 through 10 denote §3-9-7(a)(1–3).  Numbers 11, 12, and 13 denote §§3-9-8(b)(4), 3-9-9(c), and 3-10-4(c).  Categories A through I use words 0 through 8.  Each flag is 0 or 1.
+
+| Call | Inputs in order | Result |
+|---|---|---|
+| `geometry` | Clause, runway gap in feet (0 for the same runway), absolute parallel threshold offset in feet, paths cross as specified by the clause | 1 applies, 2 outside geometry |
+| `seconds` | Clause, leading category, following category | 1 for no interval for this pair, otherwise seconds before any exception |
+| `elapsed` | Earliest and latest reference time, earliest and latest following time, required duration in the same units | 1 met for all possible rational times, 2 failed for all, 4 both outcomes possible, 5 empty time range |
+| `exception` | Clause, exception number, leading category, following category, distance between departure points in feet, pilot requested deviation, controller suggested deviation, U.S. Army restriction, same direction, qualifying successive operation, pilot maintains visual spacing, action to reduce separation | 1 eligible, 2 ineligible |
+
+Zero denotes a malformed clause, category, exception number, or flag.  Exception 1 denotes pilot initiation under §3-9-6(m) or §3-9-7(b)(1).  Numbers 2 and 3 denote §3-9-7(b)(2) and (3).  The caller checks the advisory, immediate-takeoff restriction, course authorization, and any residual §3-9-6 requirements separately.  A request for takeoff alone supplies no request to deviate.
+
+The host supplies the appropriate clock observations for each clause.  In particular, §3-9-7 measures from takeoff of the preceding aircraft to the start of the following roll.  A determination about radar separation, the aircraft's path, or a pilot's intent requires other evidence.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

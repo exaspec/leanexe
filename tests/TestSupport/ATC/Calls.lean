@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Vortex
 import Demos.ATC.SpacingProof
 import Demos.ATC.TaxiWords
 import Demos.ATC.TaxiIssue
@@ -100,6 +101,10 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Spacing", "same" => Apply.run Spacing.same
   | "Spacing", "converge" => Apply.run Spacing.converge
   | "Spacing", "paths" => Apply.run Spacing.paths
+  | "Vortex", "geometry" => Apply.run Vortex.geometry
+  | "Vortex", "seconds" => Apply.run Vortex.seconds
+  | "Vortex", "elapsed" => Apply.run Vortex.elapsed
+  | "Vortex", "exception" => Apply.run Vortex.exception
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

@@ -232,6 +232,20 @@ theorem strip_le_iff (acc airport runway slotAirport slotRunway state k : UInt64
   simp only [UInt64.lt_iff_toNat_lt, UInt64.le_iff_toNat_le]
   split <;> omega
 
+theorem strip_eq_max (acc airport runway slotAirport slotRunway state : UInt64) :
+    strip acc airport runway slotAirport slotRunway state =
+      max acc (slotCode airport runway slotAirport slotRunway state) := by
+  show (if acc < _ then _ else acc) = (if acc ≤ _ then _ else acc)
+  generalize slotCode airport runway slotAirport slotRunway state = code
+  by_cases lt : acc < code
+  · simp [lt, UInt64.le_of_lt lt]
+  · by_cases le : acc ≤ code
+    · have : acc = code := by
+        simp only [UInt64.lt_iff_toNat_lt, UInt64.le_iff_toNat_le] at lt le
+        exact UInt64.toNat_inj.mp (by omega)
+      simp [this]
+    · simp [lt, le]
+
 /-! Idempotence: an immediate repeat of a fact changes nothing. -/
 
 theorem next_next (s : Flags) (f : Fact) : next (next s f) f = next s f := by

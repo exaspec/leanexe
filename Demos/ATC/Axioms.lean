@@ -195,3 +195,5 @@ run_cmd do
 #print axioms Demos.ATC.Taxi.complete_words
 #print axioms Demos.ATC.Taxi.due_words
 #print axioms Demos.ATC.Taxi.covered_iff
+#print axioms Demos.ATC.Issued.shared_saves
+#print axioms Demos.ATC.Issued.strip_eq_max

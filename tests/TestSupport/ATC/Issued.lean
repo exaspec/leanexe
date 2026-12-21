@@ -214,7 +214,7 @@ def scenarios : IO Unit := do
   h.query visit2 0
 
 /-- The joint stream with the fixture's authority.  A proposal before approval is refused on a
-free strip.  An endorsable crossing by Local 1 waits for Local 2's movement on the same strip.
+free strip and, with the authority's reason, on a held strip.  An endorsable crossing by Local 1 waits for Local 2's movement on the same strip.
 The issue of the endorsed crossing, recorded after the decision, holds the strip: the
 authority's own owner answers first, and after the authority's completion report releases its
 owner, the open visit still refuses a reservation until the evidence resolves it. -/
@@ -225,9 +225,10 @@ def joint : IO Unit := do
   let report : Authority.Request Nat := ⟨0, .propose .reportComplete⟩
   let mut h := Host.empty
   h ← h.request Cases.propose 1 1 (.refused .missingApproval)
+  h ← h.observe visit2 issued
+  h ← h.request Cases.propose 1 1 (.refused .missingApproval)
   h ← h.request approve 1 1 .ok
   h ← h.request pass 1 1 .ok
-  h ← h.observe visit2 issued
   h ← h.request Cases.propose 1 1 .outstanding
   h ← observeAll h [(visit2, clear), (visit2, completionReport)]
   h ← h.request Cases.propose 1 1 .ok
@@ -362,6 +363,34 @@ def sweepTables : IO Unit := do
         else 0
       require (acc == expected) s!"table {repr t} on {airport}/{runway}: {acc}, expected {expected}"
 
+/-- An invalid stored word stops every strip test with 2, and `observe` on it returns code 2.
+The host rebuilds the whole table from the logs, passing each visit's logged observations to
+`observe` from word 0, and then passes the observation that met the invalid word. -/
+def rebuild : IO Unit := do
+  let h ← observeAll .empty [(visit1, issued), (visit3, issued), (visit3, clear),
+    (visit1, clear), (visit1, completionReport)]
+  let corrupt : Slots := h.slots.map fun s => if s.binding = visit1 then ⟨visit1, 256⟩ else s
+  for (airport, runway) in [((1 : UInt64), (1 : UInt64)), (1, 2)] do
+    let mut acc : UInt64 := 0
+    for s in corrupt do
+      let next := strip acc airport runway s.binding.airport s.binding.strip s.state
+      IO.println (stripLine acc airport runway s.binding.airport s.binding.strip s.state next)
+      acc := next
+    require (acc == 2) s!"corrupt table on {airport}/{runway}: {acc}"
+  let met := Issued.observe 256 entered
+  IO.println (observeLine 256 entered met)
+  require (met == (256, 2)) s!"observe on the invalid word: {repr met}"
+  for s in corrupt do
+    IO.println (unresolvedLine s.state (unresolved s.state))
+  let mut rebuilt : Host := Host.empty
+  for s in corrupt.reverse do
+    let log := (h.history.filter fun e => e.visit = s.binding.visit).map fun e => tagOf e.fact
+    rebuilt ← observeAll rebuilt (log.map fun tag => (s.binding, tag))
+  require (rebuilt.slots == h.slots) "the rebuilt table differs from the table before the fault"
+  let fixed ← { h with slots := rebuilt.slots }.observe visit1 entered
+  fixed.check 1 1 1
+  fixed.check 1 2 1
+
 def cases : IO Unit := do
   stops
   scenarios
@@ -370,5 +399,6 @@ def cases : IO Unit := do
   sweepUnresolved
   sweepStrip
   sweepTables
+  rebuild
 
 end TestSupport.ATC.Issued

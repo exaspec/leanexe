@@ -100,10 +100,12 @@ theorem folds (env : HostEnv Unit) (store : Store Unit) (airport runway : UInt64
 /-- Raw words.  `observe` returns code 2 exactly for an invalid state word, code 1 exactly for
 a valid state word and a tag above 10, both with the state word as received, and code 0 with
 the next valid state word otherwise.  `unresolved` returns 2 exactly for an invalid word and
-otherwise the visit's flag.  The strip test over any slot table returns 2 when some state word
-is invalid, else 1 when a slot with the airport and strip words holds an unresolved visit,
-else 0.  On the packed state of a history, `observe` adds the tag's fact and `unresolved`
-answers `Demos.ATC.Issued.Open`. -/
+otherwise the visit's flag.  One call of `strip` returns the larger of the accumulator and the
+slot's code: 2 for an invalid state word, 1 for an unresolved visit with the airport and strip
+words, and 0 otherwise.  The strip test over any slot table therefore returns 2 when some state
+word is invalid, else 1 when a slot with the airport and strip words holds an unresolved
+visit, else 0.  On the packed state of a history, `observe` adds the tag's fact and
+`unresolved` answers `Demos.ATC.Issued.Open`. -/
 def Behavior (mod : Wasm.Module) : Prop :=
   ∀ (env : HostEnv Unit) (store : Store Unit),
     (∀ state tag, Answers mod env store 9 [state, tag] fun res => ∃ word code,
@@ -117,12 +119,10 @@ def Behavior (mod : Wasm.Module) : Prop :=
         (word = 0 ↔ (unpack state).unresolved = false))) ∧
     (∀ acc airport runway slotAirport slotRunway state,
       Answers mod env store 12 [acc, airport, runway, slotAirport, slotRunway, state] fun res =>
-        ∃ word, res = [word] ∧
-          (∀ k, word ≤ k ↔
-            acc ≤ k ∧ slotCode airport runway slotAirport slotRunway state ≤ k) ∧
-          (slotCode airport runway slotAirport slotRunway state = 2 ↔ valid state = false) ∧
-          (slotCode airport runway slotAirport slotRunway state = 1 ↔ valid state = true ∧
-            slotAirport = airport ∧ slotRunway = runway ∧ (unpack state).unresolved = true)) ∧
+        res = [max acc (if valid state = false then 2
+          else if slotAirport = airport ∧ slotRunway = runway ∧
+            (unpack state).unresolved = true then 1
+          else 0)]) ∧
     (∀ (t : Slots) (airport runway : UInt64),
       Folds mod env store airport runway 0 t
         (if ∃ s ∈ t, valid s.state = false then 2
@@ -148,10 +148,12 @@ theorem behavior : Behavior compiled.module := by
     exact observe_spec state tag
   · refine answers_of (call_unresolved env store state) ⟨_, rfl, ?_⟩
     exact unresolved_spec state
-  · refine answers_of (call_strip env store acc airport runway sa sr state) ⟨_, rfl, ?_, ?_, ?_⟩
-    · exact fun k => strip_le_iff acc airport runway sa sr state k
-    · exact (slotCode_spec airport runway sa sr state).1
-    · exact (slotCode_spec airport runway sa sr state).2.1
+  · refine answers_of (call_strip env store acc airport runway sa sr state) ?_
+    rw [strip_eq_max]
+    congr 2
+    unfold slotCode
+    rw [Flags.due_eq]
+    cases v : valid state <;> simp
   · have f := folds env store airport runway t 0
     rw [← Slots.fold, fold_eq] at f
     exact f
@@ -181,8 +183,9 @@ def Command.Bound {ι : Type} (c : Authority.Setup ι) : Command ι → Prop
 requests and the events of the observations so far.  Observations call `observe` and save
 the result for code 0.  A query calls `unresolved`.  A grant runs the strip test over the
 whole table, the reply `guarded` of the authority's answer and the verdict is the joint
-answer, and the host saves the shared export's results exactly for the requests that the
-joint stream forwards.  At the end the words represent the slot table of the evidence. -/
+answer, and the joint stream forwards the request to the authority's history exactly when the
+verdict is 0.  Any other request is forwarded, and its reply is the authority's.  At the end
+the words represent the slot table of the evidence. -/
 def Calls {ι : Type} [DecidableEq ι] (mod : Wasm.Module) (env : HostEnv Unit)
     (store : Store Unit) (c : Authority.Setup ι) :
     Slots → List (Input ι UInt64) → List (Command ι) → Prop

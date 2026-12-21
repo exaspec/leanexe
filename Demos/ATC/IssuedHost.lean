@@ -13,33 +13,52 @@ state word 0.  The strip test folds `strip` over every slot from the accumulator
 
 The host follows these rules.
 
-* Storage: the table starts empty, the host serializes its calls, and the stored words change
-  only through the saves below.
+* Storage: the slot table starts empty and the shared export's storage starts as
+  `Demos.ATC.Shared.Storage.empty`.  Only this host's saves change either.  The host also
+  keeps, for each visit, the log of the observations that it passed.  Every shared
+  invocation is bound to one fixed setup (`Demos.ATC.Shared.Invocation.Bound`).  The host
+  serializes its calls, and the calls of one request, its strip test, its call of the shared
+  export, and its save, run with no other call between them, as do the call, save, and log
+  entry of one observation.
 * Binding: a new movement gets a fresh key, bound once to the airport, strip, point, aircraft,
   and issuer words of its movement.  Every later observation of that movement carries the same
-  six words.  A key never names another movement.
+  six words.  A key never names another movement.  Airport and strip words number the physical
+  strips as the shared export's fields do.
 * Order: the host passes the observations of each visit in the order in which they occurred.
-  Before it runs the strip test for a decision, it passes every observation that occurred
-  before the decision, and none that occurred after it.  An issue transmitted after a decision
-  follows that decision, also after a refusal.  An issue transmitted before a decision
-  precedes it and holds the strip for that decision.
-* Requests: for every request the host calls the shared export with its stored words.  For a
-  new grant it also runs the strip test over every slot, and for any other request it runs
-  none, so the test never blocks a release or a completion report.  Its reply is `guarded` of
-  the authority's reply and the verdict.  It saves the shared export's results unless the
-  request is a new grant with a nonzero verdict, which leaves the authority's words as they
-  were.
+  An observation counts as passed when its call returns code 0.  Before it runs the strip test
+  for a decision, it passes every observation that occurred before the decision, and none that
+  occurred after it.  An issue transmitted after a decision follows that decision, also after
+  a refusal.  An issue transmitted before a decision precedes it and holds the strip for that
+  decision.
+* Requests: a request is a new grant when its tag is 8 with a condition of at most 1, a
+  proposed crossing, or 10, a reserved departure.  For every request the host calls the
+  shared export with its stored words.  For a new grant it also runs the strip test over
+  every slot, with the airport and strip words of the physical strip that the grant names:
+  those of the crossing for tag 8 and those of the departure for tag 10
+  (`Demos.ATC.Shared.Invocation.strip`).  For any other request it runs no strip test and
+  uses the verdict 0, so the test never blocks a release or a completion report.  The shared
+  export's code 0 or 1 reads as `ok`, a code from 2 to 14 as `refused` with the decision whose
+  `Demos.ATC.Stream.code` it is, and 15 as `conflict` (`Demos.ATC.Shared.answerCode`).  The
+  reply is `guarded` of that answer and a verdict of 0 or 1.  The host saves the shared
+  export's results unless the request is a new grant with verdict 1, which leaves the shared
+  words as they were (`shared_saves`).
 * Deduplication: each observation has an identity at its source, and the host passes it once.
   An immediate repeat of the last observation of a visit changes nothing (`observe_twice`),
   so a retry before any other observation of that visit is harmless.  A later repeat is a new
   event: a repeated issue opens a resolved duty again, and a repeated report can complete a
   sequence that a later issue began, so the host drops repeats by identity.
 * Errors: code 1 means a tag outside the order of `Fact`.  The host saves nothing, passes no
-  later observation of that visit, and grants nothing on its strip until it passes the same
-  observation with a tag of at most 10.  Code 2 means an invalid stored state word.  The host
-  rebuilds that slot by passing the visit's retained observations to `observe` from word 0.
-  Until then every strip test returns 2, which refuses every grant, and the host reports the
-  storage error apart from the reply `outstanding`. -/
+  later observation of that visit, and decides no new grant on that visit's strip until it
+  passes the same observation with its tag of at most 10.  Code 2 from `observe` or
+  `unresolved`, or a strip test of 2, means an invalid stored state word.  The host then
+  decides no new grant on any strip.  It rebuilds the whole slot table from the logs, passing
+  each visit's logged observations to `observe` from word 0, without adding to the logs.
+  Then it passes the observation that met the invalid word, if any, and every later one, in
+  order.  A strip test of 2 ends its request with no reply and no save, and the host runs that
+  request again, from the strip test, after the rebuild.  Shared code 16 means invalid shared
+  storage and holds every request until the host restores the shared words.  Other requests
+  proceed during a hold on grants, since they do not read the slot table.  A hold lasts until
+  the corrected observation or the rebuild arrives. -/
 
 namespace Demos.ATC.Issued
 
@@ -435,8 +454,7 @@ theorem guarded_nongrant {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
   unfold guarded answer
   cases Authority.answer c (execute c xs).book q <;> simp [free]
 
-/-- The host saves the shared export's results exactly for the requests that the joint stream
-forwards to the authority. -/
+/-- A grant reaches the authority's history exactly when its strip test is 0. -/
 theorem forwarded_fold {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
     (xs : List (Input ι UInt64)) {t : Slots} (rep : Slots.Represents t (events xs))
     {q : Authority.Request ι} {airport runway : UInt64} {u : Authority.Owner ι}
@@ -449,6 +467,7 @@ theorem forwarded_fold {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
   · simp [o, Blocks]
   · simp [o, Blocks]
 
+/-- Every other request reaches the authority's history. -/
 theorem forwarded_nongrant {ι : Type} [DecidableEq ι] (c : Authority.Setup ι)
     (xs : List (Input ι UInt64)) {q : Authority.Request ι}
     (none : ∀ r u, q.change c ≠ .grant r u) :
@@ -481,8 +500,40 @@ theorem shared_fold (c : Authority.Setup UInt64) (xs : List (Input UInt64 UInt64
   | ok =>
     by_cases zero : Slots.fold t airport runway = 0 <;> simp [zero]
 
-/-- Shared storage that represents the authority's run over the saved requests represents the
-joint book and accounts for the authority's ledger. -/
+/-- One request on shared storage that represents the joint book: the shared export's words
+agree with the authority, and the host's save rule keeps the storage equal to the joint book
+after the request. -/
+theorem shared_saves (c : Authority.Setup UInt64) (xs : List (Input UInt64 UInt64))
+    {t : Slots} (rep : Slots.Represents t (events xs)) {m : Shared.Storage}
+    (saved : m.Represents (execute c xs).book) {i : Shared.Invocation} (bound : i.Bound c) :
+    let out := Shared.shared i.site i.active i.plan (m.state i.episode) i.message.op
+      i.message.condition i.message.fields i.episode (m.slot i.strip)
+    Shared.Agrees c (execute c xs).book i.request out ∧
+      (∀ airport runway u, i.request.change c = .grant (runwayOf airport runway) u →
+        (if Slots.fold t airport runway = 0 then m.save i out else m).Represents
+          (execute c (xs ++ [.request i.request])).book) ∧
+      ((∀ r u, i.request.change c ≠ .grant r u) →
+        (m.save i out).Represents (execute c (xs ++ [.request i.request])).book) := by
+  intro out
+  have agrees : Shared.Agrees c (execute c xs).book i.request out :=
+    Shared.shared_agrees c _ i.episode i.site i.active (m.state i.episode) i.message.op
+      i.message.condition i.plan i.message.fields (m.slot i.strip) (saved.load bound)
+  have step : (m.save i out).Represents
+      (Authority.execute c (forwarded c xs ++ [i.request])) := by
+    rw [Authority.execute, List.foldl_append, List.foldl_cons, List.foldl_nil,
+      ← Authority.execute, ← execute_book]
+    exact saved.preserve bound agrees
+  refine ⟨agrees, fun airport runway u grant => ?_, fun none => ?_⟩
+  · rw [execute_book, forwarded_fold c xs rep grant]
+    split
+    · exact step
+    · rw [← execute_book]
+      exact saved
+  · rw [execute_book, forwarded_nongrant c xs none]
+    exact step
+
+/-- Shared storage that represents the authority's run over the forwarded requests represents
+the joint book and accounts for the authority's ledger. -/
 theorem shared_book (c : Authority.Setup UInt64) (xs : List (Input UInt64 UInt64))
     {m : Shared.Storage} (saved : m.Represents (Authority.execute c (forwarded c xs))) :
     m.Represents (execute c xs).book ∧ m.AccountsFor c (forwarded c xs) :=
@@ -498,7 +549,8 @@ theorem fold_perm {t₁ t₂ : Slots} (p : t₁.Perm t₂) (airport runway : UIn
 
 /-- The strip test on each possible table, combined with the authority's answer at the same
 book, decides `Demos.ATC.Issued.judge` for a grant on the runway of the words.  A branch's
-history drops its observations with tags above 10, so `fits` must reject such a branch. -/
+history drops its observations with tags above 10, so the adapter lists only branches whose
+tags are at most 10. -/
 theorem judge_fold {ι : Type} [DecidableEq ι] (c : Authority.Setup ι) (book : Authority.Book ι)
     (fits : List (Event UInt64) → Bool) (branches : List (List (Binding × UInt64)))
     {q : Authority.Request ι} {airport runway : UInt64} {u : Authority.Owner ι}

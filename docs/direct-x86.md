@@ -548,6 +548,26 @@ compilation.  [Sim.linked](../x86/DirectX86/LinkedBodies.lean)
 identifies the compiled image with the text and entries read from
 the linked file.
 
+[Info.Program.invoke](../x86/DirectX86/InfoLinked.lean) starts with a
+fresh allocation and a call by export name.  The [descriptor reader](../x86/DirectX86/InfoParse.lean)
+consumes the linked `lx_info` bytes.  Its result gives the memory limits,
+global words, active segments, function offsets and types, import
+names, and exports.  [The lookup proof](../x86/DirectX86/InfoLookup.lean)
+compares names as counted UTF-8 bytes and recovers the Talos index,
+including for an exported import.
+
+[Initialization](../x86/DirectX86/InfoInstall.lean) writes the six ABI
+words and the globals and copies each segment in source order.
+Later segments overwrite earlier bytes.  The [memory proof](../x86/DirectX86/InfoMemory.lean)
+identifies every byte with Talos's initial store, including the zeros
+reserved for future growth.  The caller supplies disjoint writable
+storage, a zero-filled heap up to the declared capacity, executable
+text, and the arguments, stack, and host conditions of
+[Info.Caller](../x86/DirectX86/InfoCall.lean).  `Info.linked_fixed` and
+`Info.linked_of_casts` use the same conversion conditions as the
+compiler proofs.  The general host assumes that its allocator, C
+reader, and call wrapper implement these operations.
+
 [Frame entry](../x86/DirectX86/FrameOpening.lean) records the saved
 registers and return address, the reduced budget, and the memory
 available to the function.  [The call rule](../x86/DirectX86/ChildStart.lean)
@@ -1413,9 +1433,11 @@ descriptor bytes determine all the bounded function offsets. The
 reader checks that the offsets are strictly increasing and inside the
 text. The [installed contracts](../x86/DirectX86/InstalledContracts.lean)
 identify the copies of both payloads at their named symbols in the
-executable's file-backed segments. The proof checks the actual files.
-It assumes the loader maps the relevant bytes as specified, and leaves
-the C runtime's own descriptor parser outside the proof.
+executable's file-backed segments.  The loader must map those bytes
+as specified.  [The initialization proof](../x86/DirectX86/InfoLinked.lean)
+reads the records from the linked bytes and performs the stores
+in Rattle's memory model.  The general host's compiled C reader
+remains an assumption.
 
 [compile_entries](../x86/DirectX86/EntryTable.lean) identifies the
 target of each recorded function displacement with the entry of its

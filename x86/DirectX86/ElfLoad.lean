@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.StaticBoot
+public import DirectX86.MappedWords
 
 @[expose] public section
 
@@ -41,20 +42,8 @@ theorem Loaded.mutable (h : Loaded e X v) (fixed : e.fixed a 6 bs = true) :
 
 theorem Loaded.words (h : Loaded e X v) {ws : List U64}
     (fixed : e.fixed a 6 (ws.flatMap Bits.toBytes) = true) {i : Nat} {x}
-    (found : ws[i]? = some x) : word X v (a+8*i) x := by
-  have ready := h.mutable fixed
-  clear fixed
-  induction ws generalizing i a with
-  | nil => simp at found
-  | cons w ws ih =>
-    rw [List.flatMap_cons] at ready
-    cases i with
-    | zero =>
-      cases found
-      exact (mapped.slice ready).1
-    | succ i =>
-      rw [Nat.mul_succ, Nat.add_comm (8*i), ← Nat.add_assoc]
-      exact ih found (mapped.slice ready).2
+    (found : ws[i]? = some x) : word X v (a+8*i) x :=
+  (h.mutable fixed).words found
 
 end LeanExe.X86.Link
 

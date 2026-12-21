@@ -81,16 +81,10 @@ theorem Disk.entries_valid {o : Disk} {es : Array Nat} (h : o.entries = some es)
 
 private theorem compiler_fits {m : Wasm.Module} {o : Disk} {es : Array Nat}
     (h : compile m = .ok ⟨o.text, es⟩) : Fits es := by
-  obtain ⟨_, _, _, _, _, starts⟩ := compile_control h
-  intro v mem
-  obtain ⟨pre, chunk, tail, _, eq, plen, _, live, _⟩ := starts v mem
-  have len := congrArg List.length eq
-  simp only [List.length_map, List.length_append, Array.length_toList, plen] at len
-  have size : o.text.size = o.length 1 := by simp [Disk.text, Disk.bytes]
-  have bound : o.length 1 < 256^8 := Nat.mod_lt _ (by decide)
-  have pos : 0 < chunk.length := List.length_pos_iff.mpr live
-  change o.text.size = v + _ at len
-  omega
+  have bound : o.text.size < 256^8 := by
+    rw [show o.text.size = o.length 1 by simp [Disk.text, Disk.bytes]]
+    exact Nat.mod_lt _ (by decide)
+  exact fun v mem => Nat.lt_trans (compiled_entries h v mem) bound
 
 /-- Invert the complete object equality, including the table read
 from the file. The compiler may generate any number of functions. -/

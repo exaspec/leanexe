@@ -17,7 +17,7 @@ private theorem cons_bytes (p : ByteArray) (ps : Parts) :
     bytes (p :: ps) = bytes ps ++ p.data.toList := by
   simp [bytes, pack_contents]
 
-private theorem unbind {α β : Type} {x : Except String α} {k : α → Except String β} {b : β}
+theorem unbind {α β : Type} {x : Except String α} {k : α → Except String β} {b : β}
     (h : (x >>= k) = .ok b) : ∃ a, x = .ok a ∧ k a = .ok b := by
   cases x with
   | error => contradiction
@@ -66,11 +66,11 @@ private theorem suffix {m : Wasm.Module} {es : Array Nat} {xs : List Nat} {ps ou
     cases Except.ok.inj done
     exact ⟨_, _, rfl, rfl⟩
 
-private theorem success_left {α : Type} {x y : Except String α} {p : Prop} [Decidable p] {a : α}
+theorem success_left {α : Type} {x y : Except String α} {p : Prop} [Decidable p] {a : α}
     (h : (if p then x else y) = .ok a) (bad : y ≠ .ok a) : x = .ok a := by
   split at h <;> first | exact h | contradiction
 
-private theorem success_right {α : Type} {x y : Except String α} {p : Prop} [Decidable p] {a : α}
+theorem success_right {α : Type} {x y : Except String α} {p : Prop} [Decidable p] {a : α}
     (h : (if p then x else y) = .ok a) (bad : x ≠ .ok a) : y = .ok a := by
   split at h <;> first | exact h | contradiction
 
@@ -132,7 +132,7 @@ private theorem begin_records {m : Wasm.Module} {a b : Image} {info : ByteArray}
       cases Except.ok.inj step
       exact ⟨_, _, rfl, rfl⟩
 
-private theorem append_contents (b : ByteArray) (xs : List UInt8) :
+theorem append_contents (b : ByteArray) (xs : List UInt8) :
     (append b xs).data.toList = b.data.toList ++ xs := by
   unfold append
   induction xs generalizing b with
@@ -159,6 +159,17 @@ private theorem head_word {m : Wasm.Module} {es : Array Nat} {i : Nat} {ps : Par
 
 /-- All function offsets fit in one descriptor word. -/
 def Fits (es : Array Nat) : Prop := ∀ v ∈ es, v < 256^8
+
+theorem compiled_entries {m : Wasm.Module} {im : Image} {depth : Nat}
+    (h : compile m depth = .ok im) : ∀ v ∈ im.entries, v < im.code.size := by
+  obtain ⟨_, _, _, _, _, starts⟩ := compile_control h
+  intro v mem
+  obtain ⟨pre, chunk, tail, _, eq, plen, _, live, _⟩ := starts v mem
+  have len := congrArg List.length eq
+  simp only [List.length_map, List.length_append, Array.length_toList, plen] at len
+  have pos : 0 < chunk.length := List.length_pos_iff.mpr live
+  change im.code.size = v + _ at len
+  omega
 
 private theorem records_eq {m : Wasm.Module} {a b : Array Nat} {info : List UInt8}
     (small : Fits a) (other : Fits b) {xs : List Nat} {ps left right : Parts}

@@ -454,6 +454,14 @@ Both global access rules preserve the direction flag.  `LeanExe.X86.Copy.takeArg
 
 `LeanExe.X86.Link.Artifacts.linkedImage_of_compile` identifies the code read from the executable and the descriptor bytes.  Use `LeanExe.X86.Link.Disk.text_word` and `LeanExe.X86.Link.Disk.text_body` before kernel reduction at known offsets.  Collect the local equalities over arbitrary code and entry tables, as in `LeanExe.X86.StateModule.Entries.of_offsets`.  Combining those goals on the concrete disk caused one check to exceed 10 GiB.  The resulting `LeanExe.X86.StateModule.Entries.repeatCall` works across a null-vector trap and a single-slot call on the same instance.  `LeanExe.X86.StateModule.observe77` applies it to the linked bytes.
 
+## Initializing an instance from the descriptor
+
+`LeanExe.X86.Native.Object.Info.read_compiled` derives a complete parse of the version 2 records from successful ordinary compilation, module validity, and the size of the object.  The proof uses the Wasm decoder's fixed-width and counted reads.  For a new field, prove that the reader leaves an arbitrary suffix untouched.  `LeanExe.X86.Native.Object.Info.rows` inverts a loop that prepends each record and reverses the accumulated parts at the end.  `LeanExe.X86.Native.Object.Info.padding_eq` moves a word-aligned prefix outside the padding operation.
+
+`LeanExe.X86.Native.Object.Info.Describes.initial_memory` identifies the source-ordered copies, including overlaps, with the bytes of the Talos initial store.  `LeanExe.X86.Native.Object.Info.copy_segments` proves the copies in Rattle.  For unrelated words, preserve their whole region with `LeanExe.X86.Execution.Writes.region` and then select the word with `LeanExe.X86.Execution.mapped.words`.
+
+For a first call on a fresh allocation, `LeanExe.X86.Native.Object.Info.linked_fixed` and `LeanExe.X86.Native.Object.Info.linked_of_casts` recover the descriptor from the linked file.  `LeanExe.X86.Native.Object.Info.Program.invoke` supplies the index, entry, signature, and simulation.  The caller provides `LeanExe.X86.Native.Object.Info.Caller` before initialization.  The lookup key is the complete UTF-8 byte sequence.  The C interface that takes a terminated string measures it with `strlen`.
+
 ## From a fixed-address ELF to the guest ABI
 
 `LeanExe.X86.Link.Disk.fixed_bytes` recovers the mapped bytes of a load segment from a successful file check.  `LeanExe.X86.Link.Loaded.words` projects one initialized machine word.  For a zero-filled range, prove the byte invariant at an arbitrary index and split at the addresses of writes.  `LeanExe.X86.Execution.Writes.put` preserves every disjoint range.  The [integer sum](../../../x86/DirectX86/StaticReady.lean) uses this proof for the whole reserved memory, including the part above the initial page count.

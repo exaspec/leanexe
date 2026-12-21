@@ -63,19 +63,20 @@ theorem elf_lengths (code info : ByteArray) :
   apply layout _ _ _ (64 + code.size + gap.length)
   rfl
 
+theorem elf_fits (a b : ByteArray) (lt : (elf a b).size < 2^64) :
+    a.size < 256^8 ∧ b.size < 256^8 := by
+  obtain ⟨head, tail, _, contents⟩ := elf_payload a b
+  have width := congrArg List.length contents
+  simp only [List.length_append, Array.length_toList] at width
+  change (elf a b).size = _ + a.size + _ + b.size + _ at width
+  change a.size < 2^64 ∧ b.size < 2^64
+  omega
+
 theorem elf_injective {code info other data : ByteArray}
     (small : (elf code info).size < 2^64)
     (eq : elf code info = elf other data) : code = other ∧ info = data := by
-  have fit (a b : ByteArray) (lt : (elf a b).size < 2^64) :
-      a.size < 256^8 ∧ b.size < 256^8 := by
-    obtain ⟨head, tail, _, contents⟩ := elf_payload a b
-    have width := congrArg List.length contents
-    simp only [List.length_append, Array.length_toList] at width
-    change (elf a b).size = _ + a.size + _ + b.size + _ at width
-    change a.size < 2^64 ∧ b.size < 2^64
-    omega
-  obtain ⟨a1, a2⟩ := fit code info small
-  obtain ⟨b1, b2⟩ := fit other data (eq ▸ small)
+  obtain ⟨a1, a2⟩ := elf_fits code info small
+  obtain ⟨b1, b2⟩ := elf_fits other data (eq ▸ small)
   obtain ⟨left, mid, tail, u, n, a⟩ := elf_lengths code info
   obtain ⟨right, inner, rest, v, m, b⟩ := elf_lengths other data
   rw [eq, b] at a

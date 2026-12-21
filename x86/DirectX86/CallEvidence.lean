@@ -20,18 +20,13 @@ variable {ts ps rs : Stack} {ty : FuncType} {f : Frame} {m : Module} {base ret s
 
 def needed (ty : FuncType) := max ty.params.length ty.results.length
 
-theorem call_info (gen : Generated m v.image v.labels)
-    (ok : Native.signature m i = .ok (ps,rs)) :
-    ∃ ty target, Execution.signature m i = some ty ∧ ps = ty.params ∧ rs = ty.results ∧
-      LabelAt v i target ∧ v.image.entries[i]? = some target := by
-  obtain ⟨len,entry⟩ := entryOffsets_ok gen.table
+theorem signature_of_native (ok : Native.signature m i = .ok (ps,rs)) :
+    Execution.signature m i = some ⟨ps,rs⟩ ∧ i < m.imports.length + m.funcs.length := by
   by_cases imp : i < m.imports.length
-  · let decl := m.imports[i]
-    have found : m.imports[i]? = some decl := List.getElem?_eq_getElem imp
-    obtain ⟨target,mark,pos⟩ := entry i (by omega)
-    simp only [Native.signature,found,Except.pure,Pure.pure] at ok
+  · have found := List.getElem?_eq_getElem imp
+    simp only [Native.signature, found, Except.pure, Pure.pure] at ok
     cases ok
-    exact ⟨⟨decl.params,decl.results⟩,target,by rw [Execution.signature,ite_eq_left imp,found]; rfl,rfl,rfl,mark,pos⟩
+    exact ⟨by rw [Execution.signature, ite_eq_left imp, found]; rfl, by omega⟩
   have empty : m.imports[i]? = none := List.getElem?_eq_none (by omega)
   unfold Native.signature at ok
   rw [empty] at ok
@@ -39,10 +34,18 @@ theorem call_info (gen : Generated m v.image v.labels)
   | none => rw [found] at ok; contradiction
   | some fn =>
     have := (List.getElem?_eq_some_iff.mp found).1
-    obtain ⟨target,mark,pos⟩ := entry i (by omega)
     rw [found] at ok
     cases ok
-    exact ⟨Encoding.Spec.signature fn,target,by simp [Execution.signature,imp,found],rfl,rfl,mark,pos⟩
+    exact ⟨by rw [Execution.signature, ite_eq_right imp, found]; rfl, by omega⟩
+
+theorem call_info (gen : Generated m v.image v.labels)
+    (ok : Native.signature m i = .ok (ps,rs)) :
+    ∃ ty target, Execution.signature m i = some ty ∧ ps = ty.params ∧ rs = ty.results ∧
+      LabelAt v i target ∧ v.image.entries[i]? = some target := by
+  obtain ⟨sig, bound⟩ := signature_of_native ok
+  obtain ⟨len, entry⟩ := entryOffsets_ok gen.table
+  obtain ⟨target, mark, pos⟩ := entry i (by omega)
+  exact ⟨_, target, sig, rfl, rfl, mark, pos⟩
 
 structure CallSite (m : Module) (v : View) (n stop i first p q : Nat)
     (ty : FuncType) : Prop where

@@ -11,6 +11,7 @@ public import TestSupport.Hashing.SipHashCases
 public import TestSupport.Hashing.XxHash64Cases
 public import TestSupport.Regex.Cases
 public import TestSupport.Slew.Cases
+public import TestSupport.ATC.Cases
 public import TestSupport.Energy.Cases
 public import TestSupport.OrderBook.Cases
 public import TestSupport.Rcv.Cases
@@ -816,6 +817,7 @@ def main : IO Unit := do
   TestSupport.Hashing.XxHash64Cases.cases
   TestSupport.Regex.Cases.cases
   TestSupport.Slew.Cases.cases
+  TestSupport.ATC.Cases.cases
   TestSupport.Energy.Cases.cases
   TestSupport.OrderBook.Cases.cases
   TestSupport.Rcv.Cases.cases

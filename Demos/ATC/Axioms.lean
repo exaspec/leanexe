@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.FieldProof
 public import Demos.ATC.ProtectionProof
 public import Demos.ATC.LaneCases
 public import Demos.ATC.LaneWords
@@ -330,3 +331,16 @@ run_cmd do
 #print axioms Demos.ATC.Protection.pofz_exact
 #print axioms Demos.ATC.Protection.ocs_exact
 #print axioms Demos.ATC.Protection.missed_exact
+#print axioms Demos.ATC.Field.codes_exact
+#print axioms Demos.ATC.Field.broadcast_exact
+#print axioms Demos.ATC.Field.update_exact
+#print axioms Demos.ATC.Field.ficon_exact
+#print axioms Demos.ATC.Field.accumulation_exact
+#print axioms Demos.ATC.Field.closedIls_exact
+#print axioms Demos.ATC.Field.classify_exact
+#print axioms Demos.ATC.Field.braking_exact
+#print axioms Demos.ATC.Field.reading_exact
+#print axioms Demos.ATC.Field.brakeAtis_exact
+#print axioms Demos.ATC.Field.latest_exact
+#print axioms Demos.ATC.Field.weight_exact
+#print axioms Demos.ATC.Field.operatorNotice_exact

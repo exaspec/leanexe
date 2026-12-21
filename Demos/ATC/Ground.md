@@ -308,6 +308,19 @@ lake -R -K leanThreads=1 build Demos.ATC.ProtectionExport LeanExe.Pipeline.FileB
 make file-atcProtection
 ```
 
+## Runway conditions and braking action
+
+The [airport condition rules](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_3.html) distinguish the operator’s report from the controller’s broadcast and the pilot’s braking report.  The caller supplies the ordered runway thirds as received, their proposed transmission, the channel, and whether the controller reversed the order.  [AIM §4-3-9](https://www.faa.gov/air_traffic/publications/aim_html/chap4_section_3.html) gives codes 1 through 6.  The test excludes dissemination of three dry codes.  The direction flag records intent even if the outside thirds have equal values.
+
+Braking terms use values 1 through 6 from good through nil.  Zero denotes an uncategorized or absent report as specified for each function.  The advisory test takes an explicit interpretation of the compound terms in §3-3-5(a).  When the interpretation is unresolved, the caller checks both values and withholds an affirmative result on disagreement.  Separate tests cover the report to pilots and notification to the operator.
+
+The [predicates](FieldSpec.lean) and [word proofs](FieldProof.lean) use the argument order in the [call proofs](FieldExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](FieldFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.FieldExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcField
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

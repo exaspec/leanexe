@@ -45,6 +45,10 @@ lean_lib TestSupport where
 
 lean_lib Verified
 
+lean_exe «atc-calls» where
+  srcDir := "tests"
+  root := `TestSupport.ATC.Calls
+
 lean_exe «pump-posterior» where
   root := `Demos.Pump.Main
 

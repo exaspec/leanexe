@@ -109,3 +109,14 @@ The [evidence history](IssuedSpec.lean) records a transmitted instruction even w
 The [proof of agreement](IssuedProof.lean) covers both release sequences.  An observation that the aircraft is clear of the runway followed by the matching completion report resolves the duty.  If nobody observed entry, the alternative requires four events in order.  The controller cancels the instruction, the crew acknowledges cancellation, an observer verifies a stop short, and the controller reports that stop to the other controller.
 
 The [joint decision](IssuedAuthority.lean) checks the existing grant book and every unresolved visit on the requested physical runway.  An entry in the evidence history neither grants nor releases an owner in that book.  The [uncertainty proof](IssuedUncertain.lean) requires a nonempty list of possible histories and agreement on permission across all of them.  The [cases](IssuedCases.lean) include a gap at issuance, a cancellation interrupted by entry, and overlapping instructions.
+
+## Native comparison
+
+The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.
+
+```sh
+lake -R -K leanThreads=1 build atc-calls
+printf '%s\n' 'Footprint|sampleAge|5 7 6 8 8 3|1 3' | .lake/build/bin/atc-calls
+```
+
+The executable runs the Lean function on the supplied arguments and checks the result against the recorded words.  On success it writes a case for the [Wasmtime driver](../../tests/verified/cases.py).  An unknown export, a wrong number of arguments, an invalid word, or a difference in the result stops the comparison.

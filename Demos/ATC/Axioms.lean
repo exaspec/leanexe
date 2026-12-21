@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ConvoyCases
+public import Demos.ATC.ConvoyCalls
 public import Demos.ATC.LightingProof
 public import Demos.ATC.DisplayProof
 public import Demos.ATC.WindProof
@@ -399,3 +401,8 @@ run_cmd do
 #print axioms Demos.ATC.Lighting.inform_exact
 #print axioms Demos.ATC.Lighting.turnoff_exact
 #print axioms Demos.ATC.Lighting.fixed_exact
+#print axioms Demos.ATC.Convoy.stop_not_clearing
+#print axioms Demos.ATC.Convoy.Words.wordTrace_spec
+#print axioms Demos.ATC.Convoy.Words.roster_spec
+#print axioms Demos.ATC.Convoy.Words.free_sound
+#print axioms Demos.ATC.Convoy.Words.allowed_sound

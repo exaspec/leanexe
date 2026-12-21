@@ -373,6 +373,27 @@ lake -R -K leanThreads=1 build Demos.ATC.LightingExport LeanExe.Pipeline.FileByt
 make file-atcLighting
 ```
 
+## Vehicle groups and individual reports
+
+The [visit predicates](Convoy.lean) distinguish a crossing instruction, authorization for runway work, presence in a safety area, an emergency site on the runway, and a report of physical clearance.  The [incremental monitor](ConvoyCheck.lean) keeps a separate state per participant and visit.  The host supplies one fact per addressed visit.  Changing a group does not resolve an omitted visit.
+
+| Call | Inputs and result |
+|---|---|
+| `observe` | Visit key, airport, physical strip, previous-runway flag, four state words, subject key, fact tag, and two runway words.  The call returns the next four words and a receipt. |
+| `findings`, `details` | The four state words.  The [word definitions](ConvoyWords.lean) specify the field order and validity bit. |
+| `start` | The completeness flag starts an occupancy, outstanding duty, and uncertainty tally. |
+| `tally` | The query airport and strip, preceding tally, member airport and strip, and current state words produce the next tally. |
+| `verdict` | The final tally yields separate occupancy and outstanding-duty results.  Both must be 1 before a conflicting movement can pass these tests.  A 2 means an observed obstacle or unresolved duty.  A 3 means unknown. |
+
+The [sequence theorem](ConvoyExport.lean) starts each visit with four zeros and uses every value returned by a call in the next call.  The caller binds each key and supplies the complete, ordered facts.  Receipt 0 refuses the input, 1 records it, 2 identifies another visit, and 3 records a malformed history.  A refused input requires an incomplete roster or withholding the result.  A report of an emergency alone leaves the roster uncertain until evidence establishes who is present.
+
+A stop transmission suspends transit authority.  In the [proved predicates](ConvoyProof.lean), work, coverage, and a closure agreement remain independent reasons to withhold a competing grant.  The presence of one of these authorizations does not establish compliance with a stop instruction.  The [file proof](ConvoyFile.lean) covers the word interface.  The host remains responsible for separate checks of stop compliance, emergency response, arrival timing, and the completeness of each visit and roster.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.ConvoyExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcConvoy
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

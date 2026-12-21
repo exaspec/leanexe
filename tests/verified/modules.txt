@@ -266,3 +266,4 @@ Demos.ATC.EquipmentVerified:Demos.ATC.Equipment.compiled.module:atcEquipment
 Demos.ATC.WindVerified:Demos.ATC.Wind.compiled.module:atcWind
 Demos.ATC.DisplayVerified:Demos.ATC.Display.compiled.module:atcDisplay
 Demos.ATC.LightingVerified:Demos.ATC.Lighting.compiled.module:atcLighting
+Demos.ATC.ConvoyVerified:Demos.ATC.Convoy.Words.compiled.module:atcConvoy

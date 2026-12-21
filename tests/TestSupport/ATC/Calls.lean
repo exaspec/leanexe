@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Lineup
 import Demos.ATC.Vortex
 import Demos.ATC.SpacingProof
 import Demos.ATC.TaxiWords
@@ -105,6 +106,22 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Vortex", "seconds" => Apply.run Vortex.seconds
   | "Vortex", "elapsed" => Apply.run Vortex.elapsed
   | "Vortex", "exception" => Apply.run Vortex.exception
+  | "Lineup", "coexist" => Apply.run Lineup.coexist
+  | "Lineup", "point" => Apply.run Lineup.point
+  | "Lineup", "afterDark" => Apply.run Lineup.afterDark
+  | "Lineup", "concurrent" => Apply.run Lineup.concurrent
+  | "Lineup", "intersect" => Apply.run Lineup.intersect
+  | "Lineup", "traffic" => Apply.run Lineup.traffic
+  | "Lineup", "closest" => Apply.run Lineup.closest
+  | "Lineup", "adviseArrival" => Apply.run Lineup.adviseArrival
+  | "Lineup", "amend" => Apply.run Lineup.amend
+  | "Lineup", "additional" => Apply.run Lineup.additional
+  | "Lineup", "location" => Apply.run Lineup.location
+  | "Lineup", "lengthWords" => Apply.run Lineup.lengthWords
+  | "Lineup", "priorCrossing" => Apply.run Lineup.priorCrossing
+  | "Lineup", "delay" => Apply.run Lineup.delay
+  | "Lineup", "rolling" => Apply.run Lineup.rolling
+  | "Lineup", "holdForWake" => Apply.run Lineup.holdForWake
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

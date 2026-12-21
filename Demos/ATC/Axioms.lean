@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.LineupProof
 public import Demos.ATC.VortexProof
 public import Demos.ATC.SpacingProof
 public import Demos.ATC.TaxiCoverage
@@ -207,3 +208,20 @@ run_cmd do
 #print axioms Demos.ATC.Vortex.seconds_exact
 #print axioms Demos.ATC.Vortex.elapsed_exact
 #print axioms Demos.ATC.Vortex.exception_exact
+#print axioms Demos.ATC.Assessment.approved
+#print axioms Demos.ATC.Lineup.coexist_exact
+#print axioms Demos.ATC.Lineup.point_exact
+#print axioms Demos.ATC.Lineup.afterDark_exact
+#print axioms Demos.ATC.Lineup.concurrent_exact
+#print axioms Demos.ATC.Lineup.intersect_exact
+#print axioms Demos.ATC.Lineup.traffic_exact
+#print axioms Demos.ATC.Lineup.closest_exact
+#print axioms Demos.ATC.Lineup.adviseArrival_exact
+#print axioms Demos.ATC.Lineup.amend_exact
+#print axioms Demos.ATC.Lineup.additional_exact
+#print axioms Demos.ATC.Lineup.location_exact
+#print axioms Demos.ATC.Lineup.lengthWords_exact
+#print axioms Demos.ATC.Lineup.priorCrossing_exact
+#print axioms Demos.ATC.Lineup.delay_exact
+#print axioms Demos.ATC.Lineup.rolling_exact
+#print axioms Demos.ATC.Lineup.holdForWake_exact

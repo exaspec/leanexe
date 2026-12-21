@@ -252,3 +252,4 @@ Demos.ATC.IssuedVerified:Demos.ATC.Issued.compiled.module:atcIssued
 Demos.ATC.TaxiVerified:Demos.ATC.Taxi.compiled.module:atcTaxi
 Demos.ATC.SpacingVerified:Demos.ATC.Spacing.compiled.module:atcSpacing
 Demos.ATC.VortexVerified:Demos.ATC.Vortex.compiled.module:atcVortex
+Demos.ATC.LineupVerified:Demos.ATC.Lineup.compiled.module:atcLineup

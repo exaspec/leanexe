@@ -185,6 +185,19 @@ Zero denotes a malformed clause, category, exception number, or flag.  Exception
 
 The host supplies the appropriate clock observations for each clause.  In particular, §3-9-7 measures from takeoff of the preceding aircraft to the start of the following roll.  A determination about radar separation, the aircraft's path, or a pilot's intent requires other evidence.
 
+## Line up and wait
+
+The [departure](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_9.html) and [arrival](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_10.html) checks share the full core alert test.  The caller identifies the applicable instructions, the nearest requesting arrival, the effective runway configuration, and the time of each observation.  The weather test takes ceiling in feet and visibility in thousandths of a mile.  The closest-traffic test uses thousandths of a flying mile.  The 90-second test supplies guidance.
+
+The [assessment theorem](Assessment.lean) relates a list of total yes-or-no checks to the decision over a common set of possible inputs.  The set must be nonempty, and every required check must succeed on every input.  The caller still has to supply all applicable rules and a faithful representation of the evidence.
+
+The [predicates](LineupSpec.lean) and [word proofs](LineupProof.lean) use the argument order in the [call proofs](LineupExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](LineupFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.LineupExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcLineup
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

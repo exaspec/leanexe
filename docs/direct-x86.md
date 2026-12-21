@@ -276,10 +276,12 @@ as the upper bound on the sum of live guest charges.  Its two checks
 compare the per-function charges to the linked entry instructions and
 check every call against the calling function's remaining allowance.
 The [file theorem](../x86/DirectX86/StaticProgram.lean)
-`program_of_compiler` assumes `Execution.CompilerCorrect`.  Under that
-premise, the launch, OS, and input conditions imply the running sum's
-exact standard output bytes and status at the Linux exit instruction.
-The open premise includes execution of the guest definitions.
+`program_of_frames` needs two proofs for this module.  `Sim.CompactInputs`
+covers argument copies and local initialization in compact frames.
+`Sim.MultipleResults` covers writes to the caller's result vector
+for functions with two or more results.  Under those premises, the
+launch, OS, and input conditions imply the running sum's exact standard
+output bytes and status at the Linux exit instruction.
 
 To build a single command from a Wasm file, use `x86-wasi`.
 
@@ -431,8 +433,19 @@ covers fallthrough and explicit return.
 proofs of function entry, execution of straight-line operations, and
 result transfer.  [The case split](../x86/DirectX86/BodyCases.lean)
 uses reachability from a function entry to identify operations and
-result counts.  The general theorem remains conditional on those
-three proofs.
+result counts.  The [syntax proof](../x86/DirectX86/SyntaxProof.lean)
+transfers a test of all definition bodies to every reachable
+instruction, including after a branch or a nested call.
+
+[Sim.compiled_direct](../x86/DirectX86/IntegerBodies.lean) derives
+`Execution.Implements` from validity, decoding, ordinary compilation,
+and three restrictions on every definition.  The body must pass the
+syntax check excluding the floating selector and unsupported control
+forms, the frame must use the unrolled entry, and the function must
+return at most one value.  The theorem allows recursion, imports, and
+changes to globals and memory.  [Sim.linked](../x86/DirectX86/LinkedBodies.lean)
+identifies the compiled image with the text and entries read from
+the linked file.
 
 [Frame entry](../x86/DirectX86/FrameOpening.lean) records the saved
 registers and return address, the reduced budget, and the memory
@@ -1190,6 +1203,11 @@ output, linked bytes and continuation through the native return. The
 caller supplies the stack and budget reservation for depth `2*n + 2`.
 The proof applies `Implements.then_run` to that source invocation. The
 compiler theorem discharges the recursive call by induction on fuel.
+
+The same file contains `RecAdd.execution` for every related initial
+state and budget.  It uses the ordinary compiler equality, the linked
+bytes, and [module validity and the body checks](../x86/DirectX86/RecAddValidity.lean).
+This proof includes execution up to a failed stack charge.
 
 Run `make x86-double-det-proof` to check the two calls in
 [doubleDet](../x86/DirectX86/DoubleDetFile.lean). The proof compares the

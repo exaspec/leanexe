@@ -1,5 +1,7 @@
 import DirectX86.StaticFile
 import DirectX86.StaticDepth
+import DirectX86.StaticRules
+import DirectX86.LinkedBodies
 
 namespace LeanExe.X86.StaticSum
 open Demos.RunningSum Execution X86.Demo SumFile Link
@@ -16,15 +18,12 @@ theorem file_budget (sys : System) : Budgeted installed sys := budgeted file_cha
 
 #print axioms file_budget
 
-theorem installed_execution (compiler : Execution.CompilerCorrect) :
-    Implements sum installed := by
-  obtain ⟨im, _, compiledImage, _, _, _, behavior⟩ :=
-    compiler _ _ _ command.validity input_file_decode exact_object
-  have eq := Except.ok.inj (compiledImage.symm.trans compiled)
-  subst im
-  exact @behavior
+theorem installed_execution (copy : Sim.CompactInputs sum) (out : Sim.MultipleResults sum) :
+    Implements sum installed :=
+  Sim.linked artifacts (by decide +kernel) command.validity exact_object (bodies copy out installed)
 
-theorem program_of_compiler (compiler : Execution.CompilerCorrect) {sys : System}
+theorem program_of_frames (copy : Sim.CompactInputs sum) (out : Sim.MultipleResults sum)
+    {sys : System}
     {input : List UInt8} {rank : Log → Nat} (os : Reliable sys input rank)
     (bounds : InputBounds (input.map UInt8.toUInt64))
     {L D : Nat} (limits : InputLimits L D (input.map UInt8.toUInt64))
@@ -35,9 +34,9 @@ theorem program_of_compiler (compiler : Execution.CompilerCorrect) {sys : System
       Process X sys (Finished X values status) x := by
   obtain ⟨values, status, parsed, ends⟩ := source os bounds limits room
   exact ⟨values, status, parsed,
-    launch.result file_layout clean (installed_execution compiler) (file_budget sys) parsed ends⟩
+    launch.result file_layout clean (installed_execution copy out) (file_budget sys) parsed ends⟩
 
 #print axioms installed_execution
-#print axioms program_of_compiler
+#print axioms program_of_frames
 
 end LeanExe.X86.StaticSum

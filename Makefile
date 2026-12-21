@@ -1690,7 +1690,7 @@ x86-rec-add-object: x86-rec-add
 
 x86-rec-add-proof: x86-rec-add-object
 	$(OBJCOPY) -O binary -j .text $(X86_REC_ADD)/rec.o $(X86_REC_ADD)/text.bin
-	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation DirectX86.RecAddProof DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation DirectX86.RecAddProof DirectX86.RecAddValidity DirectX86.LinkedBodies DirectX86.ImageProof LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecAddFile.olean x86/DirectX86/RecAddFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RecAddFile
 
@@ -1839,7 +1839,7 @@ x86-commands:
 # These modules read the artifact files at elaboration, so always recheck.
 .PHONY: x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs
 x86-sum-proof: x86-sum-static
-x86-sum-proof: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth Demos.RunningSum.Correct
+x86-sum-proof: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth DirectX86.StaticRules DirectX86.LinkedBodies Demos.RunningSum.Correct
 x86-sum-proof: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile StaticProgram
 x86-copy-proof: x86-copy
 x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllMessage
@@ -1848,7 +1848,7 @@ x86-sumfp-proof: x86-sumfp
 x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Correct
 x86-sumfp-proof: X86_FILE_PROOFS := SumFpFile
 x86-command-proofs: x86-commands
-x86-command-proofs: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
+x86-command-proofs: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth DirectX86.StaticRules DirectX86.LinkedBodies Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
 x86-command-proofs: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile StaticProgram SumFpFile CopyFile
 x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
 	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof DirectX86.ObjectFile DirectX86.ImportProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)

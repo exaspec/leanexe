@@ -1,6 +1,8 @@
 import DirectX86.RecAddProof
 import DirectX86.ControlSimulation
 import DirectX86.RecAddObject
+import DirectX86.RecAddValidity
+import DirectX86.LinkedBodies
 import LeanExe.Pipeline.FileBytes
 
 /-! A recursive function, from the decoded file to the linked
@@ -17,6 +19,9 @@ open LeanExe.X86.Dispatch Wasm
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 1024
 set_option maxHeartbeats 8000000
+
+theorem execution : Execution.Implements source (linkedImage obj exe) :=
+  Execution.Sim.linked files (by decide +kernel) recursive.validity exact_object (direct _)
 
 private def compiled : Image := ⟨obj.text, #[0]⟩
 
@@ -137,6 +142,7 @@ theorem correct :
 #print axioms decoded
 #print axioms image
 #print axioms exact_object
+#print axioms execution
 #print axioms certified
 #print axioms installed
 #print axioms correct

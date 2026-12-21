@@ -44,14 +44,22 @@ def Corresponds (m : Module) (im : Native.Image) (start : Source α)
 structure Simulation (m : Module) (im : Native.Image) (X : _root_.X86.Demo.Setting)
     (s : Site) (h : Host α) (x : Machine) (start : Source α) : Prop where
   safe : start.config.Safe
-  finish : ∀ xs last out,
-    Prefix m im s.budget.toNat start xs last → terminal last out →
-    Runs X (callback m im X s h)
+  finishAt : ∀ {n}, n ≤ s.budget.toNat → ∀ xs last out,
+    Prefix m im n start xs last → terminal last out →
+    Runs X (callbackAt m im X s h n)
       (matchesResult m im X s h x last.config.store.wasm out) xs x
   exhaust : ∀ xs st, Stopped m im s.budget.toNat start xs st →
     Runs X (callback m im X s h) (Returned m im X s h x st 4 []) xs x
   diverge : ∀ run trace, Infinite m im s.budget.toNat start run trace →
     Continues X (callback m im X s h) x trace
+
+theorem Simulation.finish {m : Module} {im : Native.Image} {X : _root_.X86.Demo.Setting}
+    {s : Site} {h : Host α} {x : Machine} {start : Source α}
+    (sim : Simulation m im X s h x start) :
+    ∀ xs last out, Prefix m im s.budget.toNat start xs last → terminal last out →
+      Runs X (callback m im X s h)
+        (matchesResult m im X s h x last.config.store.wasm out) xs x :=
+  sim.finishAt (Nat.le_refl _)
 
 def Covered (m : Module) (im : Native.Image) (s : Site) (start : Source α) :=
   ∀ xs b, Prefix m im s.budget.toNat start xs b → b.charges.sum ≤ s.stackBytes

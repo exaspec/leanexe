@@ -67,8 +67,8 @@ theorem Simulation.of_infinite {X s} {h : Host α} {x : Machine}
     (native : Continues X (callback m im X s h) x trace) :
     Simulation m im X s h x a := by
   refine ⟨inf.safe, ?_, ?_, ?_⟩
-  · intro _ _ _ path endAt
-    exact False.elim (path.no_loop endAt inf)
+  · intro _ le _ _ _ path endAt
+    exact False.elim ((path.weaken le).no_loop endAt inf)
   · intro _ _ stopped
     exact False.elim (stopped.no_loop inf)
   · intro _ _ other

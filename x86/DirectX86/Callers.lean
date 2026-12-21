@@ -34,7 +34,9 @@ variable {g : Root e X} {stack : List Activation} {s : Site} {origin : Machine}
     {fn : Wasm.Function} {out : ObservableOutcome} {why : TrapReason}
     {src dst : Source α} {xs : List (Request α)} {lab : Builder}
 
-abbrev Root.host (g : Root e X) := Execution.callback e.m g.image X g.site e.h
+abbrev Root.hostAt (g : Root e X) := Execution.callbackAt e.m g.image X g.site e.h
+
+abbrev Root.host (g : Root e X) := g.hostAt g.site.budget.toNat
 
 structure Emitted (g : Root e X) (c : Context e X) : Prop where
   image : c.view.image = g.image

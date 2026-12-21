@@ -49,7 +49,7 @@ theorem Callers.transfer (code : Emitted g c)
     (travel : Travel c.view.image (c.size/8) p c.ret ws us n)
     (fit : Fits us c.view.frame.locals.length c.view.frame.results.reverse vs)
     (out : Outputs c) {frame : Activation} :
-    Segment X g.host (Matched g (backTo e st vs calls frame stack)) k [] y := by
+    Segment X (g.hostAt (cost (current c stack))) (Matched g (backTo e st vs calls frame stack)) k [] y := by
   have types := typed.rev (stack_values fit).1
   rw [List.reverse_reverse] at types
   refine segment_before (here.travel travel) ?_
@@ -58,7 +58,7 @@ theorem Callers.transfer (code : Emitted g c)
   rintro z ⟨_,run⟩
   refine segment_after run ?_
   rintro r v ⟨done,vals⟩
-  exact trail.resume here.1.admits types (code.image ▸ done) vals g.host
+  exact trail.resume here.1.admits types (code.image ▸ done) vals (g.hostAt _)
 
 theorem Callers.leave (code : Emitted g c)
     (trail : Callers g c.site c.origin c.view.frame.results calls stack)

@@ -90,12 +90,42 @@ def Host.responsive (h : Host α) (m : Wasm.Module) (im : Native.Image) (X : Set
 /-- The host rule is available only at the instance's dispatcher and with
 the request passed in the guest ABI.  The continuation accepts every reply
 allowed by the specified host function. -/
-def callback (m : Wasm.Module) (im : Native.Image) (X : Setting) (outer : Site) (h : Host α)
+def callbackAt (m : Wasm.Module) (im : Native.Image) (X : Setting) (outer : Site) (h : Host α)
+    (limit : Nat)
     (r : Request α) (x : Machine) (post : Machine → Prop) : Prop :=
   ∃ (s : Site) (f : Wasm.HostFn α), s.code = outer.code ∧ s.instancePtr = outer.instancePtr ∧
     s.stackLow = outer.stackLow ∧ s.stackTop ≤ outer.stackTop ∧
+    (∃ debit, debit ≤ limit ∧ s.budget.toNat + debit = outer.budget.toNat ∧
+      outer.stackBytes ≤ s.stackBytes + debit) ∧
     DispatchAt m im X s h r x f ∧
     (∃ y, replied m im X s h x (f.invoke r.store r.args) y) ∧
     ∀ y, replied m im X s h x (f.invoke r.store r.args) y → post y
+
+abbrev callback (m : Wasm.Module) (im : Native.Image) (X : Setting) (outer : Site) (h : Host α) :=
+  callbackAt m im X outer h outer.budget.toNat
+
+variable {m : Wasm.Module} {im : Native.Image} {X : Setting} {s : Site} {h : Host α}
+    {x : Machine} {xs : List (Request α)} {p : Machine → Prop} {n k : Nat}
+    {first second : Request α → Machine → (Machine → Prop) → Prop}
+
+theorem Runs.mapHost (run : Runs X first p xs x)
+    (lift : ∀ r y post, first r y post → second r y post) : Runs X second p xs x := by
+  induction run with
+  | done now => exact .done now
+  | compute step _ ih => exact .compute step ih
+  | callback act _ ih => exact .callback (lift _ _ _ act) ih
+
+theorem Runs.silent (run : Runs X first p [] x) : Runs X second p [] x := by
+  generalize eq : ([] : List (Request α)) = xs at run
+  induction run with
+  | done now => exact .done now
+  | compute step _ ih => exact .compute step (fun _ hit => ih _ hit eq)
+  | callback => contradiction
+
+theorem Runs.relax (run : Runs X (callbackAt m im X s h n) p xs x) (le : n ≤ k) :
+    Runs X (callbackAt m im X s h k) p xs x := by
+  refine run.mapHost ?_
+  rintro _ _ _ ⟨child, f, base, same, low, top, ⟨d, lt, debit⟩, reply⟩
+  exact ⟨child, f, base, same, low, top, ⟨d, Nat.le_trans lt le, debit⟩, reply⟩
 
 end LeanExe.X86.Execution

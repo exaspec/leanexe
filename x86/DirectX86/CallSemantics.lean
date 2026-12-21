@@ -19,11 +19,6 @@ variable {m : Module} {im : Native.Image} {a b : Source α}
     {xs : List (Request α)} {n k i : Nat} {out : ObservableOutcome} {st : Store α}
     {X : _root_.X86.Demo.Setting} {s : Site} {h : Host α} {x : Machine} {args : List Value}
 
-theorem Prefix.weaken (p : Prefix m im n a xs b) (enough : n ≤ k) : Prefix m im k a xs b := by
-  induction p with
-  | nil ok => exact .nil (Nat.le_trans ok enough)
-  | cons ok step _ ih => exact .cons (Nat.le_trans ok enough) step ih
-
 theorem Runs.mono {dispatcher : Request α → Machine → (Machine → Prop) → Prop}
     {p q : Machine → Prop} (r : Runs X dispatcher p xs x) (post : ∀ y, p y → q y) :
     Runs X dispatcher q xs x := by
@@ -43,14 +38,16 @@ theorem CorrectAt.singleFrame (entry : beginCall m im h.env i st args a)
     (p : Prefix m im (charge m im i) a xs b) (endAt : terminal b out)
     (fuel : ∀ f, run f m i st args.reverse h.env = .OutOfFuel ∨
       run f m i st args.reverse h.env = result b out)
-    (enough : charge m im i ≤ s.budget.toNat → Runs X (callback m im X s h)
+    (enough : charge m im i ≤ s.budget.toNat → Runs X (callbackAt m im X s h (charge m im i))
       (matchesResult m im X s h x b.config.store.wasm out) xs x)
     (short : s.budget.toNat < charge m im i → Runs X (callback m im X s h)
       (Returned m im X s h x a.config.store.wasm 4 []) [] x) :
     CorrectAt m im X s h x i st args := by
   apply CorrectAt.finite entry p endAt fuel
   by_cases fits : charge m im i ≤ s.budget.toNat
-  · exact .of_terminal (p.weaken fits) endAt (enough fits)
+  · refine .of_terminal (p.weaken fits) endAt fun path => (enough fits).relax ?_
+    simpa only [Source.charges, entry.2, allocate, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, Nat.add_zero] using path.initial
   · have over := Nat.lt_of_not_ge fits
     exact .of_stopped (p.safe endAt)
       (.inl ⟨by simpa [Source.charges, entry.2, allocate] using over, rfl, rfl⟩) (short over)

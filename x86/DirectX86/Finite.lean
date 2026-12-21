@@ -65,14 +65,19 @@ theorem Stopped.no_loop (halt : Stopped m im n a xs st)
     exact ih (fun i => f (i+1)) (fun i => g (i+1))
       ⟨(first.unique move).2, fun i => path.2 (i+1)⟩
 
+theorem Prefix.weaken (p : Prefix m im n a xs b) (enough : n ≤ k) : Prefix m im k a xs b := by
+  induction p with
+  | nil ok => exact .nil (Nat.le_trans ok enough)
+  | cons ok step _ ih => exact .cons (Nat.le_trans ok enough) step ih
+
 theorem Simulation.of_terminal (p : Prefix m im s.budget.toNat a xs b) (e : terminal b out)
-    (run : Runs X (callback m im X s h)
+    (run : ∀ {k}, Prefix m im k a xs b → Runs X (callbackAt m im X s h k)
       (matchesResult m im X s h x b.config.store.wasm out) xs x) :
     Simulation m im X s h x a := by
   refine ⟨p.safe e, ?_, ?_, ?_⟩
-  · intro ys last observed path final
+  · intro k _ ys last observed path final
     obtain ⟨rfl, rfl, rfl⟩ := p.unique e path final
-    exact run
+    exact run path
   · intro _ _ stop
     exact False.elim (p.no_stop e stop)
   · intro _ _ infinite
@@ -83,8 +88,8 @@ theorem Simulation.of_stopped (safe : a.config.Safe)
     (run : Runs X (callback m im X s h) (Returned m im X s h x st 4 []) xs x) :
     Simulation m im X s h x a := by
   refine ⟨safe, ?_, ?_, ?_⟩
-  · intro _ _ _ path final
-    exact False.elim (path.no_stop final stop)
+  · intro _ le _ _ _ path final
+    exact False.elim ((path.weaken le).no_stop final stop)
   · intro _ _ stopped
     obtain ⟨rfl, rfl⟩ := stop.unique stopped
     exact run

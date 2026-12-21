@@ -33,7 +33,7 @@ theorem calling.dispatch
     (post : ∀ origin z, ReturnsTo c i ty₀ child origin l prog cs →
       replied e.m c.view.image X child e.h origin (hf.invoke st args) z →
       Execution.Runs X g.host (Related P) [] z) :
-    Segment X g.host P k [⟨i,st,args⟩] y := by
+    Segment X (g.hostAt (cost (current c stack))) P k [⟨i,st,args⟩] y := by
   refine segment_after (pred := fun b w =>
     Entry e c.view.image X child i st args ⟨b,w,y.f⟩ ∧
     ReturnsTo c i ty₀ child ⟨b,w,y.f⟩ l prog cs) (n := 2) site ?_
@@ -44,7 +44,7 @@ theorem calling.dispatch
   refine run.bind (ys := []) ?_
   intro z reply
   rw [← code.image] at reply
-  exact post _ z back reply
+  exact (post _ z back reply).silent
 
 theorem callEffects (hit : e.m.imports[i]? = some decl)
     (take : (l.values.take decl.params.length).reverse = args) :

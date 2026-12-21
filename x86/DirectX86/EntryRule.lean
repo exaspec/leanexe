@@ -60,7 +60,7 @@ theorem Callers.reject (trail : Callers g s origin rs calls stack)
     Execution.Runs X g.host (g.short st) [] origin := by
   have run := stack_failure (x := origin) (h := e.h) g.gen.built found entry.ready
     entry.start.2.1 entry.start.2.2.1 low
-  exact (trail.extend run).bind (ys := []) fun _ bad =>
+  exact (run.silent (second := g.host)).bind (ys := []) fun _ bad =>
     trail.unwind entry.start.2.2.2.1 (by decide) bad g.host
 
 theorem definedMove (found : e.m.funcs[j]? = some fn)

@@ -29,7 +29,7 @@ theorem Entries.trap_correct (e : Entries im err add) (stable : h.stable X)
   · intro enough
     have space := reserve.entry path.1 enough
     rw [e.trapCharge] at enough space
-    exact (e.trap stable start rip enough space).mono fun _ ret => ⟨1, rfl, ret.1⟩
+    exact (e.trap stable start rip enough space).silent.mono fun _ ret => ⟨1, rfl, ret.1⟩
   · intro short
     rw [e.trapCharge] at short
     exact e.reject start rip short
@@ -51,7 +51,7 @@ theorem Entries.touch_correct (e : Entries im err add) (stable : h.stable X)
   · intro enough
     have space := reserve.entry path.1 enough
     rw [e.touchCharge] at enough space
-    exact e.touch stable start rip enough space
+    exact (e.touch stable start rip enough space).silent
   · intro short
     exact stack_failure (i := 3) (x := x) e.built touch_decl (start.atEntry e.touchAt rip)
       start.2.1 start.2.2.1 short

@@ -39,7 +39,7 @@ theorem Callers.defined (code : Emitted g c)
     rintro r w ⟨entry,back⟩
     rw [code.image] at entry
     have nested := Callers.push code trail back
-    exact entries found types nested entry (nested.space.mp fits) (nested.available space)
+    exact (entries found types nested entry (nested.space.mp fits) (nested.available space)).silent
   · intro low
     refine Execution.Runs.bind (xs := []) (ys := []) (of_reaches site y.f) ?_
     rintro ⟨r,w,f⟩ ⟨⟨entry,back⟩,eq⟩

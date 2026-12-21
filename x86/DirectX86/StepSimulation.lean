@@ -40,7 +40,7 @@ theorem StepRule.continues (step : StepRule m im n X host R)
   exact step.progress inf live
 
 theorem Simulation.of_steps
-    (step : StepRule m im s.budget.toNat X (callback m im X s h) R)
+    (step : ∀ {k}, k ≤ s.budget.toNat → StepRule m im k X (callbackAt m im X s h k) R)
     (safe : a.config.Safe)
     (beginAt : a.charges.sum ≤ s.budget.toNat → Related (R a) x)
     (short : s.budget.toNat < a.charges.sum →
@@ -52,15 +52,16 @@ theorem Simulation.of_steps
       Runs X (callback m im X s h) (Returned m im X s h x b.config.store.wasm 4 []) [] y) :
     Simulation m im X s h x a := by
   refine ⟨safe,?_,?_,?_⟩
-  · intro xs b out path last
-    simpa using (step.simulate path (beginAt path.initial)).bind
-      (fun _ ready => finish ready path.fits last)
+  · intro k le xs b out path last
+    simpa using (StepRule.simulate (step le) path (beginAt (Nat.le_trans path.initial le))).bind
+      (fun _ ready => (finish ready (Nat.le_trans path.fits le) last).silent
+        (second := callbackAt m im X s h k))
   · rintro xs st (⟨low,rfl,rfl⟩ | ⟨b,c,path,act,low,rfl⟩)
     · exact short low
-    · simpa using (step.simulate path (beginAt path.initial)).bind
+    · simpa using (StepRule.simulate (step (Nat.le_refl _)) path (beginAt path.initial)).bind
         (fun _ ready => fail ready path.fits act low)
   · intro run trace inf
-    exact step.continues inf (beginAt (inf.1 ▸ (inf.2 0).1))
+    exact StepRule.continues (step (Nat.le_refl _)) inf (beginAt (inf.1 ▸ (inf.2 0).1))
 
 #print axioms StepRule.progress
 #print axioms Simulation.of_steps

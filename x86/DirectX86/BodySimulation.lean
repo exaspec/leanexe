@@ -41,24 +41,26 @@ theorem Starting.beginAt (ready : Starting g src k y) :
   · exact .done ⟨k,here⟩
   · exact .compute first fun _ r => r
 
-theorem Starting.step (body : Bodies g) :
-    StepRule e.m g.image g.site.budget.toNat X g.host (Starting g) := by
+theorem Starting.step (body : Bodies g) (le : n ≤ g.site.budget.toNat) :
+    StepRule e.m g.image n X (g.hostAt n) (Starting g) := by
   intro a b xs k y start before move enough
+  have limit := Nat.le_trans before le
+  have fits := Nat.le_trans enough le
   have path := start.1
   have after := path.move move
   have covered : Covered e.m g.image g.site b :=
-    fun _ _ tail => start.2.1 _ _ (.cons before move tail)
-  have room := covered _ _ (.nil enough)
+    fun _ _ tail => start.2.1 _ _ (.cons limit move tail)
+  have room := covered _ _ (.nil fits)
   have lift : ∀ z, Related (Matched g b) z → Related (Starting g b) z :=
     fun _ ⟨i,h⟩ => ⟨i,after,covered,.inl h⟩
   rcases start.2.2 with here | first
-  · rcases (here.next body path move).1 enough room with ⟨rfl,i,lt,ok⟩ | act
+  · rcases (here.next body path move).1 fits room with ⟨rfl,i,lt,ok⟩ | act
     · exact .inl ⟨rfl,i,lt,after,covered,.inl ok⟩
-    · exact .inr (act.mono fun _ p => p.mono lift)
+    · exact .inr (act.mono fun _ p => (p.relax before).mono lift)
   · right
-    refine first.mono fun z before => Execution.Runs.bind (xs := []) (ys := xs) before ?_
+    refine first.mono fun _ pre => Execution.Runs.bind (xs := []) (ys := xs) pre.silent ?_
     rintro w ⟨j,ok⟩
-    exact ((ok.next body path move).1 enough room).runs.mono lift
+    exact (((ok.next body path move).1 fits room).runs.relax before).mono lift
 
 theorem Bodies.simulation (body : Bodies g) (safe : src.config.Safe)
     (initial : FromEntry e src.config)
@@ -68,7 +70,7 @@ theorem Bodies.simulation (body : Bodies g) (safe : src.config.Safe)
     (short : g.site.budget.toNat < src.charges.sum →
       Execution.Runs X g.host (g.short src.config.store.wasm) [] g.origin) :
     Execution.Simulation e.m g.image X g.site e.h g.origin src := by
-  refine Simulation.of_steps (Starting.step body) safe
+  refine Simulation.of_steps (fun le => Starting.step body le) safe
     (fun fits => Starting.related initial covered (beginAt fits (covered _ _ (.nil fits)))) short ?_ ?_
   · rintro b y out ⟨k,start⟩ _ last
     exact start.beginAt.mono (fun _ ⟨_,ok⟩ => ok.terminal last)

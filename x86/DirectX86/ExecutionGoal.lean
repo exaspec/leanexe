@@ -48,18 +48,34 @@ structure Simulation (m : Module) (im : Native.Image) (X : _root_.X86.Demo.Setti
     Prefix m im n start xs last → terminal last out →
     Runs X (callbackAt m im X s h n)
       (matchesResult m im X s h x last.config.store.wasm out) xs x
-  exhaust : ∀ xs st, Stopped m im s.budget.toNat start xs st →
-    Runs X (callback m im X s h) (Returned m im X s h x st 4 []) xs x
-  diverge : ∀ run trace, Infinite m im s.budget.toNat start run trace →
-    Continues X (callback m im X s h) x trace
+  exhaustAt : ∀ {n}, n ≤ s.budget.toNat → ∀ xs st,
+    StoppedAt m im s.budget.toNat n start xs st →
+    Runs X (callbackAt m im X s h n) (Returned m im X s h x st 4 []) xs x
+  divergeAt : ∀ {n}, n ≤ s.budget.toNat → ∀ run trace,
+    Infinite m im n start run trace → Continues X (callbackAt m im X s h n) x trace
 
-theorem Simulation.finish {m : Module} {im : Native.Image} {X : _root_.X86.Demo.Setting}
+section
+variable {m : Module} {im : Native.Image} {X : _root_.X86.Demo.Setting}
     {s : Site} {h : Host α} {x : Machine} {start : Source α}
+
+theorem Simulation.exhaust (sim : Simulation m im X s h x start) :
+    ∀ xs st, Stopped m im s.budget.toNat start xs st →
+    Runs X (callback m im X s h) (Returned m im X s h x st 4 []) xs x :=
+  sim.exhaustAt (Nat.le_refl _)
+
+theorem Simulation.diverge (sim : Simulation m im X s h x start) :
+    ∀ run trace, Infinite m im s.budget.toNat start run trace →
+    Continues X (callback m im X s h) x trace :=
+  sim.divergeAt (Nat.le_refl _)
+
+theorem Simulation.finish
     (sim : Simulation m im X s h x start) :
     ∀ xs last out, Prefix m im s.budget.toNat start xs last → terminal last out →
       Runs X (callback m im X s h)
         (matchesResult m im X s h x last.config.store.wasm out) xs x :=
   sim.finishAt (Nat.le_refl _)
+
+end
 
 def Covered (m : Module) (im : Native.Image) (s : Site) (start : Source α) :=
   ∀ xs b, Prefix m im s.budget.toNat start xs b → b.charges.sum ≤ s.stackBytes

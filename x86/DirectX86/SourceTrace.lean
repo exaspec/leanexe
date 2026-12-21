@@ -81,11 +81,15 @@ def beginCall (host : HostEnv α) (i : Nat) (st : Store α)
   initConfig ⟨m, host, #[]⟩ i st args.reverse = .ok start.config ∧
     start.frames = [allocate m im i]
 
-def Stopped (budget : Nat) (start : Source α) (trace : List (Request α))
+/-- The entry guard uses the budget.  The live charges before rejection
+can have a smaller upper bound, for example when every frame is aligned. -/
+def StoppedAt (budget limit : Nat) (start : Source α) (trace : List (Request α))
     (st : Store α) : Prop :=
   (budget < start.charges.sum ∧ trace = [] ∧ st = start.config.store.wasm) ∨
-  ∃ a b : Source α, Prefix m im budget start trace a ∧ Move m im a [] b ∧
+  ∃ a b : Source α, Prefix m im limit start trace a ∧ Move m im a [] b ∧
     budget < b.charges.sum ∧ st = a.config.store.wasm
+
+abbrev Stopped (budget : Nat) := @StoppedAt α m im budget budget
 
 def Infinite (budget : Nat) (start : Source α) (run : Nat → Source α)
     (trace : Nat → List (Request α)) : Prop :=

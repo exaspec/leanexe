@@ -545,9 +545,11 @@ arguments and store, invokes the dispatcher, and checks the response
 before resuming or unwinding.  [The return proof](../x86/DirectX86/ReturnRun.lean)
 covers fallthrough and explicit return.
 
-For a finite call, [Simulation.finishAt](../x86/DirectX86/ExecutionGoal.lean)
-accepts any bound on the live charges along that execution up to the
-initial budget.  Each [callback](../x86/DirectX86/Response.lean)
+[Simulation.finishAt, exhaustAt, and divergeAt](../x86/DirectX86/ExecutionGoal.lean)
+accept an upper bound on the live charges up to the initial budget.
+For a rejected call, [StoppedAt](../x86/DirectX86/SourceTrace.lean)
+limits the charges through the last successful step.  The next entry
+tests its charge against the remaining budget.  Each [callback](../x86/DirectX86/Response.lean)
 supplies the debit for the suspended frames.  Adding the debit to the
 budget at dispatch recovers the initial budget.  The same addition to
 the available stack bytes gives at least the initial stack capacity.

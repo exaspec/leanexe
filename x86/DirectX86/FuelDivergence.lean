@@ -12,18 +12,34 @@ variable {α : Type} {m : Module} {im : Native.Image} {a b : Source α}
     {n : Nat} {xs : List (Request α)} {out : ObservableOutcome}
     {path : Nat → Source α} {trace : Nat → List (Request α)}
 
+theorem Diverges.locate (inf : Diverges m im a path trace)
+    (p : Prefix m im n a xs b) :
+    ∃ i, b = path i ∧ xs = interval trace 0 i := by
+  suffices ∀ i, a = path i → ∃ k, b = path (i+k) ∧ xs = interval trace i k by
+    simpa using this 0 inf.1.symm
+  obtain ⟨-, moves⟩ := inf
+  induction p with
+  | nil => exact fun _ eq => ⟨0, eq, rfl⟩
+  | cons _ move _ ih =>
+    intro i atStep
+    rw [atStep] at move
+    obtain ⟨rfl, next⟩ := move.unique (moves i)
+    obtain ⟨k, last, steps⟩ := ih (i+1) next
+    refine ⟨k+1, ?_, ?_⟩
+    · rwa [show i+(k+1) = i+1+k by omega]
+    · rw [interval.cons, steps]
+
+theorem Diverges.covered {s : Site} (inf : Diverges m im a path trace)
+    (room : ∀ i, (path i).charges.sum ≤ s.budget.toNat → (path i).charges.sum ≤ s.stackBytes) :
+    Covered m im s a := by
+  intro xs b prefixRun
+  obtain ⟨i, rfl, _⟩ := inf.locate prefixRun
+  exact room i prefixRun.fits
+
 theorem Diverges.no_terminal (inf : Diverges m im a path trace)
     (p : Prefix m im n a xs b) (endAt : terminal b out) : False := by
-  induction p generalizing path trace with
-  | nil =>
-    have first := inf.2 0
-    rw [inf.1] at first
-    exact endAt.noMove first
-  | cons _ move _ ih =>
-    have first := inf.2 0
-    rw [inf.1] at first
-    exact ih (path := fun i => path (i+1)) (trace := fun i => trace (i+1))
-      ⟨(first.unique move).2, fun i => inf.2 (i+1)⟩ endAt
+  obtain ⟨i, rfl, _⟩ := inf.locate p
+  exact endAt.noMove (inf.2 i)
 
 theorem Diverges.fuel (inf : Diverges m im a path trace) {r : Result α}
     (corresponds : Corresponds m im a r) : r = .OutOfFuel := by
@@ -75,6 +91,7 @@ theorem Start.diverges (start : Start m im X s h i st args x)
   · exact more
   cases out <;> contradiction
 
+#print axioms Diverges.covered
 #print axioms Start.diverges
 
 end LeanExe.X86.Execution

@@ -56,12 +56,13 @@ theorem Simulation.of_steps
     simpa using (StepRule.simulate (step le) path (beginAt (Nat.le_trans path.initial le))).bind
       (fun _ ready => (finish ready (Nat.le_trans path.fits le) last).silent
         (second := callbackAt m im X s h k))
-  · rintro xs st (⟨low,rfl,rfl⟩ | ⟨b,c,path,act,low,rfl⟩)
-    · exact short low
-    · simpa using (StepRule.simulate (step (Nat.le_refl _)) path (beginAt path.initial)).bind
-        (fun _ ready => fail ready path.fits act low)
-  · intro run trace inf
-    exact StepRule.continues (step (Nat.le_refl _)) inf (beginAt (inf.1 ▸ (inf.2 0).1))
+  · rintro k le xs st (⟨low,rfl,rfl⟩ | ⟨b,c,path,act,low,rfl⟩)
+    · exact (short low).silent
+    · simpa using (StepRule.simulate (step le) path (beginAt (Nat.le_trans path.initial le))).bind
+        (fun _ ready => (fail ready (Nat.le_trans path.fits le) act low).silent
+          (second := callbackAt m im X s h k))
+  · intro k le run trace inf
+    exact StepRule.continues (step le) inf (beginAt (inf.1 ▸ Nat.le_trans (inf.2 0).1 le))
 
 #print axioms StepRule.progress
 #print axioms Simulation.of_steps

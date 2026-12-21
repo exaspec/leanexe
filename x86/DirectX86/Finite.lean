@@ -70,6 +70,16 @@ theorem Prefix.weaken (p : Prefix m im n a xs b) (enough : n ≤ k) : Prefix m i
   | nil ok => exact .nil (Nat.le_trans ok enough)
   | cons ok step _ ih => exact .cons (Nat.le_trans ok enough) step ih
 
+theorem StoppedAt.stopped (stop : StoppedAt m im n k a xs st) (le : k ≤ n) :
+    Stopped m im n a xs st := by
+  rcases stop with short | ⟨u, v, p, act, over, eq⟩
+  · exact .inl short
+  exact .inr ⟨u, v, p.weaken le, act, over, eq⟩
+
+theorem Infinite.weaken {run trace} (inf : Infinite m im k a run trace) (le : k ≤ n) :
+    Infinite m im n a run trace :=
+  ⟨inf.1, fun i => ⟨Nat.le_trans (inf.2 i).1 le, (inf.2 i).2⟩⟩
+
 theorem Simulation.of_terminal (p : Prefix m im s.budget.toNat a xs b) (e : terminal b out)
     (run : ∀ {k}, Prefix m im k a xs b → Runs X (callbackAt m im X s h k)
       (matchesResult m im X s h x b.config.store.wasm out) xs x) :
@@ -78,23 +88,24 @@ theorem Simulation.of_terminal (p : Prefix m im s.budget.toNat a xs b) (e : term
   · intro k _ ys last observed path final
     obtain ⟨rfl, rfl, rfl⟩ := p.unique e path final
     exact run path
-  · intro _ _ stop
-    exact False.elim (p.no_stop e stop)
-  · intro _ _ infinite
+  · intro _ le _ _ stop
+    exact False.elim (p.no_stop e (stop.stopped le))
+  · intro _ _ _ _ infinite
     exact False.elim (p.no_loop e infinite)
 
 theorem Simulation.of_stopped (safe : a.config.Safe)
     (stop : Stopped m im s.budget.toNat a xs st)
-    (run : Runs X (callback m im X s h) (Returned m im X s h x st 4 []) xs x) :
+    (run : ∀ {k}, k ≤ s.budget.toNat → StoppedAt m im s.budget.toNat k a xs st →
+      Runs X (callbackAt m im X s h k) (Returned m im X s h x st 4 []) xs x) :
     Simulation m im X s h x a := by
   refine ⟨safe, ?_, ?_, ?_⟩
   · intro _ le _ _ _ path final
     exact False.elim ((path.weaken le).no_stop final stop)
-  · intro _ _ stopped
-    obtain ⟨rfl, rfl⟩ := stop.unique stopped
-    exact run
-  · intro _ _ infinite
-    exact False.elim (stop.no_loop infinite)
+  · intro k le _ _ stopped
+    obtain ⟨rfl, rfl⟩ := stop.unique (stopped.stopped le)
+    exact run le stopped
+  · intro k le _ _ infinite
+    exact False.elim (stop.no_loop (infinite.weaken le))
 
 #print axioms Stopped.unique
 #print axioms Simulation.of_terminal

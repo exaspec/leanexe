@@ -50,7 +50,8 @@ theorem CorrectAt.singleFrame (entry : beginCall m im h.env i st args a)
       List.sum_cons, List.sum_nil, Nat.add_zero] using path.initial
   · have over := Nat.lt_of_not_ge fits
     exact .of_stopped (p.safe endAt)
-      (.inl ⟨by simpa [Source.charges, entry.2, allocate] using over, rfl, rfl⟩) (short over)
+      (.inl ⟨by simpa [Source.charges, entry.2, allocate] using over, rfl, rfl⟩)
+      (fun _ _ => (short over).silent)
 
 #print axioms CorrectAt.singleFrame
 

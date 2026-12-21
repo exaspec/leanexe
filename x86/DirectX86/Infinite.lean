@@ -64,16 +64,17 @@ theorem Infinite.safe (p : Infinite m im n a run trace) : a.config.Safe := by
 
 theorem Simulation.of_infinite {X s} {h : Host α} {x : Machine}
     (inf : Infinite m im s.budget.toNat a run trace)
-    (native : Continues X (callback m im X s h) x trace) :
+    (native : ∀ {k}, k ≤ s.budget.toNat → Infinite m im k a run trace →
+      Continues X (callbackAt m im X s h k) x trace) :
     Simulation m im X s h x a := by
   refine ⟨inf.safe, ?_, ?_, ?_⟩
   · intro _ le _ _ _ path endAt
     exact False.elim ((path.weaken le).no_loop endAt inf)
-  · intro _ _ stopped
-    exact False.elim (stopped.no_loop inf)
-  · intro _ _ other
-    rw [← (inf.agree other).2]
-    exact native
+  · intro k le _ _ stopped
+    exact False.elim ((stopped.stopped le).no_loop inf)
+  · intro k le _ _ other
+    obtain ⟨rfl, rfl⟩ := inf.agree other
+    exact native le other
 
 #print axioms Infinite.agree
 #print axioms Simulation.of_infinite

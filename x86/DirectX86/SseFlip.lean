@@ -17,18 +17,7 @@ def flip (x : Value w) :=
 theorem flip_fields (x : Value w) :
     negative (flip x) = !negative x ∧ exponent (flip x) = exponent x ∧
       fraction (flip x) = fraction x := by
-  have h (w : Bool) (e f : Nat) (he : e ≤ top w) (hf : f < radix w) (s : Bool) :
-      negative (encode w s (e * radix w + f)) = s ∧
-      exponent (encode w s (e * radix w + f)) = e ∧ fraction (encode w s (e * radix w + f)) = f := by
-    have bound : e * radix w + f < 2^(width w - 1) := by
-      cases w <;> simp [radix,top,precision,power,width,format,FloatFormat.width,
-        Ieee.single,Ieee.double] at * <;> omega
-    unfold negative exponent fraction
-    rw [encode_nat _ _ _ bound]
-    cases w <;> cases s <;>
-      simp [signCode,width,format,FloatFormat.width,Ieee.single,Ieee.double,top,radix,power,precision]
-        at * <;> omega
-  exact h _ _ _ (exp_le x) (frac_lt x) _
+  exact encode_fields _ _ _ (exp_le x) (frac_lt x) _
 
 theorem flip_nan (x : Value w) : nan (flip x) = nan x := by
   rw [nan,(flip_fields x).2.1,(flip_fields x).2.2]

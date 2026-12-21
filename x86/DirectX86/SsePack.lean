@@ -80,6 +80,19 @@ theorem canonical_pack (w s : Bool) (hn : n ≤ infinityCode w) :
   rw [canonical,isNan,pack_clean w s hn,pack_eq _ _ (Nat.lt_of_le_of_lt hn (maxCode w))]
   rfl
 
+theorem encode_fields (w : Bool) (e f : Nat) (he : e ≤ top w) (hf : f < radix w) (s : Bool) :
+    negative (encode w s (e * radix w + f)) = s ∧
+    exponent (encode w s (e * radix w + f)) = e ∧ fraction (encode w s (e * radix w + f)) = f := by
+  have bound : e * radix w + f < 2^(width w - 1) := by
+    cases w <;> simp [radix,top,precision,power,width,format,FloatFormat.width,
+      Ieee.single,Ieee.double] at * <;> omega
+  unfold negative exponent fraction
+  rw [encode_nat _ _ _ bound]
+  cases w <;> cases s <;>
+    simp [signCode,width,format,FloatFormat.width,Ieee.single,Ieee.double,top,radix,power,precision]
+      at * <;> omega
+
+#print axioms encode_fields
 #print axioms canonical_pack
 
 end LeanExe.X86.Execution.SSE

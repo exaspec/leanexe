@@ -22,23 +22,32 @@ def ratio (w s : Bool) (m n : Nat) :=
   let k := shift w (m/n)
   assemble w s k (round m (n * 2^k))
 
+def roundedCode (w : Bool) (m n : Nat) :=
+  let k := shift w (m/n)
+  k * radix w + round m (n * 2^k)
+
+theorem round_value (w s : Bool) (m n : Nat) :
+    (Ieee.round (format w) Mxcsr.initial s m n).value =
+      Ieee.pack (format w) s (min (infinityCode w) (roundedCode w m n)) := by
+  unfold Ieee.round
+  simp only [Mxcsr.initial, Table.get_const, Bool.not_true, Bool.and_false,
+    Bool.false_eq_true,↓reduceIte,leb_iff]
+  split
+  · rename_i le
+    rw [Nat.min_eq_left (show infinityCode w ≤ roundedCode w m n from le)]
+    rfl
+  · rename_i lt
+    rw [Nat.min_eq_right (Nat.le_of_not_le (show ¬infinityCode w ≤ roundedCode w m n from lt))]
+    rfl
+
+theorem round_bits (w s : Bool) (m n : Nat) :
+    (Ieee.round (format w) Mxcsr.initial s m n).value.zext 64 = ratio w s m n := by
+  rw [round_value,pack_eq _ _ (Nat.lt_of_le_of_lt (Nat.min_le_left _ _) (maxCode w))]
+  rfl
+
 theorem rounded (w s : Bool) (m n : Nat) :
     canonical w (Ieee.round (format w) Mxcsr.initial s m n).value = ratio w s m n := by
-  let k := shift w (m/n)
-  let code := k * radix w + round m (n * 2^k)
-  have formula : (Ieee.round (format w) Mxcsr.initial s m n).value =
-      Ieee.pack (format w) s (min (infinityCode w) code) := by
-    unfold Ieee.round
-    simp only [Mxcsr.initial, Table.get_const, Bool.not_true, Bool.and_false,
-      Bool.false_eq_true,↓reduceIte,leb_iff]
-    split
-    · rename_i le
-      rw [Nat.min_eq_left (show infinityCode w ≤ code from le)]
-      rfl
-    · rename_i lt
-      rw [Nat.min_eq_right (Nat.le_of_not_le (show ¬infinityCode w ≤ code from lt))]
-      rfl
-  rw [formula]
+  rw [round_value]
   exact canonical_pack _ _ (Nat.min_le_left _ _)
 
 theorem number_ratio (w s : Bool) (m n : Nat) :

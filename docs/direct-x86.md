@@ -510,6 +510,15 @@ bit when four times the radicand is a nonsquare.  The proof compares
 that numerator with each rounding midpoint and derives Talos's test
 against the square of the midpoint.
 
+[The conversion rules](../x86/DirectX86/SseConvertFrame.lean) track
+the operand, the result, and the exception flags through the register
+transfers.  [Signed i32 to f32](../x86/DirectX86/FloatSigned.lean) uses
+the same rounded integer as Talos.  For a [change of float width](../x86/DirectX86/FloatCast.lean),
+the machine proof derives [an integer formula](../x86/DirectX86/SseCast.lean)
+for the rounded value.  The pinned [Talos interpreter](https://github.com/jsmorph/talos/blob/468f66de75d4386ebe08808af2cb6970257ec6f2/interpreter/Interpreter/Wasm/Float.lean#L136-L137)
+uses opaque Lean float conversions.  Agreement of each such conversion
+with the integer formula remains a hypothesis of its source step.
+
 [The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
 and the store's distinct global identifiers to identify the same slot in
 Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)

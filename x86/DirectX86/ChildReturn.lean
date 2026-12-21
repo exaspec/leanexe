@@ -65,7 +65,8 @@ theorem Paused.same (r : Paused F first count ws y)
   have bound := Nat.lt_trans lt r.window.index
   apply UInt64.toBitVec_inj.mp
   apply word.unique (cell_word cells bound)
-  refine Kept.parent keep (.inl (F.layout.word_inside bound)) ?_ ?_ (cell_word r.cells bound)
+  refine (r.window.nested F next).parent F.placed F.clean keep
+    (.inl (F.layout.word_inside bound)) ?_ ?_ (cell_word r.cells bound)
   · simp only [Region.apart,Site.stack,Allocation.child]
     omega
   · simp only [Region.apart,Site.args,Allocation.child,r.window.address F]

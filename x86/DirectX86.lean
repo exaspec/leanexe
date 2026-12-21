@@ -18,6 +18,8 @@ public import DirectX86.WordDF
 public import DirectX86.UpdateCall
 public import DirectX86.StateRepeat
 public import DirectX86.StateSimulation
+public import DirectX86.StateValidity
+public import DirectX86.StateReentry
 public import DirectX86.RegisterRange
 public import DirectX86.ControlStep
 public import DirectX86.StepSimulation
@@ -53,6 +55,7 @@ public import DirectX86.StoreRule
 public import DirectX86.LinkedImage
 public import DirectX86.TotalCall
 public import DirectX86.InfoLinked
+public import DirectX86.InfoResult
 public import DirectX86.StaticDepth
 public import DirectX86.FairRun
 public import DirectX86.StaticLaunch

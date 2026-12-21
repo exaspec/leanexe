@@ -2606,6 +2606,29 @@ returns status 4.  Below 32 bytes, `insufficient` proves status 4 and
 preservation of the counter at the first entry.  The C test exercises all
 three cases.
 
+[Further state calls](../x86/DirectX86/StateExports.lean) start from
+the linked descriptor and fresh storage.  [The source proof](../x86/DirectX86/StateReplay.lean)
+uses the Talos stepper and the live frame charges in the linked text.
+The load at offset 3 returns `0x032a01` after the second data segment
+overwrites the middle byte.  For every i32 argument, `prefix` retains
+88 before the three results of `mixed`.  Zero selects 111, 444, and
+negative zero.  Every other input transfers 222, 333, and the binary64
+NaN with bits `0x7ff8123456789abc` across two enclosing blocks.
+The exported import `bits` returns two values at zero charge.  The
+failing import returns status 33 through its caller.
+
+For input `UINT64_MAX`, [the dispatcher proof](../x86/DirectX86/StateReentry.lean)
+starts a second guest call to `afterHost` on the same instance before
+answering the first request.  The two guest frames charge 48 bytes
+each.  The proof requires a budget of at least 96 bytes and a mapped
+stack with 128 bytes below the initial return address plus any extra
+16-byte units the host reserves.  The nested call invokes the host
+with zero and returns the binary32 results as integers `0x3f800000`
+and 2.  The outer call returns `UINT64_MAX`.  The proof covers the
+guest instructions, the nested stack and vector, and the host's ABI
+actions.  The native test executes [the C dispatcher](../x86/state.c)
+and checks the restoration of the caller's MXCSR.
+
 For the floating-point sum and copy command, `files.compile_of_image`
 requires equality of the generated text and entry offsets.  Native stream
 and exit behavior for the three dynamically linked commands requires a
@@ -2654,7 +2677,7 @@ are also available.
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |
-| `x86-state-proof` | State object compilation, linked trap and counter calls, entry exhaustion, and axiom audit |
+| `x86-state-proof` | Linked descriptor, overlapping data and results, imports, reentry, trap and counter calls, stack limits, and axiom audit |
 | `x86-modules` | 2,033 comparisons with Lean across eight modules, 9,216 with Node’s Wasm engine across six of them, and array tests in a ninth module |
 | `x86-module-proofs` | Recompilation of four named exports, linked function and body bytes, all-input register semantics and axiom audit |
 | `x86-wasi-check` | Six LeanExe commands plus bounds, signature, descriptor and path checks |

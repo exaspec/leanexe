@@ -416,6 +416,26 @@ lake -R -K leanThreads=1 build Demos.ATC.IntensityExport LeanExe.Pipeline.FileBy
 make file-atcIntensity
 ```
 
+## Runway status lights
+
+Under JO 7110.65BB §3-4-19, the `current` call updates one of two service conditions.  The host passes 1 for a previously established condition and 0 otherwise.  Change code 0 preserves the condition, 1 suspends it, and 2 confirms it.  The next call uses 1 exactly when the previous result was 1.
+
+| Condition | Suspension | Confirmation |
+|---|---|---|
+| Communication | Lost communication indication | Check and confirmation by technical operations |
+| Permission to operate | Lights turned off | Return to service by technical operations |
+
+The [history proof](StatusLightsProof.lean) starts each condition without evidence.  For every pair of finite histories, `operational` requires power and a confirmation as the most recent relevant event for each condition.  The caller assigns events to the right system and maintains both histories.
+
+The caller binds an inability to accept a clearance to one report and one examination.  The `scan` call checks visual and ASDE coverage.  The `shutdown` call tests whether the report, completed examination, clear runway, and continued indication require shutdown.  For `reissue` the caller establishes the order of shutdown, the current runway assessment, and the separate clearance requirements.  The `requested` call checks a pilot’s request for an intensity adjustment against the observed response.
+
+The [predicates](StatusLightsSpec.lean) and [word proofs](StatusLightsProof.lean) use the argument order in the [call proofs](StatusLightsExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](StatusLightsFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.StatusLightsExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcStatusLights
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.StatusLightsProof
 public import Demos.ATC.IntensityProof
 public import Demos.ATC.ConvoyCases
 public import Demos.ATC.ConvoyCalls
@@ -417,3 +418,11 @@ run_cmd do
 #print axioms Demos.ATC.Intensity.medium_exact
 #print axioms Demos.ATC.Intensity.taxi_exact
 #print axioms Demos.ATC.Intensity.exceptional_exact
+#print axioms Demos.ATC.StatusLights.history_exact
+#print axioms Demos.ATC.StatusLights.both_current
+#print axioms Demos.ATC.StatusLights.current_exact
+#print axioms Demos.ATC.StatusLights.scan_exact
+#print axioms Demos.ATC.StatusLights.shutdown_exact
+#print axioms Demos.ATC.StatusLights.reissue_exact
+#print axioms Demos.ATC.StatusLights.operational_exact
+#print axioms Demos.ATC.StatusLights.requested_exact

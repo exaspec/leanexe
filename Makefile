@@ -1511,7 +1511,7 @@ x86-double-det-object: x86-double-det
 
 x86-double-det-proof: x86-double-det-object
 	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
-	objcopy -O binary -j .text $(X86_DOUBLE)/double.o $(X86_DOUBLE)/text.bin
+	$(OBJCOPY) -O binary -j .text $(X86_DOUBLE)/double.o $(X86_DOUBLE)/text.bin
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DoubleDetFile.olean x86/DirectX86/DoubleDetFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DoubleDetFile
 	test "$$($(X86_DOUBLE)/double doubleDet 5 2 3 4)" = 29
@@ -1634,7 +1634,7 @@ x86-loop-call-object: x86-loop-call
 
 x86-loop-call-proof: x86-loop-call-object
 	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation
-	objcopy -O binary -j .text $(X86_LOOP_CALL)/loop.o $(X86_LOOP_CALL)/text.bin
+	$(OBJCOPY) -O binary -j .text $(X86_LOOP_CALL)/loop.o $(X86_LOOP_CALL)/text.bin
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallRoute.olean x86/DirectX86/LoopCallRoute.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallFile.olean x86/DirectX86/LoopCallFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoopCallFile
@@ -1664,7 +1664,7 @@ x86-reset-sum:
 
 x86-reset-sum-proof: x86-reset-sum
 	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlStream DirectX86.ScanSlices DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
-	objcopy -O binary -j .text $(X86_RESET_SUM)/step.o $(X86_RESET_SUM)/text.bin
+	$(OBJCOPY) -O binary -j .text $(X86_RESET_SUM)/step.o $(X86_RESET_SUM)/text.bin
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ResetSumObject.olean x86/DirectX86/ResetSumObject.lean
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ResetSumFile.olean x86/DirectX86/ResetSumFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ResetSumFile
@@ -1689,7 +1689,7 @@ x86-rec-add-object: x86-rec-add
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecAddObject.olean x86/DirectX86/RecAddObject.lean
 
 x86-rec-add-proof: x86-rec-add-object
-	objcopy -O binary -j .text $(X86_REC_ADD)/rec.o $(X86_REC_ADD)/text.bin
+	$(OBJCOPY) -O binary -j .text $(X86_REC_ADD)/rec.o $(X86_REC_ADD)/text.bin
 	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation DirectX86.RecAddProof DirectX86.ImageProof LeanExe.Pipeline.FileBytes
 	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecAddFile.olean x86/DirectX86/RecAddFile.lean
 	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RecAddFile

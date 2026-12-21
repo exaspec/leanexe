@@ -4,15 +4,16 @@ public import Demos.ATC.Model
 
 @[expose] public section
 
-/-! Static validation of a proposed taxi route against a supplied airport graph.  The graph and
-the airport's table of active assignments are trusted inputs.  The validator accepts a route only
-when the graph belongs to the airport, every step follows a segment of the graph in its direction,
-and the steps end at the named end, which must be a vertex of the graph even for a route with no
-steps.  A taxi step's segment must enter no runway.  A crossing step's
-segment must cross at the point of the step's assignment and leave a holding position marked for
-that runway, and the assignment must be active at a point of the airport.  The result lists the
-crossings in order, each of which the separate authority over its physical runway must still
-grant.  Acceptance grants no crossing and locates no aircraft. -/
+/-! Static validation of a proposed taxi route against a supplied labelled airport graph.  The
+graph and the airport's table of active assignments are trusted inputs.  The validator accepts a
+route only when the graph belongs to the airport, every step follows a segment of the graph in its
+direction with the label that the step names, and the steps reach the named end, which must be a
+vertex of the graph even for a route with no steps.  A taxi step must follow a segment labelled
+plain.  A crossing step must follow a segment labelled with the point of the step's assignment,
+leave a vertex marked as a holding position for that point's runway, and name an assignment of the
+airport's table at a point of the airport.  The result lists the crossings in order, each of which
+the separate authority over its physical runway must still grant.  Acceptance grants no crossing
+and locates no aircraft. -/
 
 namespace Demos.ATC.Routing
 
@@ -43,7 +44,8 @@ theorem Designator.reciprocal_reciprocal (d : Designator) : d.reciprocal.recipro
 theorem Designator.reciprocal_ne (d : Designator) : d.reciprocal ≠ d := by
   cases d with | mk r h => cases h <;> nofun
 
-/-- A vertex of one airport's graph.  Keys are local to the graph. -/
+/-- A vertex key, local to one airport's graph.  `Graph.HasVertex` gives the vertices of a
+graph. -/
 structure Vertex where
   key : Nat
   deriving DecidableEq, Repr
@@ -60,8 +62,9 @@ structure Segment where
 /-- The labelled graph of the airport named `airport`.  Its vertices are the endpoints of its
 segments.  A segment is identified by its endpoints and its `crosses` label, so the data identify a
 plain segment and a crossing segment with the same endpoints as distinct edges, and a proposed step
-names the one it follows.  The validator checks that the named edge is in the graph.  Whether that
-edge is the physical path of the aircraft rests on the trusted data and the proposal.  A pair
+names the one it follows.  When the graph has both, the validator accepts a step along either, and
+only the crossing step yields a requirement.  The validator cannot tell which edge the aircraft will
+take, so selecting the correct physical edge requires trusted input beyond the graph.  A pair
 `(v, r)` of `holds` marks `v` as a holding position for the physical runway `r`.  An accepted route
 describes the airport only when these lists do: the segments, with their directions and labels, are
 the airport's taxi segments; a segment that would enter two runways is split at a vertex between
@@ -175,8 +178,12 @@ theorem route_of_follow {v t : Vertex} {steps : List Step} {reqs : List Requirem
       next => cases h
 
 theorem follow_iff {v t : Vertex} {steps : List Step} {reqs : List Requirement} :
-    follow a g v steps t = some reqs ↔ Route a g v steps t reqs :=
-  ⟨route_of_follow, fun h => by induction h <;> simp [follow, *]⟩
+    follow a g v steps t = some reqs ↔ Route a g v steps t reqs := by
+  refine ⟨route_of_follow, fun h => ?_⟩
+  induction h with
+  | arrive hv => rw [follow, ite_eq_left ⟨rfl, hv⟩]
+  | taxi hs _ ih => rw [follow, ite_eq_left hs, ih]
+  | cross hs hh ha hn _ ih => rw [follow, ite_eq_left ⟨hs, hh, ha, hn⟩, ih]; rfl
 
 theorem validate_iff {s t : Vertex} {steps : List Step} {reqs : List Requirement} :
     validate a g s steps t = some reqs ↔ g.airport = a.name ∧ Route a g s steps t reqs := by
@@ -185,7 +192,10 @@ theorem validate_iff {s t : Vertex} {steps : List Step} {reqs : List Requirement
 theorem validate_eq_none {s t : Vertex} {steps : List Step} :
     validate a g s steps t = none ↔
       ∀ reqs, ¬ (g.airport = a.name ∧ Route a g s steps t reqs) := by
-  simp only [Option.eq_none_iff_forall_ne_some, ne_eq, validate_iff]
+  refine ⟨fun h reqs hr => (nomatch h.symm.trans (validate_iff.mpr hr)), fun h => ?_⟩
+  cases hv : validate a g s steps t with
+  | none => rfl
+  | some reqs => exact absurd (validate_iff.mp hv) (h reqs)
 
 /-- A route starts and ends at vertices of the graph. -/
 theorem route_vertices {u w : Vertex} {steps : List Step} {reqs : List Requirement}
@@ -232,50 +242,65 @@ theorem crossings_eq {v w : Vertex} {steps : List Step} {reqs : List Requirement
   | taxi _ _ ih => exact ih
   | cross _ _ _ _ _ ih => exact congrArg (_ :: ·) ih
 
-/-- An empty list of steps starts at a vertex of the graph, ends where it starts, and adds no
-requirement. -/
-theorem route_nil {v t : Vertex} {reqs : List Requirement} (h : Route a g v [] t reqs) :
-    v = t ∧ g.HasVertex v ∧ reqs = [] := by
-  cases h with
-  | arrive hv => exact ⟨rfl, hv, rfl⟩
+/-- A route with no steps ends where it starts, at a vertex of the graph, with no requirement, and
+every vertex of the graph has one. -/
+theorem route_nil_iff {v t : Vertex} {reqs : List Requirement} :
+    Route a g v [] t reqs ↔ v = t ∧ g.HasVertex v ∧ reqs = [] := by
+  constructor
+  · intro h
+    cases h with
+    | arrive hv => exact ⟨rfl, hv, rfl⟩
+  · rintro ⟨rfl, hv, rfl⟩
+    exact .arrive hv
 
-/-- Each taxi step follows a segment of the graph that enters no runway, from the vertex where the
-steps before it end, and adds no requirement. -/
-theorem taxi_step {u w t : Vertex} {p q : List Step} {reqs : List Requirement}
-    (h : Route a g u (p ++ .taxi w :: q) t reqs) :
-    ∃ v r r', reqs = r ++ r' ∧ Route a g u p v r ∧ ⟨v, w, none⟩ ∈ g.segments ∧
-      Route a g w q t r' := by
-  obtain ⟨v, r, r', rfl, h₁, h₂⟩ := route_append_iff.mp h
-  cases h₂ with
-  | taxi hs h₂ => exact ⟨v, r, r', rfl, h₁, hs, h₂⟩
+/-- A route with a taxi step after the steps `p` consists of a route of `p` to some vertex `v`, a
+plain segment of the graph from `v` to the step's target, and a route of the remaining steps from
+that target, and any three such parts form one.  The taxi step adds no requirement. -/
+theorem taxi_step_iff {u w t : Vertex} {p q : List Step} {reqs : List Requirement} :
+    Route a g u (p ++ .taxi w :: q) t reqs ↔
+      ∃ v r r', reqs = r ++ r' ∧ Route a g u p v r ∧ ⟨v, w, none⟩ ∈ g.segments ∧
+        Route a g w q t r' := by
+  rw [route_append_iff]
+  constructor
+  · rintro ⟨v, r, r', rfl, h₁, h₂⟩
+    cases h₂ with
+    | taxi hs h₂ => exact ⟨v, r, r', rfl, h₁, hs, h₂⟩
+  · rintro ⟨v, r, r', rfl, h₁, hs, h₂⟩
+    exact ⟨v, r, r', rfl, h₁, .taxi hs h₂⟩
 
-/-- Each requirement comes from its own crossing step.  The steps before it lead from the start to
-the requirement's hold with the requirements before it.  The step's segment leaves the hold and
-crosses at the requirement's point, the hold is marked for the point's runway, and the assignment
-is active at a point of the airport.  The steps after it lead from the segment's target to the end
-with the requirements after it. -/
-theorem requirement_step {u t : Vertex} {steps : List Step} {r r' : List Requirement}
-    {x : Requirement} (h : Route a g u steps t (r ++ x :: r')) :
-    ∃ p w q, steps = p ++ .cross w x.crossing :: q ∧ Route a g u p x.hold r ∧
-      ⟨x.hold, w, some x.crossing.point⟩ ∈ g.segments ∧
-      (x.hold, x.crossing.point.runway) ∈ g.holds ∧ x.crossing.assignment ∈ a.active ∧
-      x.crossing.point.runway.airport = a.name ∧ Route a g w q t r' := by
-  generalize hR : r ++ x :: r' = R at h
-  induction h generalizing r with
-  | arrive => simp at hR
-  | taxi hs _ ih =>
-    obtain ⟨p, w, q, rfl, h₁, rest⟩ := ih hR
-    exact ⟨.taxi _ :: p, w, q, rfl, .taxi hs h₁, rest⟩
-  | cross hs hh ha hn h ih =>
-    cases r with
-    | nil =>
-      cases hR
-      exact ⟨[], _, _, rfl, .arrive ⟨_, hs, .inl rfl⟩, hs, hh, ha, hn, h⟩
-    | cons y r =>
-      injection hR with hy hR
-      subst hy
+/-- The requirement `x` that follows the requirements `r` comes from a crossing step.  The steps
+before it lead from the start to `x.hold` with exactly the requirements `r`.  The step's segment
+leaves `x.hold` and crosses at the point of `x`, the hold is marked for the point's runway, and the
+assignment is active at a point of the airport.  The steps after it lead from the segment's target
+to the end with the requirements `r'`.  Conversely, such steps form a route with these
+requirements. -/
+theorem requirement_step_iff {u t : Vertex} {steps : List Step} {r r' : List Requirement}
+    {x : Requirement} :
+    Route a g u steps t (r ++ x :: r') ↔
+      ∃ p w q, steps = p ++ .cross w x.crossing :: q ∧ Route a g u p x.hold r ∧
+        ⟨x.hold, w, some x.crossing.point⟩ ∈ g.segments ∧
+        (x.hold, x.crossing.point.runway) ∈ g.holds ∧ x.crossing.assignment ∈ a.active ∧
+        x.crossing.point.runway.airport = a.name ∧ Route a g w q t r' := by
+  constructor
+  · intro h
+    generalize hR : r ++ x :: r' = R at h
+    induction h generalizing r with
+    | arrive => cases r <;> cases hR
+    | taxi hs _ ih =>
       obtain ⟨p, w, q, rfl, h₁, rest⟩ := ih hR
-      exact ⟨.cross _ _ :: p, w, q, rfl, .cross hs hh ha hn h₁, rest⟩
+      exact ⟨.taxi _ :: p, w, q, rfl, .taxi hs h₁, rest⟩
+    | cross hs hh ha hn h ih =>
+      cases r with
+      | nil =>
+        cases hR
+        exact ⟨[], _, _, rfl, .arrive ⟨_, hs, .inl rfl⟩, hs, hh, ha, hn, h⟩
+      | cons y r =>
+        injection hR with hy hR
+        subst hy
+        obtain ⟨p, w, q, rfl, h₁, rest⟩ := ih hR
+        exact ⟨.cross _ _ :: p, w, q, rfl, .cross hs hh ha hn h₁, rest⟩
+  · rintro ⟨p, w, q, rfl, h₁, hs, hh, ha, hn, h₂⟩
+    exact route_append_iff.mpr ⟨x.hold, r, x :: r', rfl, h₁, .cross hs hh ha hn h₂⟩
 
 /-- A crossing plan that carries a requirement's assignment meets the airport and table conjuncts
 of `Plan.Valid`.  The route supplies no other conjunct, and no evidence for the crossing. -/
@@ -284,7 +309,7 @@ theorem plan_assignment {v w : Vertex} {steps : List Step} {reqs : List Requirem
     (hp : p.assignment = x.crossing.assignment) :
     p.crossing.point.runway.airport = a.name ∧ p.assignment ∈ a.active := by
   obtain ⟨r, r', rfl⟩ := List.append_of_mem hx
-  obtain ⟨_, _, _, _, _, _, _, ha, hn, _⟩ := requirement_step h
-  exact ⟨congrArg (·.point.runway.airport) hp ▸ hn, hp ▸ ha⟩
+  obtain ⟨_, _, _, _, _, _, _, ha, hn, _⟩ := requirement_step_iff.mp h
+  exact ⟨(congrArg (·.point.runway.airport) hp).trans hn, hp ▸ ha⟩
 
 end Demos.ATC.Routing

@@ -93,7 +93,7 @@ theorem eligible_step {h : List (Request ι)} {v : Visit ι}
   have point : (c.plan v.episode).crossing.point = v.requirement.crossing.point :=
     congrArg Assignment.point plan.2.2
   rw [split, List.map_append, List.map_cons] at route keys
-  obtain ⟨p, w, q, steps, path, edge, hold, _⟩ := requirement_step route
+  obtain ⟨p, w, q, steps, path, edge, hold, _⟩ := requirement_step_iff.mp route
   rw [point]
   refine ⟨plan, earlier, later, p, w, q, split, steps, path, edge, hold,
     fun u mem => ⟨?_, done u mem⟩⟩

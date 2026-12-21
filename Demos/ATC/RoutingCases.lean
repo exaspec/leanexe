@@ -81,9 +81,10 @@ def labelled : Graph := { graph with segments := ⟨holdA, northA, none⟩ :: gr
 /-- In `labelled`, a taxi step and a crossing step from the hold at A to the vertex north of it are
 both accepted, and only the crossing step yields a requirement. -/
 theorem labelled_edges :
-    Route airport labelled ramp [.taxi holdA, .taxi northA] northA [] ∧
+    labelled.airport = airport.name ∧
+      Route airport labelled ramp [.taxi holdA, .taxi northA] northA [] ∧
       Route airport labelled ramp [.taxi holdA, .cross northA crossA] northA [⟨holdA, crossA⟩] := by
-  refine ⟨(validate_iff.mp ?_).2, (validate_iff.mp ?_).2⟩ <;> decide +kernel
+  refine ⟨rfl, (validate_iff.mp ?_).2, (validate_iff.mp ?_).2⟩ <;> decide +kernel
 
 /-- Runway 1 of airport 8 has the strip's runway key.  The graph and the table below list it at A,
 so that only the airport of the point distinguishes it. -/

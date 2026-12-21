@@ -62,8 +62,9 @@ structure Segment where
 /-- The labelled graph of the airport named `airport`.  Its vertices are the endpoints of its
 segments.  A segment is identified by its endpoints and its `crosses` label, so the data identify a
 plain segment and a crossing segment with the same endpoints as distinct edges, and a proposed step
-names the one it follows.  When the graph has both, the validator accepts a step along either, and
-only the crossing step yields a requirement.  The validator cannot tell which edge the aircraft will
+names the one it follows.  When the graph has both, a taxi step along the plain edge is accepted,
+a crossing step along the other is accepted when it passes the checks of a crossing, and only the
+crossing step yields a requirement.  The validator cannot tell which edge the aircraft will
 take, so selecting the correct physical edge requires trusted input beyond the graph.  A pair
 `(v, r)` of `holds` marks `v` as a holding position for the physical runway `r`.  An accepted route
 describes the airport only when these lists do: the segments, with their directions and labels, are
@@ -114,11 +115,11 @@ structure Requirement where
   deriving DecidableEq, Repr
 
 /-- `Route a g v steps w reqs`: the steps lead from the vertex `v` of `g` to `w`, each along a
-segment of `g` in its direction.  With no steps, `w` is `v`.  A taxi step follows a segment that
-enters no runway.  A crossing step follows the segment that crosses at its point, leaves a vertex
-marked for the point's runway, and names an assignment of the table of `a` at a point of `a`.
-`reqs` has one requirement for each crossing step, in the order of the steps, whose hold is the
-vertex that the step leaves. -/
+segment of `g` in its direction.  With no steps, `w` is `v`.  A taxi step follows a segment labelled
+plain.  A crossing step follows the segment labelled with its point, leaves a vertex marked for the
+point's runway, and names an assignment of the table of `a` at a point of `a`.  `reqs` has one
+requirement for each crossing step, in the order of the steps, whose hold is the vertex that the
+step leaves. -/
 inductive Route (a : Airport) (g : Graph) :
     Vertex → List Step → Vertex → List Requirement → Prop
   | arrive {v : Vertex} : g.HasVertex v → Route a g v [] v []

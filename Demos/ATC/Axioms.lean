@@ -102,6 +102,7 @@ run_cmd do
 #print axioms Demos.ATC.Shared.represented_empty
 #print axioms Demos.ATC.Shared.represented_exists
 #print axioms Demos.ATC.Shared.Storage.empty_represents
+#print axioms Demos.ATC.Shared.Invocation.ofTable_bound
 #print axioms Demos.ATC.Shared.Invocation.selected
 #print axioms Demos.ATC.Shared.Storage.Represents.load
 #print axioms Demos.ATC.Shared.Storage.Represents.preserve

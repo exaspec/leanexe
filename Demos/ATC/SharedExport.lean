@@ -135,6 +135,17 @@ def Series (mod : Wasm.Module) : Prop :=
 theorem series : Series compiled.module :=
   fun env store c xs => calls_from env store c Storage.empty [] xs Storage.empty_represents
 
+/-- Any sequence of raw messages can use the same plan table. -/
+theorem Series.ofTable {mod : Wasm.Module} (checked : Series mod) (env : HostEnv Unit)
+    (store : Store Unit) (a : Airport) (plans : UInt64 → Fields) (small : a.name.key < 2 ^ 64)
+    (xs : List (UInt64 × Stream.Message)) :
+    Calls mod env store ⟨a, fun k => (plans k).plan⟩ Storage.empty []
+      (xs.map fun x => Invocation.ofTable a plans x.1 x.2) := by
+  apply checked
+  intro i mem
+  obtain ⟨x, _, rfl⟩ := List.mem_map.mp mem
+  exact Invocation.ofTable_bound a plans x.1 x.2 small
+
 def inventory : List (UInt8 × String × Nat) :=
   [(0, "alloc", 0), (0, "release", 1), (0, "shared", 22),
     (3, "allocCount", 2), (3, "freeCount", 3), (2, "memory", 0)]
@@ -159,5 +170,6 @@ theorem interface : Interface compiled.module := by
 #print axioms behavior
 #print axioms interface
 #print axioms series
+#print axioms Series.ofTable
 
 end Demos.ATC.Shared

@@ -24,6 +24,17 @@ def Invocation.request (i : Invocation) : Authority.Request UInt64 :=
 def Invocation.Bound (i : Invocation) (c : Authority.Setup UInt64) : Prop :=
   c.plan i.episode = i.plan.plan ∧ i.plan.Table c.field i.site i.active
 
+def Invocation.ofTable (a : Airport) (plans : UInt64 → Fields) (e : UInt64)
+    (msg : Stream.Message) : Invocation :=
+  ⟨a.name.key.toUInt64, if (plans e).plan.assignment ∈ a.active then 1 else 0, plans e, e, msg⟩
+
+theorem Invocation.ofTable_bound (a : Airport) (plans : UInt64 → Fields) (e : UInt64)
+    (msg : Stream.Message) (small : a.name.key < 2 ^ 64) :
+    (ofTable a plans e msg).Bound ⟨a, fun k => (plans k).plan⟩ := by
+  refine ⟨rfl, ?_, ?_⟩
+  · simp [ofTable, Nat.toUInt64, UInt64.toNat_ofNat_of_lt' small]
+  · by_cases mem : (plans e).plan.assignment ∈ a.active <;> simp [ofTable, mem]
+
 def hostRunway (p w : Fields) (op condition : UInt64) : Runway :=
   if op = 8 ∧ condition ≤ 1 then w.runway
   else if op = 10 ∨ op = 11 then w.departure.runway

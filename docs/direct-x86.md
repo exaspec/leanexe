@@ -258,6 +258,15 @@ saved address, [the exit rule](../x86/DirectX86/StaticExit.lean) reaches
 the Linux exit instruction with the saved process status for return
 code 256, zero for success, and 126 for other faults.
 
+[The loader check](../x86/DirectX86/StaticLoader.lean) evaluates
+Rattle's ELF parser on the same file.  For any valid process ID and
+loader random bits, `StaticSum.startup` gives the initial thread,
+entry registers, segment mappings, and stack words on Rattle's Zen 4
+model.  The command line contains only `sum-static`, and the environment
+is empty.  With an 8 MiB stack limit the loader guarantees 126,686 bytes
+below the initial RSP.  The guest proof still assumes a mapping for
+the full 1 MiB budget plus 24 bytes for startup and the return address.
+
 The [dispatcher proof](../x86/DirectX86/StaticDispatch.lean) follows
 the fixed host instructions through argument and memory checks, each
 syscall attempt, and the return to the guest.  The

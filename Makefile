@@ -1839,8 +1839,8 @@ x86-commands:
 # These modules read the artifact files at elaboration, so always recheck.
 .PHONY: x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs
 x86-sum-proof: x86-sum-static
-x86-sum-proof: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth DirectX86.CycleRun DirectX86.StaticRules DirectX86.LinkedBodies Demos.RunningSum.Correct
-x86-sum-proof: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile StaticProgram
+x86-sum-proof: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth DirectX86.CycleRun DirectX86.ElfHost DirectX86.StaticRules DirectX86.LinkedBodies Demos.RunningSum.Correct
+x86-sum-proof: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile StaticLoader StaticProgram
 x86-copy-proof: x86-copy
 x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllMessage
 x86-copy-proof: X86_FILE_PROOFS := CopyFile
@@ -1848,8 +1848,8 @@ x86-sumfp-proof: x86-sumfp
 x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Correct
 x86-sumfp-proof: X86_FILE_PROOFS := SumFpFile
 x86-command-proofs: x86-commands
-x86-command-proofs: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth DirectX86.CycleRun DirectX86.StaticRules DirectX86.LinkedBodies Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
-x86-command-proofs: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile StaticProgram SumFpFile CopyFile
+x86-command-proofs: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticDepth DirectX86.CycleRun DirectX86.ElfHost DirectX86.StaticRules DirectX86.LinkedBodies Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
+x86-command-proofs: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile StaticLoader StaticProgram SumFpFile CopyFile
 x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
 	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof DirectX86.ObjectFile DirectX86.ImportProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
 	set -e; for mod in $(X86_FILE_PROOFS); do \

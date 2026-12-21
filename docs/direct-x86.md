@@ -2129,16 +2129,20 @@ active data, signatures, imports, exports, alignment, symbols and section
 headers. It also checks the resulting text and descriptor against the
 linked symbols.
 
-Two obligations remain for the three commands.
+For the integer sum, [the image proof](../x86/DirectX86/SumImage.lean)
+also checks the compiler's output against all 96,804 bytes of text and
+the 24 entry offsets.  `SumFile.exact_object` proves that ordinary
+`Object.compileObject` on the Wasm file returns the whole object on disk.
+The [state test](../x86/DirectX86/StateImage.lean) uses the same proof.
+Both use [equivalence of the two text representations](../x86/DirectX86/PackedLink.lean)
+and [a separate kernel check per definition](../x86/DirectX86/PackedPass.lean).
+The kernel checks each distinct instruction encoding and the positions
+of all occurrences in the [decoder walk](../x86/DirectX86/InstructionRows.lean).
 
-1. `files.compile_of_image` gives exact `compileObject` equality **if**
-   code generation produces the recovered text and entry offsets.
-   Reconstruction alone cannot detect an arbitrary error in a function
-   body when that body is used as an input to reconstruction.
-2. To derive the native stream and exit behavior one needs an execution
-   proof of the general Wasm translation, the call frames and the C
-   host. The Wasm theorems in the table and the dispatch proofs stop
-   on opposite sides of that gap.
+For the floating-point sum and copy command, `files.compile_of_image`
+requires equality of the generated text and entry offsets.  Native stream
+and exit behavior for all three commands still requires execution proofs
+for the guest and the linked host.
 
 ## Checks
 
@@ -2181,6 +2185,7 @@ are also available.
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |
+| `x86-state-proof` | Regeneration, exact ordinary compilation of the state object, linked payloads, and axiom audit |
 | `x86-modules` | 2,033 comparisons with Lean across eight modules, 9,216 with Node’s Wasm engine across six of them, and array tests in a ninth module |
 | `x86-module-proofs` | Recompilation of four named exports, linked function and body bytes, all-input register semantics and axiom audit |
 | `x86-wasi-check` | Six LeanExe commands plus bounds, signature, descriptor and path checks |

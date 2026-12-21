@@ -1771,6 +1771,14 @@ x86-state:
 	$(X86_CC) x86/native.c x86/state.c build/x86/state.o -o build/x86/state
 	build/x86/state
 
+.PHONY: x86-state-proof
+x86-state-proof: x86-state
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ImageProof DirectX86.PackedImage LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateObject.olean x86/DirectX86/StateObject.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateImage.olean x86/DirectX86/StateImage.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.StateImage
+
 .PHONY: x86-modules
 X86_GENERAL := build/x86/general
 x86-modules:
@@ -1821,8 +1829,8 @@ x86-commands:
 # These modules read the artifact files at elaboration, so always recheck.
 .PHONY: x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs
 x86-sum-proof: x86-sum
-x86-sum-proof: X86_PROOF_DEPS := Demos.RunningSum.Correct
-x86-sum-proof: X86_FILE_PROOFS := SumFile
+x86-sum-proof: X86_PROOF_DEPS := DirectX86.PackedImage Demos.RunningSum.Correct
+x86-sum-proof: X86_FILE_PROOFS := SumObject SumImage SumFile
 x86-copy-proof: x86-copy
 x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllMessage
 x86-copy-proof: X86_FILE_PROOFS := CopyFile
@@ -1830,8 +1838,8 @@ x86-sumfp-proof: x86-sumfp
 x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Correct
 x86-sumfp-proof: X86_FILE_PROOFS := SumFpFile
 x86-command-proofs: x86-commands
-x86-command-proofs: X86_PROOF_DEPS := Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
-x86-command-proofs: X86_FILE_PROOFS := SumFile SumFpFile CopyFile
+x86-command-proofs: X86_PROOF_DEPS := DirectX86.PackedImage Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
+x86-command-proofs: X86_FILE_PROOFS := SumObject SumImage SumFile SumFpFile CopyFile
 x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
 	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof DirectX86.ObjectFile DirectX86.ImportProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
 	set -e; for mod in $(X86_FILE_PROOFS); do \
@@ -1957,7 +1965,7 @@ x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
 .PHONY: x86-check
 x86-check:
 	$(MAKE) x86-rattle
-	$(MAKE) x86-object x86-scalars x86-state x86-wasi-check -j1
+	$(MAKE) x86-object x86-scalars x86-state-proof x86-wasi-check -j1
 	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
 	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-reset-sum-proof x86-mixed-sum-proof x86-max-plus-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
 	$(MAKE) x86-functions

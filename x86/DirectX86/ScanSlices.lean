@@ -16,7 +16,7 @@ def acceptSlice : Parser Instr → List UInt8 → Bool
   | .next k, b :: bs => acceptSlice (k b.toBitVec) bs
   | _, _ => false
 
-private theorem acceptSlice_sound {code : ByteArray} {parser : Parser Instr}
+theorem acceptSlice_sound {code : ByteArray} {parser : Parser Instr}
     {xs tail : List UInt8} {pos : Nat}
     (ok : acceptSlice parser xs = true) (bytes : code.data.toList.drop pos = xs ++ tail) :
     scanOne parser code pos = some (pos+xs.length) := by

@@ -1,6 +1,6 @@
 import Demos.RunningSum.Correct
 import DirectX86.CommandProof
-import DirectX86.ObjectFile
+import DirectX86.SumImage
 import LeanExe.Pipeline.FileBytes
 
 -- Point file_theorems at the existing encoding lemmas so the kernel
@@ -43,9 +43,6 @@ theorem wasm_stdout {World : Type} (host : Host World)
 
 #print axioms wasm_stdout
 
-def objectFile : Disk :=
-  ⟨file_nat% "build/x86/commands/sum.o", file_size% "build/x86/commands/sum.o"⟩
-
 def executable : Disk :=
   ⟨file_nat% "build/x86/commands/sum", file_size% "build/x86/commands/sum"⟩
 
@@ -59,6 +56,12 @@ theorem files : Artifacts (binary_file% "../../build/x86/commands/sum.wasm")
   artifacts input_file_decode linked (by decide +kernel)
 
 #print axioms files
+
+theorem exact_object : Native.Object.compileObject
+    (binary_file% "../../build/x86/commands/sum.wasm") = .ok objectFile.contents :=
+  (files.compile_iff (by decide +kernel)).mpr ⟨image_entries, image_entries_eq, image⟩
+
+#print axioms exact_object
 
 theorem wired : Command.Wired Demos.RunningSum.module objectFile executable
     startIndex :=

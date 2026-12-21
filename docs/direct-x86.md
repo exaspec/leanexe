@@ -414,6 +414,15 @@ block height separately from the current operand stack.  An
 unconditional transfer ends the pass.  For a conditional transfer the
 rules identify both the code that jumps and the continuation.
 
+[The displacement proof](../x86/DirectX86/NearMatch.lean) gives a
+portable Rattle encoding for each linked direct jump, conditional
+branch, and call.  [The branch rule](../x86/DirectX86/BranchRun.lean)
+executes the result moves and the jump, including moves between
+overlapping slot ranges.  It takes the enclosing label's position and
+the mapped frame as premises.  The
+[conditional rule](../x86/DirectX86/BranchChoice.lean) reads the low
+32 bits of the condition.  Zero skips the moves and the jump.
+
 ### Which call proofs come with an object?
 
 [Object.compiled_contracts](../x86/DirectX86/Backend.lean) starts from

@@ -394,6 +394,28 @@ lake -R -K leanThreads=1 build Demos.ATC.ConvoyExport LeanExe.Pipeline.FileBytes
 make file-atcConvoy
 ```
 
+## Airport lighting intensity tables
+
+The normal settings in JO 7110.65BB tables 3-4-1 through 3-4-13 use visibility in thousandths of a statute mile and runway visual range in feet.  A table match tests an operating light at one observation.  The caller establishes whether the light must operate, supplies a physically available step, and identifies any applicable exception for the proposed setting.
+
+| Calls | Evidence |
+|---|---|
+| `three`, `slope`, `path` | Three-step identification, approach, or alignment lights, two- or three-step VASI with a distinct twilight period, and five-step PAPI |
+| `als` | Five-step approach lights, using the applicable runway’s RVR where available |
+| `rail`, `unstaffed` | Two-step MALS or ODALS with an optional single-step RAIL, and separate conditions for unstaffed part-time towers in darkness without duplicate controls |
+| `high`, `medium` | Runway light levels, including the supplied RVR equivalence for table 8 and visibility for table 9 |
+| `taxi` | Equipment codes 1, 2, and 3 for one, three, and five steps respectively |
+| `exceptional` | A pilot request, a qualifying directive, or a controller’s judgment where permitted for the table.  Nighttime ALS steps 4 and 5 require the pilot’s request. |
+
+A failure to match the ordinary row alone establishes no violation.  For example, table 1 gives a daytime setting through five miles and a setting on request.  The caller distinguishes an unlisted condition from an observed mismatch, checks any exception, and reports missing evidence.
+
+The [predicates](IntensitySpec.lean) and [word proofs](IntensityProof.lean) use the argument order in the [call proofs](IntensityExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](IntensityFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.IntensityExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcIntensity
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

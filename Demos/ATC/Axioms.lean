@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.IntensityProof
 public import Demos.ATC.ConvoyCases
 public import Demos.ATC.ConvoyCalls
 public import Demos.ATC.LightingProof
@@ -406,3 +407,13 @@ run_cmd do
 #print axioms Demos.ATC.Convoy.Words.roster_spec
 #print axioms Demos.ATC.Convoy.Words.free_sound
 #print axioms Demos.ATC.Convoy.Words.allowed_sound
+#print axioms Demos.ATC.Intensity.three_exact
+#print axioms Demos.ATC.Intensity.slope_exact
+#print axioms Demos.ATC.Intensity.path_exact
+#print axioms Demos.ATC.Intensity.als_exact
+#print axioms Demos.ATC.Intensity.rail_exact
+#print axioms Demos.ATC.Intensity.unstaffed_exact
+#print axioms Demos.ATC.Intensity.high_exact
+#print axioms Demos.ATC.Intensity.medium_exact
+#print axioms Demos.ATC.Intensity.taxi_exact
+#print axioms Demos.ATC.Intensity.exceptional_exact

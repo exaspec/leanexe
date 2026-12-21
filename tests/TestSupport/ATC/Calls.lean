@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Intensity
 import Demos.ATC.ConvoyWords
 import Demos.ATC.Lighting
 import Demos.ATC.Display
@@ -320,6 +321,16 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Convoy", "tally" => Apply.run Convoy.Words.tally
   | "Convoy", "verdict" => Apply.run Convoy.Words.verdict
   | "Convoy", "details" => Apply.run Convoy.Words.details
+  | "Intensity", "three" => Apply.run Intensity.three
+  | "Intensity", "slope" => Apply.run Intensity.slope
+  | "Intensity", "path" => Apply.run Intensity.path
+  | "Intensity", "als" => Apply.run Intensity.als
+  | "Intensity", "rail" => Apply.run Intensity.rail
+  | "Intensity", "unstaffed" => Apply.run Intensity.unstaffed
+  | "Intensity", "high" => Apply.run Intensity.high
+  | "Intensity", "medium" => Apply.run Intensity.medium
+  | "Intensity", "taxi" => Apply.run Intensity.taxi
+  | "Intensity", "exceptional" => Apply.run Intensity.exceptional
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

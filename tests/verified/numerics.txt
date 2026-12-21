@@ -269,3 +269,4 @@ atcConvoy:Demos.ATC.ConvoyVerified:Demos/ATC/ConvoyFile.lean
 atcIntensity:Demos.ATC.IntensityVerified:Demos/ATC/IntensityFile.lean
 atcStatusLights:Demos.ATC.StatusLightsVerified:Demos/ATC/StatusLightsFile.lean
 atcService:Demos.ATC.ServiceVerified:Demos/ATC/ServiceFile.lean
+atcInstruction:Demos.ATC.InstructionVerified:Demos/ATC/InstructionFile.lean

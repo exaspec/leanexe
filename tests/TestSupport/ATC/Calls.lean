@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Instruction
 import Demos.ATC.Service
 import Demos.ATC.StatusLights
 import Demos.ATC.Intensity
@@ -354,6 +355,28 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Service", "outside" => Apply.run Service.outside
   | "Service", "ash" => Apply.run Service.ash
   | "Service", "tarmac" => Apply.run Service.tarmac
+  | "Instruction", "authority" => Apply.run Instruction.authority
+  | "Instruction", "completion" => Apply.run Instruction.completion
+  | "Instruction", "frequency" => Apply.run Instruction.frequency
+  | "Instruction", "activation" => Apply.run Instruction.activation
+  | "Instruction", "exchange" => Apply.run Instruction.exchange
+  | "Instruction", "method" => Apply.run Instruction.method
+  | "Instruction", "follow" => Apply.run Instruction.follow
+  | "Instruction", "condition" => Apply.run Instruction.condition
+  | "Instruction", "checks" => Apply.run Instruction.checks
+  | "Instruction", "prefixType" => Apply.run Instruction.prefixType
+  | "Instruction", "lengthDue" => Apply.run Instruction.lengthDue
+  | "Instruction", "distance" => Apply.run Instruction.distance
+  | "Instruction", "fullLength" => Apply.run Instruction.fullLength
+  | "Instruction", "route" => Apply.run Instruction.route
+  | "Instruction", "limit" => Apply.run Instruction.limit
+  | "Instruction", "afterCrossing" => Apply.run Instruction.afterCrossing
+  | "Instruction", "progressive" => Apply.run Instruction.progressive
+  | "Instruction", "urgency" => Apply.run Instruction.urgency
+  | "Instruction", "approachHold" => Apply.run Instruction.approachHold
+  | "Instruction", "power" => Apply.run Instruction.power
+  | "Instruction", "wash" => Apply.run Instruction.wash
+  | "Instruction", "proximity" => Apply.run Instruction.proximity
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

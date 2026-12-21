@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.InstructionProof
 public import Demos.ATC.ServiceProof
 public import Demos.ATC.StatusLightsProof
 public import Demos.ATC.IntensityProof
@@ -444,3 +445,25 @@ run_cmd do
 #print axioms Demos.ATC.Service.outside_exact
 #print axioms Demos.ATC.Service.ash_exact
 #print axioms Demos.ATC.Service.tarmac_exact
+#print axioms Demos.ATC.Instruction.authority_exact
+#print axioms Demos.ATC.Instruction.completion_exact
+#print axioms Demos.ATC.Instruction.frequency_exact
+#print axioms Demos.ATC.Instruction.activation_exact
+#print axioms Demos.ATC.Instruction.exchange_exact
+#print axioms Demos.ATC.Instruction.method_exact
+#print axioms Demos.ATC.Instruction.follow_exact
+#print axioms Demos.ATC.Instruction.condition_exact
+#print axioms Demos.ATC.Instruction.checks_exact
+#print axioms Demos.ATC.Instruction.prefixType_exact
+#print axioms Demos.ATC.Instruction.lengthDue_exact
+#print axioms Demos.ATC.Instruction.distance_exact
+#print axioms Demos.ATC.Instruction.fullLength_exact
+#print axioms Demos.ATC.Instruction.route_exact
+#print axioms Demos.ATC.Instruction.limit_exact
+#print axioms Demos.ATC.Instruction.afterCrossing_exact
+#print axioms Demos.ATC.Instruction.progressive_exact
+#print axioms Demos.ATC.Instruction.urgency_exact
+#print axioms Demos.ATC.Instruction.approachHold_exact
+#print axioms Demos.ATC.Instruction.power_exact
+#print axioms Demos.ATC.Instruction.wash_exact
+#print axioms Demos.ATC.Instruction.proximity_exact

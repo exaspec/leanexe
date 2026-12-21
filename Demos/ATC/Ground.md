@@ -451,6 +451,27 @@ lake -R -K leanThreads=1 build Demos.ATC.ServiceExport LeanExe.Pipeline.FileByte
 make file-atcService
 ```
 
+## Ground movement instructions
+
+The tests apply to civil ground movements without waivers under JO 7110.65BB §§3-1-3, 3-1-4, and 3-7-1 through 3-7-4.  The caller identifies the addressed movement and phase, interprets the transmission, and supplies the time and applicability of approvals and directives.  The [route checker](TaxiRule.lean) handles visit order and multiple runway crossings.
+
+| Calls | Inputs |
+|---|---|
+| `authority`, `completion`, `frequency`, `activation`, `exchange` | Local and ground coordination.  Exchange media are verbal, flight progress strip, other writing, and automation, numbered 1 through 4. |
+| `method`, `follow`, `condition`, `checks`, `prefixType` | Specific instruction, follow conditions, dependence on other traffic, and positive control.  Prefixes 1 through 5 are taxi, proceed, hold, cleared, and proceed as requested. |
+| `lengthDue`, `distance`, `fullLength` | The measured distance in feet from the intersection to the runway end, rounded down to a multiple of 50, and the rules for shortened runways |
+| `route`, `limit`, `afterCrossing`, `progressive`, `urgency`, `approachHold` | Runway assignment, extent of route, crossing point, continuing directions, and required instructions |
+| `power`, `wash`, `proximity` | Excess power, helicopter proximity, and a hold instruction clear of a runway |
+
+The `lengthDue` predicate treats an applicable military directive as an exception to the routine announcement for a military aircraft.  Where a pilot also requests the distance, this predicate retains the request.  A caller without evidence on the scope of an exception should withhold judgment on an omitted announcement.
+
+The [predicates](InstructionSpec.lean) and [word proofs](InstructionProof.lean) use the argument order in the [call proofs](InstructionExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](InstructionFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.InstructionExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcInstruction
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

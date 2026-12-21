@@ -11,22 +11,22 @@ set_option maxRecDepth 12000
 
 open X86.Demo Execution
 
-variable {X : Setting} {sys : System} {output : List Byte} {status : Bits 32}
+variable {X : Setting} {sys : System} {observe : Log → Prop} {status : Bits 32}
     {x : Machine} {u : UserRegs} {v : View interface State} {r : Regs}
 open LeanExe.Wasi
 
 variable {ptr ip flags result : U64} {op : Operation}
     {Q : UserRegs → View interface State → Prop}
 
-theorem ContinuesAt.returned (next : ContinuesAt X sys output status Q)
+theorem ContinuesAt.returned (next : ContinuesAt X sys observe status Q)
     (plain : Plain u) (idle : Ready v.kernel 0)
     (regs : agrees { (x.a.set .rcx ip).set .r11 flags with rip := ip } x.f u)
     (finish : ∀ rcx r11 f, f.df = x.a.flags.df →
-      Starts X sys output status ⟨clobber x.a ip result rcx r11 f,v,x.f⟩) :
+      Starts X sys observe status ⟨clobber x.a ip result rcx r11 f,v,x.f⟩) :
     Linux.Resumed Q (Linux.returned u result) v := by
   intro junk
   refine next _ _ {plain with} idle ?_
-  change Starts X sys output status ⟨(intRegs u).set .rax result,v,simd u⟩
+  change Starts X sys observe status ⟨(intRegs u).set .rax result,v,simd u⟩
   rw [regs.1,regs.2]
   exact finish _ _ _ rfl
 
@@ -47,9 +47,9 @@ theorem write_log {out : Output} {bs : LeanExe.Bytes} (a : Answer (.write out bs
 theorem Starts.transfer (issue : Entered X op ptr ip x)
     (finish : ∀ rcx r11 f, f.df = x.a.flags.df →
       let a := sys.answer x.v.trace op
-      Starts X sys output status ⟨clobber x.a ip a.result rcx r11 f,
+      Starts X sys observe status ⟨clobber x.a ip a.result rcx r11 f,
         serviced x.v ptr op a.result a.input 0,x.f⟩) :
-    Starts X sys output status x := by
+    Starts X sys observe status x := by
   refine Starts.kernel issue.cycle ?_
   intro Q next r z flags p args plain regs
   have low : ptr.toNat ≤ taskSize := Nat.le_trans (Nat.le_add_right ..) issue.low

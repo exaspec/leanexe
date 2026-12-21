@@ -351,8 +351,20 @@ preserve it.  [The scheduler proof](../x86/DirectX86/FairPlan.lean)
 uses Rattle's adequacy theorem to derive `X86.User.Total`.  All reachable
 states stay within the model.  Each terminal state has the specified
 standard output and exit status, and every fair run terminates.
-[The existence proof](../x86/DirectX86/FairRun.lean) also gives a fair
-run reaching such a state.
+[The run proof](../x86/DirectX86/RunTrace.lean) gives a fair run
+through any reachable state and a terminal visit at or after that
+state.
+
+[The source result](../x86/DirectX86/StaticRun.lean) fixes a single
+log of requests and replies for every sufficient Talos fuel value.
+[The machine proof](../x86/DirectX86/IoTrace.lean) keeps each request
+with its reply, including any interrupted attempts at the syscall
+boundary.  In the signal-free Linux model, every terminal trace equals
+the source log.  [At every reachable state](../x86/DirectX86/FairRun.lean)
+the trace is a prefix of that log.  The returned read bytes form a
+prefix of stdin, and the bytes written on descriptor 1 form a prefix
+of the specified output.  These prefix results also hold on unfair
+runs.
 
 To build a single command from a Wasm file, use `x86-wasi`.
 

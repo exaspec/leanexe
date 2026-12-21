@@ -66,16 +66,16 @@ theorem log_eq {log w : Log} (r : (streams sys).Reachable log w) : w = log := by
     | sample h => exact h.trans (congrArg (· ++ [_]) ih)
     | act h => exact False.elim h
 
-def outcome (output : List Byte) (status : Bits 32) : TraceSpec interface :=
-  ⟨fun _ => True,fun log rc => Linux.output 1 log = output ∧ rc = .exited (status.slice 0 8),False⟩
+def outcome (observe : Log → Prop) (status : Bits 32) : TraceSpec interface :=
+  ⟨fun _ => True,fun log rc => observe log ∧ rc = .exited (status.slice 0 8),False⟩
 
-variable {output : List Byte} {status : Bits 32}
+variable {observe : Log → Prop} {status : Bits 32}
 
 theorem exchange {q : Linux.Request} {a : q.Reply} {fits : q.Reply → Prop}
     {P : q.Reply → View interface State → Prop}
     (answer : reply sys v.trace q = some a) (good : fits a)
     (next : P a (v.answered 0 q a)) :
-    Exchange (streams sys) (outcome output status) 0 q fits v P where
+    Exchange (streams sys) (outcome observe status) 0 q fits v P where
   asked := trivial
   due _ reachable := by
     rw [log_eq reachable]

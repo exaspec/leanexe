@@ -32,15 +32,12 @@ structure Reliable (sys : System) (input : List UInt8) (rank : Log → Nat) : Pr
 
 variable {sys : System} {input : List UInt8} {rank : Log → Nat}
 
-theorem read_extends (f : Files) (a : Answer (.read 4096))
-    (prefixEq : a.input = (remaining input f.log).take a.input.length) :
-    remaining input f.log = a.input ++ remaining input (f.extend a).log := by
-  have drop : remaining input (f.extend a).log = (remaining input f.log).drop a.input.length := by
-    rw [Files.extend, remaining, remaining, inputs_append, List.length_append, taken, raw_length,
-      List.drop_drop]
-  rw [drop]
+theorem read_extends {cap : UInt64} (log : Log) (a : Answer (.read cap))
+    (prefixEq : a.input = (remaining input log).take a.input.length) :
+    remaining input log = a.input ++ remaining input (log ++ a.log) := by
+  rw [remaining, remaining, inputs_append, List.length_append, taken, raw_length, ← List.drop_drop]
   exact (List.take_append_drop a.input.length _).symm.trans
-    (congrArg (· ++ (remaining input f.log).drop a.input.length) prefixEq.symm)
+    (congrArg (· ++ (remaining input log).drop a.input.length) prefixEq.symm)
 
 theorem Reliable.stream (h : Reliable sys input rank) :
     StreamHost sys.streams (represents input rank) := by
@@ -65,7 +62,8 @@ theorem Reliable.stream (h : Reliable sys input rank) :
       rfl, ?_, ?_, ?_⟩
     · change (remaining input f.log).map UInt8.toUInt64 =
         byteWords (bytesOfList a.input) ++ (remaining input (f.extend a).log).map UInt8.toUInt64
-      rw [read_extends f a same]
+      rw [read_extends f.log a same]
+      unfold Files.extend
       simp [byteWords, bytesOfList]
     · intro empty
       rw [bytesOfList_size] at empty

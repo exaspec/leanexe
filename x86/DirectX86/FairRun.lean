@@ -2,7 +2,8 @@ module
 
 public import DirectX86.FairTransfer
 public import DirectX86.KernelBoot
-public import X86User.Proofs.Fair
+public import DirectX86.RunTrace
+public import DirectX86.IoTrace
 
 @[expose] public section
 
@@ -13,7 +14,7 @@ set_option maxRecDepth 12000
 
 open X86.Demo Execution
 
-variable {X : Setting} {sys : System} {output : List Byte} {status : Bits 32}
+variable {X : Setting} {sys : System} {observe : Log → Prop} {status : Bits 32}
     {x : Machine} {u : UserRegs} {v : View interface State} {r : Regs}
 
 def Uncut (sys : System) := ∀ log op, (sys.answer log op).retries = 0
@@ -26,9 +27,9 @@ theorem first {log op ptr phase r bs n}
   · exact ⟨rfl,rfl,rfl⟩
   · cases same
 
-theorem Starts.of_execution {phase : Phase} (run : Executes X sys output status phase x)
+theorem Starts.of_execution {phase : Phase} (run : Executes X sys observe status phase x)
     (direct : Uncut sys) (plain : phase = .user) :
-    Starts X sys output status x := by
+    Starts X sys observe status x := by
   induction run with
   | exit bytes call => exact .exit bytes call
   | step cycle _ ih => exact .compute cycle fun y p => ih y p plain
@@ -43,27 +44,35 @@ abbrev booted (s : UserMachine interface State) : Closed interface State Log :=
   ⟨s,[],[]⟩
 
 def ReachedExit (X : Setting) (sys : System) (s : UserMachine interface State)
-    (output : List Byte) (status : Bits 32) : Prop :=
+    (observe : Log → Prop) (status : Bits 32) : Prop :=
   ∃ r : Run x86Isa X.config X.scope.linux (streams sys) (booted s),
-    r.Fair ∧ ∃ n, Linux.output 1 (r.state n).trace = output ∧
+    r.Fair ∧ ∃ n, observe (r.state n).trace ∧
       (r.state n).status = some (.exited (status.slice 0 8))
 
 theorem reaches_exit {s : UserMachine interface State}
     (h : Total x86Isa X.config X.scope.linux (streams sys) (booted s)
-      fun _ => (outcome output status).post) :
-    ReachedExit X sys s output status := by
-  obtain ⟨run,fair,_⟩ := fairRunExists _ _ _ _ _ _ _ _ _ h.1.1 .start
-  obtain ⟨n,finished⟩ := h.2 run fair
-  have reached : Reachable x86Isa X.config X.scope.linux (streams sys) (booted s)
-      (run.state n) := by
-    clear finished
-    induction n with
-    | zero => rw [run.first]; exact .start
-    | succ k ih => exact .step ih (run.step k)
-  obtain ⟨rc,done⟩ := Option.isSome_iff_exists.mp finished
-  have post := h.1.2 _ _ reached done
+      fun _ => (outcome observe status).post) :
+    ReachedExit X sys s observe status := by
+  obtain ⟨run,fair,_,n,_,_,_,_,done,post⟩ := RunTrace.complete h .start
   exact ⟨run,fair,n,post.1,done.trans (congrArg some post.2)⟩
 
+def Prefixes (X : Setting) (sys : System) (s : UserMachine interface State)
+    (expected : Log) (input : List UInt8) (values : List Int) :=
+  ∀ t, Reachable x86Isa X.config X.scope.linux (streams sys) (booted s) t →
+    t.trace <+: expected ∧ inputs t.trace <+: raw input ∧ Linux.output 1 t.trace <+: stdout values
+
+theorem prefixes {s : UserMachine interface State} {input : List UInt8} {values : List Int}
+    {schedule : Schedule} {expected : Log}
+    (h : Total x86Isa X.config X.scope.linux (streams (schedule.system input)) (booted s)
+      fun _ => (outcome (fun log => History (schedule.system input) log ∧ Printed expected values log)
+        status).post) :
+    Prefixes X (schedule.system input) s expected input values := by
+  intro t seen
+  obtain ⟨_,_,_,_,_,_,_,pre,_,⟨past,eq,writes⟩,_⟩ := RunTrace.complete h seen
+  rw [← eq, ← writes]
+  exact ⟨pre,(inputs_prefix pre).trans ⟨_,past.reads⟩,RunTrace.output pre⟩
+
+#print axioms prefixes
 #print axioms Starts.of_execution
 #print axioms reaches_exit
 

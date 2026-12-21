@@ -12,7 +12,7 @@ set_option maxRecDepth 12000
 open LeanExe.Wasi Execution
 
 variable {sys : System} {v : View interface State} {cap : UInt64}
-    {output : List Byte} {status : Bits 32} {ptr : U64} {out : Output} {bs : LeanExe.Bytes}
+    {observe : Log → Prop} {status : Bits 32} {ptr : U64} {out : Output} {bs : LeanExe.Bytes}
 
 theorem receive_limit (a : Answer (.read cap)) : (raw a.input).length ≤ cap.toNat := by
   rw [raw_length]
@@ -34,7 +34,7 @@ theorem receive_fit (a : Answer (.read cap)) :
   · exact read_fits (by simpa [moved,neg] using len) le
 
 theorem read_answer :
-    Exchange (streams sys) (outcome output status) 0 (readRequest cap.toBitVec)
+    Exchange (streams sys) (outcome observe status) 0 (readRequest cap.toBitVec)
       (fun a => wellFormedReply anyResult (readArgs ptr cap.toBitVec) a = true) v
       (fun a _ => a = readReply sys v.trace cap) :=
   exchange (a := readReply sys v.trace cap) (by
@@ -52,7 +52,7 @@ theorem sent_fit (a : Answer (.write out bs)) :
   · exact .inr (by simpa [moved,neg,Operation.requested] using a.bound)
 
 theorem write_answer (fit : bs.data.size < 2^64) :
-    Exchange (streams sys) (outcome output status) 0 (sent out bs)
+    Exchange (streams sys) (outcome observe status) 0 (sent out bs)
       (Sent (raw bs.data.data.toList).length) v
       (fun a w => a = writeReply sys v.trace out bs ∧ w = v.answered 0 (sent out bs) a) := by
   refine exchange (a := writeReply sys v.trace out bs) ?_ (sent_fit _) ⟨rfl,rfl⟩

@@ -11,26 +11,26 @@ set_option maxRecDepth 12000
 
 open X86.Demo Execution
 
-variable {X : Setting} {sys : System} {output : List Byte} {status : Bits 32}
+variable {X : Setting} {sys : System} {observe : Log → Prop} {status : Bits 32}
     {x : Machine} {u : UserRegs} {v : View interface State} {r : Regs}
 variable {σ : Type} {p : Spec interface State σ} {a : σ} {b : Bool} {ready post : Machine → Prop}
 
 theorem later (h : p.After a false u v) : p.After a b u v :=
   .inl (h.resolve_right fun e => Bool.noConfusion e.1)
 
-theorem Starts.advance (h : Starts X sys output status (observed u v))
-    (next : ∀ d, Finishes X sys output status d → ∀ u v, Holds d u v → p.After a false u v)
+theorem Starts.advance (h : Starts X sys observe status (observed u v))
+    (next : ∀ d, Finishes X sys observe status d → ∀ u v, Holds d u v → p.After a false u v)
     (plain : Plain u) (ok : Ready v.kernel 0) : p.After a b u v := by
   obtain ⟨_,here,path⟩ := h
   exact later (next _ path _ _ ⟨plain,ok,here,nofun⟩)
 
 theorem Starts.compute (run : UserCycle X x post)
-    (rest : ∀ y, post y → Starts X sys output status y) :
-    Starts X sys output status x := by
+    (rest : ∀ y, post y → Starts X sys observe status y) :
+    Starts X sys observe status x := by
   obtain ⟨I,now,cycle⟩ := run
   have step (rf : Bool)
-      (progress : rf = false → Finishes X sys output status ⟨I,true⟩) :
-      Finishes X sys output status ⟨I,rf⟩ := by
+      (progress : rf = false → Finishes X sys observe status ⟨I,true⟩) :
+      Finishes X sys observe status ⟨I,rf⟩ := by
     apply Finishes.build
     intro σ p a same next r v j h o
     have inspect := cycle (observed r.user v) h.state j r o ⟨rfl,rfl⟩

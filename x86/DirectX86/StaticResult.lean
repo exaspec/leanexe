@@ -20,8 +20,11 @@ variable {sys : System} {X : Setting} {im : Native.Image} {top : Nat} {x y : Mac
 
 def stdout (values : List Int) := raw ((prefixTotals 0 values).flatMap integerEncoding)
 
-def Finished (X : Setting) (values : List Int) (status : UInt64) (x : Machine) :=
-  Linux.output 1 x.v.trace = stdout values ∧ Exits X status.toUInt32.toBitVec x.a x.v
+def Printed (expected : Log) (values : List Int) (log : Log) :=
+  log = expected ∧ Linux.output 1 log = stdout values
+
+def Finished (X : Setting) (expected : Log) (values : List Int) (status : UInt64) (x : Machine) :=
+  Printed expected values x.v.trace ∧ Exits X status.toUInt32.toBitVec x.a x.v
 
 theorem bytes_output {log : Log} (words : outputWords log = cumulativeOutput values) :
     Linux.output 1 log = stdout values := by
@@ -37,13 +40,14 @@ theorem accepted {why : Wasm.SmallStep.TrapReason} {rc : UInt32}
   subst_vars
   rfl
 
-theorem toExit {a : Source Guest} {out : Wasm.SmallStep.ObservableOutcome}
+theorem toExit {expected : Log} {a : Source Guest} {out : Wasm.SmallStep.ObservableOutcome}
     (decoded : InputValues (input.map UInt8.toUInt64) values status)
     (resultEq : result a out = .Trap final exitTrap)
+    (trace : final.host.world.log = expected)
     (printed : stdoutWords final.host.events = cumulativeOutput values)
     (exited : final.host.world.exit = some status)
     (post : matchesResult sum im X (site top) (sys.host X) x a.config.store.wasm out y) :
-    Process X sys (Finished X values status) y := by
+    Process X sys (Finished X expected values status) y := by
   cases out with
   | done => cases resultEq
   | trapped why =>
@@ -62,7 +66,7 @@ theorem toExit {a : Source Guest} {out : Wasm.SmallStep.ObservableOutcome}
     refine Process.ofPath (finish (a := y.a) (rc := 256) (status := status.toUInt32.toBitVec)
       state.code ret.rip ret.status (fun _ => saved)) ?_
     rintro b v ⟨rfl, exit⟩
-    exact .done ⟨bytes_output (state.output.trans printed), exit⟩
+    exact .done ⟨⟨state.log.trans trace, bytes_output (state.output.trans printed)⟩, exit⟩
 
 #print axioms bytes_output
 #print axioms toExit

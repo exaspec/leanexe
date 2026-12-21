@@ -27,24 +27,24 @@ structure Entered (X : Setting) (op : Operation) (p next : U64) (x : Machine) : 
   fit : op.requested < 2^64
   buffer : BufferOK X x.v p.toNat op
 
-inductive Executes (X : Setting) (sys : System) (output : List Byte) (status : Bits 32) :
+inductive Executes (X : Setting) (sys : System) (observe : Log → Prop) (status : Bits 32) :
     Phase → Machine → Prop
-  | exit {x} : Linux.output 1 x.v.trace = output →
-      ToKernel X x (pc base 0x137) (ExitAt status) → Executes X sys output status .user x
+  | exit {x} : observe x.v.trace →
+      ToKernel X x (pc base 0x137) (ExitAt status) → Executes X sys observe status .user x
   | step {x mid phase} : UserCycle X x mid →
-      (∀ y, mid y → Executes X sys output status phase y) → Executes X sys output status phase x
+      (∀ y, mid y → Executes X sys observe status phase y) → Executes X sys observe status phase x
   | transfer {x phase op p next r bs} : Entered X op p next x →
       Scheduled sys x.v.trace op p phase r bs 0 →
-      (∀ rcx r11 f, f.df = x.a.flags.df → Executes X sys output status .user
+      (∀ rcx r11 f, f.df = x.a.flags.df → Executes X sys observe status .user
         ⟨clobber x.a next r rcx r11 f,serviced x.v p op r bs 0,x.f⟩) →
-      Executes X sys output status phase x
+      Executes X sys observe status phase x
   | interrupt {x phase op p next r bs n} : Entered X op p next x →
       Scheduled sys x.v.trace op p phase r bs (n+1) →
-      (∀ rcx r11 f, f.df = x.a.flags.df → Executes X sys output status (.retry op p r bs n)
+      (∀ rcx r11 f, f.df = x.a.flags.df → Executes X sys observe status (.retry op p r bs n)
         ⟨clobber x.a next (-4) rcx r11 f,noted x.v op.interrupted,x.f⟩) →
-      Executes X sys output status phase x
+      Executes X sys observe status phase x
 
-variable {X : Setting} {sys : System} {output : List Byte} {status : Bits 32}
+variable {X : Setting} {sys : System} {observe : Log → Prop} {status : Bits 32}
   {op : Operation} {ptr next r : U64} {bs : List UInt8} {n : Nat}
   {P : Machine → Prop} {x : Machine} {phase : Phase}
 
@@ -52,8 +52,8 @@ theorem Issue.entered (h : Issue X op ptr next x) : Entered X op ptr next x :=
   ⟨h.cycle,h.low,h.fit,h.access⟩
 
 theorem Executes.silent {xs} (run : Runs X silent P xs x)
-    (done : ∀ y, P y → Executes X sys output status phase y) :
-    Executes X sys output status phase x := by
+    (done : ∀ y, P y → Executes X sys observe status phase y) :
+    Executes X sys observe status phase x := by
   induction run with
   | done h => exact done _ h
   | compute step _ ih => exact .step step.cycle ih
@@ -61,8 +61,8 @@ theorem Executes.silent {xs} (run : Runs X silent P xs x)
 
 theorem Attempts.cycles (calls : Attempts X op ptr r bs P n x)
     (plan : Scheduled sys x.v.trace op ptr phase r bs n)
-    (done : ∀ y, P y → Executes X sys output status .user y) :
-    Executes X sys output status phase x := by
+    (done : ∀ y, P y → Executes X sys observe status .user y) :
+    Executes X sys observe status phase x := by
   induction calls generalizing phase with
   | final issue post =>
     exact .transfer issue.entered plan fun c l f df => done _ (post c l f df)
@@ -70,9 +70,9 @@ theorem Attempts.cycles (calls : Attempts X op ptr r bs P n x)
     refine .interrupt issue.entered plan fun c l f df => ?_
     exact .silent (interrupted c l f df) fun y hit => ih y hit .retry
 
-theorem Process.cycles {values code}
-    (run : Process X sys (Finished X values code) x) :
-    Executes X sys (stdout values) code.toUInt32.toBitVec .user x := by
+theorem Process.cycles {expected values code}
+    (run : Process X sys (Finished X expected values code) x) :
+    Executes X sys (Printed expected values) code.toUInt32.toBitVec .user x := by
   induction run with
   | done h => exact .exit h.1 (Exits.cycle h.2)
   | step step _ ih => exact .step step.cycle ih

@@ -24,6 +24,8 @@ public import DirectX86.StepSimulation
 public import DirectX86.SourceValid
 public import DirectX86.FrameTravel
 public import DirectX86.ChildStatus
+public import DirectX86.DirectLocals
+public import DirectX86.ShortResult
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
 public import DirectX86.FrameAdjust

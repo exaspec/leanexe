@@ -412,6 +412,14 @@ host callback that changes the address mapping.  Zero status resumes
 the caller with the results.  A nonzero status reaches the caller's
 refund instructions and propagates with the final store.
 
+[The unrolled entry](../x86/DirectX86/DirectLocals.lean) copies argument
+words and zeroes the declared locals.  [The short return](../x86/DirectX86/ShortResult.lean)
+handles zero or one result.  Starting from a typed operand stack, it
+puts the [full result word](../x86/DirectX86/ResultWords.lean) in the
+caller's vector, with a zero high half for a 32-bit result.  The host
+ABI leaves that half unspecified, so the caller normalizes narrow
+import results.
+
 [Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
 decoded instructions occupy exactly the slice starting at offset 64 of
 the returned object, up to the length of the generated code. Its layout

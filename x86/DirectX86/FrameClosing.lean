@@ -46,10 +46,11 @@ theorem Resident.funds (r : Resident F st ws y) :
   · rw [F.layout.address]; exact r.data.funds _ (.inl rfl)
   · rw [F.layout.address]; exact r.data.funds _ (.inr rfl)
 
-theorem InFrame.close {status : UInt32} (r : InFrame F st ws (stop-21) y)
+theorem InFrame.refunded {status : UInt32} (r : InFrame F st ws (stop-21) y)
     (result : (y.a.gpr.get .rax).setWidth 32 = status.toBitVec)
     (out : VectorAt X y.v s.vector vs) (fit : vs.length ≤ s.count) :
-    Reaches X (fun b w => Returned m im X s h x st status vs ⟨b,w,y.f⟩) 5 y.a y.v := by
+    Reaches X (fun b w => Returned m im X s h x st status vs ⟨b,w,y.f⟩ ∧
+      Writes X s.debit.contains y.v w) 5 y.a y.v := by
   obtain ⟨_,_,_,_,frame⟩ := F.proof
   have before := F.placed.before_instance
   have := F.layout.address
@@ -67,6 +68,7 @@ theorem InFrame.close {status : UInt32} (r : InFrame F st ws (stop-21) y)
   have refund := Writes.refund (f := F.layout) (X := X) r.1.backing.apart
   have changed : Writes X s.localByte y.v _ := refund.weaken fun _ e => .inr e
   have owned : Writes X (s.owned m) y.v _ := changed.weaken fun _ e => Site.owns_local e
+  refine ⟨?_,refund⟩
   refine ⟨rip.trans F.target,?_,?_,r.1.retained.restore regs,?_,?_,df.trans r.1.df,r.1.fp,
     changed.arguments F.placed out fit,?_,?_,owned.preserves F.stable F.clean r.1.world,
     r.1.backing.apart,owned.installed F.placed r.1.backing.code,?_,
@@ -87,6 +89,13 @@ theorem InFrame.close {status : UInt32} (r : InFrame F st ws (stop-21) y)
     obtain ⟨_,old⟩ := r.1.backing.stack j hi
     exact old.refresh refund.kernel
 
+theorem InFrame.close {status : UInt32} (r : InFrame F st ws (stop-21) y)
+    (result : (y.a.gpr.get .rax).setWidth 32 = status.toBitVec)
+    (out : VectorAt X y.v s.vector vs) (fit : vs.length ≤ s.count) :
+    Reaches X (fun b w => Returned m im X s h x st status vs ⟨b,w,y.f⟩) 5 y.a y.v := by
+  exact (r.refunded result out fit).mono fun _ _ hit => hit.1
+
+#print axioms InFrame.refunded
 #print axioms InFrame.close
 
 end LeanExe.X86.Execution

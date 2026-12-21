@@ -375,6 +375,16 @@ a reply, and the continuation must hold for every permitted reply.
 [The reduction to definitions](../x86/DirectX86/Defined.lean) leaves
 `DefinedCorrect` open for arbitrary emitted bodies.
 
+[The source theorem](../x86/DirectX86/SourceValid.lean) proves that
+each defined entry is safe in Talos and that every conclusive
+`Wasm.run` result has a finite small-step execution with that result.
+It assumes module validity, typed arguments, the initial store
+invariant, and a resolved host that accepts the initial host state.
+It covers the 61 scalar operations, memory access and growth, locals,
+globals, control, and recursive and imported calls.  At fuel exhaustion
+the proof gives a path at least as long as the fuel.  The proof of
+`DefinedCorrect` still needs the corresponding machine execution.
+
 The [source trace](../x86/DirectX86/SourceTrace.lean) records each
 entry charge and whether the compiler selected a register expression.
 A call inside that expression adds a zero charge.  The enclosing frame

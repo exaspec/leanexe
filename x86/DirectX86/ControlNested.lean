@@ -45,7 +45,7 @@ theorem invokeNestedPath {fn : Wasm.Function} {extra : Nat} {low : U64} {y : UIn
     rw [windowLength, stop, exitOffset]
     omega
   refine .more (h.admitted policy enough l.entry) ?_
-  rintro b _ ⟨⟨rfl, rip, regs⟩, paid, savedCells⟩
+  rintro b _ ⟨⟨rfl, rip, regs⟩, _, paid, savedCells⟩
   obtain ⟨frame, vector, exitCode⟩ := l.mapped len charge
   have rsp : b.gpr.get .rsp = base := by
     simp [regs, allocated, Table.get_set, l.alloc]
@@ -96,7 +96,7 @@ theorem invokeNestedPath {fn : Wasm.Function} {extra : Nat} {low : U64} {y : UIn
     (a := e) next ?_ ?_ bound l.entry.separate restored funds) ?_
   · simp [after, Table.get_set, top, l.alloc]
   · simpa [after, Table.get_set, ctx, instanceReg] using l.entry.field
-  rintro f _ ⟨rfl, refunded, target, ret⟩
+  rintro f _ ⟨rfl, refunded, target, _, ret⟩
   refine .done ⟨target, ?_, ?_, ?_, ?_, out.kernel.trans untouched.kernel,
     out.trace.trans untouched.trace, refunded, saved.restore ret, old.refund data.apart balance, ?_⟩
   · simp [ret, returned, Table.get_set]

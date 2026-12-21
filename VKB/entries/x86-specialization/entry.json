@@ -235,7 +235,7 @@
     "x86/DirectX86/StackArtifact.lean": ["LeanExe.X86.Link.Artifacts.stack_function"],
     "x86/DirectX86/FrameReturn.lean": ["LeanExe.X86.FrameExit.tail_returns", "LeanExe.X86.Native.FrameContract.returns", "LeanExe.X86.Budget.Guarded.returns"],
     "x86/DirectX86/FrameSave.lean": ["LeanExe.X86.FrameEntry.saves", "LeanExe.X86.Native.FrameContract.saves", "LeanExe.X86.Budget.Guarded.saves", "LeanExe.X86.FrameEntry.resume"],
-    "x86/DirectX86/FrameAdjust.lean": ["LeanExe.X86.Native.FrameContract.allocate", "LeanExe.X86.Native.FrameContract.release"],
+    "x86/DirectX86/FrameAdjust.lean": ["LeanExe.X86.Native.SetsKeepingDF", "LeanExe.X86.Native.FrameContract.allocate", "LeanExe.X86.Native.FrameContract.release"],
     "x86/DirectX86/UpdateWord.lean": ["LeanExe.X86.UpdateWord.update"],
     "x86/DirectX86/FrameBudget.lean": ["LeanExe.X86.Budget.debit", "LeanExe.X86.Budget.credit"],
     "x86/DirectX86/FrameStart.lean": ["LeanExe.X86.Native.FrameContract.startFrame"],

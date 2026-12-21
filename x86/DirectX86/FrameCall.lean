@@ -38,7 +38,7 @@ theorem admitted (h : FrameContract fn extra size charge guardBytes reserve rest
     (policy : restartSafe X.config) (enough : charge ≤ balance.toNat)
     (init : Entry X v a start n sp p balance ws guardBytes reserve) :
     Reaches X (fun b w =>
-      entered a v start size charge sp p balance b w ∧
+      entered a v start size charge sp p balance b w ∧ b.flags.df = a.flags.df ∧
       Field X w p (balance - Bits.ofNat 64 charge) ∧
       Cells X (start+17) (reserve.map UInt8.toBitVec) sp n (saved a ws) w) 9 a v := by
   have atSlot : p.toNat = (a.gpr.get .rdi).toNat + 32 := by
@@ -55,14 +55,14 @@ theorem admitted (h : FrameContract fn extra size charge guardBytes reserve rest
     init.guardCode init.instanceLow (by omega) (atSlot ▸ init.funds.read) (fun lt => absurd lt pass)
   rw [ite_eq_right pass] at guardRun
   refine guardRun.bind (k := 6) ?_
-  rintro b _ ⟨rfl, _, ok⟩
+  rintro b _ ⟨rfl, df, ok⟩
   rw [ite_eq_right pass] at ok
   obtain ⟨rip, regs⟩ := ok
   refine (h.startFrame (a := b) policy init.room rip
     (by simp [regs, Table.get_set, init.rsp]) (by simp [regs, Table.get_set])
     (by simpa [regs, Table.get_set] using init.field) bound init.separate init.cells init.funds).mono ?_
-  rintro c w ⟨view, funds, cells, next, out⟩
-  refine ⟨⟨?_, next, by rw [out, regs]⟩, funds, ?_⟩
+  rintro c w ⟨view, funds, cells, next, df', out⟩
+  refine ⟨⟨?_, next, by rw [out, regs]⟩, df'.trans df, funds, ?_⟩
   · simpa [activeView, savedView, regs, Table.get_set] using view
   · simpa [saved, regs, Table.get_set] using cells
 
@@ -92,11 +92,11 @@ theorem call (h : FrameContract fn extra size charge guardBytes reserve restore)
         d.gpr.get .rax = c.gpr.get .rax) (steps + 14) a v := by
   rw [show steps + 14 = (5 + steps) + 9 by omega]
   refine (h.admitted policy enough init).bind ?_
-  rintro b w ⟨atBody, debit, caller⟩
+  rintro b w ⟨atBody, _, debit, caller⟩
   refine (body b w atBody debit caller).bind ?_
   rintro c u ⟨done, rip, rsp, field, paid, cells⟩
   refine (h.finish policy init.rsp init.room valid rip rsp field before init.separate cells paid).mono ?_
-  rintro d z ⟨view, funds, target, regs⟩
+  rintro d z ⟨view, funds, target, _, regs⟩
   refine ⟨target, funds, ?_, ?_, ?_, c, u, done, view, regs, ?_⟩
   all_goals simp [regs, returned, Table.get_set]
 

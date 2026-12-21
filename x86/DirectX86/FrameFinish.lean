@@ -30,7 +30,7 @@ theorem finish (h : FrameContract fn extra size charge guardBytes reserve restor
     (paid : Field X v p (balance - Bits.ofNat 64 charge)) :
     Reaches X (fun b w =>
       w = rewritten v p balance ∧ Field X w p balance ∧
-      b.rip = (ws 2).toBitVec ∧ b.gpr = returned entry a.gpr) 5 a v := by
+      b.rip = (ws 2).toBitVec ∧ b.flags.df = a.flags.df ∧ b.gpr = returned entry a.gpr) 5 a v := by
   have checks := h.encodings
   simp only [frameOps, Bool.and_eq_true] at checks
   have bytes := cells.text
@@ -42,11 +42,11 @@ theorem finish (h : FrameContract fn extra size charge guardBytes reserve restor
   have changed := preserve cells (p := p) (by rw [length]; exact before) separate balance
   have refunded := paid.replace cells.apart balance
   refine Slot.step bytes low checks.1.2 rip fun _ _ _ plain restarts =>
-    credit policy plain restarts paid.aligned paid.low paid.read paid.write charge field fun flags => ?_
+    credit policy plain restarts paid.aligned paid.low paid.read paid.write charge field fun flags df => ?_
   rw [BitVec.sub_add_cancel]
   refine (h.release (a := { a with rip := pc start 9, flags := flags })
     rfl low changed.text).bind (k := 3) ?_
-  rintro b _ ⟨rfl, next, regs⟩
+  rintro b _ ⟨rfl, next, released, regs⟩
   have restored : b.gpr.get .rsp = sp := by
     simp [regs, Table.get_set, rsp, BitVec.sub_add_cancel]
   have len : ((restore.drop 16).map UInt8.toBitVec).length = 5 := by rw [h.refund]; rfl
@@ -56,8 +56,8 @@ theorem finish (h : FrameContract fn extra size charge guardBytes reserve restor
       sp n (saved entry ws) (rewritten v p balance) :=
     ⟨changed.apart, by have := changed.before; rw [len]; omega, changed.aligned, changed.room, tail, changed.data⟩
   refine (resume h.returns len room initial ⟨next, restored, endCells⟩ valid).mono ?_
-  rintro c _ ⟨rfl, target, _, out⟩
-  refine ⟨rfl, refunded, target, ?_⟩
+  rintro c _ ⟨rfl, target, sameFlags, out⟩
+  refine ⟨rfl, refunded, target, (congrArg Flags.df sameFlags).trans (released.trans df), ?_⟩
   rw [out, regs, returned]
   apply Table.ext
   intro g

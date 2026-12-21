@@ -30,7 +30,7 @@ theorem startFrame (h : FrameContract fn extra size charge guardBytes reserve re
       w = activeView v a sp p balance charge ∧
       Field X w p (balance - Bits.ofNat 64 charge) ∧
       Cells X start (reserve.map UInt8.toBitVec) sp n (saved a ws) w ∧
-      b.rip = pc start 21 ∧ b.gpr = allocated (a.gpr.set .rsp sp) size) 6 a v := by
+      b.rip = pc start 21 ∧ b.flags.df = a.flags.df ∧ b.gpr = allocated (a.gpr.set .rsp sp) size) 6 a v := by
   let left := balance - Bits.ofNat 64 charge
   have low : start + 21 < 2^47 := Nat.lt_of_le_of_lt before balanceAt.low
   have len : (reserve.map UInt8.toBitVec).length = 21 := by rw [h.allocation]; rfl
@@ -46,7 +46,7 @@ theorem startFrame (h : FrameContract fn extra size charge guardBytes reserve re
   rw [h.allocation] at held
   refine Slot.step held low (debitBytes size) rip fun _ _ _ plain restarts =>
     debit policy plain restarts balanceAt.aligned balanceAt.low balanceAt.read balanceAt.write
-      field fun flags => ?_
+      field fun flags df => ?_
   change Reaches _ _ 5 { a with rip := pc start 4, flags := flags }
     (rewritten v p (balance - a.gpr.get .rax))
   rw [rax]
@@ -55,13 +55,13 @@ theorem startFrame (h : FrameContract fn extra size charge guardBytes reserve re
     ((reserve.take 4).map UInt8.toBitVec) ((reserve.drop 8).map UInt8.toBitVec) sp n ws
   rw [h.allocation] at save changed
   refine (save room rfl rsp changed).bind (k := 3) ?_
-  rintro b w ⟨⟨next, _, intact⟩, regs, _, same⟩
+  rintro b w ⟨⟨next, _, intact⟩, regs, sameFlags, same⟩
   have after : Cells X start (reserve.map UInt8.toBitVec) sp n (saved a ws) w := by
     rw [h.allocation]
     exact intact
   refine (h.allocate (a := b) next low after.text).mono ?_
-  rintro c _ ⟨rfl, pc', regs'⟩
-  refine ⟨same, ?_, after, pc', ?_⟩
+  rintro c _ ⟨rfl, pc', df', regs'⟩
+  refine ⟨same, ?_, after, pc', df'.trans ((congrArg Flags.df sameFlags).trans df), ?_⟩
   · rw [same]
     exact second
   · rw [regs', regs]

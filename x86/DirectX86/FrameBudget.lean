@@ -45,22 +45,24 @@ variable {s : WpEnv} {a : IntRegs} {x : InstrState} {Q : IntRegs → Contents �
 include policy plain restarts aligned low rd wr
 
 theorem debit (atField : a.gpr.get .rdi + 32 = addr)
-    (k : ∀ f, Q { a with flags := f }
+    (k : ∀ f : Flags, f.df = a.flags.df → Q { a with flags := f }
       (s.space.store x.mem addr.toNat (balance - a.gpr.get .rax).toBytes)) :
     s.Computes debitOp a x Q := by
   rintro r o rfl
   refine .bind (.done rfl (.bind (.done rfl (.bind (flagsLast policy ?_)))))
   refine .bind (UpdateWord.update o plain restarts atField aligned low rd wr ?_)
-  exact ⟨rfl, _, rfl, k _⟩
+  refine ⟨rfl, _, rfl, k _ ?_⟩
+  rfl
 
 theorem credit (charge : Nat) (atField : a.gpr.get .r12 + 32 = addr)
-    (k : ∀ f, Q { a with flags := f }
+    (k : ∀ f : Flags, f.df = a.flags.df → Q { a with flags := f }
       (s.space.store x.mem addr.toNat (balance + Bits.ofNat 64 charge).toBytes)) :
     s.Computes (refundOp charge) a x Q := by
   rintro r o rfl
   refine .bind (.done rfl (.bind (.done rfl (.bind (flagsLast policy ?_)))))
   refine .bind (UpdateWord.update o plain restarts atField aligned low rd wr ?_)
-  exact ⟨rfl, _, rfl, k _⟩
+  refine ⟨rfl, _, rfl, k _ ?_⟩
+  rfl
 
 #print axioms debit
 #print axioms credit

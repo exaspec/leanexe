@@ -101,3 +101,11 @@ The [route monitor](TaxiCheck.lean) compares reviewed movements with an authoriz
 The [history proof](TaxiProof.lean) identifies the first deviation or break in coverage at every prefix using the [independent specification](Taxi.lean).  An observed move to the wrong vertex differs from a record that starts at an unexpected vertex.  The former establishes a deviation and the latter indicates missing movement.  Either result persists for the rest of the stream.
 
 The caller identifies the aircraft, binds each revision number to one route, and supplies complete sightings between explicit gap records.  Missing a loop back to the same vertex can defeat a contiguity check.  The [cases](TaxiCases.lean) exercise that limit, closed segments, repeated visits, changes of route, and the [separate rule for issuing crossing clearances](TaxiRule.lean).  Eligibility to include several crossings in one clearance supplies no evidence of a runway grant on entry.
+
+## Issued instructions
+
+The [evidence history](IssuedSpec.lean) records a transmitted instruction even when the checker withheld endorsement.  Either issuance or observed entry opens a duty for one visit.  The [monitor](Issued.lean) treats a subsequent issue or entry as a new opening and discards prior release evidence.  The host removes duplicate packets, assigns a distinct key to each visit, and supplies the order of events and the recipients of reports.
+
+The [proof of agreement](IssuedProof.lean) covers both release sequences.  An observation that the aircraft is clear of the runway followed by the matching completion report resolves the duty.  If nobody observed entry, the alternative requires four events in order.  The controller cancels the instruction, the crew acknowledges cancellation, an observer verifies a stop short, and the controller reports that stop to the other controller.
+
+The [joint decision](IssuedAuthority.lean) checks the existing grant book and every unresolved visit on the requested physical runway.  An entry in the evidence history neither grants nor releases an owner in that book.  The [uncertainty proof](IssuedUncertain.lean) requires a nonempty list of possible histories and agreement on permission across all of them.  The [cases](IssuedCases.lean) include a gap at issuance, a cancellation interrupted by entry, and overlapping instructions.

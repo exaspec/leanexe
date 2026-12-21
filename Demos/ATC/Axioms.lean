@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.IssuedCases
 public import Demos.ATC.TaxiCases
 public import Demos.ATC.TimedFootprint
 public import Demos.ATC.Findings
@@ -158,3 +159,12 @@ run_cmd do
 #print axioms Demos.ATC.Taxi.eligible_iff
 #print axioms Demos.ATC.Taxi.clears_iff
 #print axioms Demos.ATC.Taxi.Cases.exception_grants_nothing
+#print axioms Demos.ATC.Issued.prefix_agrees
+#print axioms Demos.ATC.Issued.free_run_iff
+#print axioms Demos.ATC.Issued.grant_iff
+#print axioms Demos.ATC.Issued.joint_exclusive
+#print axioms Demos.ATC.Issued.completion_restores
+#print axioms Demos.ATC.Issued.stop_restores
+#print axioms Demos.ATC.Issued.judge_grant_iff
+#print axioms Demos.ATC.Issued.optional_issue_reservation
+#print axioms Demos.ATC.Issued.complete_strip

@@ -479,6 +479,33 @@ private def typedCalls : IO Unit := do
   -- Acyclic wrappers can call a looping child via the same fuel-indexed proof.
   discard <| checked {m with funcs := [outer, {middle with
     body := [.localGet 0, .wrapI64, .localGet 0, .call 3, .extendUI32]}, leaf, guarded]}
+  -- The inner block has an i32 below it. The taken transfer must
+  -- overwrite that slot and the untaken one must leave it intact.
+  let get := [Wasm.Instruction.localGet 0, .localGet 1, .call 2]
+  for suffix in [[Wasm.Instruction.br 1, .unreachable], [.br 2, .unreachable],
+      [.ret, .unreachable], [.localGet 0, .br_if 1, .localSet 0]] do
+    let exits := {leaf with body := [.block 0 1 [.const 73,
+      .block 0 0 (get ++ suffix) [] []] [] [.i32]]}
+    let escapes := {m with funcs := [outer, middle, leaf, exits]}
+    let image ← checked escapes
+    let starts ← IO.ofExcept (boundaries image.code)
+    let (_, body) := Link.Dynamic.recover image.code image.entries 3 2
+    let first := image.entries[3]! + 38+30
+    let mut changed := 0
+    for i in [first:first+body.length] do
+      if starts[i]! && image.code[i]! == 0xe9 then
+        changed := changed + 1
+        for byte in [i-4, i+1] do
+          if (flipCodeBit image byte).checkExecution escapes then
+            throw (IO.userError "damaged carried slot or destination accepted")
+    unless changed == 1 do throw (IO.userError "missing mixed outward jump")
+  -- Restart from inside an if. Exit the loop with a result on the
+  -- other arm. Preserve an older operand across the call and restart.
+  let restartArm := Wasm.Instruction.iff 0 1
+    [.localGet 0, .constI64 4294967295, .call 2, .localSet 0, .br 1]
+    [.localGet 1, .wrapI64] [] [.i32]
+  let restart := {leaf with body := [.const 5, .loop 0 1 [.localGet 0, restartArm] [] [.i32], .add]}
+  discard <| checked {m with funcs := [outer, middle, leaf, restart]}
   let args := {leaf with typeIdx := some 1, body :=
     [.localGet 0, .extendUI32, .localGet 1, .localGet 1, .call 0, .wrapI64]}
   let types := [Wasm.FuncType.mk Madd.fn.params Madd.fn.results, Wasm.FuncType.mk args.params args.results]

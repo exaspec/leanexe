@@ -119,3 +119,14 @@ Commits after `a9e7b8c` reconstruct pending work from the recorded edits.
 Treat the recovered Lean sources as **pending a fresh checked build**.
 The previous workspace's individual diagnostic successes do not certify
 the reconstructed checkout. No claim of full verification is made.
+
+The recovered files start at [TypedEscape.lean](../x86/DirectX86/TypedEscape.lean).
+[TypedPass.lean](../x86/DirectX86/TypedPass.lean) reconstructs the label
+stack and checks destinations. [TypedLoopCheck.lean](../x86/DirectX86/TypedLoopCheck.lean)
+uses that route in place of the previous loop pattern matcher.
+[TypedExit.lean](../x86/DirectX86/TypedExit.lean) and
+[TypedComplete.lean](../x86/DirectX86/TypedComplete.lean) connect normal
+completion, an outermost break and an explicit return to the function
+contract. The interrupted tests are in [CheckedCases.lean](../x86/CheckedCases.lean).
+The older specialized loop proof modules remain on the branch. Review their
+imports and the verification knowledge base when rechecking this change.

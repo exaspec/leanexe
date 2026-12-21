@@ -1,6 +1,6 @@
 module
 
-public import DirectX86.TypedLoopCheck
+public import DirectX86.TypedExit
 
 /-! Lift successful typed executions, including native back edges, to
 the reservation and postcondition for a linked scalar entry. -/
@@ -40,27 +40,25 @@ theorem LoopBody.finishRun (h : LoopBody m im i fn) (lookup : m.funcs[i]? = some
     intro bad
     rw [bad, finish] at ends
     exact ends rfl
-  obtain ⟨us, vs, ok, _, eval, path⟩ := h.steps.run (e := e) (pos := pos) (lim := lim)
-    (fun j f mem => children j f (covered_calls h.cover mem)) .nil limit done
-  rw [h.out] at ok
-  rw [h.stop, List.length_append] at path
-  cases ok with
-  | @cons _ _ v _ top tail =>
-    cases tail
-    have word : bits v = us (fn.numParams + fn.locals.length) := by
-      simpa only [Function.numParams, List.length_append, List.length_nil, Nat.add_zero] using top.word
-    refine ⟨v, ?_, ?_, ?_⟩
-    · rw [word]
-      simpa only [Function.numParams, List.length_append, List.length_nil, Nat.add_zero] using top
-    · rw [eval, finish]
-      simp only [state, h.results, List.length_cons, List.length_nil, List.take_succ_cons,
-        List.take_zero, ← len, List.drop_left, List.cons_append, List.nil_append]
-    · intro X b w base bp low ptr balance start text ct bound reserve active
-      refine (active.zero ct h.space h.zero).bind ?_
-      intro c t point
-      obtain ⟨r, covers, backed⟩ := reserve
-      refine (path ct bound ⟨r, fun j mem => covers j (covered_calls h.cover mem), backed⟩ point).bind ?_
-      exact fun _ _ completed => .done ⟨us, word.symm, completed⟩
+  obtain ⟨us, dst, c, eval, land, path⟩ :=
+    h.steps.run h.jumps (rootShallow _) (e := e) (pos := pos) (lim := lim)
+      (fun j f mem => children j f (covered_calls h.cover mem)) .nil limit done
+  obtain ⟨dest, v, enc, result⟩ :=
+    land.finish (m := m) (fuel := fuel) (host := host) rest len h.results h.stop h.out
+  rw [dest, List.length_append] at path
+  have word : bits v = us (fn.numParams + fn.locals.length) := by
+    simpa only [Function.numParams, List.length_append] using enc.word
+  refine ⟨v, ?_, ?_, ?_⟩
+  · rw [enc.word]
+    exact enc
+  · rw [eval]
+    exact result
+  · intro X b w base bp low ptr balance start text ct bound reserve active
+    refine (active.zero ct h.space h.zero).bind ?_
+    intro d u point
+    obtain ⟨r, covers, backed⟩ := reserve
+    refine (path ct bound ⟨r, fun j mem => covers j (covered_calls h.cover mem), backed⟩ point).bind ?_
+    exact fun _ _ completed => .done ⟨us, word.symm, completed⟩
 
 def AtDepth (m : Module) (im : Native.Image) (e : Disk) (pos i : Nat) (fn : Function) (lim : Depth) : Prop :=
   let idx := m.imports.length+i

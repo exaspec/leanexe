@@ -2026,13 +2026,12 @@ disassembly. Exhaustiveness of the scanner is outside these file proofs.
 
 [SumFile.calls, SumFpFile.calls and CopyFile.calls](../x86/DirectX86/CallFiles.lean)
 apply the eight-instruction transfer rule to the 14 locations in the
-last column. The certificates fix the setup offset, import index and
-first vector slot at each site. For example, `sum` passes slot 3 at
-offset `0x10829` to import 0. A proof starting there must establish
-the argument representation and the mapping premises above. Its
-continuation gets the actual pushed return address and the source
-host invocation. Proving the callback implementation and reaching
-those sites from command entry remain separate obligations.
+last column.  The proofs fix the setup offset, import index, and first
+vector slot at each site.  For example, `sum` passes slot 3 at offset
+`0x10ac6` to import 0.  The transfer rule assumes the argument
+representation and memory mappings above.  Its continuation receives the
+pushed return address and source host invocation.  Execution from command
+entry to each site and execution of the general WASI host remain open.
 
 ### Composing an import with a continuation
 

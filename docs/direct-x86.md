@@ -401,6 +401,17 @@ fetch after a finite prefix of any infinite execution whose frames
 fit the budget.  Separate premises cover rejection at entry and
 unwinding after a nested call exceeds the remaining budget.
 
+[Frame entry](../x86/DirectX86/FrameOpening.lean) records the saved
+registers and return address, the reduced budget, and the memory
+available to the function.  [The call rule](../x86/DirectX86/ChildStart.lean)
+uses [the emitted call site](../x86/DirectX86/InvokeRange.lean) and the
+target and exit labels.  The callee receives the slots reserved for its
+arguments and results.  [The return rule](../x86/DirectX86/ChildStatus.lean)
+recovers the caller's frame from the callee's reply, including after a
+host callback that changes the address mapping.  Zero status resumes
+the caller with the results.  A nonzero status reaches the caller's
+refund instructions and propagates with the final store.
+
 [Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
 decoded instructions occupy exactly the slice starting at offset 64 of
 the returned object, up to the length of the generated code. Its layout

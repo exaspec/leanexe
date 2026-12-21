@@ -22,6 +22,8 @@ public import DirectX86.RegisterRange
 public import DirectX86.ControlStep
 public import DirectX86.StepSimulation
 public import DirectX86.SourceValid
+public import DirectX86.FrameTravel
+public import DirectX86.ChildStatus
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
 public import DirectX86.FrameAdjust

@@ -1,6 +1,6 @@
 # LeanExe ATC development handoff
 
-**December 21 update.**  The [WebAssembly guide](Interface.md) covers the crossing, wake, and state transition files.  The [proof notes](review.md) record the checks and remaining host assumptions.  The December 19 handoff below describes the starting revision.
+**December 21 update.**  The [source revision for the three WebAssembly files](https://github.com/exaspec/leanexe/tree/adba70eb442a98ec012de9d9eaf53646e421f44b/Demos/ATC) covers crossing and wake queries, single-plan transitions, and [shared authority over a physical runway](README.md#shared-authority).  The [WebAssembly guide](Interface.md) gives the arguments and reproduction commands.  The [proof notes](review.md) cover the file checks, [route order](README.md#routes-and-crossing-order), and [recovery from a trusted journal](README.md#recovery-from-a-trusted-journal).  The December 19 handoff records the starting point.
 
 **December 19, 2026** · [exaspec/leanexe](https://github.com/exaspec/leanexe) · [branch `atc`](https://github.com/exaspec/leanexe/tree/atc/Demos/ATC) · [checked source at `5477999`](https://github.com/exaspec/leanexe/tree/5477999a1d63acc24b28ad59b9acaa0b752d8bac/Demos/ATC)
 

@@ -70,6 +70,20 @@ The [representation of structures and enumerations](../../VKB/entries/flat-insta
 
 The transition carries the eight state flags in one word.  The single-step proof checks the detailed response before the [stream proof](Stream.lean) uses induction on the messages.  The [compiled stream theorem](StepExport.lean) makes the state passed between consecutive calls explicit.  Reordering, dropping, or repeating a message changes the stream to which the theorem applies.
 
+## Authority across episodes
+
+The final owner of a runway alone cannot distinguish a valid transfer from an overwrite.  The [history proof](AuthorityProof.lean) rules out a second grant before a matching release of the first.  `intervening_release` applies even when both grants name the same owner.
+
+The [host proof](SharedHost.lean) relates every entry of both tables to the state after the same requests.  `Storage.Represents.preserve` handles the selected episode and runway using the result of one call and proves that every other entry still agrees.  In the [sequence proof](SharedExport.lean), induction starts from any pair of tables satisfying this relation.  It covers interleaved requests and includes refusals.  The [file theorem](SharedFile.lean) covers every finite sequence from empty tables with the prescribed bindings.
+
+The [recovery procedure](Recovery.lean) checks generation, destination, sequence, and length before restoring state.  Replacing one request with another at the same position can preserve all four checks.  Recovery assumes that the caller preserves the original requests and their interpretation, including the airport configuration and the binding of episodes to plans.
+
+## Route order
+
+A route can visit the same crossing twice.  The [route proof](Routing.lean) splits the sequence at a specified occurrence in the list of crossing requirements.  Each side of the split has its own route derivation.  An empty route requires a known vertex, which includes a sink that has no outgoing segment.
+
+By the [trip theorem](Itinerary.lean), `mayCross` accepts a visit exactly when the trip is valid, the visit is the first without a completion report, and the shared policy permits the proposal.  `eligible_step` locates its crossing segment and shows that each earlier visit has a report under a different episode key.  The caller supplies the marked holds, the edges, and the aircraft’s current visit.  The caller also applies the route and journal checks outside the compiled modules.
+
 ## Axiom audit
 
 The original count below omitted imported theorems.  In a Lean module an imported theorem can appear as an axiom constant even though `Lean.collectAxioms` returns the dependencies of its proof.  The [corrected audit](Axioms.lean) checks every visible ATC declaration and requires `run_sound` to occur in the scan.  It rejected an imported theorem whose forbidden dependency lay outside the namespace.  The separate repository walk checks the compiled modules and their dependencies.  The file checks read the emitted bytes during elaboration.

@@ -461,6 +461,12 @@ the zero case follows the linked branch to the status 3 handler.
 On the other path, [the division proof](../x86/DirectX86/DivideWord.lean)
 uses the cleared high word to bound the quotient by the dividend.
 
+[The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
+and the store's distinct global identifiers to identify the same slot in
+Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)
+replaces one word and preserves all other globals, the instance header,
+and the heap.
+
 [Local access](../x86/DirectX86/LocalStep.lean) uses the same distinction
 between incoming words and operand slots.  The [call proof](../x86/DirectX86/SuspendCall.lean)
 splits the source stack at the parameter count and follows the three

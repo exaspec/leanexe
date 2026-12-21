@@ -15,14 +15,17 @@ variable {a b c z : Builder} {im : Image} {pol : Policy}
     {i n p q l : Nat} {xs ys : List UInt8}
 variable {v : View} {src dst : Nat} {op : Bits 64 → Instr}
 
-theorem asDisp (bound : 8*(i+1) < 2^31) :
+theorem asDispOfLt (bound : 8*i < 2^31) :
     Bits.sext 64 (BitVec.ofNat 32 (8*i)) = disp i := by
-  have lt : 8*i < 2^31 := by omega
   unfold disp Bits.ofNat Bits.sext BitVec.signExtend
   have value : (BitVec.ofNat 32 (8*i)).toInt = ((8*i : Nat) : Int) := by
     simp only [BitVec.toInt, BitVec.toNat_ofNat]
     split <;> omega
   rw [value, BitVec.ofInt_natCast]
+
+theorem asDisp (bound : 8*(i+1) < 2^31) :
+    Bits.sext 64 (BitVec.ofNat 32 (8*i)) = disp i :=
+  asDispOfLt (by omega)
 
 theorem Seen.fixed
     (h : Seen v (do Native.raw (xs ++ (← Native.slot i))) a () b)

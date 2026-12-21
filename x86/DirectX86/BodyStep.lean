@@ -34,16 +34,16 @@ variable {α : Type} {e : Fuel.Env α} {X : Setting} {c : Context e X}
     {ty : ValueType} {val : Value} {vs ps₀ ls : List Value} {prog : Program}
 
 def Quiet (X : Setting) (x : Machine) (post : Machine → Prop) : Prop :=
-  ∀ {β : Type} (host : Request β → Machine → (Machine → Prop) → Prop),
+  ∀ ⦃β : Type⦄ (host : Request β → Machine → (Machine → Prop) → Prop),
     Execution.Runs X host post [] x
 
 variable {P Q : Machine → Prop}
 
-theorem Quiet.same (here : P x) : Quiet X x P := fun _ => .done here
+theorem Quiet.same (here : P x) : Quiet X x P := fun _ _ => .done here
 
 theorem Quiet.thenDo (run : Quiet X x P) (rest : ∀ y, P y → Quiet X y Q) :
     Quiet X x Q :=
-  fun host => (run host).bind (ys := []) fun y hit => rest y hit host
+  fun _ host => (run host).bind (ys := []) fun y hit => rest y hit host
 
 theorem Quiet.reaches {p : IntRegs → MachineView → Prop}
     (run : Reaches X p n x.a x.v)

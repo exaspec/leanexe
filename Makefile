@@ -1766,7 +1766,7 @@ x86-scalars:
 .PHONY: x86-state
 x86-state:
 	cmp lean-toolchain x86/lean-toolchain
-	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object DirectX86.StateModule
 	$(X86_LEAN) --run x86/StateCases.lean build/x86
 	$(X86_CC) x86/native.c x86/state.c build/x86/state.o -o build/x86/state
 	build/x86/state

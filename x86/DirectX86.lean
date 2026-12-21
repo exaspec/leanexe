@@ -51,6 +51,7 @@ public import DirectX86.PieceStore
 public import DirectX86.LoadRule
 public import DirectX86.StoreRule
 public import DirectX86.LinkedImage
+public import DirectX86.TotalCall
 public import DirectX86.InfoLinked
 public import DirectX86.StaticDepth
 public import DirectX86.FairRun

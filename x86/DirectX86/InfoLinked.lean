@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.InfoCall
+public import DirectX86.TotalCall
 public import DirectX86.Compiler
 public import DirectX86.LinkedBodies
 
@@ -62,14 +63,15 @@ theorem Program.invoke (p : Program m im c) {α : Type} {X : Setting} {s : Site}
       max f.params.length f.results.length ≤ s.count →
         ∃ start, beginCall m im h.env idx (initial m z) args start ∧
           (∀ fuel, Corresponds m im start (Wasm.run fuel m idx (initial m z) args.reverse h.env)) ∧
-          Simulation m im X s h (c.enter s f x) start) := by
+          Simulation m im X s h (c.enter s f x) start ∧
+          Behavior m im X s h (c.enter s f x) start) := by
   obtain ⟨found, f, atF, ident⟩ := p.desc.find p.valid exported
   obtain ⟨ps, rs, native, params, results⟩ := ident.2
   have sig := (Native.Interval.signature_of_native native).1
   refine ⟨found, f, ⟨ps, rs⟩, atF, ident.1, sig, params, results, ?_⟩
   intro argsOK space
   have ready := p.desc.start p.valid p.fits ident ⟨_, sig, argsOK⟩ space stable call
-  exact p.body h X s _ idx _ args resolved stable response ready ⟨_, ident.1, rfl⟩ reserved
+  exact Implements.total p.body p.valid resolved stable response ready ⟨_, ident.1, rfl⟩ reserved
 
 #print axioms linked_fixed
 #print axioms linked_of_casts

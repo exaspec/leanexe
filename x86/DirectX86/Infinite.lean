@@ -10,20 +10,30 @@ open Wasm Wasm.SmallStep
 variable {α : Type} {m : Module} {im : Native.Image} {a : Source α}
     {n k : Nat} {run run' : Nat → Source α} {trace trace' : Nat → List (Request α)}
 
-theorem Infinite.agree (p : Infinite m im n a run trace) (q : Infinite m im k a run' trace') :
+def Diverges (m : Module) (im : Native.Image) (a : Source α)
+    (path : Nat → Source α) (trace : Nat → List (Request α)) : Prop :=
+  path 0 = a ∧ ∀ i, Move m im (path i) (trace i) (path (i+1))
+
+theorem Diverges.agree (p : Diverges m im a run trace) (q : Diverges m im a run' trace') :
     run = run' ∧ trace = trace' := by
   have same : ∀ i, run i = run' i := by
     intro i
     induction i with
     | zero => exact p.1.trans q.1.symm
     | succ i ih =>
-      have first := (p.2 i).2
+      have first := p.2 i
       rw [ih] at first
-      exact (first.unique (q.2 i).2).2
+      exact (first.unique (q.2 i)).2
   refine ⟨funext same, funext fun i => ?_⟩
-  have first := (p.2 i).2
+  have first := p.2 i
   rw [same i] at first
-  exact (first.unique (q.2 i).2).1
+  exact (first.unique (q.2 i)).1
+
+theorem Infinite.diverges (p : Infinite m im n a run trace) : Diverges m im a run trace :=
+  ⟨p.1, fun i => (p.2 i).2⟩
+
+theorem Infinite.agree (p : Infinite m im n a run trace) (q : Infinite m im k a run' trace') :
+    run = run' ∧ trace = trace' := p.diverges.agree q.diverges
 
 theorem Move.step_exists {xs b} (h : Move m im a xs b) :
     ∃ kind, Step a.config kind b.config := by

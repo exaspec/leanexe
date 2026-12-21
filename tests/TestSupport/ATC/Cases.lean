@@ -24,14 +24,20 @@ def bits (n : Nat) : List UInt64 :=
 
 def canonical : List (List UInt64) := (List.range 512).map bits
 
-/-- 2, 3, `2 ^ 32`, `2 ^ 32 + 1`, `2 ^ 63`, `2 ^ 63 + 1`, `2 ^ 64 - 2`, and `2 ^ 64 - 1`. -/
 def malformedWords : List UInt64 :=
-  [2, 3, 4294967296, 4294967297, 9223372036854775808, 9223372036854775809,
-    18446744073709551614, 18446744073709551615]
+  [2, 3, 4, 2 ^ 31, 2 ^ 32, 2 ^ 32 + 1, 2 ^ 33 + 1, 2 ^ 62,
+    2 ^ 63, 2 ^ 63 + 1, 18446744073709551614, 18446744073709551615]
+
+/-- At positions `i < j`, 3 and `2 ^ 64 - 2`, whose wrapping sum is 1, and `2 ^ 32 + 1` twice,
+whose exclusive or is 0. -/
+def malformedPairs : List (List UInt64) :=
+  (List.range 9).flatMap fun i => ((List.range 9).filter (i < ·)).flatMap fun j =>
+    [(accepting.set i 3).set j 18446744073709551614,
+      (accepting.set i 4294967297).set j 4294967297]
 
 def malformed : List (List UInt64) :=
   ((List.range 9).flatMap fun i => malformedWords.map fun w => accepting.set i w) ++
-    [List.replicate 9 18446744073709551615]
+    malformedPairs ++ [List.replicate 9 18446744073709551615]
 
 /-- The words of the proposal `request`, the crossing of DAL29 at H, after `inputs`. -/
 def proposal (inputs : List Input) : List UInt64 :=

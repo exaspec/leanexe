@@ -24,8 +24,10 @@ def signature : Wasm.FuncType := ⟨List.replicate 9 .i64, [.i64]⟩
 
 def Interface (m : Wasm.Module) : Prop :=
   Wasm.Encoding.Spec.Validity.Module m ∧ Wasm.Encoding.Spec.exports m = inventory ∧
-    m.imports = [] ∧ (Wasm.Encoding.Spec.Validity.functionTypes m)[3]? = some signature ∧
+    m.findExport "crossing" = some 3 ∧ m.imports = [] ∧
+    (Wasm.Encoding.Spec.Validity.functionTypes m)[3]? = some signature ∧
     Wasm.Encoding.Spec.dataSegments m = [] ∧ m.startFunc = none ∧
+    _root_.Verified.Ready m [] (_root_.Verified.initialHeap []) m.initialStore ∧
     ∀ (env : HostEnv Unit) (store : Store Unit)
       (valid gap same conditional approved passed due issued reserved : UInt64),
       Runs false env m 3 store
@@ -39,6 +41,9 @@ theorem exports_eq : Wasm.Encoding.Spec.exports compiled.module = inventory := b
 
 theorem functionExports_eq :
     compiled.module.exports = [⟨"alloc", 0⟩, ⟨"release", 1⟩, ⟨"crossing", 3⟩] := by
+  rw [compiled.module_eq_stated]; decide +kernel
+
+theorem findExport_eq : compiled.module.findExport "crossing" = some 3 := by
   rw [compiled.module_eq_stated]; decide +kernel
 
 theorem imports_eq : compiled.module.imports = [] := by
@@ -81,9 +86,11 @@ theorem crossing_call (env : HostEnv Unit) (store : Store Unit)
   (crossing_call_word env store valid gap same conditional approved passed due issued
     reserved).mono fun _ _ ⟨hs, hv⟩ => ⟨hs, by rw [hv, crossing_eq]⟩
 
+theorem tables_eq : compiled.tables = [] := rfl
+
 theorem interface : Interface compiled.module :=
-  ⟨compiled.validity, exports_eq, imports_eq, signature_eq, dataSegments_eq, start_eq,
-    crossing_call⟩
+  ⟨compiled.validity, exports_eq, findExport_eq, imports_eq, signature_eq, dataSegments_eq,
+    start_eq, tables_eq ▸ ready_initial, crossing_call⟩
 
 theorem flat_bool (b : Bool) : (Flat.flat b : UInt64) = word b := by
   cases b <;> rfl

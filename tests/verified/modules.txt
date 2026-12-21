@@ -264,3 +264,4 @@ Demos.ATC.ProtectionVerified:Demos.ATC.Protection.compiled.module:atcProtection
 Demos.ATC.FieldVerified:Demos.ATC.Field.compiled.module:atcField
 Demos.ATC.EquipmentVerified:Demos.ATC.Equipment.compiled.module:atcEquipment
 Demos.ATC.WindVerified:Demos.ATC.Wind.compiled.module:atcWind
+Demos.ATC.DisplayVerified:Demos.ATC.Display.compiled.module:atcDisplay

@@ -187,7 +187,7 @@ The host supplies the appropriate clock observations for each clause.  In partic
 
 ## Line up and wait
 
-The [departure](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_9.html) and [arrival](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_10.html) checks share the full core alert test.  The caller identifies the applicable instructions, the nearest requesting arrival, the effective runway configuration, and the time of each observation.  The weather test takes ceiling in feet and visibility in thousandths of a mile.  The closest-traffic test uses thousandths of a flying mile.  The 90-second test supplies guidance.
+The [departure](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_9.html) and [arrival](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_10.html) checks share the full core alert test.  The original `Lineup.coexist` covers the normal and rain weather thresholds in the December 21 baseline.  [Surveillance modes](#surveillance-modes-and-alerts) distinguishes cooperative-only operation in either order of issuance.  The caller identifies the applicable instructions, the nearest requesting arrival, the effective runway configuration, and the time of each observation.  The weather test takes ceiling in feet and visibility in thousandths of a mile.  The closest-traffic test uses thousandths of a flying mile.  The 90-second test supplies guidance.
 
 The [assessment theorem](Assessment.lean) relates a list of total yes-or-no checks to the decision over a common set of possible inputs.  The set must be nonempty, and every required check must succeed on every input.  The caller still has to supply all applicable rules and a faithful representation of the evidence.
 
@@ -345,6 +345,19 @@ The [predicates](WindSpec.lean) and [word proofs](WindProof.lean) use the argume
 ```sh
 lake -R -K leanThreads=1 build Demos.ATC.WindExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
 make file-atcWind
+```
+
+## Surveillance modes and alerts
+
+[FAA Notice JO 7110.807](https://www.faa.gov/documentLibrary/media/Notice/2026-09-17_Notice_JO_7110.807_Airport_Surface_Detection_Equipment_ASDE_System_Operating_Procedures_FINAL_SIGNED_v2.pdf), effective October 18, 2026, amends §§3-1-9, 3-6-1, 3-9-4, 3-10-5, and 5-14-5.  The overlap test uses 0 for unavailable or limited alerting, 1 for full core in normal or rain configuration, and 2 for full core in cooperative-only mode.  Both orders of the instructions use the same test.  The visibility unit is one thousandth of a mile.  The caller supplies the applicable configuration and full core status.  When a configuration is unknown, the caller checks every possible code.  A supporting radar outage or cooperative-only operation requires enabling the ADS-B indicator at the tower positions responsible for approaches.  Fused display mode determines visibility of the indicator.
+
+The [surveillance procedures](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_6.html) distinguish identifying a track, verifying a false target, temporarily dropping it, and making the daily entry.  The caller binds evidence to the same track, runway, position, and time.  The physical situation and the trustworthiness of a source require independent evidence.  For each alert the caller checks the immediate assessment and every applicable response.  A response to a paired alert leaves a separate arrival warning in force.
+
+The [predicates](DisplaySpec.lean) and [word proofs](DisplayProof.lean) use the argument order in the [call proofs](DisplayExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](DisplayFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.DisplayExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcDisplay
 ```
 
 ## Native comparison

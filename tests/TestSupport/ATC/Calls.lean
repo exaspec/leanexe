@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Display
 import Demos.ATC.Wind
 import Demos.ATC.Equipment
 import Demos.ATC.Field
@@ -281,6 +282,23 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Wind", "instruction" => Apply.run Wind.instruction
   | "Wind", "other" => Apply.run Wind.other
   | "Wind", "resume" => Apply.run Wind.resume
+  | "Display", "overlap" => Apply.run Display.overlap
+  | "Display", "indicator" => Apply.run Display.indicator
+  | "Display", "purpose" => Apply.run Display.purpose
+  | "Display", "brief" => Apply.run Display.brief
+  | "Display", "augment" => Apply.run Display.augment
+  | "Display", "continuous" => Apply.run Display.continuous
+  | "Display", "identify" => Apply.run Display.identify
+  | "Display", "spurious" => Apply.run Display.spurious
+  | "Display", "suppress" => Apply.run Display.suppress
+  | "Display", "recorded" => Apply.run Display.recorded
+  | "Display", "heading" => Apply.run Display.heading
+  | "Display", "unidentified" => Apply.run Display.unidentified
+  | "Display", "assess" => Apply.run Display.assess
+  | "Display", "airborne" => Apply.run Display.airborne
+  | "Display", "taxiway" => Apply.run Display.taxiway
+  | "Display", "paired" => Apply.run Display.paired
+  | "Display", "response" => Apply.run Display.response
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

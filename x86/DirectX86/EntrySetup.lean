@@ -39,6 +39,7 @@ theorem Entry.setup
     (entry : Entry e g.image X s (e.m.imports.length+j) st args origin)
     (found : e.m.funcs[j]? = some fn) (types : typed args fn.params)
     (funds : charge e.m g.image (e.m.imports.length+j) ≤ s.budget.toNat)
+    (space : charge e.m g.image (e.m.imports.length+j) ≤ s.stackBytes)
     (defn : Definition e.m g.image g.labels j fn head tail)
     (edges : Edges (imageView g f slots) form head.code.size tail.code.size a b)
     (params : form.params = fn.params) (valid : Encoding.Spec.Validity.Types form.locals)
@@ -47,7 +48,7 @@ theorem Entry.setup
         (charge e.m g.image (e.m.imports.length+j)) tail.code.size,
       Execution.Runs X g.host
         (Initialized (e := e) (v := imageView g f slots) F st form args a.code.size) [] origin := by
-  have openFrame := opening g.gen.built found defn.entry entry.ready entry.start g.stable funds
+  have openFrame := opening g.gen.built found defn.entry entry.ready entry.start g.stable funds space
   rw [defn.stop] at openFrame
   obtain ⟨F,run⟩ := openFrame
   obtain ⟨first,middle,atFirst,seen,atMiddle⟩ := edges.init

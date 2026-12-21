@@ -26,7 +26,8 @@ variable {α : Type} {m : Wasm.Module} {im : Native.Image} {X : Setting} {s : Si
 
 def Placed.layout {extra debit : Nat} {guardBytes reserve restore : List UInt8}
     (h : Placed s m im) (frame : FrameContract fn extra size debit guardBytes reserve restore)
-    (room : debit ≤ s.budget.toNat) : StackMap s size := by
+    (room : debit ≤ s.stackBytes) : StackMap s size := by
+  unfold Site.stackBytes at room
   have limit := h.room
   have top := h.top
   have align := h.call

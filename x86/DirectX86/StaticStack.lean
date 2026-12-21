@@ -10,14 +10,21 @@ open X86 X86.User X86.User.WpEnv X86.Demo
 namespace LeanExe.X86.StaticSum
 open Dispatch Loop Execution
 
+def stackUse : Nat := 12560
+
 structure Stack (top : Nat) : Prop where
-  after : layout.heap.toNat + heapSize + budget + 8 ≤ top
+  after : layout.heap.toNat + heapSize + stackUse + 8 ≤ top
   low : top + 16 < 2^47
   aligned : top % 16 = 0
 
 variable {top : Nat} {X : Setting} {v : MachineView}
 
-theorem Stack.room (s : Stack top) : 0x10040a5e0 + 1048576 + 8 ≤ top := s.after
+theorem Stack.room (s : Stack top) : 0x10040a5e0 + stackUse + 8 ≤ top := s.after
+
+theorem Stack.alignedLow (s : Stack top) : (top-stackUse-8) % 8 = 0 := by
+  have := s.aligned
+  unfold stackUse
+  omega
 
 theorem Stack.pointer (s : Stack top) :
     (Bits.ofNat 64 (top+8)).toNat = top+8 ∧ (Bits.ofNat 64 (top-8)).toNat = top-8 := by
@@ -47,7 +54,12 @@ theorem Stack.align (s : Stack top) :
   simpa only [BitVec.add_sub_cancel] using cancel
 
 def site (top : Nat) : Site :=
-  ⟨layout, guest, top-budget-8, top, 0, 0, pc base 0x116, Bits.ofNat 64 budget⟩
+  ⟨layout, guest, top-stackUse-8, top, 0, 0, pc base 0x116, Bits.ofNat 64 budget⟩
+
+theorem Stack.stackBytes (s : Stack top) : (site top).stackBytes = stackUse := by
+  have := s.room
+  simp only [Site.stackBytes, site]
+  omega
 
 def pushed (v : MachineView) (top : Nat) (rbp : U64) :=
   putBytes v (top+8) rbp.toBytes

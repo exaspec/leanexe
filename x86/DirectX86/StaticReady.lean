@@ -16,10 +16,11 @@ theorem Launch.installed (run : Launch e X top x) (disk : Layout e im) :
   have code := run.mapped.exec _ _ _ mapped
   rw [← eq] at code
   have sep : clear (bootWrites top) ⟨guest, (im.code.data.toList.map UInt8.toBitVec).length⟩ := by
-    rw [List.length_map, Array.length_toList, show im.code.data.size = 96804 from disk.length]
+    rw [List.length_map, Array.length_toList, show im.code.data.size = guestSize from disk.length]
     have room := run.stack.room
     intro i inside
-    change 0x401140 ≤ i ∧ i < 0x401140 + 96804 at inside
+    change 0x401140 ≤ i ∧ i < 0x401140 + guestSize at inside
+    unfold guestSize at inside
     change ¬(top-8 ≤ i ∨ i = 0x41b5e0 ∨ i = 0x41b5e0+1)
     omega
   exact run.writes.keep code sep
@@ -28,7 +29,7 @@ theorem Launch.frame (run : Launch e X top x) (i : Nat)
     (fits : (site top).stackLow + 8*(i+1) ≤ top) :
     ∃ w, word X (initialized top x) ((site top).stackLow+8*i) w := by
   have al := run.stack.aligned
-  have pos : (site top).stackLow % 8 = 0 := by change (top-1048576-8) % 8 = 0; omega
+  have pos : (site top).stackLow % 8 = 0 := run.stack.alignedLow
   obtain ⟨w, slot⟩ := run.slots ((site top).stackLow+8*i) (by omega) (by omega) (by omega)
   exact word.refresh (w := initialized top x) slot rfl
 

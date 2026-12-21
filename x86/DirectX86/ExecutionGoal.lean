@@ -53,11 +53,19 @@ structure Simulation (m : Module) (im : Native.Image) (X : _root_.X86.Demo.Setti
   diverge : ∀ run trace, Infinite m im s.budget.toNat start run trace →
     Continues X (callback m im X s h) x trace
 
+def Covered (m : Module) (im : Native.Image) (s : Site) (start : Source α) :=
+  ∀ xs b, Prefix m im s.budget.toNat start xs b → b.charges.sum ≤ s.stackBytes
+
+def Reserved (m : Module) (im : Native.Image) (s : Site) (env : HostEnv α)
+    (i : Nat) (st : Store α) (args : List Value) :=
+  ∀ a, beginCall m im env i st args a → Covered m im s a
+
 def Implements (m : Module) (im : Native.Image) : Prop :=
   ∀ {world : Type} (h : Host world) X s x i st args,
     h.resolved m → h.stable X → h.responsive m im X →
     Start m im X s h i st args x →
     (∃ off, im.entries[i]? = some off ∧ x.a.rip = Dispatch.pc s.code off) →
+    Reserved m im s h.env i st args →
     ∃ start, beginCall m im h.env i st args start ∧
       (∀ fuel, Corresponds m im start (run fuel m i st args.reverse h.env)) ∧
       Simulation m im X s h x start

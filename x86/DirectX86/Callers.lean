@@ -68,6 +68,15 @@ theorem Callers.budget (trail : Callers g s origin rs calls stack) :
   | root => simp [cost]
   | push _ _ back ih => rw [cost.current_eq, ← Nat.add_assoc, back.budget, ih]
 
+theorem Callers.stackBytes (trail : Callers g s origin rs calls stack) :
+    g.site.stackBytes ≤ s.stackBytes + cost stack := by
+  induction trail with
+  | root => simp [cost]
+  | push _ _ back ih =>
+    have := back.space
+    rw [cost.current_eq]
+    omega
+
 theorem Callers.bound (trail : Callers g s origin rs calls stack) :
     s.code = g.site.code ∧ s.instancePtr = g.site.instancePtr ∧
     s.stackLow = g.site.stackLow ∧ s.stackTop ≤ g.site.stackTop := by

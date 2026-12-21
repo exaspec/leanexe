@@ -34,12 +34,12 @@ theorem Callers.defined (code : Emitted g c)
       (work (.call (e.m.imports.length+j)::prog) cs) y := by
   unfold calling at site
   refine Next.byMove (definedMove found types parts) ?_ ?_
-  · intro fits
+  · intro fits space
     refine segment_after site ?_
     rintro r w ⟨entry,back⟩
     rw [code.image] at entry
     have nested := Callers.push code trail back
-    exact entries found types nested entry (nested.space.mp fits)
+    exact entries found types nested entry (nested.space.mp fits) (nested.available space)
   · intro low
     refine Execution.Runs.bind (xs := []) (ys := []) (of_reaches site y.f) ?_
     rintro ⟨r,w,f⟩ ⟨⟨entry,back⟩,eq⟩

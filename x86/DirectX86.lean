@@ -52,7 +52,7 @@ public import DirectX86.StoreRule
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
 public import DirectX86.CycleRun
-public import DirectX86.ElfHost
+public import DirectX86.StaticLaunch
 public import DirectX86.StaticRules
 public import DirectX86.LinkedBodies
 public import DirectX86.RecAddValidity

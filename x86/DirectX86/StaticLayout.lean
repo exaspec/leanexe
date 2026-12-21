@@ -49,6 +49,7 @@ open Link Execution
 def base : Nat := 0x401000
 def entry : Nat := 0x4010ef
 def guest : Nat := 0x401140
+def guestSize : Nat := 96804
 def startWord : Nat := 0x4193e0
 def startOffset : Nat := 0x149aa
 def exitWord : Nat := 0x41a5b0
@@ -96,7 +97,7 @@ structure Layout (e : Disk) (im : Native.Image) : Prop where
   bss : e.zeroFill layout.heap.toNat heapSize = true
   text : ∃ off, e.mapped guest im.code.size 5 = some off ∧
     im.code.data.toList = e.bytes off im.code.size
-  length : im.code.size = 96804
+  length : im.code.size = guestSize
   target : im.entries[23]? = some startOffset
 
 end LeanExe.X86.StaticSum

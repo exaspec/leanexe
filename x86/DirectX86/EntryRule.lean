@@ -35,6 +35,7 @@ def Entries (g : Root e X) : Prop :=
     Callers g s origin fn.results calls stack →
     Entry e g.image X s (e.m.imports.length+j) st args origin →
     charge e.m g.image (e.m.imports.length+j) ≤ s.budget.toNat →
+    charge e.m g.image (e.m.imports.length+j) ≤ s.stackBytes →
     Execution.Runs X g.host
       (Related (Matched g (invocation e g.image j fn st args calls stack))) [] origin
 
@@ -43,6 +44,14 @@ theorem Callers.space (trail : Callers g s origin rs calls stack) :
       charge e.m g.image (e.m.imports.length+j) ≤ s.budget.toNat := by
   rw [← trail.budget]
   simp only [invocation,Source.charges,List.map_cons,List.sum_cons,allocate,cost,Nat.add_le_add_iff_right]
+
+theorem Callers.available (trail : Callers g s origin rs calls stack)
+    (fits : (invocation e g.image j fn st args calls stack).charges.sum ≤ g.site.stackBytes) :
+    charge e.m g.image (e.m.imports.length+j) ≤ s.stackBytes := by
+  have below := Nat.le_trans fits trail.stackBytes
+  exact Nat.le_of_add_le_add_right (show charge e.m g.image (e.m.imports.length+j) + cost stack ≤
+    s.stackBytes + cost stack by simpa only [invocation,Source.charges,List.map_cons,List.sum_cons,
+      allocate,cost] using below)
 
 theorem Callers.reject (trail : Callers g s origin rs calls stack)
     (found : e.m.funcs[j]? = some fn)

@@ -264,8 +264,9 @@ loader random bits, `StaticSum.startup` gives the initial thread,
 entry registers, segment mappings, and stack words on Rattle's Zen 4
 model.  The command line contains only `sum-static`, and the environment
 is empty.  With an 8 MiB stack limit the loader guarantees 126,686 bytes
-below the initial RSP.  The guest proof still assumes a mapping for
-the full 1 MiB budget plus 24 bytes for startup and the return address.
+below the initial RSP.  [The launch proof](../x86/DirectX86/StaticLaunch.lean)
+uses 12,584 of those bytes, including 16 for startup and 8 for the
+guest return address.
 
 The [dispatcher proof](../x86/DirectX86/StaticDispatch.lean) follows
 the fixed host instructions through argument and memory checks, each
@@ -291,13 +292,15 @@ syscall must retry the same operation with the same pointer.
 as the upper bound on the sum of live guest charges.  Its two checks
 compare the per-function charges to the linked entry instructions and
 check every call against the calling function's remaining allowance.
-The [file theorem](../x86/DirectX86/StaticProgram.lean)
-`program_of_frames` needs two proofs for this module.  `Sim.CompactInputs`
+[The file theorem](../x86/DirectX86/StaticProgram.lean)
+`linux_of_frames` starts with the loader choices and a valid process
+ID.  It still needs two proofs for this module.  `Sim.CompactInputs`
 covers argument copies and local initialization in compact frames.
 `Sim.MultipleResults` covers writes to the caller's result vector
-for functions with two or more results.  Under those premises, the
-launch, OS, and input conditions imply the running sum's exact standard
-output bytes and status at kernel entry for the Linux exit syscall.
+for functions with two or more results.  Under those premises and the
+OS and input conditions, the theorem gives the running sum's exact
+standard output bytes and status at kernel entry for the Linux exit
+syscall.
 
 To build a single command from a Wasm file, use `x86-wasi`.
 
@@ -440,6 +443,13 @@ and decreases a natural number.  Induction on that number gives a
 fetch after a finite prefix of any infinite execution whose frames
 fit the budget.  Separate premises cover rejection at entry and
 unwinding after a nested call exceeds the remaining budget.
+
+[The stack reservation](../x86/DirectX86/ExecutionGoal.lean) covers
+the sum of live charges at every source prefix that fits the budget.
+The initial return address takes another eight bytes.  A mapping for
+the full budget and return address suffices by
+[`Reserved.of_budget`](../x86/DirectX86/Resource.lean).  A smaller
+mapping suffices when a bound on live charges proves `Reserved`.
 
 [The caller stack](../x86/DirectX86/Callers.lean) relates each suspended
 frame to the saved Talos continuation.  The budget at the current
@@ -2457,12 +2467,13 @@ and [a separate kernel check per definition](../x86/DirectX86/PackedPass.lean).
 The kernel checks each distinct instruction encoding and the positions
 of all occurrences in the [decoder walk](../x86/DirectX86/InstructionRows.lean).
 
-[The state execution proof](../x86/DirectX86/StateRun.lean) uses the
-instructions at offsets 3005 and 884 of the linked `lx_code`.  With a
-budget of at least 48 bytes, `observe77` proves the Talos and native
-results of two calls.  The first takes a null vector, stores 77 in the
-counter, and returns status 1 for `unreachable`.  The second adds zero
-and returns 77 in its single result slot.  Both calls restore the budget.
+[The state execution proof](../x86/DirectX86/StateRun.lean) takes the
+offsets of `trap` and `touch` from entries 15 and 6 of the checked
+image.  With a budget and mapped frame capacity of at least 48 bytes,
+`observe77` proves the Talos and native results of two calls.  The
+first takes a null vector, stores 77 in the counter, and returns
+status 1 for `unreachable`.  The second adds zero and returns 77 in
+its single result slot.  Both calls restore the budget.
 [The caller between entries](../x86/DirectX86/StateRepeat.lean)
 sets RIP, RSP, RDI, and RSI for the second call and reuses the returned
 memory.  This models the caller's actions.  The proof assumes the ABI

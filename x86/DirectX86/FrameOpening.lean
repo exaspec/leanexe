@@ -44,7 +44,8 @@ theorem opening (built : compile m = .ok im) (found : m.funcs[i]? = some fn)
     (entry : im.entries[m.imports.length+i]? = some off)
     (call : Ready m im (m.imports.length+i) X s args st x.a x.v)
     (start : Start m im X s h (m.imports.length+i) st args x)
-    (stable : h.stable X) (enough : charge m im (m.imports.length+i) ≤ s.budget.toNat) :
+    (stable : h.stable X) (enough : charge m im (m.imports.length+i) ≤ s.budget.toNat)
+    (space : charge m im (m.imports.length+i) ≤ s.stackBytes) :
     ∃ F : Allocation m im X s h x (readWord im.code (off+34)) (charge m im (m.imports.length+i))
         (stopOffset im (m.imports.length+i)),
       Reaches X (fun b w => ∃ ws, InFrame F st ws (off+38) ⟨b,w,x.f⟩ ∧
@@ -53,12 +54,12 @@ theorem opening (built : compile m = .ok im) (found : m.funcs[i]? = some fn)
   obtain ⟨lo,hi,frame⟩ := frame_at built found entry
   change off+59 ≤ stop at lo
   change stop ≤ im.code.size at hi
-  let l := call.placed.layout frame enough
+  let l := call.placed.layout frame space
   obtain ⟨caller,target,setup⟩ := call.entry l entry (by omega)
   let alloc : Allocation m im X s h x (readWord im.code (off+34))
       (charge m im (m.imports.length+i)) stop :=
     ⟨l,caller,target,call.rsp,call.placed,call.policy,call.cpu,stable,start.2.2.2.2,
-      by omega,hi,enough,_,_,_,_,frame⟩
+      by omega,hi,enough,space,_,_,_,_,frame⟩
   refine ⟨alloc, (frame.admitted call.policy enough setup).mono ?_⟩
   rintro b w ⟨entered,df,paid,cells⟩
   obtain ⟨ws,live⟩ := Live.start call.toPrepared lo hi entered df

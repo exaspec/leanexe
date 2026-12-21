@@ -74,6 +74,7 @@ theorem Body.invoke {steps : Nat}
     (entry : im.entries[m.imports.length+i]? = some off)
     (call : Ready m im (m.imports.length+i) X s args st a v)
     (enough : charge m im (m.imports.length+i) ≤ s.budget.toNat)
+    (space : charge m im (m.imports.length+i) ≤ s.stackBytes)
     (allowed : Allowed s m P)
     (body : ∀ l : StackMap s (readWord im.code (off+34)),
       Body X l (s.code+(off+38)) (bodyCode im off (stopOffset im (m.imports.length+i)))
@@ -83,7 +84,7 @@ theorem Body.invoke {steps : Nat}
   obtain ⟨lo, hi, frame⟩ := frame_at built found entry
   change off + 59 ≤ stop at lo
   change stop ≤ im.code.size at hi
-  let l := call.placed.layout frame enough
+  let l := call.placed.layout frame space
   obtain ⟨caller, target, setup⟩ := call.entry l entry (by omega)
   refine (frame.admitted call.policy enough setup).bind ?_
   rintro b w ⟨entered, df, paid, cells⟩

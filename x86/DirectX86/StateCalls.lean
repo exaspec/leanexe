@@ -46,13 +46,14 @@ theorem Entries.of_offsets {code : ByteArray} {es : Array Nat} {stop next : Nat}
 
 theorem Entries.trap (e : Entries im err add) (stable : h.stable X)
     (start : Start sample im X s h 15 (counter st old rest) [] x)
-    (rip : x.a.rip = pc s.code err) (enough : 32 ≤ s.budget.toNat) :
+    (rip : x.a.rip = pc s.code err) (enough : 32 ≤ s.budget.toNat)
+    (space : 32 ≤ s.stackBytes) :
     Runs X (callback sample im X s h) (fun y =>
       Returned sample im X s h x (counter st 77 rest) 1 [] y ∧
       word X y.v (s.stackTop-8) s.returnTo) [] x := by
-  rw [← e.trapCharge] at enough
+  rw [← e.trapCharge] at enough space
   exact setTrap_call (i := 12) (st := counter st old rest) (old := old) (rest := rest) e.built trap_decl e.trapAt
-    rfl stable start rip enough e.trapRoom e.trapBody
+    rfl stable start rip enough space e.trapRoom e.trapBody
 
 theorem Entries.reject (e : Entries im err add)
     (start : Start sample im X s h 15 (counter st old rest) [] x)
@@ -65,12 +66,13 @@ theorem Entries.reject (e : Entries im err add)
 
 theorem Entries.touch (e : Entries im err add) (stable : h.stable X)
     (start : Start sample im X s h 6 (counter st old rest) [.i64 delta] x)
-    (rip : x.a.rip = pc s.code add) (enough : 48 ≤ s.budget.toNat) :
+    (rip : x.a.rip = pc s.code add) (enough : 48 ≤ s.budget.toNat)
+    (space : 48 ≤ s.stackBytes) :
     Runs X (callback sample im X s h)
       (Returned sample im X s h x (counter st (delta+old) rest) 0 [.i64 (delta+old)]) [] x := by
-  rw [← e.touchCharge] at enough
+  rw [← e.touchCharge] at enough space
   exact touch_call (i := 3) (st := counter st old rest) (old := old) (rest := rest) e.built touch_decl e.touchAt
-    rfl stable start rip enough e.touchRoom e.touchBody
+    rfl stable start rip enough space e.touchRoom e.touchBody
 
 #print axioms Entries.trap
 #print axioms Entries.reject

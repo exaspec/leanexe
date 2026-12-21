@@ -26,7 +26,7 @@ theorem compiled : Native.compile Demos.RunningSum.module = .ok installed :=
 theorem interface : Command.Wired Demos.RunningSum.module objectFile elf startIndex :=
   Command.wired rfl rfl (by decide +kernel)
 
-private theorem installed_size : installed.code.size = 96804 := by
+private theorem installed_size : installed.code.size = guestSize := by
   rw [installed, artifacts.linkedImage_eq image_entries_eq, Disk.text_size]
   decide +kernel
 
@@ -43,7 +43,7 @@ private theorem installed_text : ∃ off, elf.mapped guest installed.code.size 5
   subst pos
   rw [installed_size]
   refine ⟨0x1140, by decide +kernel, ?_⟩
-  rw [installed, show (96804 : Nat) = objectFile.length 1 by decide +kernel]
+  rw [installed, show (guestSize : Nat) = objectFile.length 1 by decide +kernel]
   exact same
 
 theorem file_layout : Layout elf installed := by

@@ -24,6 +24,7 @@ structure Allocation {α : Type} (m : Wasm.Module) (im : Native.Image) (X : Sett
   lower : 21 ≤ stop
   upper : stop ≤ im.code.size
   enough : debit ≤ s.budget.toNat
+  space : debit ≤ s.stackBytes
   proof : ∃ fn extra guard reserve, FrameContract fn extra size debit guard reserve
     (chunk im (stop-21) 21)
 
@@ -73,10 +74,11 @@ theorem Allocation.available (F : Allocation m im X s h x size debit stop) :
   · exact Nat.le_trans (Nat.mod_le _ _) F.enough
 
 theorem Allocation.room (F : Allocation m im X s h x size debit stop) :
-    s.stackLow + F.balance.toNat + 8 ≤ F.layout.bp.toNat := by
+    s.stackLow + 8 ≤ F.layout.bp.toNat := by
   obtain ⟨_,_,_,_,frame⟩ := F.proof
   have := frame.accounts
-  have := F.available
+  have space := F.space
+  unfold Site.stackBytes at space
   have := F.placed.room
   have := F.layout.base
   have := F.layout.top

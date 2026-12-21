@@ -74,9 +74,9 @@ theorem placed_private {e : Link.Disk} {top : Nat} (stack : Stack top) (disk : L
   unfold privateAt
   rw [lt]
   simp only [Site.regions, site, Instance.regions, List.mem_cons, List.not_mem_nil, or_false,
-    disk.length, cap, globals_length] at inside
+    disk.length, guestSize, cap, globals_length] at inside
   rcases inside with rfl|rfl|rfl|rfl|rfl|rfl
-  all_goals simp only [Site.stack, Site.args, guest, base, exitWord, budget,
+  all_goals simp only [Site.stack, Site.args, guest, base, exitWord,
     show layout.base.toNat = 0x41a540 from rfl, show layout.globals.toNat = 0x41a5c0 from rfl,
     show layout.heap.toNat = 0x41a5e0 from rfl] at lo hi ⊢
   all_goals omega

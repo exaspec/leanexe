@@ -24,47 +24,52 @@ variable {g : Root e X} {stack : List Activation} {s : Site} {origin : Machine}
     {src dst : Source α} {xs : List (Request α)} {lab : Builder}
 
 def Starting (g : Root e X) (src : Source α) (k : Nat) (y : Machine) : Prop :=
-  FromEntry e src.config ∧
+  FromEntry e src.config ∧ Covered e.m g.image g.site src ∧
   (Matched g src k y ∨ Execution.Instruction X y (Execution.Runs X g.host (Related (Matched g src)) []))
 
 theorem Starting.related (path : FromEntry e src.config)
+    (covered : Covered e.m g.image g.site src)
     (run : Execution.Runs X g.host (Related (Matched g src)) [] x) :
     Related (Starting g src) x := by
   cases run with
-  | done same => exact ⟨same.choose,path,.inl same.choose_spec⟩
-  | compute act rest => exact ⟨0,path,.inr (act.mono rest)⟩
+  | done same => exact ⟨same.choose,path,covered,.inl same.choose_spec⟩
+  | compute act rest => exact ⟨0,path,covered,.inr (act.mono rest)⟩
 
 theorem Starting.beginAt (ready : Starting g src k y) :
     Execution.Runs X g.host (Related (Matched g src)) [] y := by
-  rcases ready.2 with here | first
+  rcases ready.2.2 with here | first
   · exact .done ⟨k,here⟩
   · exact .compute first fun _ r => r
 
 theorem Starting.step (body : Bodies g) :
     StepRule e.m g.image g.site.budget.toNat X g.host (Starting g) := by
-  intro a b xs k y start _ move enough
+  intro a b xs k y start before move enough
   have path := start.1
   have after := path.move move
+  have covered : Covered e.m g.image g.site b :=
+    fun _ _ tail => start.2.1 _ _ (.cons before move tail)
+  have room := covered _ _ (.nil enough)
   have lift : ∀ z, Related (Matched g b) z → Related (Starting g b) z :=
-    fun _ ⟨i,h⟩ => ⟨i,after,.inl h⟩
-  rcases start.2 with here | first
-  · rcases (here.next body path move).1 enough with ⟨rfl,i,lt,ok⟩ | act
-    · exact .inl ⟨rfl,i,lt,after,.inl ok⟩
+    fun _ ⟨i,h⟩ => ⟨i,after,covered,.inl h⟩
+  rcases start.2.2 with here | first
+  · rcases (here.next body path move).1 enough room with ⟨rfl,i,lt,ok⟩ | act
+    · exact .inl ⟨rfl,i,lt,after,covered,.inl ok⟩
     · exact .inr (act.mono fun _ p => p.mono lift)
   · right
     refine first.mono fun z before => Execution.Runs.bind (xs := []) (ys := xs) before ?_
     rintro w ⟨j,ok⟩
-    exact ((ok.next body path move).1 enough).runs.mono lift
+    exact ((ok.next body path move).1 enough room).runs.mono lift
 
 theorem Bodies.simulation (body : Bodies g) (safe : src.config.Safe)
     (initial : FromEntry e src.config)
-    (beginAt : src.charges.sum ≤ g.site.budget.toNat →
+    (covered : Covered e.m g.image g.site src)
+    (beginAt : src.charges.sum ≤ g.site.budget.toNat → src.charges.sum ≤ g.site.stackBytes →
       Execution.Runs X g.host (Related (Matched g src)) [] g.origin)
     (short : g.site.budget.toNat < src.charges.sum →
       Execution.Runs X g.host (g.short src.config.store.wasm) [] g.origin) :
     Execution.Simulation e.m g.image X g.site e.h g.origin src := by
   refine Simulation.of_steps (Starting.step body) safe
-    (fun fits => Starting.related initial (beginAt fits)) short ?_ ?_
+    (fun fits => Starting.related initial covered (beginAt fits (covered _ _ (.nil fits)))) short ?_ ?_
   · rintro b y out ⟨k,start⟩ _ last
     exact start.beginAt.mono (fun _ ⟨_,ok⟩ => ok.terminal last)
   · rintro b d y ⟨k,start⟩ _ move low

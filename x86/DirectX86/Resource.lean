@@ -47,6 +47,17 @@ theorem Prefix.fits (h : Prefix m im n a xs b) : b.charges.sum ≤ n := by
   | nil fits => exact fits
   | cons _ _ _ ih => exact ih
 
+theorem Reserved.of_budget {s : Site} {env : HostEnv α} {i : Nat} {st : Store α} {args}
+    (room : s.stackLow + s.budget.toNat + 8 ≤ s.stackTop) : Reserved m im s env i st args :=
+  fun _ _ _ _ path => Nat.le_trans path.fits (by unfold Site.stackBytes; omega)
+
+theorem Reserved.entry {s : Site} {env : HostEnv α} {i : Nat} {st : Store α} {args}
+    (h : Reserved m im s env i st args) (start : beginCall m im env i st args a)
+    (ok : charge m im i ≤ s.budget.toNat) : charge m im i ≤ s.stackBytes := by
+  have eq : a.charges.sum = charge m im i := by simp [Source.charges,start.2,allocate]
+  rw [← eq] at ok ⊢
+  exact h _ start _ _ (.nil ok)
+
 theorem Prefix.trans (h : Prefix m im n a xs b) (k : Prefix m im n b ys c) :
     Prefix m im n a (xs ++ ys) c := by
   induction h with

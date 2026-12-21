@@ -37,6 +37,8 @@ theorem InFrame.register (r : InFrame F st ws p y)
   intro tuple value
   let low := Bits.ofNat 64 (F.layout.bp.toNat-8*peak tree)
   have below := F.placed.room
+  have space := F.space
+  unfold Site.stackBytes at space
   have top := F.layout.top
   have base := F.layout.base
   have funds := F.enough

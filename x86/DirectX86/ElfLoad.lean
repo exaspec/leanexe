@@ -83,7 +83,7 @@ theorem Launch.bootMemory (run : Launch e X top x) (disk : Layout e im) :
   refine ⟨run.mapped.apart, ⟨run.mapped.text disk.code, by decide +kernel⟩,
     run.mapped.const disk.start, ?_, run.slots _ ?_ ?_ ?_⟩
   · exact mapped.append (clear 4096 (by decide)) (clear 4097 (by decide))
-  · change top-budget-8 ≤ top-8
+  · change top-stackUse-8 ≤ top-8
     omega
   · omega
   · omega
@@ -95,7 +95,7 @@ theorem Launch.toGuest (run : Launch e X top x) (disk : Layout e im) {α : Type}
     {host : Request α → Machine → (Machine → Prop) → Prop} :
     Runs X host (atGuest top x) [] x := by
   have al := run.stack.aligned
-  obtain ⟨old, slot⟩ := run.slots (top+8) (by change top-budget-8 ≤ _; omega)
+  obtain ⟨old, slot⟩ := run.slots (top+8) (by change top-stackUse-8 ≤ _; omega)
     (by omega) (by omega)
   have rip := run.rip
   rw [disk.rip] at rip

@@ -24,6 +24,16 @@ def Allocation.child (F : Allocation m im X s h x size debit stop) (first count 
     vector := addr F.layout.bp first, count := count, budget := F.balance,
     stackTop := F.layout.bp.toNat, returnTo := pc s.code next }
 
+theorem Allocation.nested_space (F : Allocation m im X s h x size debit stop)
+    (first count next : Nat) :
+    s.stackBytes ≤ (F.child first count next).stackBytes + debit := by
+  obtain ⟨_,_,_,_,frame⟩ := F.proof
+  have := frame.accounts
+  have := F.layout.base
+  have := F.layout.top
+  simp only [Site.stackBytes,child]
+  omega
+
 structure Window (size first count : Nat) : Prop where
   index : first < size/8
   fits : first + count ≤ size/8

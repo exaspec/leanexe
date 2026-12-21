@@ -54,7 +54,7 @@ def DefinedCorrect (m : Module) (im : Native.Image) (j : Nat) (fn : Function) : 
     h.resolved m → h.stable X → h.responsive m im X →
     Start m im X s h (m.imports.length+j) st args x →
     (∃ off, im.entries[m.imports.length+j]? = some off ∧ x.a.rip = Dispatch.pc s.code off) →
-    typed args fn.params →
+    typed args fn.params → Reserved m im s h.env (m.imports.length+j) st args →
     let a := definedStart m im h (m.imports.length+j) fn st args
     (∀ fuel, Corresponds m im a (run fuel m (m.imports.length+j) st args.reverse h.env)) ∧
       Simulation m im X s h x a
@@ -72,20 +72,21 @@ theorem defined_of_correctAt (found : m.funcs[j]? = some fn)
       h.resolved m → h.stable X → h.responsive m im X →
       Start m im X s h (m.imports.length+j) st args x →
       (∃ off, im.entries[m.imports.length+j]? = some off ∧ x.a.rip = Dispatch.pc s.code off) →
+      Reserved m im s h.env (m.imports.length+j) st args →
       CorrectAt m im X s h x (m.imports.length+j) st args) : DefinedCorrect m im j fn := by
-  intro α h X s x st args resolved stable responsive start rip ty
-  obtain ⟨a, entry, fuel, sim⟩ := all h X s x st args resolved stable responsive start rip
+  intro α h X s x st args resolved stable responsive start rip ty reserve
+  obtain ⟨a, entry, fuel, sim⟩ := all h X s x st args resolved stable responsive start rip reserve
   have eq := entry.unique (begin_defined (h := h) found ty)
   subst a
   exact ⟨fuel, sim⟩
 
 theorem implements_of_defined (built : Native.compile m = .ok im)
     (defs : ∀ j f, m.funcs[j]? = some f → DefinedCorrect m im j f) : Implements m im := by
-  intro α h X s x i st args resolved stable responsive start rip
+  intro α h X s x i st args resolved stable responsive start rip reserve
   by_cases imported : i < m.imports.length
   · exact correct_import built resolved responsive start rip imported
   obtain ⟨j, f, rfl, found, ty, _⟩ := Prepared.defined (x := x) start.1 (Nat.le_of_not_gt imported)
-  exact ⟨_, begin_defined found ty, defs j f found h X s x st args resolved stable responsive start rip ty⟩
+  exact ⟨_, begin_defined found ty, defs j f found h X s x st args resolved stable responsive start rip ty reserve⟩
 
 theorem compiler_of_defined
     (defs : ∀ {m im b}, Generated m im b → ∀ j f, m.funcs[j]? = some f → DefinedCorrect m im j f) :

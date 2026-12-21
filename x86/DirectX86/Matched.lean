@@ -61,12 +61,14 @@ inductive Matched (g : Root e X) : Source α → Nat → Machine → Prop where
 
 def Next (g : Root e X) (src : Source α) (k : Nat) (y : Machine) : Prop :=
   ∀ ⦃xs dst⦄, Move e.m g.image src xs dst →
-    (dst.charges.sum ≤ g.site.budget.toNat → Segment X g.host (Matched g dst) k xs y) ∧
+    (dst.charges.sum ≤ g.site.budget.toNat → dst.charges.sum ≤ g.site.stackBytes →
+      Segment X g.host (Matched g dst) k xs y) ∧
     (g.site.budget.toNat < dst.charges.sum →
       Execution.Runs X g.host (g.short src.config.store.wasm) [] y)
 
 theorem Next.byMove (move : Move e.m g.image src xs dst)
-    (step : dst.charges.sum ≤ g.site.budget.toNat → Segment X g.host (Matched g dst) k xs y)
+    (step : dst.charges.sum ≤ g.site.budget.toNat → dst.charges.sum ≤ g.site.stackBytes →
+      Segment X g.host (Matched g dst) k xs y)
     (insufficient : g.site.budget.toNat < dst.charges.sum →
       Execution.Runs X g.host (g.short src.config.store.wasm) [] y) :
     Next g src k y := by
@@ -78,7 +80,7 @@ theorem Next.fitting (move : Move e.m g.image src xs dst)
     (fits : dst.charges.sum ≤ g.site.budget.toNat)
     (step : Segment X g.host (Matched g dst) k xs y) :
     Next g src k y :=
-  Next.byMove move (fun _ => step) fun lt => False.elim (Nat.not_lt_of_ge fits lt)
+  Next.byMove move (fun _ _ => step) fun lt => False.elim (Nat.not_lt_of_ge fits lt)
 
 theorem Callers.fits (trail : Callers g c.site c.origin c.view.frame.results calls stack) :
     cost (current c stack) ≤ g.site.budget.toNat := by

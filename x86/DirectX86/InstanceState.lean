@@ -84,6 +84,8 @@ structure Site where
 
 def Site.stack (s : Site) : Region := ⟨s.stackLow, s.stackTop - s.stackLow⟩
 
+def Site.stackBytes (s : Site) : Nat := s.stackTop - (s.stackLow + 8)
+
 def Site.args (s : Site) : Region := ⟨s.vector.toNat, 8*s.count⟩
 
 def Site.regions (s : Site) (m : Wasm.Module) (im : Native.Image) : List Region :=
@@ -96,7 +98,7 @@ structure Placed (s : Site) (m : Wasm.Module) (im : Native.Image) : Prop where
   afterCode : ∀ r ∈ s.stack :: s.args :: s.instancePtr.regions m,
     r.size ≠ 0 → s.code + im.code.size ≤ r.base
   call : s.stackTop % 16 = 0
-  room : s.stackLow + s.budget.toNat + 8 ≤ s.stackTop
+  room : s.stackLow + 8 ≤ s.stackTop
   returnOK : s.returnTo.toNat < 2^47
   dispatchOK : m.imports ≠ [] → s.instancePtr.dispatch ≠ 0 ∧
     s.instancePtr.dispatch.toNat < 2^47 ∧

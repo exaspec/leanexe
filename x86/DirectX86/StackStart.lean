@@ -31,17 +31,18 @@ def Accepts (g : Root e X) (j : Nat) (fn : Wasm.Function) : Prop :=
     Callers g s origin fn.results calls stack →
     Entry e g.image X s (e.m.imports.length+j) st args origin →
     charge e.m g.image (e.m.imports.length+j) ≤ s.budget.toNat →
+    charge e.m g.image (e.m.imports.length+j) ≤ s.stackBytes →
     Execution.Runs X g.host
       (Related (Matched g (invocation e g.image j fn st args calls stack))) [] origin
 
 theorem stackStart (found : e.m.funcs[j]? = some fn)
     (sel : selected e.m (e.m.imports.length+j) fn.numParams = none)
     (copy : Copies e X fn) : Accepts g j fn := by
-  intro st args calls stack s origin types trail entry funds
+  intro st args calls stack s origin types trail entry funds space
   obtain ⟨head,tail,defn⟩ := definition g.gen found
   obtain ⟨f,slots,first,last,_,code⟩ := defn.stack g.gen.built found sel
   have valid := (e.valid.functions _ (List.mem_of_getElem? found)).2.1
-  obtain ⟨F,run⟩ := entry.setup (g := g) found types funds defn code.toEdges rfl valid copy
+  obtain ⟨F,run⟩ := entry.setup (g := g) found types funds space defn code.toEdges rfl valid copy
   have cap := (entry.capacity found).2
   have res : f.results = fn.results := code.results
   let c : Context e X := ⟨imageView g f slots,_,_,_,last.code.size,s,origin,F,

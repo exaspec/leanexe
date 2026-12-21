@@ -76,7 +76,7 @@ theorem Subsite.clean (nest : Subsite child s)
 
 theorem Subsite.placed (nest : Subsite child s) (outer : Placed s m im)
     (align : child.stackTop % 16 = 0) (vec : child.vector.toNat % 8 = 0)
-    (room : child.stackLow + child.budget.toNat + 8 ≤ child.stackTop)
+    (room : child.stackLow + 8 ≤ child.stackTop)
     (target : child.returnTo.toNat < 2^47) (sep : child.stack.apart child.args) :
     Placed child m im := by
   have below : ∀ r ∈ child.data m, r.size ≠ 0 → child.code + im.code.size ≤ r.base := by

@@ -17,7 +17,7 @@ variable {sys : System} {X : Setting} {im : Native.Image} {top : Nat} {x : Machi
     {input : List UInt8} {values : List Int} {status : UInt64} {e : Link.Disk}
 
 def Budgeted (im : Native.Image) (sys : System) : Prop :=
-  ∀ a, beginCall sum im sys.env 23 (initial emptyFiles) [] a → Within sum im budget a
+  ∀ a, beginCall sum im sys.env 23 (initial emptyFiles) [] a → Within sum im stackUse a
 
 def StartResult (sys : System) (values : List Int) (status : UInt64) : Prop :=
   ∃ fuel final, Wasm.run fuel sum 23 (initial emptyFiles) [] sys.env =
@@ -48,7 +48,8 @@ theorem guestResult (code : CorrectAt sum im X (site top) (sys.host X) x 23
     corresponds fuel
   rw [run] at sourcePath
   obtain ⟨_, xs, last, out, path, term, eq⟩ := sourcePath.resolve_left (by intro h; cases h)
-  have execution := sim.finish xs last out ((fits a entry).take path) term
+  have enough : stackUse ≤ budget := by decide
+  have execution := sim.finish xs last out (((fits a entry).take path).weaken enough) term
   exact (runGuest execution).bind fun _ post => toExit parsed eq printed exited post
 
 theorem Launch.result (launch : Launch e X top x) (disk : Layout e im) (clean : x.v.trace = [])
@@ -61,6 +62,9 @@ theorem Launch.result (launch : Launch e X top x) (disk : Layout e im) (clean : 
   have code := implements (sys.host X) X (site top) y 23 (initial emptyFiles) []
     (sys.resolved sum_imports) (sys.stable X) (sys.responsive im X sum_imports)
     (launch.start disk clean sys arrived) (launch.ready disk arrived emptyFiles).rip
+    (fun a first xs b path => by
+      rw [launch.stack.stackBytes]
+      exact fits a first _ xs b path)
   exact guestResult code fits parsed ends
 
 #print axioms source

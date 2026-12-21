@@ -82,19 +82,20 @@ def touchResult (s : Site) (im : Native.Image) (X : Setting) (h : Host α) (x : 
 theorem Entries.repeatCall (e : Entries im err add) (stable : h.stable X)
     (start : Start sample im X (nullSite s) h 15 (counter st old rest) [] x)
     (rip : x.a.rip = pc s.code err) (enough : 32 ≤ s.budget.toNat)
+    (space : min s.budget.toNat 48 ≤ s.stackBytes)
     (placed : Placed s sample im) (count : s.count = 1) (away : PrivateDisjoint h s.args)
     (arg : word X x.v s.vector.toNat delta.toBitVec) :
     Runs X (callback sample im X (nullSite s) h) (fun y =>
       Returned sample im X (nullSite s) h x (counter st 77 rest) 1 [] y ∧
       Runs X (callback sample im X s h) (touchResult s im X h (reenter s add x y) st rest delta)
         [] (reenter s add x y)) [] x := by
-  refine Runs.bind (xs := []) (ys := []) (e.trap stable start rip enough) ?_
+  refine Runs.bind (xs := []) (ys := []) (e.trap stable start rip enough (by change 32 ≤ s.stackBytes; omega)) ?_
   rintro y ⟨ret, saved⟩
   have second := prepareAgain (add := add) start placed count away arg ret saved
   refine .done ⟨ret, ?_⟩
   unfold touchResult
   split
-  next ok => exact e.touch stable second rfl ok
+  next ok => exact e.touch stable second rfl ok (by omega)
   next short =>
     rw [← e.touchCharge] at short
     exact stack_failure (i := 3) (x := reenter s add x y) e.built touch_decl

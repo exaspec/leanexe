@@ -28,13 +28,15 @@ variable {g : Root e X} {stack : List Activation} {s : Site} {origin : Machine}
 theorem Root.simulation (entries : Entries g) (body : Bodies g)
     (found : e.m.funcs[j]? = some fn) (types : typed args fn.params)
     (entry : Entry e g.image X g.site (e.m.imports.length+j) st args g.origin)
+    (reserve : Reserved e.m g.image g.site e.h.env (e.m.imports.length+j) st args)
     (safe : (definedStart e.m g.image e.h (e.m.imports.length+j) fn st args).config.Safe) :
     Execution.Simulation e.m g.image X g.site e.h g.origin
       (definedStart e.m g.image e.h (e.m.imports.length+j) fn st args) := by
   have trail : Callers g g.site g.origin fn.results [] [] := .root
-  refine body.simulation safe (FromEntry.start found) ?_ ?_
-  · intro fits
-    exact entries found types trail entry (trail.space.mp fits)
+  refine body.simulation safe (FromEntry.start found)
+    (reserve _ (begin_defined (h := e.h) found types)) ?_ ?_
+  · intro fits room
+    exact entries found types trail entry (trail.space.mp fits) (trail.available room)
   · intro low
     exact trail.reject found entry (Nat.lt_of_not_ge fun ok =>
       Nat.not_le_of_lt low (trail.space.mpr ok))
@@ -45,14 +47,14 @@ def BodyRules (m : Wasm.Module) (im : Native.Image) : Prop :=
 
 theorem defined_of_bodies (built : Generated m im lab) (rules : BodyRules m im)
     (found : m.funcs[j]? = some fn) : DefinedCorrect m im j fn := by
-  intro α h X s x st args resolved stable responsive start rip types
+  intro α h X s x st args resolved stable responsive start rip types reserve
   let e : Fuel.Env α := ⟨m,h,built.valid,resolved⟩
   let g : Root e X := ⟨im,lab,built,stable,responsive,s,x⟩
   obtain ⟨entries,ops,output⟩ := rules g rfl rfl
   obtain ⟨safe,matchFuel⟩ := Fuel.source (im := im) built.valid resolved found
     start.1.data.toShape start.2.2.2.1 types
   exact ⟨matchFuel,Root.simulation entries (bodies entries ops output) found types
-    ⟨⟨start.1,rip⟩,start⟩ safe⟩
+    ⟨⟨start.1,rip⟩,start⟩ reserve safe⟩
 
 theorem implements_of_bodies (built : Generated m im lab) (rules : BodyRules m im) :
     Implements m im :=

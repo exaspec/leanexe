@@ -24,6 +24,7 @@ structure ReturnsTo (c : Context e X) (i : Nat) (ty₀ : FuncType)
     (cs : List ControlFrame) : Prop where
   nest : Subsite child c.site
   budget : child.budget.toNat + c.debit = c.site.budget.toNat
+  space : c.site.stackBytes ≤ child.stackBytes + c.debit
   success : ∀ {t : Store α} {vs : List Value} {z : Machine}, e.h.admits t.host → typed vs ty₀.results →
     Returned e.m c.view.image X child e.h origin t 0 vs z →
     (¬ i < e.m.imports.length → ExactVector X z.v child vs) →
@@ -80,7 +81,7 @@ theorem returns_to
     (level : base ≤ ts.length) (vars : LocalsAt c.view ws l)
     (fit : Fits ws c.view.frame.locals.length ts l.values) :
     ReturnsTo c i ty₀ (dest c (c.view.frame.locals.length+ts.length) p ty₀) x l prog cs := by
-  refine ⟨ops.window.nested c.alloc _,c.alloc.available,?_,?_⟩
+  refine ⟨ops.window.nested c.alloc _,c.alloc.available,c.alloc.nested_space _ _ _,?_,?_⟩
   · intro t vs z admit ok back clean
     obtain ⟨updated,same,values,run⟩ := resume_call ops caller ok admit back clean
     intro β host

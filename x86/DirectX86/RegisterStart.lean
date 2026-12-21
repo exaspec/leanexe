@@ -30,7 +30,7 @@ variable {tree : Runtime.Tree fn.numParams} {fuel : Nat} {value : UInt64}
 theorem registerStart (found : e.m.funcs[j]? = some fn)
     (sel : selected e.m (e.m.imports.length+j) fn.numParams = some tree) :
     Accepts g j fn := by
-  intro st args calls stack s origin types trail entry funds
+  intro st args calls stack s origin types trail entry funds space
   obtain ⟨head,tail,defn⟩ := definition g.gen found
   obtain ⟨f,slots,first,last,code⟩ := defn.register g.gen.built found sel
   have small := (Register.selected_run sel).1
@@ -40,7 +40,7 @@ theorem registerStart (found : e.m.funcs[j]? = some fn)
   have direct : directFrame {fn with locals := []} = true := by
     have : fn.params.length ≤ 8 := Nat.le_trans small (by decide)
     simp [directFrame,this]
-  obtain ⟨F,run⟩ := entry.setup (g := g) found types funds defn code.toEdges rfl
+  obtain ⟨F,run⟩ := entry.setup (g := g) found types funds space defn code.toEdges rfl
     (by simp [Encoding.Spec.Validity.Types]) (Copies.direct direct)
   have account := (frame_at g.gen.built found defn.entry).2.2.accounts
   simp only [extraWords,sel] at account

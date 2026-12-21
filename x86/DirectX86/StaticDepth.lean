@@ -22,7 +22,7 @@ def charges (idx : Nat) :=
 
 def peak (idx : Nat) :=
   [0, 0, 0, 112, 160, 416, 752, 320, 944, 1536, 624, 1104, 3920, 8992, 2752,
-    2672, 80, 112, 112, 4608, 4752, 11952, 1616, 12560][idx]?.getD 0
+    2672, 80, 112, 112, 4608, 4752, 11952, 1616, stackUse][idx]?.getD 0
 
 theorem noThrow (sys : System) : Depth.NoThrow sys.env := by
   intro i fn found st args t tag vs thrown
@@ -48,14 +48,13 @@ theorem graph : Depth.inspect sum peak charges 128 = true := by decide +kernel
 
 theorem live_bound {im : Native.Image} (bytes : Depth.costs sum im charges = true)
     (sys : System) (a : Source Guest) (entry : beginCall sum im sys.env 23 (initial emptyFiles) [] a) :
-    Within sum im 12560 a :=
+    Within sum im stackUse a :=
   (Depth.of_checks graph bytes).within (by exact Nat.le_refl _) (noThrow sys)
     (by decide +kernel) (by decide +kernel) entry
 
 theorem budgeted {im : Native.Image} (bytes : Depth.costs sum im charges = true)
-    (sys : System) : Budgeted im sys := by
-  intro a entry n xs last path
-  exact Nat.le_trans (live_bound bytes sys a entry n xs last path) (by decide)
+    (sys : System) : Budgeted im sys :=
+  live_bound bytes sys
 
 #print axioms budgeted
 

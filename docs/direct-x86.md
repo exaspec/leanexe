@@ -487,6 +487,14 @@ results, [the self-comparison](../x86/DirectX86/Canonical.lean) selects
 the canonical NaN when the parity flag is set.  The rules require
 equality of the resulting word with the source calculation.
 
+[The comparison proof](../x86/DirectX86/FloatRelation.lean) establishes
+this equality for `eq`, `lt`, and `le` at both widths.  In the
+[ordering argument](../x86/DirectX86/SseOrder.lean), each finite operand
+has an integer value in units of the smallest positive subnormal.
+Talos assigns infinity the next exponent above the finite range and a
+zero fraction.  Its magnitude exceeds every finite magnitude.  A NaN
+makes all three comparisons false.
+
 [The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
 and the store's distinct global identifiers to identify the same slot in
 Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)

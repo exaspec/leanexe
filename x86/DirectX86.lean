@@ -34,6 +34,7 @@ public import DirectX86.SelectedValue
 public import DirectX86.RegisterStart
 public import DirectX86.IntegerRule
 public import DirectX86.FloatCalculation
+public import DirectX86.FloatRelation
 public import DirectX86.GlobalRule
 public import DirectX86.PageRule
 public import DirectX86.PieceLoad

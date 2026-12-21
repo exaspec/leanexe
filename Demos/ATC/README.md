@@ -15,6 +15,8 @@ see the [development handoff](ATC-HANDOFF.md).
 
 ## Compiled programs
 
+The [ground operations programs](Ground.md) check control transfers and hold readbacks.
+
 [WebAssembly calls for runway crossings and departures](Interface.md) gives the arguments, results, and build commands.  The export `transition` checks one message and returns the new state and the detailed reply.  The export `shared` checks the local decision and the runway owner in one call.  The exports `crossing` and `wake` answer individual queries from supplied evidence.
 
 ## Run the example

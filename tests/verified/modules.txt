@@ -245,3 +245,4 @@ Demos.Avoidance.Verified:Demos.Avoidance.compiled.module:avoidance
 Demos.LineRating.Verified:Demos.LineRating.Verified.compiled.module:linerating
 Demos.LineRatingForecast.Compiled:Demos.LineRatingForecast.compiled.module:lineratingforecast
 Demos.ATC.SharedVerified:Demos.ATC.Shared.compiled.module:atcShared
+Demos.ATC.ControlVerified:Demos.ATC.Control.compiled.module:atcControl

@@ -1,0 +1,55 @@
+# Ground operations programs
+
+The caller supplies reviewed events in causal order and saves the results between calls.  Each argument and result occupies one unsigned 64-bit word.  The programs preserve the WebAssembly store.  The [runway programs](Interface.md) describe the existing crossing and departure decisions.
+
+## Control and readbacks
+
+The [transfer model](Transfer.lean) separates control from the position with which an aircraft has completed radio contact.  The [hold model](Readback.lean) keeps a record per instruction across changes of controller.  The [call proofs](ControlExport.lean) give the result on every word tuple and the relationship to the two histories.  The [file proof](ControlFile.lean) covers `atcControl.wasm`.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.ControlExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcControl
+```
+
+After `make build`, `make cases-atcControl` runs the [transfer and readback tests](../../tests/TestSupport/ATC/Control.lean) in Wasmtime.  The tests include a frequency change before control passes, a transfer before entry, a missing position report, and a readback for an earlier hold.  An aircraft with the same controller for several functions uses the same position key for those functions.
+
+### Control calls
+
+`handoff(owner, radio, action, source, target, facts)` returns the next owner, next radio contact, and a code.  The caller keeps one pair of position keys per aircraft.  Code 1 records a contact or a successful check.  Code 0 rejects the proposal.  Code 2 identifies an unknown action or a fact word above 16383.  Both 0 and 2 preserve the two positions.
+
+| Action | Test and effect |
+|---|---|
+| 0 | Record completed radio contact with the target.  Control stays with the owner. |
+| 1 | The source holds control.  Both positions satisfy the transfer tests below.  Control passes to the target. |
+| 2 | At entry into the target’s area, prior radio contact with the target or the applicable exception is on record. |
+| 3 | The source holds control.  Other conditions for a particular instruction require separate checks. |
+
+The transfer profile uses [JO 7110.65BB, 2-1-15 and 2-1-17(a)](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_1.html) and [3-1-4](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_1.html).  The caller sums the masks for established facts that apply to this aircraft and pair of positions.  A clear bit means the fact is false in that interpretation.  Where the record permits several interpretations, each needs a separate evaluation.
+
+| Masks | Evidence and test |
+|---|---|
+| 1, 2, 4 | The prescribed or coordinated transfer condition holds (1), or the radar handoff (2) and frequency change to the target are complete and a directive or agreement defines and authorizes that transfer (4). |
+| 8 | The transferring controller eliminated potential conflicts with aircraft for which that controller has separation responsibility. |
+| 16, 32 | The aircraft is in the receiving area (16), or specific coordination, an agreement, or a directive allows early assumption of control (32). |
+| 64, 128 | Taxi for departure to a runway other than the designated active runway (64) requires notification of Local (128). |
+| 256, 512 | Taxi for an intersection departure (256) requires notification of Local by voice or strip (512). |
+| 1024, 2048, 4096 | Visibility of the runway from the tower (1024) and of the aircraft on the airport surface detection display (2048) suffice.  Otherwise the releasing controller must advise the receiving controller of the location before release (4096). |
+| 8192 | Coordination, an agreement, or a directive permits an exception to prior transfer of communications.  This affects action 2. |
+
+The caller establishes the time, actor, addressee, and content of each notice.  The position keys refer to responsible controllers under the supplied assignments.  The scope excludes frequency selection, the text of instructions, the suitability of a local directive, and separation calculations.
+
+### Hold calls
+
+`readback(key, state, visit, op, bits)` returns the next state and code 1 for a well-formed event.  A fresh key binds each hold instruction to its subject, visit, and limit.  The caller sets `visit` to the addressed instruction key.  An event addressed elsewhere leaves the state unchanged.  A malformed state, operation, or bit word preserves the state and returns code 2.
+
+| Operation | Evidence |
+|---|---|
+| 0 | Issuance of the hold |
+| 1 | Response.  Bit 0 records a correct repetition of the hold including its limit, and bit 1 a matching call sign or registration. |
+| 2 | The opportunity for a response passed without a readback. |
+| 3 | The controller requested a readback. |
+| 4 | Other event, including withdrawal of coordination |
+
+The bit word is zero except for a response, where it lies between 0 and 3.  State 0 means the hold has yet to issue.  States 1 and 2 require a readback.  In state 2 the controller owes a request or correction.  State 3 records a correct identified reply after issuance.  A request alone leaves the crew’s response due.  A controller who issues a new hold uses a fresh key.
+
+The tests concern [2-4-3](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_4.html) and the runway readback request in [3-7-2(h)](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_7.html).  The evidence provider determines when an opportunity to respond has passed and checks the accuracy of the words and identity.  These calls supply no authority to enter a runway.

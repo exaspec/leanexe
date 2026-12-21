@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.Readback
 import Lean
 
 /-! Audit every visible ATC declaration.  Imported theorems can appear as
@@ -129,3 +130,10 @@ run_cmd do
 #print axioms Demos.ATC.Routing.reported_iff
 #print axioms Demos.ATC.Routing.mayCross_iff
 #print axioms Demos.ATC.Routing.eligible_step
+#print axioms Demos.ATC.Transfer.reply_iff
+#print axioms Demos.ATC.Transfer.history
+#print axioms Demos.ATC.Transfer.next_iff
+#print axioms Demos.ATC.Transfer.contact_keeps_control
+#print axioms Demos.ATC.Readback.other_key
+#print axioms Demos.ATC.Readback.update_status
+#print axioms Demos.ATC.Readback.duties

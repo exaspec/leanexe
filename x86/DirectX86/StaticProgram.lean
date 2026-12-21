@@ -1,6 +1,7 @@
 import DirectX86.StaticLoader
 import DirectX86.StaticLaunch
 import DirectX86.StaticDepth
+import DirectX86.StaticBounds
 import DirectX86.FairRun
 import DirectX86.StaticRules
 import DirectX86.LinkedBodies
@@ -60,19 +61,23 @@ def io (input : List UInt8) (read write : Log → Nat) :=
   (Schedule.mk read write (fun _ _ => 0)).system input
 
 open _root_.X86 _root_.X86.User in
+def LinuxResult (input : List UInt8) (read write : Log → Nat) (choices : Linux.LoaderChoices) :=
+  ∃ s values status, Linux.load zen.boot elf.asFile invocation choices = some s ∧
+    InputValues (input.map UInt8.toUInt64) values status ∧
+    Total x86Isa zen.config Linux.Scope.alone.linux
+      (Kernel.streams (io input read write)) (Kernel.booted s)
+      (fun _ log code => Linux.output 1 log = stdout values ∧ code = .exited status.toUInt8.toBitVec) ∧
+    Kernel.ReachedExit (elf.setting zen s small) (io input read write) s (stdout values)
+      status.toUInt32.toBitVec
+
+open _root_.X86 _root_.X86.User in
 theorem linux_total
     {input : List UInt8} (bounds : InputBounds (input.map UInt8.toUInt64))
     {L D : Nat} (limits : InputLimits L D (input.map UInt8.toUInt64))
     (room : 4104 + limitMemory L D ≤ 65536 * 65535)
     (read write : Log → Nat) (choices : Linux.LoaderChoices)
     (pid : Linux.isTaskId choices.pid = true) :
-    ∃ s values status, Linux.load zen.boot elf.asFile invocation choices = some s ∧
-      InputValues (input.map UInt8.toUInt64) values status ∧
-      Total x86Isa zen.config Linux.Scope.alone.linux
-        (Kernel.streams (io input read write)) (Kernel.booted s)
-        (fun _ log code => Linux.output 1 log = stdout values ∧ code = .exited status.toUInt8.toBitVec) ∧
-      Kernel.ReachedExit (elf.setting zen s small) (io input read write) s (stdout values)
-        status.toUInt32.toBitVec := by
+    LinuxResult input read write choices := by
   let schedule := Schedule.mk read write (fun _ _ => 0)
   have direct : Kernel.Uncut (io input read write) := by
     intro log op
@@ -89,6 +94,24 @@ theorem linux_total
   refine ⟨s,values,status,load,parsed,?_,Kernel.reaches_exit whole⟩
   rcases parsed.status with rfl|rfl <;> exact whole
 
+open _root_.X86.User in
+theorem linux_lines {input : List UInt8} (count : input.length < 10^20)
+    (sizes : ∀ line ∈ Demos.StreamFold.Model.lines (input.map UInt8.toUInt64), line.size ≤ lineLimit)
+    (read write : Log → Nat) (choices : Linux.LoaderChoices)
+    (pid : Linux.isTaskId choices.pid = true) :
+    LinuxResult input read write choices := by
+  obtain ⟨bounds, limits, room⟩ := stream_limits count sizes
+  exact linux_total bounds limits room read write choices pid
+
+open _root_.X86.User in
+theorem linux_bytes {input : List UInt8} (small : input.length ≤ lineLimit)
+    (read write : Log → Nat) (choices : Linux.LoaderChoices)
+    (pid : Linux.isTaskId choices.pid = true) :
+    LinuxResult input read write choices :=
+  linux_lines (byte_limits small).1 (byte_limits small).2 read write choices pid
+
+#print axioms linux_bytes
+#print axioms linux_lines
 #print axioms linux_total
 #print axioms linux
 #print axioms installed_execution

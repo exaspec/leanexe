@@ -58,6 +58,7 @@ public import DirectX86.InfoLinked
 public import DirectX86.TickExports
 public import DirectX86.InfoResult
 public import DirectX86.StaticDepth
+public import DirectX86.StaticBounds
 public import DirectX86.FairRun
 public import DirectX86.StaticLaunch
 public import DirectX86.StaticRules

@@ -536,6 +536,8 @@
     "x86/DirectX86/Schedule.lean": ["LeanExe.X86.StaticSum.Schedule.reliable"],
     "x86/DirectX86/StaticResult.lean": ["LeanExe.X86.StaticSum.bytes_output", "LeanExe.X86.StaticSum.toExit"],
     "x86/DirectX86/StaticRun.lean": ["LeanExe.X86.StaticSum.Launch.result"],
+    "x86/DirectX86/StaticBounds.lean": ["LeanExe.X86.StaticSum.line_bound", "LeanExe.X86.StaticSum.sum_bound", "LeanExe.X86.StaticSum.total_digits", "LeanExe.X86.StaticSum.line_limits", "LeanExe.X86.StaticSum.split_bounds", "LeanExe.X86.StaticSum.stream_limits", "LeanExe.X86.StaticSum.byte_limits"],
+    "x86/DirectX86/StaticProgram.lean": ["LeanExe.X86.StaticSum.linux", "LeanExe.X86.StaticSum.linux_total", "LeanExe.X86.StaticSum.linux_lines", "LeanExe.X86.StaticSum.linux_bytes", "LeanExe.X86.StaticSum.LinuxResult"],
     "x86/DirectX86/Within.lean": ["LeanExe.X86.Execution.Within.take"],
     "x86/DirectX86/DepthCode.lean": ["LeanExe.X86.Execution.Depth.Labels.branch"],
     "x86/DirectX86/DepthStep.lean": ["LeanExe.X86.Execution.Depth.preserve"],

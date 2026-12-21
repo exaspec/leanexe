@@ -335,6 +335,15 @@ limit, and, for reads, the remaining input.  This world delivers
 no signals.  The preceding `linux` theorem allows interrupted calls
 at the syscall boundary.
 
+[The size proof](../x86/DirectX86/StaticBounds.lean) discharges the
+input and memory hypotheses of `linux_total`.  `StaticSum.linux_bytes`
+covers every input of at most 9,758,825 bytes.  `StaticSum.linux_lines`
+allows any input shorter than 10²⁰ bytes when each line contains at
+most 9,758,825 bytes before the newline or EOF.  A sum of at most 10²⁰
+integers with at most L decimal digits each has at most L + 20 digits.
+This bound applies to every valid prefix, including one followed by a
+malformed line.
+
 The [instruction proof](../x86/DirectX86/FairCycle.lean) allows a
 delayed fault to preserve the current step.  A suspension that sets
 the resume flag enters a new step requiring that flag.  Interrupts

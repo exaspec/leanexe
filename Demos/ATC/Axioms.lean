@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ArrivalCases
 public import Demos.ATC.LandingProof
 public import Demos.ATC.LineupProof
 public import Demos.ATC.VortexProof
@@ -237,3 +238,12 @@ run_cmd do
 #print axioms Demos.ATC.Landing.junction_exact
 #print axioms Demos.ATC.Landing.request_exact
 #print axioms Demos.ATC.Landing.low_exact
+#print axioms Demos.ATC.Arrival.valid_iff
+#print axioms Demos.ATC.Arrival.every_prefix
+#print axioms Demos.ATC.Arrival.observe_trace
+#print axioms Demos.ATC.Arrival.interleaved
+#print axioms Demos.ATC.Arrival.completion_own
+#print axioms Demos.ATC.Arrival.assess_trace_eq
+#print axioms Demos.ATC.Arrival.decided_stable
+#print axioms Demos.ATC.Arrival.observe_invalid
+#print axioms Demos.ATC.Arrival.assess_invalid

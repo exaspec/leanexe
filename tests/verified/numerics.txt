@@ -253,3 +253,4 @@ atcSpacing:Demos.ATC.SpacingVerified:Demos/ATC/SpacingFile.lean
 atcVortex:Demos.ATC.VortexVerified:Demos/ATC/VortexFile.lean
 atcLineup:Demos.ATC.LineupVerified:Demos/ATC/LineupFile.lean
 atcLanding:Demos.ATC.LandingVerified:Demos/ATC/LandingFile.lean
+atcArrival:Demos.ATC.ArrivalVerified:Demos/ATC/ArrivalFile.lean

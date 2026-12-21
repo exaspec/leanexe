@@ -211,6 +211,21 @@ lake -R -K leanThreads=1 build Demos.ATC.LandingExport LeanExe.Pipeline.FileByte
 make file-atcLanding
 ```
 
+## Arrival crossings
+
+The [history specification](Arrival.lean) gives four alternatives under [§3-7-2(g)(2) and (3)](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_7.html).  The host assigns one key to a crossing participant, visit, crossing point, runway, and arrival.  It supplies complete chronological observations, repeats arrival observations for each applicable key, and checks authority for any land-and-hold-short procedure.  It presents unresolved orders as separate histories.  For an exact tie the deadline goes first.  Neither a stop transmission nor touchdown proves the crossing complete.
+
+The [word checker](ArrivalCheck.lean) starts each key at state 0.  `observe(key, state, subject, tag)` returns the next state and a reply.  Reply 1 records the event, 2 ignores another key, 3 marks a malformed history, and 4 identifies a late antecedent.  Reply 0 rejects a bad state or tag.  Tags 1 through 3 denote marking entry, crossing completion, and threshold passage.  Tags 4 through 8 denote passage of the point, completed landing roll, exit acknowledgment, hold acknowledgment, and observed exit.  Tags 9 through 11 denote land-and-hold-short acknowledgment, a crossing beyond that point, and notice to the participant.  Tags 12 through 17 denote a clearance, readback, motion, touchdown, stop transmission, and instruction.
+
+`assess(state)` returns the stage, the four findings in paragraph order, and their disjunction.  Stage 1 precedes entry, 2 follows entry, and 3 follows completion.  A finding of 1 means met, 2 failed, and 3 pending.  Stage 4 marks a malformed history and returns zero for every finding.  An invalid state gives six zeros.
+
+The [call proofs](ArrivalExport.lean) cover raw words and sequences of calls from the initial state.  `Series` relates the reply and findings at each prefix to the observations.  `Endings` relates the result after the last call to the independent history calculation.  The [file proof](ArrivalFile.lean) ties both statements to the exported bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.ArrivalExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcArrival
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

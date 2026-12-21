@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.ArrivalCheck
 import Demos.ATC.Landing
 import Demos.ATC.Lineup
 import Demos.ATC.Vortex
@@ -134,6 +135,8 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Landing", "junction" => Apply.run Landing.junction
   | "Landing", "request" => Apply.run Landing.request
   | "Landing", "low" => Apply.run Landing.low
+  | "Arrival", "observe" => Apply.run Arrival.observe
+  | "Arrival", "assess" => Apply.run Arrival.assess
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

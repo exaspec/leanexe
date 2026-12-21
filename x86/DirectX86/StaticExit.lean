@@ -20,21 +20,24 @@ def Exits (X : Setting) (status : Bits 32) (a : IntRegs) (v : MachineView) : Pro
   KernelEntry X a v (pc base 0x137) ∧ a.gpr.get .rax = 60 ∧
     a.gpr.get .rdi = status.setWidth 64
 
+def ExitFrom (X : Setting) (v : MachineView) (status : Bits 32) (a : IntRegs) (w : MachineView) :=
+  w = v ∧ Exits X status a w
+
 def processStatus (rc status : Bits 32) : Bits 32 :=
   if rc = 256 then status else if rc = 0 then 0 else 126
 
 variable {X : Setting} {a : IntRegs} {v : MachineView} {rc status : Bits 32}
 
 private theorem doExit (code : HostCode X v) (rip : a.rip = pc base 0x130)
-    (arg : a.gpr.get .rdi = status.setWidth 64) : Path X (Exits X status) a v := by
+    (arg : a.gpr.get .rdi = status.setWidth 64) : Path X (ExitFrom X v status) a v := by
   refine code.step (n := 5) rip (fun _ _ _ _ _ =>
     setImm (g := .rax) (n := 60) ?_) (by decide +kernel)
-  refine .done ⟨?_, rfl, arg⟩
+  refine .done ⟨rfl, ?_, rfl, arg⟩
   exact code.fetch (off := 0x135) (n := 2) (op := .far .syscall) rfl (by decide +kernel)
 
 private theorem normalOrFault (code : HostCode X v) (rip : a.rip = pc base 0x11d)
     (ret : GPR.low a.gpr .rax = rc) :
-    Path X (Exits X (if rc = 0 then 0 else 126)) a v := by
+    Path X (ExitFrom X v (if rc = 0 then 0 else 126)) a v := by
   refine code.step (n := 2) rip (fun _ _ _ _ _ => GPR.mov32 .rdi .rax ?_) (by decide +kernel)
   refine code.step (off := 0x11f) (n := 2) rfl
     (fun _ _ _ _ _ => GPR.test32 .rax ?_) (by decide +kernel)
@@ -62,7 +65,7 @@ private theorem normalOrFault (code : HostCode X v) (rip : a.rip = pc base 0x11d
 theorem finish (code : HostCode X v) (rip : a.rip = pc base 0x116)
     (ret : GPR.low a.gpr .rax = rc)
     (saved : rc = 256 → PointsTo v.kernel.space X.footprint v.mem .read exitWord status.toBytes) :
-    Path X (Exits X (processStatus rc status)) a v := by
+    Path X (ExitFrom X v (processStatus rc status)) a v := by
   refine code.step (n := 5) rip (fun _ _ _ _ _ => GPR.cmp32 .rax 256 ?_) (by decide +kernel)
   refine code.branch (off := 0x11b) (n := 2) rfl .equal 0x12a
     (by decide +kernel) (by decide) ?_ ?_

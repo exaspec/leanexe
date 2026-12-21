@@ -256,8 +256,30 @@ new proof.  From the [loader and CPU assumptions](../x86/DirectX86/ElfLoad.lean)
 initial Talos store and guest ABI at entry 23.  After a return to the
 saved address, [the exit rule](../x86/DirectX86/StaticExit.lean) reaches
 the Linux exit instruction with the saved process status for return
-code 256, zero for success, and 126 for other faults.  A proof of
-execution between those two points requires the guest and the dispatcher.
+code 256, zero for success, and 126 for other faults.
+
+The [dispatcher proof](../x86/DirectX86/StaticDispatch.lean) follows
+the fixed host instructions through argument and memory checks, each
+syscall attempt, and the return to the guest.  The
+[OS model](../x86/DirectX86/Syscall.lean) supplies syscall replies,
+preserves the direction flag, and allows changes to RAX, RCX, R11, and
+the other flags.  A read writes its returned bytes to the destination.
+Each retry requires another instruction fetch.  The
+[stream assumptions](../x86/DirectX86/Streams.lean) require the next
+input prefix, EOF only at the end, and successful writes.  A zero
+write must decrease a natural-number rank.  A
+[schedule](../x86/DirectX86/Schedule.lean) can choose short counts and
+any finite number of interruptions from the preceding trace.
+
+[The stack check](../x86/DirectX86/StaticDepth.lean) uses 12,560 bytes
+as the upper bound on the sum of live guest charges.  Its two checks
+compare the per-function charges to the linked entry instructions and
+check every call against the calling function's remaining allowance.
+The [file theorem](../x86/DirectX86/StaticProgram.lean)
+`program_of_compiler` assumes `Execution.CompilerCorrect`.  Under that
+premise, the launch, OS, and input conditions imply the running sum's
+exact standard output bytes and status at the Linux exit instruction.
+The open premise includes execution of the guest definitions.
 
 To build a single command from a Wasm file, use `x86-wasi`.
 

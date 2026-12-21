@@ -495,6 +495,14 @@ Talos assigns infinity the next exponent above the finite range and a
 zero fraction.  Its magnitude exceeds every finite magnitude.  A NaN
 makes all three comparisons false.
 
+[The arithmetic proof](../x86/DirectX86/FloatArithmetic.lean) covers
+addition, subtraction, multiplication, and division at both widths.
+[The rounding proof](../x86/DirectX86/SseExponent.lean) relates Rattle's
+rounded quotient to the scaled integer that Talos packs.  It covers
+subnormal results, a carry into the next exponent, and overflow.
+[The result equations](../x86/DirectX86/SseSource.lean) account for
+the sign of zero, infinities, and invalid operations.
+
 [The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
 and the store's distinct global identifiers to identify the same slot in
 Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)

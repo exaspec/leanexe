@@ -256,3 +256,4 @@ atcLanding:Demos.ATC.LandingVerified:Demos/ATC/LandingFile.lean
 atcArrival:Demos.ATC.ArrivalVerified:Demos/ATC/ArrivalFile.lean
 atcLahso:Demos.ATC.LahsoVerified:Demos/ATC/LahsoFile.lean
 atcSpecial:Demos.ATC.SpecialVerified:Demos/ATC/SpecialFile.lean
+atcDepart:Demos.ATC.DepartVerified:Demos/ATC/DepartFile.lean

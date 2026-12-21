@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.DepartCases
+public import Demos.ATC.DepartWords
 public import Demos.ATC.SpecialProof
 public import Demos.ATC.LahsoProof
 public import Demos.ATC.ArrivalCases
@@ -276,3 +278,14 @@ run_cmd do
 #print axioms Demos.ATC.Special.simultaneous_exact
 #print axioms Demos.ATC.Special.waterDeparture_exact
 #print axioms Demos.ATC.Special.waterArrival_exact
+#print axioms Demos.ATC.Depart.run_represents
+#print axioms Demos.ATC.Depart.conflict_persists
+#print axioms Demos.ATC.Depart.permitted_cancel_iff
+#print axioms Demos.ATC.Depart.cancellation_needs_judgment
+#print axioms Demos.ATC.Depart.traffic_management_fails
+#print axioms Demos.ATC.Depart.cancel_recovers
+#print axioms Demos.ATC.Depart.Cases.conflict_without_necessity
+#print axioms Demos.ATC.Depart.stateOk_history
+#print axioms Demos.ATC.Depart.series
+#print axioms Demos.ATC.Depart.final_filter
+#print axioms Demos.ATC.Depart.interleaved

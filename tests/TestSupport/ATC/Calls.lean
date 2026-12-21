@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.DepartWords
 import Demos.ATC.Special
 import Demos.ATC.Lahso
 import Demos.ATC.ArrivalCheck
@@ -38,6 +39,17 @@ private instance [Apply α] : Apply (Stream.Fields → α) where
   run f
     | a :: b :: c :: d :: e :: g :: h :: i :: j :: k :: rest =>
       Apply.run (f ⟨a,b,c,d,e,g,h,i,j,k⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Depart.Key → α) where
+  run f
+    | a :: b :: c :: d :: rest => Apply.run (f ⟨a,b,c,d⟩) rest
+    | _ => none
+
+private instance : Apply Depart.Grades where
+  run f
+    | [] => some [f.fresh, f.separation, f.outstanding, f.reason, f.need, f.safety,
+        f.entry, f.authority, f.conflict]
     | _ => none
 
 private instance [Apply α] : Apply (Shared.Slot → α) where
@@ -164,6 +176,7 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Special", "simultaneous" => Apply.run Special.simultaneous
   | "Special", "waterDeparture" => Apply.run Special.waterDeparture
   | "Special", "waterArrival" => Apply.run Special.waterArrival
+  | "Depart", "depart" => Apply.run Depart.depart
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

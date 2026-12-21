@@ -254,6 +254,19 @@ lake -R -K leanThreads=1 build Demos.ATC.SpecialExport LeanExe.Pipeline.FileByte
 make file-atcSpecial
 ```
 
+## Departure history
+
+The [history predicates](DepartSpec.lean) distinguish transmission, authority, motion, and occupancy for one departure attempt.  The caller binds the operation identifier once to the airport, physical runway, and aircraft.  A rejected takeoff ends the attempt and leaves the runway occupied until exit.  Under the project rule, an observed line-up instruction after takeoff clearance creates a conflict that blocks a roll even if the controller repeats the clearance.  A cancellation withdraws that clearance.  A fresh clearance requires its own assessment.
+
+The caller supplies separation at the instant of a roll and may supply assurance of separation for issuance under [FAA departure procedures](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_9.html).  Cancellation requires an outstanding clearance, a reason communicated to the pilot, and independent evidence that the controller judged cancellation necessary.  A conflicting instruction supplies no such judgment.  After the roll starts, the caller must also establish a safety purpose.  The caller checks line-up eligibility, shared runway access, and separation measurements separately.
+
+The [word interface](DepartWords.lean) takes the four visit identifiers, the previous state (initially zero), the four record identifiers, mode, act, and judgment mask.  It returns the next state, a code, and grades for freshness, separation, outstanding clearance, reason, necessity, safety, entry authority, roll authority, and absence of conflict.  Grade 0 excludes a test, 1 records success, and 2 records failure.  Codes 1 and 2 assess a proposal without changing state.  Codes 3 and 4 record an observation even when a test fails.  Codes 0, 5, and 6 preserve state for malformed inputs, another visit, and inconsistent identifiers.  The [call proofs](DepartExport.lean) relate successive calls to the history at each step.  The [file proof](DepartFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.DepartExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcDepart
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

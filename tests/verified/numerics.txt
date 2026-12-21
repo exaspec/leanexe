@@ -245,3 +245,4 @@ linerating:Demos.LineRating.Verified:Demos/LineRating/File.lean
 lineratingforecast:Demos.LineRatingForecast.Compiled:Demos/LineRatingForecast/File.lean
 atcShared:Demos.ATC.SharedVerified:Demos/ATC/SharedFile.lean
 atcControl:Demos.ATC.ControlVerified:Demos/ATC/ControlFile.lean
+atcFindings:Demos.ATC.FindingsVerified:Demos/ATC/FindingsFile.lean

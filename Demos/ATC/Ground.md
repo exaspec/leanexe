@@ -53,3 +53,22 @@ The caller establishes the time, actor, addressee, and content of each notice.  
 The bit word is zero except for a response, where it lies between 0 and 3.  State 0 means the hold has yet to issue.  States 1 and 2 require a readback.  In state 2 the controller owes a request or correction.  State 3 records a correct identified reply after issuance.  A request alone leaves the crew’s response due.  A controller who issues a new hold uses a fresh key.
 
 The tests concern [2-4-3](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_4.html) and the runway readback request in [3-7-2(h)](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_7.html).  The evidence provider determines when an opportunity to respond has passed and checks the accuracy of the words and identity.  These calls supply no authority to enter a runway.
+
+## Evidence and deadlines
+
+The [evidence proof](Findings.lean) uses a finite collection of possible histories common to all applicable rules.  The caller supplies a complete outcome for each rule in each history.  Endorsement requires a nonempty collection and satisfaction of every required rule in every history.  The [call proofs](FindingsExport.lean) describe the full sequences of calls and the [file proof](FindingsFile.lean) identifies the bytes of `atcFindings.wasm`.  The caller establishes which histories fit the evidence and which rules apply.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.FindingsExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcFindings
+```
+
+The [tests](../../tests/TestSupport/ATC/Findings.lean) exercise the status tables, malformed arguments, and the inclusive deadline.  After `make build`, `make cases-atcFindings` compares native Lean with Wasmtime.  Code 0 signals malformed input in all three functions.
+
+| Call | Result |
+|---|---|
+| `combine(prior, observation)` | For one rule, start with 5 and pass one outcome per history.  Codes 1, 2, and 3 mean met, failed, and pending.  Agreement preserves the common outcome.  Disagreement gives 4 (unknown).  An empty collection leaves 5 (inconsistent). |
+| `requireRow(prior, required, finding)` | For one proposal, start with 1 for a nonempty collection of histories and 2 for an empty one.  Pass the findings from last row to first.  A required row (1) with any finding except 1 changes the result to 2, withheld.  An optional row (0) preserves the result. |
+| `deadline(now, due, present, reported)` | A report (1) by the inclusive deadline and available by the query time gives 1.  An outstanding duty gives 3 through the deadline and 2 after it.  A late report preserves the failure.  For an absent report both final arguments are zero. |
+
+The deadline test assumes a complete record for the history under consideration.  The caller supplies times on a common clock and in the same units.  A truncated record can require several possible histories, including one in which a report occurred.

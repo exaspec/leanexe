@@ -54,7 +54,7 @@ theorem InFrame.vectorOp {post : IntRegs → SIMD → Prop} (here : InFrame F st
     Sim.Quiet X y fun z => InFrame F st ws (p+bs.length) z ∧ post z.a z.f := by
   intro β host
   refine .compute (p := fun z => InFrame F st ws (p+bs.length) z ∧ post z.a z.f)
-    ⟨_,_,_,here.fetch code decoded,?_⟩ (fun _ h => .done h)
+    (.single (here.fetch code decoded) ?_) (fun _ h => .done h)
   intro o j g env _ _ _ r ok regs
   refine (act (s := env) (x := ⟨g,y.v.mem,false⟩) ok regs here.1.fp).mono ?_
   rintro _ _ _ ⟨rfl,b,u,eq,keep,rip,df,std,hit⟩

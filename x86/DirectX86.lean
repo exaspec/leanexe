@@ -47,7 +47,7 @@ public import DirectX86.GlobalRule
 public import DirectX86.PageRule
 public import DirectX86.PieceLoad
 public import DirectX86.PieceStore
-public import DirectX86.PartTransfer
+public import DirectX86.StringChain
 public import DirectX86.LoadRule
 public import DirectX86.StoreRule
 public import DirectX86.LinkedImage

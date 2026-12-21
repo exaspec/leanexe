@@ -438,8 +438,19 @@ divide a word into bytes and reorder the memory requests.
 [Each permitted swap](../x86/DirectX86/PartOrder.lean) preserves memory
 and the values accumulated by the loads.  The
 [batch rule](../x86/DirectX86/PartTransfer.lean) derives the resulting
-words and preserves the source and the surrounding memory.  The remaining
-obligation connects the batches across faults and suspensions.
+words and preserves the source and the surrounding memory.
+
+[Across batches](../x86/DirectX86/StringIteration.lean), RCX records
+the count left to process.  A batch can write more destination words
+than it counts.  The proof keeps the values of the counted prefix and
+allows each later word to change until its turn.  On suspension with
+no counted word since fetch, the processor sets the resume flag.
+[The restart proof](../x86/DirectX86/StringCycle.lean) shows that
+the next suspension from that state must decrease RCX.  Induction on
+the remaining count gives the [complete transfer](../x86/DirectX86/StringChain.lean)
+for a positive count.  The proof assumes that the OS services a delayed
+page fault at a mapped address.  The retry uses the saved registers and
+the memory at the fault.
 
 [The simulation rule](../x86/DirectX86/StepSimulation.lean) composes
 individual steps for a fixed initial state.  Each step either fetches

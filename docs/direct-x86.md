@@ -474,6 +474,15 @@ updates the page count in the header.  The heap relation includes the
 zero bytes up to capacity, so the newly accessible bytes already have
 their Talos values.
 
+The Rattle rules for [loads](../x86/DirectX86/PieceLoad.lean) and
+[stores](../x86/DirectX86/PieceStore.lean) cover one to eight bytes at
+any alignment.  A [page crossing](../x86/DirectX86/CrossPage.lean)
+can trigger two translations in either order and a second pass over
+both pages.  A fault on a mapped page uses the restart rule.  For a
+[torn access](../x86/DirectX86/PieceOrder.lean), each piece retains its
+offset in the operand.  Stable bytes and distinct physical addresses
+give the same load value and final memory for every permitted order.
+
 [Local access](../x86/DirectX86/LocalStep.lean) uses the same distinction
 between incoming words and operand slots.  The [call proof](../x86/DirectX86/SuspendCall.lean)
 splits the source stack at the parameter count and follows the three

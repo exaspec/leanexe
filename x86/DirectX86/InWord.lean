@@ -9,7 +9,7 @@ namespace LeanExe.X86.Memory
 
 variable {s : WpEnv} {x : InstrState} {r : Regs} {p : U64} {n w : Nat}
 
-private theorem located {space : AddressSpace} {kind : AccessKind} {addr a : Nat}
+theorem located {space : AddressSpace} {kind : AccessKind} {addr a : Nat}
     (next : ∀ j, j < n → space.lookup kind (addr+j) = some (a+j)) :
     List.range' a n = space.loc kind addr n := by
   induction n generalizing a addr with

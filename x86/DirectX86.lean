@@ -35,6 +35,8 @@ public import DirectX86.RegisterStart
 public import DirectX86.IntegerRule
 public import DirectX86.GlobalRule
 public import DirectX86.PageRule
+public import DirectX86.PieceLoad
+public import DirectX86.PieceStore
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
 public import DirectX86.FrameAdjust

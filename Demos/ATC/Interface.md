@@ -1,19 +1,19 @@
-# WebAssembly decisions for a fixed crossing plan
+# WebAssembly calls for runway crossings and departures
 
-The [decision module](File.lean) answers two independent questions about supplied evidence.  The [transition module](StepFile.lean) checks identities, processes one input, and returns a new state and a detailed reply.  Both use unsigned 64-bit words and preserve the WebAssembly store.  The caller keeps the state between calls.
+The [decision module](File.lean) answers two independent questions about supplied evidence.  The [transition module](StepFile.lean) checks identities, processes one input, and returns a new state and a detailed reply.  The [shared module](SharedFile.lean) also checks the owner of the physical runway.  All three use unsigned 64-bit words and preserve the WebAssembly store.  The caller keeps the state between calls.
 
 ## Build and replay
 
-The commands run from the repository root with the [LeanExe dependencies](../../README.md).  The first command builds the compiler and the modules for the two file proofs.  The second emits the files under `build/verified`, runs `wasm-tools validate`, and checks the proofs against the bytes read from disk.
+The commands run from the repository root with the [LeanExe dependencies](../../README.md).  The first command builds the compiler and the modules for all three file proofs.  The second emits the files under `build/verified`, runs `wasm-tools validate`, and checks the proofs against the bytes read from disk.
 
 ```sh
-lake -R -K leanThreads=1 build Demos.ATC.Axioms Demos.ATC.Export Demos.ATC.StepExport \
+lake -R -K leanThreads=1 build Demos.ATC.Axioms Demos.ATC.Export Demos.ATC.StepExport Demos.ATC.SharedExport \
     LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
-make file-atc file-atcStep
-make axioms-modules AUDIT_MODULES='Demos.ATC.Axioms Demos.ATC.Export Demos.ATC.StepExport'
+make file-atc file-atcStep file-atcShared
+make axioms-modules AUDIT_MODULES='Demos.ATC.Axioms Demos.ATC.Export Demos.ATC.StepExport Demos.ATC.SharedExport'
 ```
 
-After `make build`, `make cases-atc cases-atcStep` compares Wasmtime with Lean.  The [decision cases](../../tests/TestSupport/ATC/Cases.lean) cover all Boolean vectors and category pairs, malformed inputs, and clock boundaries.  The [transition cases](../../tests/TestSupport/ATC/Steps.lean) include the JFK example and each proposal from all eight-bit states.
+After `make build`, `make cases-atc cases-atcStep cases-atcShared` compares Wasmtime with Lean.  The [decision cases](../../tests/TestSupport/ATC/Cases.lean) cover all Boolean vectors and category pairs, malformed inputs, and clock boundaries.  The [transition cases](../../tests/TestSupport/ATC/Steps.lean) include the JFK example and each proposal from all eight-bit states.  The [shared cases](../../tests/TestSupport/ATC/Shared.lean) also test interleaved episodes, stale releases, and malformed storage.
 
 ## Independent queries in `atc.wasm`
 
@@ -69,3 +69,21 @@ The two results in host order are the next state and the reply.  The initial sta
 | 7 | Passage missing | | |
 
 The [stream theorem](Stream.lean) relates every reply and the final state to the [typed checker](Program.lean).  The [compiled theorem](StepExport.lean) proves the corresponding sequence of calls in Talos with unit host state and the equivalence between acceptance of the next proposal and the [policy](Spec.lean).  These results assume a trusted host that keeps a single ordered stream, detects loss of coverage, resolves identities, and preserves the returned state.  The transition takes no episode number or sequence number.  Restarting it at zero discards outstanding obligations.
+
+## Shared authority in `atcShared.wasm`
+
+The export `shared` takes the 25 arguments of `transition`, an episode key, and the four owner words in the order shown.  The six results are the next state, the reply, and the four replacement owner words.  The host keeps one state per episode and one owner per physical runway, including both directions.  An empty history starts with zero states and free runways.
+
+| Owner | Tag | Episode | Aircraft | Operation |
+|---|---:|---|---|---|
+| Free | 0 | 0 | 0 | 0 |
+| Crossing | 1 | Issuing episode | 0 | 0 |
+| Departure | 2 | Reserving episode | Departing aircraft | Departure operation |
+
+The [host model](SharedHost.lean) selects a runway by airport and physical strip.  For tag 8 with condition 0 or 1, it uses the proposed crossing.  For tags 10 and 11, it uses the departure in the message.  All other inputs use the plan's runway.  Each call reads both records and commits both replacements before another call can read either.
+
+Tag 9 releases the calling episode's crossing upon acceptance of its completion report.  Tag 11 records a trusted departure release and requires a matching owner, episode, aircraft, and operation on the selected runway.  It returns 1 on success and preserves the episode's reservation history.  Reusing the runway for another departure requires a fresh episode.
+
+A state above 255 or a noncanonical owner produces 16 and returns the original records.  The host must resolve the storage error before proceeding.  For valid records, the local checks take precedence over a conflict.  A local refusal retains its code and a conflict returns 15.  Both preserve the original records.
+
+The [sequence proof](SharedExport.lean) relates every reply to the [accepted history](AuthorityProof.lean) and the final tables to the typed execution for any finite sequence of interleaved calls.  Each episode key must identify one immutable plan, with correct airport and assignment data throughout the sequence.  A syntactically valid replacement of a stored record can violate these premises.  The caller remains responsible for sequencing, durable storage, and recovery.

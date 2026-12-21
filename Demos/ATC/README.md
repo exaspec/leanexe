@@ -15,7 +15,7 @@ see the [development handoff](ATC-HANDOFF.md).
 
 ## Compiled programs
 
-[WebAssembly decisions for a fixed crossing plan](Interface.md) gives the arguments, results, and build commands.  The export `transition` checks one message and returns the new state and the detailed reply.  The exports `crossing` and `wake` answer individual queries from supplied evidence.
+[WebAssembly calls for runway crossings and departures](Interface.md) gives the arguments, results, and build commands.  The export `transition` checks one message and returns the new state and the detailed reply.  The export `shared` checks the local decision and the runway owner in one call.  The exports `crossing` and `wake` answer individual queries from supplied evidence.
 
 ## Run the example
 
@@ -63,6 +63,7 @@ inconclusive for release. The conservative deadline is 281 seconds.
 | [Refinement](Refinement.lean) | `update_represents` gives each of eight flags its history meaning. `authorize_iff` proves both directions of acceptance. |
 | [Safety](Safety.lean) | `run_sound`, `crossing_authorized`, `no_conflicting_authorizations`, `departure_identity`, `completion_order`, `readback_obligations` and `crossing_possible`. |
 | [Shared runway](Authority.lean) and [history proof](AuthorityProof.lean) | `next_iff` checks a proposal against the local and shared histories.  `intervening_release` requires release of the first owner between two grants on one strip. |
+| [Episode and runway tables](SharedHost.lean) and [shared calls](SharedExport.lean) | `series` proves that interleaved WebAssembly calls from empty tables agree with the shared history at each step. |
 | [Passage](Passage.lean) and [Evidence](Evidence.lean) | `passage_iff` characterizes robust passage. `crossing_evidence` traces a positive decision in the optional simulation adapter to a matching sample. |
 | [Wake](Wake.lean) | `interval_iff`, `assess_iff` and `hold_exact` relate the table and timing checks to the four modeled clauses. |
 | [Words](Words.lean) | `crossingMet_iff` and `wakeMet_iff` relate the fixed-size checks to the policy and the exact clock model. |

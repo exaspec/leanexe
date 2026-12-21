@@ -528,6 +528,17 @@ exceed the budget, the first such step determines the exact prefix of
 requests and the store at rejection.  A single fuel limit cannot
 distinguish a longer finite call from an infinite one.
 
+[Tick.exports](../x86/DirectX86/TickExports.lean) compares two exports
+of the [same object](../x86/DirectX86/TickCompile.lean).  Both exhaust
+every finite Talos fuel supply.  Each iteration sends the current i64
+global to an import and stores its successor modulo 2⁶⁴.  Each
+definition charges 32 bytes.  At native budget `b`, the recursive
+export makes exactly `⌊b/32⌋` requests before it returns status 4
+with the updated global.  The loop returns status 4 before the first
+request if `b < 32`.  Otherwise it continues with one live frame.
+[The source trace](../x86/DirectX86/TickSource.lean) gives the first
+`n` loop requests after `4n + 1` steps for every natural number `n`.
+
 [The stack reservation](../x86/DirectX86/ExecutionGoal.lean) covers
 the sum of live charges at every source prefix that fits the budget.
 The initial return address takes another eight bytes.  A mapping for

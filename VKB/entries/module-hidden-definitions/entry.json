@@ -4,15 +4,22 @@
     "decide +kernel on a program that runs LeanExe.loop, in a module file",
     "(kernel) application type mismatch id (Eq.refl true)",
     "Tactic `decide` failed to reduce in a module file for a program with LeanExe.loop",
-    "decide +kernel of a program that reaches Float.toUInt64 in a module file"
+    "decide +kernel of a program that reaches Float.toUInt64 in a module file",
+    "Kernel reduction stops in a range loop or Array.all",
+    "Identify the first hidden definition in a kernel reduction"
   ],
   "modules": [
+    "Lean.Environment",
     "Demos.LineRating.Examples",
     "Demos.LineRating.NetworkExamples",
     "LeanExe.Dialect.RepeatWhile",
     "Library.Numerics.Interval.Functions"
   ],
   "declarations": [
+    "Lean.Kernel.whnf",
+    "Lean.RecursorVal.getMajorIdx",
+    "Std.Legacy.Range.forIn'",
+    "Array.all",
     "LeanExe.loop",
     "Nat.fold",
     "LeanExe.repeatWhile",

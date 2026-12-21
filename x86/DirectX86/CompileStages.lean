@@ -21,7 +21,7 @@ def patchesOK (code : ByteArray) (entries : Array Nat) (marks : Array Bool)
     (labels : Array (Option Nat)) (links : Array (Nat × Label)) : Bool :=
   links.all (targetOK { labels } code marks) && entries.all (marked marks)
 
-private theorem succeeded {α} {e : Except String α} {x : α} (h : e.toOption = some x) :
+theorem succeeded {α} {e : Except String α} {x : α} (h : e.toOption = some x) :
     e = .ok x := by
   cases e <;> simp_all [Except.toOption]
 

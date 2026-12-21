@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Interval
+public import DirectX86.FrameAdjust
 
 /-! Instruction semantics for the short argument and result copies. -/
 
@@ -59,15 +60,20 @@ theorem write (plain : Plain x.saved.user) (restarts : s.Restarts x)
     exact same
   exact storeData ⟨rfl, _, rfl, k⟩
 
-theorem clearStatus : Sets clear .rax (fun _ => 0) := by
-  have raw : Sets clear .rax (fun t =>
+theorem clearDF : Native.SetsKeepingDF clear .rax (fun _ => 0) := by
+  have raw : Native.SetsKeepingDF clear .rax (fun t =>
       Bits.zext 64 (Bits.zext 32 (t.get .rax) ^^^ Bits.zext 32 (t.get .rax))) := by
     rintro _ _ _ _ k r _ rfl
     refine ⟨trivial, fun free _ => ?_⟩
     cases free
-    · exact ⟨rfl, _, rfl, k _⟩
-    · exact ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _⟩⟩
+    · refine ⟨rfl, _, rfl, k _ ?_⟩
+      rfl
+    · refine ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _ ?_⟩⟩
+      rfl
   simpa [Bits.zext] using raw
+
+theorem clearStatus : Sets clear .rax (fun _ => 0) :=
+  fun _ _ _ _ k => clearDF _ _ _ _ fun f _ => k f
 
 theorem skipFaults (low : (a.rip + 20).toNat < 2 ^ 47)
     (k : Q { a with rip := a.rip + 20 } x.mem) :

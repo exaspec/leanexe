@@ -36,20 +36,19 @@ def placed (ws args : Words) (count : Nat) : Words :=
 variable {X : Setting} {sp q : U64} {n m start i : Nat} {a : IntRegs} {v : MachineView}
     {args ws : Words} {code : List Byte}
 
-theorem one (valid : checkArg i = true) (arg : i < m) (slot : i < n)
+def argOK (code : List Byte) (off i : Nat) :=
+  matchesOp code off 7 (readArg (disp i)) && matchesOp code (off+7) 8 (store (disp i))
+
+theorem takeArg {off : Nat} (arg : i < m) (slot : i < n)
     (src : Cells X start code q m args v)
-    (dst : At X start code sp n ws (15*i) a v)
-    (ptr : a.gpr.get .rsi = q)
-    (pre post : List Byte) (offset : pre.length = 15*i)
-    (shape : code = pre ++ ((argumentBytes i).map UInt8.toBitVec ++ post)) :
+    (dst : At X start code sp n ws off a v)
+    (ptr : a.gpr.get .rsi = q) (ok : argOK code off i = true) :
     Reaches X (fun b w =>
-      At X start code sp n (put ws i (args i)) (15*(i+1)) b w ∧
-      Keeps a b ∧ Outside X sp n v w) 2 a v := by
+      At X start code sp n (put ws i (args i)) (off+15) b w ∧
+      Keeps a b ∧ b.flags.df = a.flags.df ∧ Outside X sp n v w) 2 a v := by
   obtain ⟨rip, rsp, cells⟩ := dst
-  simp only [checkArg, Bool.and_eq_true] at valid
-  have get := matches_inside valid.1 pre post
-  have set := matches_inside valid.2 pre post
-  rw [← shape, offset] at get set
+  simp only [argOK, Bool.and_eq_true] at ok
+  obtain ⟨get, set⟩ := ok
   obtain ⟨inAlign, inLow⟩ := src.limits arg
   obtain ⟨outAlign, outLow⟩ := cells.limits slot
   refine Slot.step cells.text cells.low get rip fun _ _ _ plain restarts =>
@@ -59,13 +58,29 @@ theorem one (valid : checkArg i = true) (arg : i < m) (slot : i < n)
     storeWord (value := (ws i).toBitVec) plain restarts (by simp [IntRegs.set, Table.get_set, rsp, addr])
       outAlign outLow (cells.data i slot _ (.inr rfl)) ?_
   rw [Reaches]
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
-  · rw [Nat.mul_add, Nat.mul_one]
+  refine ⟨⟨rfl, ?_, ?_⟩, ?_, rfl, ?_⟩
   · simp [IntRegs.set, Table.get_set, rsp]
   · simpa only [IntRegs.set, Table.get_set_self, updated] using cells.update slot (args i)
   · intro g ne _
     simp [IntRegs.set, Table.get_set, ne]
   · simpa only [IntRegs.set, Table.get_set_self, updated] using cells.outside slot (args i)
+
+theorem one (valid : checkArg i = true) (arg : i < m) (slot : i < n)
+    (src : Cells X start code q m args v)
+    (dst : At X start code sp n ws (15*i) a v)
+    (ptr : a.gpr.get .rsi = q)
+    (pre post : List Byte) (offset : pre.length = 15*i)
+    (shape : code = pre ++ ((argumentBytes i).map UInt8.toBitVec ++ post)) :
+    Reaches X (fun b w =>
+      At X start code sp n (put ws i (args i)) (15*(i+1)) b w ∧
+      Keeps a b ∧ Outside X sp n v w) 2 a v := by
+  simp only [checkArg, Bool.and_eq_true] at valid
+  have get := matches_inside valid.1 pre post
+  have set := matches_inside valid.2 pre post
+  rw [← shape, offset] at get set
+  rw [Nat.mul_add, Nat.mul_one]
+  exact (takeArg arg slot src dst ptr (Bool.and_eq_true_iff.mpr ⟨get, set⟩)).mono
+    fun _ _ h => ⟨h.1, h.2.1, h.2.2.2⟩
 
 theorem argLength (k : Nat) : (argumentsBytes k).length = 15*k := by
   induction k with

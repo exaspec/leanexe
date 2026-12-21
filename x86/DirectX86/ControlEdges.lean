@@ -31,8 +31,8 @@ theorem relative (base next dst : Nat) :
 variable {X : Setting} {base n off slot dst : Nat} {sp : U64} {text : List Byte}
   {a : IntRegs} {v : MachineView} {ws : Words}
 
-theorem jump (atPC : At X base text sp n ws off a v) (ok : jmpOK text off dst = true) :
-    Reaches X (fun b w => At X base text sp n ws dst b w ∧ b.gpr = a.gpr ∧ w = v) 1 a v := by
+theorem jumpDF (atPC : At X base text sp n ws off a v) (ok : jmpOK text off dst = true) :
+    Reaches X (fun b w => At X base text sp n ws dst b w ∧ b.gpr = a.gpr ∧ b.flags = a.flags ∧ w = v) 1 a v := by
   obtain ⟨rip, rsp, cells⟩ := atPC
   simp only [jmpOK, Bool.and_eq_true, decide_eq_true_eq] at ok
   have low : (pc base (off+5) + rel64 (off+5) dst).toNat < 2^47 := by
@@ -40,7 +40,11 @@ theorem jump (atPC : At X base text sp n ws off a v) (ok : jmpOK text off dst = 
     exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (by have := cells.low; omega)
   refine Slot.step cells.text cells.low ok.2 rip fun _ _ _ _ _ => jumpTo low ?_
   rw [Reaches]
-  exact ⟨⟨relative .., rsp, cells⟩, rfl, rfl⟩
+  exact ⟨⟨relative .., rsp, cells⟩, rfl, rfl, rfl⟩
+
+theorem jump (atPC : At X base text sp n ws off a v) (ok : jmpOK text off dst = true) :
+    Reaches X (fun b w => At X base text sp n ws dst b w ∧ b.gpr = a.gpr ∧ w = v) 1 a v := by
+  exact (jumpDF atPC ok).mono fun _ _ h => ⟨h.1, h.2.1, h.2.2.2⟩
 
 theorem branch {x : UInt32} (atPC : At X base text sp n ws off a v)
     (lt : slot < n) (value : ws slot = x.toUInt64) (ok : testOK text off slot dst = true) :

@@ -27,7 +27,7 @@ theorem getWord (atPC : At X start code sp n ws off a v)
     (globals : Cells X start code base m gs v) (idx : i < m) (slot : j < n)
     (ok : getOK code off i j = true) :
     Reaches X (fun b w => At X start code sp n (put ws j (gs i)) (off+20) b w ∧
-      Keeps a b ∧ Outside X sp n v w) 3 a v := by
+      Keeps a b ∧ b.flags.df = a.flags.df ∧ Outside X sp n v w) 3 a v := by
   obtain ⟨rip, rsp, cells⟩ := atPC
   obtain ⟨align, low⟩ := globals.limits idx
   obtain ⟨aligned, below⟩ := cells.limits slot
@@ -43,7 +43,7 @@ theorem getWord (atPC : At X start code sp n ws off a v)
       (cells.data j slot _ (.inr rfl)) ?_
   · simp [IntRegs.set, Table.get_set, rsp, addr]
   rw [Reaches]
-  refine ⟨⟨rfl, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨rfl, ?_, ?_⟩, ?_, rfl, ?_⟩
   · simp [IntRegs.set, Table.get_set, rsp]
   · simpa only [IntRegs.set, Table.get_set_self, updated] using cells.update slot (gs i)
   · intro g ne nc
@@ -55,7 +55,7 @@ theorem setWord (atPC : At X start code sp n ws off a v)
     (globals : Cells X start code base m gs v) (idx : i < m) (slot : j < n)
     (sep : Separate sp n (addr base i)) (ok : setOK code off i j = true) :
     Reaches X (fun b w => At X start code sp n ws (off+20) b w ∧ Keeps a b ∧
-      Cells X start code base m (put gs i (ws j)) w ∧ Outside X (addr base i) 1 v w) 3 a v := by
+      b.flags.df = a.flags.df ∧ Cells X start code base m (put gs i (ws j)) w ∧ Outside X (addr base i) 1 v w) 3 a v := by
   obtain ⟨rip, rsp, cells⟩ := atPC
   obtain ⟨align, low⟩ := globals.limits idx
   obtain ⟨aligned, below⟩ := cells.limits slot
@@ -78,7 +78,7 @@ theorem setWord (atPC : At X start code sp n ws off a v)
     rw [globals.address idx]
     exact Nat.le_trans globals.before (Nat.le_add_right _ _)
   simp only [IntRegs.set, Table.get_set_self]
-  refine ⟨⟨rfl, ?_, write_frame cells sep (.inl before) _⟩, ?_, globals.update idx _, change⟩
+  refine ⟨⟨rfl, ?_, write_frame cells sep (.inl before) _⟩, ?_, trivial, globals.update idx _, change⟩
   · simp [Table.get_set, rsp]
   · intro g ne nc
     simp [Table.get_set, ne, nc]

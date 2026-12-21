@@ -166,4 +166,48 @@ theorem gap_blocks (lost : Event.observed .gap ∈ h) :
     check a p (replay p h) cmd ≠ .accept :=
   fun yes => ((check_iff (replay_represents p h) a cmd).mp yes).1.2 lost
 
+def Input.observation? : Input → Option Observation
+  | .observe o => some o
+  | .propose _ => none
+
+/-- After loss of coverage, the journal keeps all later observations, in
+newest-first order.  No proposal in the suffix adds a commitment. -/
+theorem journal_after_gap (a : Airport) (p : Plan) (before after : List Input) :
+    journal a p (before ++ .observe .gap :: after) =
+      (after.filterMap Input.observation?).reverse.map Event.observed ++
+        .observed .gap :: journal a p before := by
+  have keep (xs : List Input) (h : History) (gap : Event.observed .gap ∈ h) :
+      xs.foldl (record a p) h =
+        (xs.filterMap Input.observation?).reverse.map Event.observed ++ h := by
+    induction xs generalizing h with
+    | nil => rfl
+    | cons i xs ih =>
+      cases i with
+      | observe o =>
+        simpa [record, Input.observation?] using ih (.observed o :: h) (.tail _ gap)
+      | propose c =>
+        have blocked : ¬ Policy.Allows a p h c := fun ok => ok.1.2 gap
+        rw [List.filterMap_cons]
+        simpa [record, Input.observation?, blocked] using ih h gap
+  unfold journal
+  rw [List.foldl_append, List.foldl_cons]
+  exact keep after (.observed .gap :: _) (.head _)
+
+/-- Even a later observation of clearance cannot release an outstanding
+crossing after a gap.  The episode still excludes a departure reservation. -/
+theorem outstanding_after_gap (a : Airport) (p : Plan) (before after : List Input)
+    (owed : Policy.Outstanding p (journal a p before)) :
+    let inputs := before ++ .observe .gap :: after
+    Policy.Outstanding p (journal a p inputs) ∧ ¬ Policy.Reserved (journal a p inputs) ∧
+    ∀ cmd, check a p (run a p inputs) cmd ≠ .accept := by
+  have still : Policy.Outstanding p (journal a p (before ++ .observe .gap :: after)) := by
+    rw [journal_after_gap]
+    simpa [Policy.Outstanding, Policy.Issued] using owed
+  obtain ⟨⟨_, safe⟩, eq⟩ := run_sound a p (before ++ .observe .gap :: after)
+  refine ⟨still, fun reserved => safe ⟨still, reserved⟩, fun cmd => ?_⟩
+  rw [eq]
+  apply gap_blocks
+  rw [journal_after_gap]
+  simp
+
 end Demos.ATC

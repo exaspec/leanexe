@@ -28,6 +28,8 @@ run_cmd do
 #print axioms Demos.ATC.completion_order
 #print axioms Demos.ATC.readback_obligations
 #print axioms Demos.ATC.gap_blocks
+#print axioms Demos.ATC.journal_after_gap
+#print axioms Demos.ATC.outstanding_after_gap
 #print axioms Demos.ATC.crossing_evidence
 #print axioms Demos.ATC.Wake.assess_iff
 #print axioms Demos.ATC.Wake.hold_exact

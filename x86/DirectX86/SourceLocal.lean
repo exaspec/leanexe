@@ -23,10 +23,10 @@ theorem localGet (l : Locals) (i : Nat) : l.get i = (l.params ++ l.locals)[i]? :
     · rfl
     · exact (List.getElem?_eq_none (by omega)).symm
 
-theorem Frame.put (loc : f.localTypes l) (hit : f.locals[i]? = some ty) (val : hasType v ty) :
-    ∃ r, l.set? i v = some r ∧ f.localTypes r ∧ r.values = l.values ∧
+theorem putLocal (loc : typed (l.params ++ l.locals) ts) (hit : ts[i]? = some ty) (val : hasType v ty) :
+    ∃ r, l.set? i v = some r ∧ typed (r.params ++ r.locals) ts ∧ r.values = l.values ∧
       r.params ++ r.locals = (l.params ++ l.locals).set i v := by
-  have len : l.params.length + l.locals.length = f.locals.length := by
+  have len : l.params.length + l.locals.length = ts.length := by
     simpa using (typed.length loc)
   obtain ⟨bound,_⟩ := List.getElem?_eq_some_iff.mp hit
   have good := typed.set loc hit val
@@ -36,6 +36,11 @@ theorem Frame.put (loc : f.localTypes l) (hit : f.locals[i]? = some ty) (val : h
   · rw [List.set_append_right _ _ (Nat.le_of_not_gt left)] at good ⊢
     have lt : i < l.params.length + l.locals.length := by omega
     exact ⟨{l with locals := l.locals.set (i-l.params.length) v},by simp [left,lt],good,rfl,rfl⟩
+
+theorem Frame.put (loc : f.localTypes l) (hit : f.locals[i]? = some ty) (val : hasType v ty) :
+    ∃ r, l.set? i v = some r ∧ f.localTypes r ∧ r.values = l.values ∧
+      r.params ++ r.locals = (l.params ++ l.locals).set i v :=
+  putLocal loc hit val
 
 theorem Checks.localGet (hit : f.locals[i]? = some ty) :
     Checks e (n+1) f (.localGet i) [] [ty] := by

@@ -26,6 +26,8 @@ public import DirectX86.FrameTravel
 public import DirectX86.ChildStatus
 public import DirectX86.DirectLocals
 public import DirectX86.ShortResult
+public import DirectX86.LocalStep
+public import DirectX86.SuspendCall
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
 public import DirectX86.FrameAdjust

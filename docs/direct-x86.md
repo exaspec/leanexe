@@ -420,6 +420,13 @@ caller's vector, with a zero high half for a 32-bit result.  The host
 ABI leaves that half unspecified, so the caller normalizes narrow
 import results.
 
+[Local access](../x86/DirectX86/LocalStep.lean) uses the same distinction
+between incoming words and operand slots.  The [call proof](../x86/DirectX86/SuspendCall.lean)
+splits the source stack at the parameter count and follows the three
+instructions through the call to the entry for that index.  The
+[continuations](../x86/DirectX86/ResumeCall.lean) recover the saved
+locals and operands on success or propagate the error on failure.
+
 [Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
 decoded instructions occupy exactly the slice starting at offset 64 of
 the returned object, up to the length of the generated code. Its layout

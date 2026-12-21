@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.LightingProof
 public import Demos.ATC.DisplayProof
 public import Demos.ATC.WindProof
 public import Demos.ATC.EquipmentProof
@@ -385,3 +386,16 @@ run_cmd do
 #print axioms Demos.ATC.Display.taxiway_exact
 #print axioms Demos.ATC.Display.paired_exact
 #print axioms Demos.ATC.Display.response_exact
+#print axioms Demos.ATC.Lighting.emergency_exact
+#print axioms Demos.ATC.Lighting.missing_exact
+#print axioms Demos.ATC.Lighting.reil_exact
+#print axioms Demos.ATC.Lighting.slope_exact
+#print axioms Demos.ATC.Lighting.approach_exact
+#print axioms Demos.ATC.Lighting.flash_exact
+#print axioms Demos.ATC.Lighting.changeover_exact
+#print axioms Demos.ATC.Lighting.edge_exact
+#print axioms Demos.ATC.Lighting.closure_exact
+#print axioms Demos.ATC.Lighting.edgeChange_exact
+#print axioms Demos.ATC.Lighting.inform_exact
+#print axioms Demos.ATC.Lighting.turnoff_exact
+#print axioms Demos.ATC.Lighting.fixed_exact

@@ -3,6 +3,7 @@ module
 public import Demos.ATC.Export
 public import Demos.ATC.StepExport
 public import Demos.ATC.SharedExport
+public import Demos.ATC.LightingExport
 public import Demos.ATC.DisplayExport
 public import Demos.ATC.WindExport
 public import Demos.ATC.EquipmentExport

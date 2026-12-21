@@ -1,0 +1,78 @@
+module
+
+public import TestSupport.ATC.Ground
+public import Demos.ATC.LightingProof
+
+@[expose] public section
+
+namespace TestSupport.ATC.Lighting
+
+open Demos.ATC.Lighting
+
+def cases : IO Unit := do
+  verifyWords "atcLighting" "emergency" [1,1] [1] [emergency 1 1]
+  verifyWords "atcLighting" "emergency" [1,0] [2] [emergency 1 0]
+  verifyWords "atcLighting" "emergency" [0,0] [1] [emergency 0 0]
+  verifyWords "atcLighting" "missing" [30,60,150,120,0,0,1] [1] [missing 30 60 150 120 0 0 1]
+  verifyWords "atcLighting" "missing" [31,60,150,120,0,0,1] [2] [missing 31 60 150 120 0 0 1]
+  verifyWords "atcLighting" "missing" [30,60,149,120,0,0,1] [2] [missing 30 60 149 120 0 0 1]
+  verifyWords "atcLighting" "missing" [30,60,85,120,1,85,1] [1] [missing 30 60 85 120 1 85 1]
+  verifyWords "atcLighting" "missing" [30,60,85,120,1,86,1] [2] [missing 30 60 85 120 1 86 1]
+  verifyWords "atcLighting" "missing" [30,60,85,120,1,85,0] [2] [missing 30 60 85 120 1 85 0]
+  verifyWords "atcLighting" "missing" [30,60,85,18446744073709551614,0,0,1] [2]
+    [missing 30 60 85 18446744073709551614 0 0 1]
+  verifyWords "atcLighting" "missing" [120,90,180,90,0,0,1] [2] [missing 120 90 180 90 0 0 1]
+  verifyWords "atcLighting" "reil" [1,0,0,0,1] [1] [reil 1 0 0 0 1]
+  verifyWords "atcLighting" "reil" [1,1,0,0,1] [2] [reil 1 1 0 0 1]
+  verifyWords "atcLighting" "reil" [1,0,1,0,0] [1] [reil 1 0 1 0 0]
+  verifyWords "atcLighting" "reil" [1,0,0,1,0] [1] [reil 1 0 0 1 0]
+  verifyWords "atcLighting" "reil" [1,0,0,0,0] [2] [reil 1 0 0 0 0]
+  verifyWords "atcLighting" "slope" [1,0] [2] [slope 1 0]
+  verifyWords "atcLighting" "slope" [1,1] [1] [slope 1 1]
+  verifyWords "atcLighting" "slope" [0,0] [1] [slope 0 0]
+  verifyWords "atcLighting" "approach" [1,1,0,0,1500,7000,0,0,0,0] [2]
+    [approach 1 1 0 0 1500 7000 0 0 0 0]
+  verifyWords "atcLighting" "approach" [0,1,0,1,1000,5000,0,0,0,0] [2]
+    [approach 0 1 0 1 1000 5000 0 0 0 0]
+  verifyWords "atcLighting" "approach" [0,1,0,1,1000,5001,0,0,0,0] [1]
+    [approach 0 1 0 1 1000 5001 0 0 0 0]
+  verifyWords "atcLighting" "approach" [0,0,1,1,999,6000,0,0,0,0] [2]
+    [approach 0 0 1 1 999 6000 0 0 0 0]
+  verifyWords "atcLighting" "approach" [0,0,0,0,2000,8000,0,1,1,0] [1]
+    [approach 0 0 0 0 2000 8000 0 1 1 0]
+  verifyWords "atcLighting" "approach" [0,0,0,0,2000,8000,1,0,0,0] [2]
+    [approach 0 0 0 0 2000 8000 1 0 0 0]
+  verifyWords "atcLighting" "flash" [2999,1,0,0,0,1,0] [2] [flash 2999 1 0 0 0 1 0]
+  verifyWords "atcLighting" "flash" [3000,1,0,0,0,1,0] [1] [flash 3000 1 0 0 0 1 0]
+  verifyWords "atcLighting" "flash" [5000,0,1,0,0,0,1] [2] [flash 5000 0 1 0 0 0 1]
+  verifyWords "atcLighting" "flash" [2000,1,0,0,0,1,1] [1] [flash 2000 1 0 0 0 1 1]
+  verifyWords "atcLighting" "changeover" [750,0,0,1,0,0,0,1] [2] [changeover 750 0 0 1 0 0 0 1]
+  verifyWords "atcLighting" "changeover" [751,0,0,0,0,0,0,1] [1] [changeover 751 0 0 0 0 0 0 1]
+  verifyWords "atcLighting" "changeover" [751,1,4000,0,1,0,1,0] [1] [changeover 751 1 4000 0 1 0 1 0]
+  verifyWords "atcLighting" "changeover" [751,1,4001,0,1,0,1,0] [2] [changeover 751 1 4001 0 1 0 1 0]
+  verifyWords "atcLighting" "edge" [1,9000,1,0,0] [2] [edge 1 9000 1 0 0]
+  verifyWords "atcLighting" "edge" [1,9000,1,1,0] [1] [edge 1 9000 1 1 0]
+  verifyWords "atcLighting" "edge" [0,1999,1,0,0] [2] [edge 0 1999 1 0 0]
+  verifyWords "atcLighting" "edge" [0,2000,1,0,0] [1] [edge 0 2000 1 0 0]
+  verifyWords "atcLighting" "closure" [1,1,1] [2] [closure 1 1 1]
+  verifyWords "atcLighting" "closure" [1,0,0] [2] [closure 1 0 0]
+  verifyWords "atcLighting" "closure" [1,0,1] [1] [closure 1 0 1]
+  verifyWords "atcLighting" "closure" [0,1,0] [1] [closure 0 1 0]
+  verifyWords "atcLighting" "edgeChange" [0,0,1,1] [2] [edgeChange 0 0 1 1]
+  verifyWords "atcLighting" "edgeChange" [0,0,1,0] [1] [edgeChange 0 0 1 0]
+  verifyWords "atcLighting" "edgeChange" [0,1,0,0] [1] [edgeChange 0 1 0 0]
+  verifyWords "atcLighting" "edgeChange" [1,0,0,0] [1] [edgeChange 1 0 0 0]
+  verifyWords "atcLighting" "inform" [1,1,0] [2] [inform 1 1 0]
+  verifyWords "atcLighting" "inform" [0,1,0] [1] [inform 0 1 0]
+  verifyWords "atcLighting" "inform" [1,1,1] [1] [inform 1 1 1]
+  verifyWords "atcLighting" "inform" [0,0,0] [2] [inform 0 0 0]
+  verifyWords "atcLighting" "turnoff" [1,0,0,0,0,0] [2] [turnoff 1 0 0 0 0 0]
+  verifyWords "atcLighting" "turnoff" [1,0,1,0,0,0] [1] [turnoff 1 0 1 0 0 0]
+  verifyWords "atcLighting" "turnoff" [1,1,0,1,0,0] [2] [turnoff 1 1 0 1 0 0]
+  verifyWords "atcLighting" "turnoff" [0,0,0,0,1,1] [1] [turnoff 0 0 0 0 1 1]
+  verifyWords "atcLighting" "fixed" [0,1,0,0] [2] [fixed 0 1 0 0]
+  verifyWords "atcLighting" "fixed" [0,0,1,0] [1] [fixed 0 0 1 0]
+  verifyWords "atcLighting" "fixed" [1,0,1,0] [2] [fixed 1 0 1 0]
+  verifyWords "atcLighting" "fixed" [1,0,0,0] [1] [fixed 1 0 0 0]
+
+end TestSupport.ATC.Lighting

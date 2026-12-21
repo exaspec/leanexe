@@ -264,3 +264,4 @@ atcField:Demos.ATC.FieldVerified:Demos/ATC/FieldFile.lean
 atcEquipment:Demos.ATC.EquipmentVerified:Demos/ATC/EquipmentFile.lean
 atcWind:Demos.ATC.WindVerified:Demos/ATC/WindFile.lean
 atcDisplay:Demos.ATC.DisplayVerified:Demos/ATC/DisplayFile.lean
+atcLighting:Demos.ATC.LightingVerified:Demos/ATC/LightingFile.lean

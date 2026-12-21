@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Lighting
 import Demos.ATC.Display
 import Demos.ATC.Wind
 import Demos.ATC.Equipment
@@ -299,6 +300,19 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Display", "taxiway" => Apply.run Display.taxiway
   | "Display", "paired" => Apply.run Display.paired
   | "Display", "response" => Apply.run Display.response
+  | "Lighting", "emergency" => Apply.run Lighting.emergency
+  | "Lighting", "missing" => Apply.run Lighting.missing
+  | "Lighting", "reil" => Apply.run Lighting.reil
+  | "Lighting", "slope" => Apply.run Lighting.slope
+  | "Lighting", "approach" => Apply.run Lighting.approach
+  | "Lighting", "flash" => Apply.run Lighting.flash
+  | "Lighting", "changeover" => Apply.run Lighting.changeover
+  | "Lighting", "edge" => Apply.run Lighting.edge
+  | "Lighting", "closure" => Apply.run Lighting.closure
+  | "Lighting", "edgeChange" => Apply.run Lighting.edgeChange
+  | "Lighting", "inform" => Apply.run Lighting.inform
+  | "Lighting", "turnoff" => Apply.run Lighting.turnoff
+  | "Lighting", "fixed" => Apply.run Lighting.fixed
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

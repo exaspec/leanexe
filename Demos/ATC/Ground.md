@@ -360,6 +360,19 @@ lake -R -K leanThreads=1 build Demos.ATC.DisplayExport LeanExe.Pipeline.FileByte
 make file-atcDisplay
 ```
 
+## Airport lighting duties
+
+Under [FAA §3-4](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_4.html), the caller supplies the lighting system, relevant runway, applicable movement, and all required reports.  The default edge-light interval starts before runway entry for a departure, before final approach for an IFR arrival, or before entry into the applicable surface area for a VFR arrival.  It ends when the departure leaves that area or the arrival taxies off.  A separate closure test checks a proposed switch-on.  A directive, controller judgment, or pilot request cannot by itself establish that a portion of a closed runway is unaffected.
+
+The [unreported aircraft provision](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_4.html) uses minutes on a common clock whose origin precedes the required start.  Each required terminal system needs its own evidence of continuous operation.  The caller supplies the estimated arrival, estimated fuel exhaustion, and any observation locating the aircraft.  A start later than the estimate or a finish earlier than the reference time cannot pass a thirty-minute comparison by unsigned wraparound.
+
+The [predicates](LightingSpec.lean) and [word proofs](LightingProof.lean) use the argument order in the [call proofs](LightingExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](LightingFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.LightingExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcLighting
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

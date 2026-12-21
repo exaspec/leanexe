@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.SharedVerified
+public import Demos.ATC.SharedHost
 public import Verified.Call
 
 @[expose] public section
@@ -95,6 +96,45 @@ theorem behavior : Behavior compiled.module := by
       ⟨shared_agrees c _ e site active state op condition p w x rep,
         shared_allows c qs e site active state op condition p w x rep⟩
 
+/-- Each call reads the tables left by the preceding calls, including calls
+from other episodes.  The final tables represent the full typed execution. -/
+def Calls (mod : Wasm.Module) (env : HostEnv Unit) (store : Store Unit)
+    (c : Authority.Setup UInt64) :
+    Storage → List (Authority.Request UInt64) → List Invocation → Prop
+  | m, qs, [] => m.Represents (Authority.execute c qs)
+  | m, qs, i :: is =>
+    ∃ out, Returned mod env store i.site i.active i.plan (m.state i.episode)
+        i.message.op i.message.condition i.message.fields i.episode (m.slot i.strip) out ∧
+      out.2.1 = answerCode i.request.message (Authority.answer c (Authority.execute c qs) i.request) ∧
+      (out.2.1 = answerCode i.request.message .ok ↔
+        Authority.Allows c (Authority.ledger c qs) i.request) ∧
+      Calls mod env store c (m.save i out) (qs ++ [i.request]) is
+
+theorem calls_from (env : HostEnv Unit) (store : Store Unit) (c : Authority.Setup UInt64)
+    (m : Storage) (qs : List (Authority.Request UInt64)) (xs : List Invocation)
+    (rep : m.Represents (Authority.execute c qs)) (bound : ∀ i ∈ xs, i.Bound c) :
+    Calls compiled.module env store c m qs xs := by
+  induction xs generalizing m qs with
+  | nil => exact rep
+  | cons i rest ih =>
+    have table := bound i (.head _)
+    have input := rep.load table
+    have ok := shared_agrees c _ i.episode i.site i.active _ i.message.op i.message.condition
+      i.plan i.message.fields _ input
+    refine ⟨_, call env store _ _ _ _ _ _ _ _ _, ok.reply, ?_, ?_⟩
+    · rw [ok.reply]
+      exact (answerCode_ok c _ i.request).trans (Authority.next_iff c qs _)
+    · apply ih _ _ _ (fun x mem => bound x (.tail _ mem))
+      rw [Authority.execute, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      exact rep.preserve table ok
+
+def Series (mod : Wasm.Module) : Prop :=
+  ∀ (env : HostEnv Unit) (store : Store Unit) (c : Authority.Setup UInt64) (xs : List Invocation),
+    (∀ i ∈ xs, i.Bound c) → Calls mod env store c Storage.empty [] xs
+
+theorem series : Series compiled.module :=
+  fun env store c xs => calls_from env store c Storage.empty [] xs Storage.empty_represents
+
 def inventory : List (UInt8 × String × Nat) :=
   [(0, "alloc", 0), (0, "release", 1), (0, "shared", 22),
     (3, "allocCount", 2), (3, "freeCount", 3), (2, "memory", 0)]
@@ -118,5 +158,6 @@ theorem interface : Interface compiled.module := by
 #print axioms call
 #print axioms behavior
 #print axioms interface
+#print axioms series
 
 end Demos.ATC.Shared

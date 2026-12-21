@@ -1,6 +1,6 @@
 module
 
-public import Demos.ATC.Shared
+public import Demos.ATC.SharedHost
 public import Demos.ATC.Cases
 
 @[expose] public section
@@ -21,12 +21,6 @@ def slotOf : Option (Authority.Owner UInt64) → Slot
   | none => Slot.free
   | some (.crossing e) => ⟨1, e, 0, 0⟩
   | some (.departure e a k) => ⟨2, e, a.key.toUInt64, k.key.toUInt64⟩
-
-/-- The host's rule for the slot to pass. -/
-def hostRunway (p w : Fields) (op condition : UInt64) : Runway :=
-  if op = 8 ∧ condition ≤ 1 then w.runway
-  else if op = 10 ∨ op = 11 then w.departure.runway
-  else p.runway
 
 structure Host where
   setup : Authority.Setup UInt64

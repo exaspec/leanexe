@@ -6,6 +6,7 @@ public import Demos.ATC.Stream
 public import Demos.ATC.AuthorityProof
 public import Demos.ATC.Recovery
 public import Demos.ATC.Shared
+public import Demos.ATC.SharedHost
 public meta import Demos.ATC.Evidence
 public meta import Demos.ATC.Words
 

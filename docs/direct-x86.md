@@ -403,6 +403,17 @@ slot bound and the final label table into successive emissions.  For a
 relative branch, `Seen.rel` recovers the opcode in the linked text and
 the destination assigned to the label passed to the emitter.
 
+The [frame proof](../x86/DirectX86/FrameRange.lean) shows that the
+reservation at entry equals the aligned size computed from the maximum
+slot count.  It compares the immediates in the entry and refund code
+for both the
+[stack](../x86/DirectX86/StackRange.lean) and
+[register](../x86/DirectX86/RegisterRange.lean) paths.
+[The sequence rules](../x86/DirectX86/ScanStep.lean) track the original
+block height separately from the current operand stack.  An
+unconditional transfer ends the pass.  For a conditional transfer the
+rules identify both the code that jumps and the continuation.
+
 ### Which call proofs come with an object?
 
 [Object.compiled_contracts](../x86/DirectX86/Backend.lean) starts from

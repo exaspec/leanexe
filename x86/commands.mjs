@@ -62,8 +62,8 @@ async function interactive(cmd, replies) {
 const full = openSync('/dev/full', 'w');
 try {
   for (const [name, replies] of [['sum', ['12', '7', '27']], ['sumfp', ['1.2e1', '7e0', '2.7e1']]]) {
-    const cmd = executable(name);
-    const short = executable(name, '-short');
+    const suffixes = name === 'sum' ? ['', '-short', '-static'] : ['', '-short'];
+    const commands = suffixes.map(suffix => [name + suffix, executable(name, suffix)]);
     const dir = join(root, name + '-cases');
     const cases = readFileSync(join(dir, 'cases.tsv'), 'utf8').trim().split('\n');
     assert.ok(cases.length >= (name === 'sum' ? 16 : 29));
@@ -71,12 +71,14 @@ try {
       const [id, status] = line.split('\t');
       const input = readFileSync(join(dir, id + '.input'));
       const output = readFileSync(join(dir, id + '.expected'));
-      check(cmd, name + '/' + id, input, output, Number(status));
-      check(short, name + '/short/' + id, input, output, Number(status));
+      for (const [program, cmd] of commands)
+        check(cmd, program + '/' + id, input, output, Number(status));
     }
-    check(cmd, name + '/write-error', '1\n2\n', null, 51, full);
-    await interactive(cmd, replies);
-    console.log(name + ': ' + cases.length + ' cases with normal and short I/O, write error and interactive replies passed');
+    for (const [program, cmd] of commands) {
+      check(cmd, program + '/write-error', '1\n2\n', null, 51, full);
+      await interactive(cmd, replies);
+      console.log(program + ' passed ' + cases.length + ' cases, write error and interactive replies');
+    }
   }
 } finally {
   closeSync(full);

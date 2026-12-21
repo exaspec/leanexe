@@ -27,6 +27,9 @@ shows how to compose an arbitrary number of verified calls. The
 [release loop](#marked-fields-and-heap-writes) illustrates compilation
 and execution of a loop that reads and writes the heap.
 
+The [20 December handoff](direct-x86-handoff.md) records the state
+of the branch at recovery and the gaps in the earlier claims.
+
 ## Try it
 
 Run from the repository root on Linux x86-64 with SSE4.1, a C11 compiler
@@ -233,6 +236,28 @@ x86-64 build host with QEMU user mode installed, rerun
 the linked programs under emulation with
 `X86_RUNNER=qemu-x86_64 node x86/commands.mjs build/x86/commands`.
 The tests execute the binaries directly by default.
+
+`make x86-sum-static` uses GCC to link the same `sum.o` with a
+[freestanding C host](../x86/sum-static.c).  The resulting
+`build/x86/commands/sum-static` uses Linux `read`, `write`, and `exit`.
+It reserves 65,535 pages of virtual memory for a single instance.  The
+guest starts with 16 pages, four globals, and a 1 MiB stack budget.
+The static host accepts the running sum's three WASI imports and fixed
+iovec layout.  The general WASI executable remains `sum`.
+
+`make x86-sum-proof` also checks the
+[static ELF](../x86/DirectX86/StaticFile.lean).  `StaticSum.file_layout`
+checks the guest bytes, entry pointer, host instructions, initialized
+words, and zero-fill range against its load segments.  A compiler or
+linker change that alters those instructions or addresses requires a
+new proof.  From the [loader and CPU assumptions](../x86/DirectX86/ElfLoad.lean),
+`Launch.toGuest` follows the linked startup instructions and
+[`Launch.ready`](../x86/DirectX86/StaticReady.lean) establishes the
+initial Talos store and guest ABI at entry 23.  After a return to the
+saved address, [the exit rule](../x86/DirectX86/StaticExit.lean) reaches
+the Linux exit instruction with the saved process status for return
+code 256, zero for success, and 126 for other faults.  A proof of
+execution between those two points requires the guest and the dispatcher.
 
 To build a single command from a Wasm file, use `x86-wasi`.
 

@@ -1825,14 +1825,22 @@ x86-sum x86-sumfp x86-copy:
 	$(X86_LEAN) --run x86/Compile.lean $(X86_PROGRAM).wasm $(X86_PROGRAM).o
 	$(X86_CC) x86/native.c x86/wasi.c $(X86_PROGRAM).o -o $(X86_PROGRAM)
 
+.PHONY: x86-sum-static
+x86-sum-static: x86-sum
+	$(X86_CC) -Os -fno-if-conversion -fno-if-conversion2 -ffreestanding \
+	  -fno-pie -no-pie -static -nostdlib \
+	  -fno-stack-protector -fno-asynchronous-unwind-tables -fcf-protection=none \
+	  -Wl,--build-id=none,-z,noexecstack x86/sum-static.c \
+	  $(X86_COMMANDS)/sum.o -o $(X86_COMMANDS)/sum-static
+
 x86-commands:
-	$(MAKE) x86-sum x86-sumfp x86-copy -j1
+	$(MAKE) x86-sum-static x86-sumfp x86-copy -j1
 
 # These modules read the artifact files at elaboration, so always recheck.
 .PHONY: x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs
-x86-sum-proof: x86-sum
-x86-sum-proof: X86_PROOF_DEPS := DirectX86.PackedImage Demos.RunningSum.Correct
-x86-sum-proof: X86_FILE_PROOFS := SumObject SumImage SumFile
+x86-sum-proof: x86-sum-static
+x86-sum-proof: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticLayout Demos.RunningSum.Correct
+x86-sum-proof: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile
 x86-copy-proof: x86-copy
 x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllMessage
 x86-copy-proof: X86_FILE_PROOFS := CopyFile
@@ -1840,8 +1848,8 @@ x86-sumfp-proof: x86-sumfp
 x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Correct
 x86-sumfp-proof: X86_FILE_PROOFS := SumFpFile
 x86-command-proofs: x86-commands
-x86-command-proofs: X86_PROOF_DEPS := DirectX86.PackedImage Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
-x86-command-proofs: X86_FILE_PROOFS := SumObject SumImage SumFile SumFpFile CopyFile
+x86-command-proofs: X86_PROOF_DEPS := DirectX86.PackedImage DirectX86.StaticLayout Demos.RunningSum.Correct Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllMessage
+x86-command-proofs: X86_FILE_PROOFS := SumObject SumImage SumFile StaticFile SumFpFile CopyFile
 x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
 	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandProof DirectX86.ObjectFile DirectX86.ImportProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
 	set -e; for mod in $(X86_FILE_PROOFS); do \

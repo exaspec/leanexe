@@ -51,6 +51,7 @@ public import DirectX86.LoadRule
 public import DirectX86.StoreRule
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
+public import DirectX86.CycleRun
 public import DirectX86.StaticRules
 public import DirectX86.LinkedBodies
 public import DirectX86.RecAddValidity

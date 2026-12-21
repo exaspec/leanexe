@@ -1,5 +1,6 @@
 import DirectX86.StaticFile
 import DirectX86.StaticDepth
+import DirectX86.CycleRun
 import DirectX86.StaticRules
 import DirectX86.LinkedBodies
 
@@ -31,10 +32,10 @@ theorem program_of_frames (copy : Sim.CompactInputs sum) (out : Sim.MultipleResu
     {X : Setting} {top : Nat} {x : Machine} (launch : Launch elf X top x)
     (clean : x.v.trace = []) :
     ∃ values status, InputValues (input.map UInt8.toUInt64) values status ∧
-      Process X sys (Finished X values status) x := by
+      Executes X sys (stdout values) status.toUInt32.toBitVec .user x := by
   obtain ⟨values, status, parsed, ends⟩ := source os bounds limits room
   exact ⟨values, status, parsed,
-    launch.result file_layout clean (installed_execution copy out) (file_budget sys) parsed ends⟩
+    (launch.result file_layout clean (installed_execution copy out) (file_budget sys) parsed ends).cycles⟩
 
 #print axioms installed_execution
 #print axioms program_of_frames

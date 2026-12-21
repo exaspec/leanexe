@@ -271,6 +271,13 @@ write must decrease a natural-number rank.  A
 [schedule](../x86/DirectX86/Schedule.lean) can choose short counts and
 any finite number of interruptions from the preceding trace.
 
+[Each instruction cycle](../x86/DirectX86/MachineCycle.lean) uses
+Rattle's fetch, decode, and dispatch rules.  [At kernel entry](../x86/DirectX86/SystemCycle.lean),
+RCX holds the address after SYSCALL.  The proof checks the number and
+arguments of each read, write, and exit in the kernel registers.
+[After an interruption](../x86/DirectX86/CycleRun.lean), the next
+syscall must retry the same operation with the same pointer.
+
 [The stack check](../x86/DirectX86/StaticDepth.lean) uses 12,560 bytes
 as the upper bound on the sum of live guest charges.  Its two checks
 compare the per-function charges to the linked entry instructions and
@@ -281,7 +288,7 @@ covers argument copies and local initialization in compact frames.
 `Sim.MultipleResults` covers writes to the caller's result vector
 for functions with two or more results.  Under those premises, the
 launch, OS, and input conditions imply the running sum's exact standard
-output bytes and status at the Linux exit instruction.
+output bytes and status at kernel entry for the Linux exit syscall.
 
 To build a single command from a Wasm file, use `x86-wasi`.
 

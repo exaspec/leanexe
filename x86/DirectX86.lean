@@ -19,7 +19,8 @@ public import DirectX86.UpdateCall
 public import DirectX86.StateRepeat
 public import DirectX86.StateSimulation
 public import DirectX86.LinkedImage
-public import DirectX86.StaticReady
+public import DirectX86.StaticHost
+public import DirectX86.Attempts
 public import DirectX86.FrameAdjust
 public import DirectX86.FrameBudget
 public import DirectX86.FrameStart

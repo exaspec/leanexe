@@ -21,7 +21,7 @@ private theorem value_lt (bs : List Byte) : Encode.valueOf bs < 256 ^ bs.length 
     have small : b.toNat < 256 := BitVec.isLt b
     omega
 
-private theorem value_injective {xs ys : List Byte} (len : xs.length = ys.length)
+theorem bytes_eq_of_value_eq {xs ys : List Byte} (len : xs.length = ys.length)
     (same : Encode.valueOf xs = Encode.valueOf ys) : xs = ys := by
   induction xs generalizing ys with
   | nil => simpa using len.symm
@@ -37,7 +37,7 @@ private theorem value_injective {xs ys : List Byte} (len : xs.length = ys.length
 
 theorem realize {bs : List Byte} (len : bs.length = 8) :
     (Bits.ofBytes 64 bs).toBytes = bs := by
-  apply value_injective
+  apply bytes_eq_of_value_eq
   · rw [Encode.length_toBytes, len]
   rw [Encode.valueOf_toBytes (by decide)]
   have lt := value_lt bs

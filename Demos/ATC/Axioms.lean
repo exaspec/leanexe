@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ServiceProof
 public import Demos.ATC.StatusLightsProof
 public import Demos.ATC.IntensityProof
 public import Demos.ATC.ConvoyCases
@@ -426,3 +427,20 @@ run_cmd do
 #print axioms Demos.ATC.StatusLights.reissue_exact
 #print axioms Demos.ATC.StatusLights.operational_exact
 #print axioms Demos.ATC.StatusLights.requested_exact
+#print axioms Demos.ATC.Service.effects_exact
+#print axioms Demos.ATC.Service.areas_exact
+#print axioms Demos.ATC.Service.avoid_exact
+#print axioms Demos.ATC.Service.emergency_exact
+#print axioms Demos.ATC.Service.monitoring_exact
+#print axioms Demos.ATC.Service.assist_exact
+#print axioms Demos.ATC.Service.basis_exact
+#print axioms Demos.ATC.Service.preventive_exact
+#print axioms Demos.ATC.Service.traffic_exact
+#print axioms Demos.ATC.Service.abnormal_exact
+#print axioms Demos.ATC.Service.speed_exact
+#print axioms Demos.ATC.Service.maneuver_exact
+#print axioms Demos.ATC.Service.crossing_exact
+#print axioms Demos.ATC.Service.contact_exact
+#print axioms Demos.ATC.Service.outside_exact
+#print axioms Demos.ATC.Service.ash_exact
+#print axioms Demos.ATC.Service.tarmac_exact

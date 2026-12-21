@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Service
 import Demos.ATC.StatusLights
 import Demos.ATC.Intensity
 import Demos.ATC.ConvoyWords
@@ -338,6 +339,21 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "StatusLights", "reissue" => Apply.run StatusLights.reissue
   | "StatusLights", "operational" => Apply.run StatusLights.operational
   | "StatusLights", "requested" => Apply.run StatusLights.requested
+  | "Service", "avoid" => Apply.run Service.avoid
+  | "Service", "emergency" => Apply.run Service.emergency
+  | "Service", "monitoring" => Apply.run Service.monitoring
+  | "Service", "assist" => Apply.run Service.assist
+  | "Service", "basis" => Apply.run Service.basis
+  | "Service", "preventive" => Apply.run Service.preventive
+  | "Service", "traffic" => Apply.run Service.traffic
+  | "Service", "abnormal" => Apply.run Service.abnormal
+  | "Service", "speed" => Apply.run Service.speed
+  | "Service", "maneuver" => Apply.run Service.maneuver
+  | "Service", "crossing" => Apply.run Service.crossing
+  | "Service", "contact" => Apply.run Service.contact
+  | "Service", "outside" => Apply.run Service.outside
+  | "Service", "ash" => Apply.run Service.ash
+  | "Service", "tarmac" => Apply.run Service.tarmac
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

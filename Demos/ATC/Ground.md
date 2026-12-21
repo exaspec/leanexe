@@ -436,6 +436,21 @@ lake -R -K leanThreads=1 build Demos.ATC.StatusLightsExport LeanExe.Pipeline.Fil
 make file-atcStatusLights
 ```
 
+## Emergency routes and tower duties
+
+Under JO 7110.65BB §10-1-6, the caller identifies all areas needed by responders during a single interval.  These include airport routes to and from an emergency elsewhere.  Other air and ground traffic may affect areas outside their paths.  The caller supplies these effects, including any interference from nearby aircraft.
+
+The `avoid` call compares a protected region with an affected one.  Its first argument starts at 1 and thereafter is 1 exactly when the preceding result was 1.  The [area proof](ServiceProof.lean) characterizes a traversal of both lists by disjointness.  A complete positive assessment needs complete inputs.  The `emergency` call checks protection in the applicable circumstances.  The `monitoring` and `assist` calls distinguish workload from the need for directions.
+
+The remaining calls check individual provisions of §§3-1-1, 3-1-2, 3-1-6, 3-1-10, 3-1-11, and 3-1-13 through 3-1-15.  The caller supplies applicability and local facts, including operational feasibility, the service agreement, and disruption as defined by the facility.  The speed input is in knots.  The response tests for Class C or D requests state the approval duty when traffic permits and the restriction on speeds above 250 knots.  A caller assessing a proposed approval must also test traffic conditions.
+
+The [predicates](ServiceSpec.lean) and [word proofs](ServiceProof.lean) use the argument order in the [call proofs](ServiceExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](ServiceFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.ServiceExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcService
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

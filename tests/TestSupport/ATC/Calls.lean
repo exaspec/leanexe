@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Signals
 import Demos.ATC.DepartWords
 import Demos.ATC.Special
 import Demos.ATC.Lahso
@@ -177,6 +178,19 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Special", "waterDeparture" => Apply.run Special.waterDeparture
   | "Special", "waterArrival" => Apply.run Special.waterArrival
   | "Depart", "depart" => Apply.run Depart.depart
+  | "Signals", "meaningOf" => Apply.run Signals.meaningOf
+  | "Signals", "communication" => Apply.run Signals.communication
+  | "Signals", "warning" => Apply.run Signals.warning
+  | "Signals", "acknowledge" => Apply.run Signals.acknowledge
+  | "Signals", "position" => Apply.run Signals.position
+  | "Signals", "scan" => Apply.run Signals.scan
+  | "Signals", "designation" => Apply.run Signals.designation
+  | "Signals", "alignment" => Apply.run Signals.alignment
+  | "Signals", "priority" => Apply.run Signals.priority
+  | "Signals", "preference" => Apply.run Signals.preference
+  | "Signals", "stol" => Apply.run Signals.stol
+  | "Signals", "lengthReport" => Apply.run Signals.lengthReport
+  | "Signals", "tailwind" => Apply.run Signals.tailwind
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

@@ -267,6 +267,21 @@ lake -R -K leanThreads=1 build Demos.ATC.DepartExport LeanExe.Pipeline.FileBytes
 make file-atcDepart
 ```
 
+## Light signals and runway selection
+
+The caller supplies the intended meaning, audience, and signal from [Table 3-2-1](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_2.html).  The table enumerates steady green, flashing green, steady red, flashing red, flashing white, and alternating red and green in that order.  The warning test checks a separate duty.  The gesture test checks the request for a receiver-only aircraft.  Evidence of the response, any later signal, and authorization for the movement require separate records.
+
+Under [§3-1](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_1.html) the caller identifies the source that established position before issuing instructions and qualifies any surveillance evidence.  A position test does not establish that either controller performed the required scan.  The two scan calls use the local and ground roles respectively.
+
+The [runway tests](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_5.html) use tenths of a knot and supplied judgments about alignment, operational advantage, competing priorities, and any applicable agreement.  The wind speed threshold is 50 in these units.  The caller applies the preference, short runway, and tailwind tests when those conditions arise.
+
+The [predicates](SignalsSpec.lean) and [word proofs](SignalsProof.lean) use the argument order in the [call proofs](SignalsExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](SignalsFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.SignalsExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcSignals
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

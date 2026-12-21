@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.SignalsProof
 public import Demos.ATC.DepartCases
 public import Demos.ATC.DepartWords
 public import Demos.ATC.SpecialProof
@@ -289,3 +290,16 @@ run_cmd do
 #print axioms Demos.ATC.Depart.series
 #print axioms Demos.ATC.Depart.final_filter
 #print axioms Demos.ATC.Depart.interleaved
+#print axioms Demos.ATC.Signals.meaningOf_exact
+#print axioms Demos.ATC.Signals.communication_exact
+#print axioms Demos.ATC.Signals.warning_exact
+#print axioms Demos.ATC.Signals.acknowledge_exact
+#print axioms Demos.ATC.Signals.position_exact
+#print axioms Demos.ATC.Signals.scan_exact
+#print axioms Demos.ATC.Signals.designation_exact
+#print axioms Demos.ATC.Signals.alignment_exact
+#print axioms Demos.ATC.Signals.priority_exact
+#print axioms Demos.ATC.Signals.preference_exact
+#print axioms Demos.ATC.Signals.stol_exact
+#print axioms Demos.ATC.Signals.lengthReport_exact
+#print axioms Demos.ATC.Signals.tailwind_exact

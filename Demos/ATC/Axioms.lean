@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.StopRelease
 public import Demos.ATC.IssuedCases
 public import Demos.ATC.TaxiCases
 public import Demos.ATC.TimedFootprint
@@ -168,3 +169,7 @@ run_cmd do
 #print axioms Demos.ATC.Issued.judge_grant_iff
 #print axioms Demos.ATC.Issued.optional_issue_reservation
 #print axioms Demos.ATC.Issued.complete_strip
+#print axioms Demos.ATC.Issued.stop_iff
+#print axioms Demos.ATC.Issued.retire_iff
+#print axioms Demos.ATC.Issued.stop_effect
+#print axioms Demos.ATC.Issued.next_grant

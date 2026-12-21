@@ -110,6 +110,10 @@ The [proof of agreement](IssuedProof.lean) covers both release sequences.  An ob
 
 The [joint decision](IssuedAuthority.lean) checks the existing grant book and every unresolved visit on the requested physical runway.  An entry in the evidence history neither grants nor releases an owner in that book.  The [uncertainty proof](IssuedUncertain.lean) requires a nonempty list of possible histories and agreement on permission across all of them.  The [cases](IssuedCases.lean) include a gap at issuance, a cancellation interrupted by entry, and overlapping instructions.
 
+The [stop report operation](StopRelease.lean) applies to an endorsed crossing.  The host supplies the open status immediately before and after the stop report, the episode key, and the owner of the physical strip.  `retire_iff` proves that the operation releases the slot exactly when the key owns it, the visit has an open duty, nobody observed entry, and the cancellation, acknowledgment, and verified stop occurred in order after the latest opening.  The episode retains the issuance record.  A new attempt needs a fresh key.
+
+`next_grant` characterizes the authority's answer after the operation.  The local check must pass, and the slot must have been free or released by the report.  The check for other unresolved movements on the strip still applies.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

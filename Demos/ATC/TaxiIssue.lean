@@ -592,16 +592,17 @@ theorem mem_issueCalls {aircraft current : UInt64} {site : Site} {done : List Na
 
 /-- Movement and issuance linked by visit keys and time order, for a leg in progress or complete
 under an admitted revision `r`.  The `i`-th crossing sighting after the revision used the grant of
-the visit of the aircraft under `r` at position `i`, at the point of the route's `i`-th crossing.
-Take as completion times the times of those sightings and as the route's crossings their points,
-and let the host pass the configuration's aircraft and the number of `r` as the calls' `aircraft`
-and `current`.  The completion times are those of the last `crossed` crossing sightings that the
-words count, and the route's crossing points come from the bound route's steps.  If the issuance
-calls of a clearance log all return 0, then the log meets `Clears`, the clearance that names a
-completed crossing was issued before that crossing completed, and every call names exactly the
-visit key and the point of the grant that the crossing at its position used, and was issued before
-that crossing completed, when that crossing has been made.  The prefix before a deviation is such
-a leg (`Demos.ATC.Taxi.deviated_first`).  A crossing that the log does not name is outside these
+the visit of the aircraft under `r` at position `i`, at the point of the `i`-th requirement of the
+route.  Take as completion times the times of those sightings, which are the last `crossed` crossing
+sightings of the stream (`crossed` is the words' count by `Demos.ATC.Taxi.feed_run`), and as the
+route's crossings the points of the requirements, which the steps of `r` give and which the host
+binds to the number of `r` (`Demos.ATC.Taxi.run_bound`).  Let the host pass the configuration's
+aircraft and the number of `r` as the calls' `aircraft` and `current`.  If the issuance calls of a
+clearance log all return 0, then the log meets `Clears`, and every call names exactly the visit key
+and the point of the grant that the crossing at its position used, and was issued before that
+crossing completed, when that crossing has been made.  The prefix of a stream before its first
+deviation or evidence fault is such a leg when its revision number is not 0
+(`Demos.ATC.Taxi.deviated_first`).  A crossing that the log does not name is outside these
 conclusions: the host compares the number of named crossings with `crossed`. -/
 theorem linked {c : Config} {rs : List Record} (h : (run c rs).status = .tracking)
     (hn : (run c rs).leg.number ≠ 0) :

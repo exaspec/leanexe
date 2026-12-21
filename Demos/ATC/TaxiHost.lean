@@ -467,7 +467,8 @@ theorem complete_words (c : Config) (routes : Nat → List Step × Vertex) {orig
 
 /-- The outstanding completion report as the host reads it from the words: after faithful calls,
 the monitor's due report is the visit of the aircraft at `dueRevision` and `dueOrdinal` when `due`
-is 1, and none otherwise.  A reroute leaves these words in place.  The monitor's due report is the
+is 1, and none otherwise, in any status.  An admitted revision keeps the monitor's due report
+(`Demos.ATC.Taxi.revised_due`), so these words survive a reroute.  The monitor's due report is the
 one that `Demos.ATC.Taxi.Tracks` states (`Demos.ATC.Taxi.tracks_iff`). -/
 theorem due_words (c : Config) (routes : Nat → List Step × Vertex) {origin : UInt64}
     (ho : c.origin = ⟨origin.toNat⟩) (xs : List (Entry × Lookup)) (small : xs.length < 2 ^ 64)

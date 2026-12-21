@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.TaxiCoverage
 public import Demos.ATC.TaxiHost
 public import Demos.ATC.IssuedHost
 public import Demos.ATC.IssuedStop
@@ -193,3 +194,4 @@ run_cmd do
 #print axioms Demos.ATC.Taxi.history_words
 #print axioms Demos.ATC.Taxi.complete_words
 #print axioms Demos.ATC.Taxi.due_words
+#print axioms Demos.ATC.Taxi.covered_iff

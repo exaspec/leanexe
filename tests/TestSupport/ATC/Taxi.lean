@@ -217,21 +217,25 @@ def linkCheck : IO Unit := do
     IO.println (issueLine x 0)
 
 /-- Two limits of the link that the host checks itself.  A log that names K alone passes every
-call while the trip has made two crossings, so the host compares the named crossings with the
-words' `crossed`.  An identical repetition of revision 1 after the crossings leaves `crossed` at
-2, so the host takes the completion times of the last two crossing sightings, not of the
-sightings after the last revision record. -/
+call while the trip has made two crossings; the host compares the named crossings with the words'
+`crossed` and refuses the log.  An identical repetition of revision 1 between the two crossings
+leaves `crossed` at 2: the completion times of the last two crossing sightings are those of the
+trip, while the sightings after the last revision record give only the crossing at J. -/
 def hostChecks : IO Unit := do
   let h ← run (trip.map (·, 0))
   let times := crossingTimes trip.tail
-  let xs := issueCalls aircraft.key.toUInt64 1 (approved none 0) times 0 [⟨15, [pointK]⟩] crossings
-  unless xs.all (Taxi.issue · == 0) && h.words.crossed == 2 do
-    throw <| IO.userError "a log that names K alone should pass every call with two crossings made"
-  let again := trip ++ [issue 1 ramp route gate 55]
+  let log : List Clearance := [⟨15, [pointK]⟩]
+  let xs := issueCalls aircraft.key.toUInt64 1 (approved none 0) times 0 log crossings
+  unless xs.all (Taxi.issue · == 0) do
+    throw <| IO.userError "a log that names K alone should pass every call"
+  unless (log.flatMap Clearance.points).length.toUInt64 < h.words.crossed do
+    throw <| IO.userError "the host's count should refuse a log that names fewer crossings than made"
+  let again := trip.take 4 ++ [issue 1 ramp route gate 27] ++ trip.drop 4
   let h' ← run (again.map (·, 0))
-  unless h'.words.crossed == 2 &&
-      (crossingTimes again).drop ((crossingTimes again).length - 2) == done do
-    throw <| IO.userError "a repeated revision should leave the crossing count and times in place"
+  let last := (crossingTimes again).drop ((crossingTimes again).length - h'.words.crossed.toNat)
+  let after := crossingTimes (again.drop 5)
+  unless h'.words.crossed == 2 && last == done && after == [40] do
+    throw <| IO.userError s!"a repeated revision: crossed {h'.words.crossed}, last {last}, after {after}"
 
 def cases : IO Unit := do
   scenarios

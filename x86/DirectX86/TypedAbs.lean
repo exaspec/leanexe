@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.TypedBits
+public import DirectX86.WordDF
 
 /-! Absolute value is a bitwise operation on the entire IEEE encoding.
 The exponent and fraction survive even for NaNs and infinities. -/
@@ -59,28 +60,34 @@ theorem clear64_correct (x : UInt64) :
   simp only [BitVec.toNat_setWidth, UInt64.toNat_toBitVec, abs64_value]
   exact Nat.mod_eq_of_lt (Nat.lt_trans (Nat.mod_lt _ (show 0 < 2^63 by decide)) (by decide))
 
-theorem sets32 : Sets abs32 .rax (fun t => clear32 (t.get .rax)) := by
+theorem sets32DF : SetsKeepingDF abs32 .rax (fun t => clear32 (t.get .rax)) := by
   rintro _ _ _ _ k r _ rfl
   refine ⟨trivial, fun free _ => ?_⟩
   cases free
-  · exact ⟨rfl, _, rfl, k _⟩
-  · exact ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _⟩⟩
+  · refine ⟨rfl, _, rfl, k _ ?_⟩
+    rfl
+  · refine ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _ ?_⟩⟩
+    rfl
 
 private theorem bitFlags {s : WpEnv} {r : Regs} {x : InstrState} {Q : Unit → Regs → InstrState → Prop}
-    {b : Bool} (k : ∀ f, Q () {r with flags := f} x) : s.Runs (setBitTestFlags b) r x Q := by
+    {b : Bool} (k : ∀ f : Flags, f.df = r.flags.df → Q () {r with flags := f} x) : s.Runs (setBitTestFlags b) r x Q := by
   refine .bind (.done rfl ?_)
-  refine .bind (.undefine fun _ => ?_)
+  refine .bind (undefineDF fun _ df => ?_)
   refine .bind ⟨trivial, fun free _ => ?_⟩
   cases free
-  · exact k _
-  · exact ⟨trivial, fun _ _ => k _⟩
+  · exact k _ df
+  · exact ⟨trivial, fun _ _ => k _ df⟩
 
-theorem sets64 : Sets abs64 .rax (fun t => (t.get .rax).setBit 63 false) := by
+theorem sets64DF : SetsKeepingDF abs64 .rax (fun t => (t.get .rax).setBit 63 false) := by
   rintro s a x Q k r _ rfl
   refine .bind (.done rfl ?_)
   refine .bind (.done rfl ?_)
   refine .bind (.done rfl ?_)
-  exact bitFlags fun _ => ⟨rfl, _, rfl, k _⟩
+  exact bitFlags fun _ df => ⟨rfl, _, rfl, k _ df⟩
+
+theorem sets32 : Sets abs32 .rax (fun t => clear32 (t.get .rax)) := sets32DF.sets
+
+theorem sets64 : Sets abs64 .rax (fun t => (t.get .rax).setBit 63 false) := sets64DF.sets
 
 theorem abs32_one : Flat.One .f32Abs := by
   intro α fuel m st s host

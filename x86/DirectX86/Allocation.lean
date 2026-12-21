@@ -18,7 +18,7 @@ structure Allocation {α : Type} (m : Wasm.Module) (im : Native.Image) (X : Sett
   rsp : (x.a.gpr.get .rsp).toNat + 8 = s.stackTop
   placed : Placed s m im
   policy : Budget.restartSafe X.config
-  cpu : ∀ i, (X.config.cfg.cpu i).features .sse41 = true
+  cpu : X.config.Supports processorFeatures
   stable : h.stable X
   clean : ∀ r ∈ s.regions m im, PrivateDisjoint h r
   lower : 21 ≤ stop

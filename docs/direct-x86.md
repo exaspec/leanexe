@@ -474,6 +474,19 @@ the zero case follows the linked branch to the status 3 handler.
 On the other path, [the division proof](../x86/DirectX86/DivideWord.lean)
 uses the cleared high word to bound the quotient by the dividend.
 
+[The bitwise rules](../x86/DirectX86/FloatBits.lean) cover the four
+reinterpretations and both absolute values.  The [SSE fetch proof](../x86/DirectX86/SseStep.lean)
+requires CMOV, SSE, SSE2, and SSE4.1 on every core, the same features
+as the compiler's decoder.  Rattle represents each by a separate bit.
+The [lane proof](../x86/DirectX86/SseLane.lean) keeps the exception masks,
+rounding mode, and subnormal settings fixed while allowing MXCSR to
+record exceptions.  [The scalar execution rules](../x86/DirectX86/FloatCalculation.lean)
+follow both operands through the XMM registers and return a word for
+arithmetic, square root, round-to-nearest, or comparison.  For numeric
+results, [the self-comparison](../x86/DirectX86/Canonical.lean) selects
+the canonical NaN when the parity flag is set.  The rules require
+equality of the resulting word with the source calculation.
+
 [The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
 and the store's distinct global identifiers to identify the same slot in
 Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)

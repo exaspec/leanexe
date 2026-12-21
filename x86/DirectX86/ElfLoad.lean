@@ -67,7 +67,7 @@ structure Launch (e : Disk) (X : Setting) (top : Nat) (x : Machine) : Prop where
   slots : ∀ addr, (site top).stackLow ≤ addr → addr % 8 = 0 → addr+8 ≤ top+16 →
     ∃ w, word X x.v addr w
   policy : Budget.restartSafe X.config
-  cpu : ∀ i, (X.config.cfg.cpu i).features .sse41 = true
+  cpu : X.config.Supports processorFeatures
   rip : x.a.rip = Bits.ofNat 64 (e.read 24 8)
   sp : x.a.gpr.get .rsp = Bits.ofNat 64 (top+16)
   df : x.a.flags.df = false

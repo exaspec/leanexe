@@ -105,13 +105,18 @@ structure Placed (s : Site) (m : Wasm.Module) (im : Native.Image) : Prop where
 def Installed (X : Setting) (v : MachineView) (s : Site) (im : Native.Image) :=
   PointsTo v.kernel.space X.footprint v.mem .execute s.code (im.code.data.toList.map UInt8.toBitVec)
 
+def processorFeatures : List Feature := [.cmov,.sse,.sse2,.sse41]
+
+theorem feature_dialect :
+    Encode.baseline .long64 processorFeatures = Native.dialect := rfl
+
 structure Prepared {α : Type} (m : Wasm.Module) (im : Native.Image) (idx : Nat) (X : Setting)
     (s : Site) (args : List Wasm.Value) (st : Wasm.Store α) (a : IntRegs)
     (v : MachineView) : Prop where
   placed : Placed s m im
   apart : v.kernel.space.Apart
   policy : Budget.restartSafe X.config
-  cpu : ∀ i, (X.config.cfg.cpu i).features .sse41 = true
+  cpu : X.config.Supports processorFeatures
   code : Installed X v s im
   rsp : (a.gpr.get .rsp).toNat + 8 = s.stackTop
   df : a.flags.df = false

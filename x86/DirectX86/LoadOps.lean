@@ -1,5 +1,6 @@
 module
 
+public import DirectX86.FrameAdjust
 public import DirectX86.LoadGuard
 public import DirectX86.Wrap
 
@@ -11,25 +12,34 @@ open X86 X86.Insn X86.User X86.User.WpEnv X86.Demo
 namespace LeanExe.X86.Bounds
 open LeanExe.X86.Dispatch LeanExe.X86.Slot
 
-def endPtr : Instr :=
-  .move (.lea .b64 .rcx ⟨.ds, .regs (some .rax) none, 8, .b64⟩)
+def endAt (d : U64) : Instr :=
+  .move (.lea .b64 .rcx ⟨.ds, .regs (some .rax) none, d, .b64⟩)
 
-theorem endPtr_sets : Sets endPtr .rcx (fun t => t.get .rax + 8) := by
+def endPtr := endAt 8
+
+theorem endAt_sets (d : U64) : Native.SetsKeepingDF (endAt d) .rcx (fun t => t.get .rax + d) := by
   rintro s a x Q k r o rfl
-  refine .bind (.done rfl (.bind (.done (a := r.gpr.get .rax + 8) (r' := r) ?_ ?_)))
-  · change (.ret (Bits.zext 64 (r.gpr.get .rax + 0#64 + 8), r) : Prog _) = _
+  refine .bind (.done rfl (.bind (.done (a := r.gpr.get .rax + d) (r' := r) ?_ ?_)))
+  · change (.ret (Bits.zext 64 (r.gpr.get .rax + 0#64 + d), r) : Prog _) = _
     simp [Bits.zext]
-  · exact ⟨rfl, _, rfl, k _⟩
+  · refine ⟨rfl, _, rfl, k _ ?_⟩
+    rfl
+
+theorem endPtr_sets : Sets endPtr .rcx (fun t => t.get .rax + 8) := (endAt_sets 8).sets
 
 def pageShift : Instr :=
   .shift (.shift .shl .b64 (.inPlace (.reg (.low .rdx))) (.imm 16) .set)
 
-theorem pageShift_sets : Sets pageShift .rdx (fun t => t.get .rdx <<< 16) := by
+theorem pageShift_df : Native.SetsKeepingDF pageShift .rdx (fun t => t.get .rdx <<< 16) := by
   rintro s a x Q k r o rfl
   refine ⟨trivial, fun free _ => ?_⟩
   cases free
-  · exact ⟨rfl, _, rfl, k _⟩
-  · exact ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _⟩⟩⟩
+  · refine ⟨rfl, _, rfl, k _ ?_⟩
+    rfl
+  · refine ⟨trivial, fun _ _ => ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _ ?_⟩⟩⟩
+    rfl
+
+theorem pageShift_sets : Sets pageShift .rdx (fun t => t.get .rdx <<< 16) := pageShift_df.sets
 
 def readData (dst base : Gpr) (d : U64) : Instr :=
   .move (.mov .b64 (.reg (.low dst) (.mem ⟨.ds, .regs (some base) none, d, .b64⟩)))
@@ -55,11 +65,11 @@ theorem read (plain : Plain x.saved.user) (restarts : s.Restarts x)
     exact congrArg (fun v => Prog.ret (v, r)) atArg
   · exact loadData plain restarts aligned low o held ⟨rfl, _, rfl, k⟩
 
-theorem relocate_addr (plain : Plain x.saved.user) (restarts : s.Restarts x)
+theorem relocate_df (plain : Plain x.saved.user) (restarts : s.Restarts x)
     (atBase : a.gpr.get .r12 = p)
     (aligned : p.toNat % 8 = 0) (low : p.toNat < 2 ^ 47)
     (held : PointsTo s.space s.footprint x.mem .read p.toNat value.toBytes)
-    (k : ∀ f, Q {a.set .rax (a.gpr.get .rax + value) with flags := f} x.mem) :
+    (k : ∀ f : Flags, f.df = a.flags.df → Q {a.set .rax (a.gpr.get .rax + value) with flags := f} x.mem) :
     s.Computes relocate a x Q := by
   rintro r o rfl
   refine .bind (.done rfl (.bind (.bind (.bind (.done (a := p) (r' := r) ?_ ?_)))))
@@ -67,7 +77,16 @@ theorem relocate_addr (plain : Plain x.saved.user) (restarts : s.Restarts x)
     change (.ret (Bits.zext 64 (Bits.zext 64 (r.gpr.get .r12 + 0#64 + 0#64)), r) : Prog _) = _
     rw [BitVec.add_zero, BitVec.add_zero]
     exact congrArg (fun v => Prog.ret (v, r)) atBase
-  · exact loadData plain restarts aligned low o held ⟨rfl, _, rfl, k _⟩
+  · refine loadData plain restarts aligned low o held ⟨rfl, _, rfl, k _ ?_⟩
+    rfl
+
+theorem relocate_addr (plain : Plain x.saved.user) (restarts : s.Restarts x)
+    (atBase : a.gpr.get .r12 = p)
+    (aligned : p.toNat % 8 = 0) (low : p.toNat < 2 ^ 47)
+    (held : PointsTo s.space s.footprint x.mem .read p.toNat value.toBytes)
+    (k : ∀ f, Q {a.set .rax (a.gpr.get .rax + value) with flags := f} x.mem) :
+    s.Computes relocate a x Q :=
+  relocate_df plain restarts atBase aligned low held (fun f _ => k f)
 
 #print axioms endPtr_sets
 #print axioms pageShift_sets

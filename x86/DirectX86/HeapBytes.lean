@@ -27,18 +27,22 @@ theorem read32_eq (mem : Mem) (p : UInt32) :
   rw [Verified.Wasi.toNat_read32]
   omega
 
-theorem write32_eq (mem : Mem) (p n : UInt32) :
-    mem.write32 p n = mem.writeBytes p.toNat ((mem.write32 p n).readBytes p.toNat 4) := by
-  have eq : (mem.write32 p n).bytes =
-      (mem.writeBytes p.toNat ((mem.write32 p n).readBytes p.toNat 4)).bytes := by
+theorem writeBytes_eq {mem next : Mem} {start size : Nat} (pages : next.pages = mem.pages)
+    (outside : ∀ i, i < start ∨ start+size ≤ i → next.bytes i = mem.bytes i) :
+    next = mem.writeBytes start (next.readBytes start size) := by
+  have eq : next.bytes = (mem.writeBytes start (next.readBytes start size)).bytes := by
     funext i
     simp only [Mem.writeBytes]
-    by_cases interval : p.toNat ≤ i ∧ i < p.toNat + 4
+    by_cases interval : start ≤ i ∧ i < start + size
     · rw [dite_eq_left (by simpa [Mem.readBytes] using interval)]
       simp only [Mem.readBytes, List.getElem_map, List.getElem_range, Nat.add_sub_of_le interval.1]
     · rw [dite_eq_right (by simpa [Mem.readBytes] using interval)]
-      exact Verified.Wasi.write32_bytes_outside _ _ _ (by omega)
-  exact congrArg (fun bs => Mem.mk mem.pages bs) eq
+      exact outside _ (by omega)
+  exact congrArg₂ Mem.mk pages eq
+
+theorem write32_eq (mem : Mem) (p n : UInt32) :
+    mem.write32 p n = mem.writeBytes p.toNat ((mem.write32 p n).readBytes p.toNat 4) :=
+  writeBytes_eq rfl (fun _ h => Verified.Wasi.write32_bytes_outside _ _ _ (by omega))
 
 theorem written32 (mem : Mem) (p n : UInt32) :
     raw ((mem.write32 p n).readBytes p.toNat 4) = bytes32 n := by

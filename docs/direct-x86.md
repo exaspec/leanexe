@@ -483,6 +483,15 @@ both pages.  A fault on a mapped page uses the restart rule.  For a
 offset in the operand.  Stable bytes and distinct physical addresses
 give the same load value and final memory for every permitted order.
 
+For the three [load](../x86/DirectX86/LoadRule.lean) and three
+[store](../x86/DirectX86/StoreRule.lean) instructions,
+[the guard](../x86/DirectX86/AccessGuard.lean) compares the exclusive
+end with the current byte length.  Both operands have 64 bits.
+A larger end reaches the bounds epilogue and returns status 2.
+Otherwise the address plus offset fits in 32 bits, even when the
+exclusive end equals 2³².  The access uses the heap base from the
+instance header and the byte order of Talos memory.
+
 [Local access](../x86/DirectX86/LocalStep.lean) uses the same distinction
 between incoming words and operand slots.  The [call proof](../x86/DirectX86/SuspendCall.lean)
 splits the source stack at the parameter count and follows the three

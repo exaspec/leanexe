@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Wind
 import Demos.ATC.Equipment
 import Demos.ATC.Field
 import Demos.ATC.Protection
@@ -269,6 +270,17 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Equipment", "monitor" => Apply.run Equipment.monitor
   | "Equipment", "visible" => Apply.run Equipment.visible
   | "Equipment", "unreliable" => Apply.run Equipment.unreliable
+  | "Wind", "bulletin" => Apply.run Wind.bulletin
+  | "Wind", "direct" => Apply.run Wind.direct
+  | "Wind", "boundary" => Apply.run Wind.boundary
+  | "Wind", "specific" => Apply.run Wind.specific
+  | "Wind", "ribbon" => Apply.run Wind.ribbon
+  | "Wind", "oriented" => Apply.run Wind.oriented
+  | "Wind", "line" => Apply.run Wind.line
+  | "Wind", "outage" => Apply.run Wind.outage
+  | "Wind", "instruction" => Apply.run Wind.instruction
+  | "Wind", "other" => Apply.run Wind.other
+  | "Wind", "resume" => Apply.run Wind.resume
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

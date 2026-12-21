@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.WindProof
 public import Demos.ATC.EquipmentProof
 public import Demos.ATC.FieldProof
 public import Demos.ATC.ProtectionProof
@@ -355,3 +356,14 @@ run_cmd do
 #print axioms Demos.ATC.Equipment.monitor_exact
 #print axioms Demos.ATC.Equipment.visible_exact
 #print axioms Demos.ATC.Equipment.unreliable_exact
+#print axioms Demos.ATC.Wind.bulletin_exact
+#print axioms Demos.ATC.Wind.direct_exact
+#print axioms Demos.ATC.Wind.boundary_exact
+#print axioms Demos.ATC.Wind.specific_exact
+#print axioms Demos.ATC.Wind.ribbon_exact
+#print axioms Demos.ATC.Wind.oriented_exact
+#print axioms Demos.ATC.Wind.line_exact
+#print axioms Demos.ATC.Wind.outage_exact
+#print axioms Demos.ATC.Wind.instruction_exact
+#print axioms Demos.ATC.Wind.other_exact
+#print axioms Demos.ATC.Wind.resume_exact

@@ -334,6 +334,19 @@ lake -R -K leanThreads=1 build Demos.ATC.EquipmentExport LeanExe.Pipeline.FileBy
 make file-atcEquipment
 ```
 
+## Wind shear and microburst alerts
+
+The [wind shear procedures](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_1.html) apply to reports and detections of low level wind shear or microbursts.  For each instant the caller supplies the most recent indication and the query time on one clock in seconds.  The bulletin test covers the half-open interval beginning with the indication and ending 1,200 seconds later.  It checks the ATIS statement or, where ATIS is absent, broadcast to all arrivals and departures.  A separate test checks direct alerting for each aircraft while the alert applies.  The caller identifies current broadcasts, crew reports, applicable systems, and the information displayed and issued.
+
+The escape tests concern the aircraft that reported the maneuver, nearby traffic without its own report, and a claim that responsibility for approved separation has resumed.  The caller identifies a contrary instruction and whether an advisory is appropriate.  The departure and arrival alternatives apply after initiation and require a crew report of completion.  Responsibility and physical separation are distinct findings.
+
+The [predicates](WindSpec.lean) and [word proofs](WindProof.lean) use the argument order in the [call proofs](WindExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](WindFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.WindExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcWind
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

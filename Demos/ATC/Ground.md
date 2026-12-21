@@ -241,6 +241,19 @@ lake -R -K leanThreads=1 build Demos.ATC.LahsoExport LeanExe.Pipeline.FileBytes 
 make file-atcLahso
 ```
 
+## Pads and sea lanes
+
+[Helicopter and powered-lift operations](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_11.html) distinguish surface taxi, hover taxi, and air taxi.  The caller identifies the requested or necessary operation, confirms any supplementary instructions, and supplies the applicable cautions.  The word test for clearance covers a movement area away from the active runway or a diverse direction on that runway.  The request for a specific point and direction concerns pilot agreement to a downwind operation.  The host applies ordinary runway rules to a runway-aligned operation.  It supplies positive evidence of the distance for simultaneous operations in addition to checking markings or the instruction to maintain distance.
+
+For an [established, controlled sea lane](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_12.html), the preceding aircraft determines which test to call.  When the preceding aircraft departs, the minimum with one Category II and one Category III aircraft is 6,000 feet under the Category III provision.  Before a following departure the distance is between aircraft.  For a following arrival the distance is from the landing threshold.  The caller supplies day or night, landmark availability, direction of an avoiding turn, and reliable bounds in feet.  Traffic using another lane needs a separate assessment.
+
+The [predicates](SpecialSpec.lean) and [word proofs](SpecialProof.lean) use the argument order in the [call proofs](SpecialExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](SpecialFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.SpecialExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcSpecial
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

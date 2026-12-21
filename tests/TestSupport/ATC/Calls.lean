@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Special
 import Demos.ATC.Lahso
 import Demos.ATC.ArrivalCheck
 import Demos.ATC.Landing
@@ -155,6 +156,14 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Lahso", "lesser" => Apply.run Lahso.lesser
   | "Lahso", "traffic" => Apply.run Lahso.traffic
   | "Lahso", "crossing" => Apply.run Lahso.crossing
+  | "Special", "taxi" => Apply.run Special.taxi
+  | "Special", "proximity" => Apply.run Special.proximity
+  | "Special", "permission" => Apply.run Special.permission
+  | "Special", "downwind" => Apply.run Special.downwind
+  | "Special", "pad" => Apply.run Special.pad
+  | "Special", "simultaneous" => Apply.run Special.simultaneous
+  | "Special", "waterDeparture" => Apply.run Special.waterDeparture
+  | "Special", "waterArrival" => Apply.run Special.waterArrival
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

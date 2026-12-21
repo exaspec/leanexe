@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.SpecialProof
 public import Demos.ATC.LahsoProof
 public import Demos.ATC.ArrivalCases
 public import Demos.ATC.LandingProof
@@ -267,3 +268,11 @@ run_cmd do
 #print axioms Demos.ATC.Lahso.lesser_exact
 #print axioms Demos.ATC.Lahso.traffic_exact
 #print axioms Demos.ATC.Lahso.crossing_exact
+#print axioms Demos.ATC.Special.taxi_exact
+#print axioms Demos.ATC.Special.proximity_exact
+#print axioms Demos.ATC.Special.permission_exact
+#print axioms Demos.ATC.Special.downwind_exact
+#print axioms Demos.ATC.Special.pad_exact
+#print axioms Demos.ATC.Special.simultaneous_exact
+#print axioms Demos.ATC.Special.waterDeparture_exact
+#print axioms Demos.ATC.Special.waterArrival_exact

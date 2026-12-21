@@ -62,7 +62,19 @@ The positive flag and the exact reference agree including that case.
 `UInt64.toNat_inj` handles the zero word directly. Asking arithmetic
 automation to derive a word equality from the cast alone did not close it.
 
-## Rechecking
+## Export and stream proofs
+
+The independent crossing review identified two distinct host claims.  Lookup by name selects the entry and its type, while the call theorem applies at the entry index.  The [module proof](Export.lean) checks both, including readiness at the initial store.  The [file theorem](File.lean) names the same compiled module in the encoder, decoder, validity, and semantic claims.
+
+The [representation of structures and enumerations](../../VKB/entries/flat-instances/README.md) lets the compiler use the original typed wake function.  Both directions of the category encoding hold on the specified range.  Bounding each category word before decoding prevents an invalid word from reaching the last branch of the decoder as category I.  The wake proof quantifies over rational times in the supplied windows and leaves rounding to the caller.
+
+The transition carries the eight state flags in one word.  The single-step proof checks the detailed response before the [stream proof](Stream.lean) uses induction on the messages.  The [compiled stream theorem](StepExport.lean) makes the state passed between consecutive calls explicit.  Reordering, dropping, or repeating a message changes the stream to which the theorem applies.
+
+## Axiom audit
+
+The original count below omitted imported theorems.  In a Lean module an imported theorem can appear as an axiom constant even though `Lean.collectAxioms` returns the dependencies of its proof.  The [corrected audit](Axioms.lean) checks every visible ATC declaration and requires `run_sound` to occur in the scan.  It rejected an imported theorem whose forbidden dependency lay outside the namespace.  The separate repository walk checks the compiled modules and their dependencies.  The file checks read the emitted bytes during elaboration.
+
+## Original source checks
 
 On Lean 4.36.0 the build-time namespace audit covered 66 theorems, including
 generated declarations. The 39 explicitly named theorems also passed individual

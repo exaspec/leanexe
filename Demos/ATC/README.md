@@ -13,6 +13,10 @@ collision freedom.
 For the checked revision, build troubleshooting and the next WebAssembly milestone,
 see the [development handoff](ATC-HANDOFF.md).
 
+## Compiled programs
+
+[WebAssembly decisions for a fixed crossing plan](Interface.md) gives the arguments, results, and build commands.  The export `transition` checks one message and returns the new state and the detailed reply.  The exports `crossing` and `wake` answer individual queries from supplied evidence.
+
 ## Run the example
 
 From the repository root with the pinned toolchain and Lake dependencies installed, run

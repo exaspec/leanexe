@@ -25,6 +25,9 @@ def signature : Wasm.FuncType := ⟨List.replicate 9 .i64, [.i64]⟩
 /-- Eleven words to one word. -/
 def wakeSignature : Wasm.FuncType := ⟨List.replicate 11 .i64, [.i64]⟩
 
+/-- Both names, signatures, and call properties refer to one module.
+The initial store meets the allocator invariant.  The calls preserve
+every store under the unit host state used by the compiler. -/
 def Interface (m : Wasm.Module) : Prop :=
   Wasm.Encoding.Spec.Validity.Module m ∧ Wasm.Encoding.Spec.exports m = inventory ∧
     m.findExport "crossing" = some 3 ∧ m.findExport "wake" = some 7 ∧

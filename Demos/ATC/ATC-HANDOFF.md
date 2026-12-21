@@ -1,5 +1,7 @@
 # LeanExe ATC development handoff
 
+**December 21 update.**  The [WebAssembly guide](Interface.md) covers the crossing, wake, and state transition files.  The [proof notes](review.md) record the checks and remaining host assumptions.  The December 19 handoff below describes the starting revision.
+
 **December 19, 2026** · [exaspec/leanexe](https://github.com/exaspec/leanexe) · [branch `atc`](https://github.com/exaspec/leanexe/tree/atc/Demos/ATC) · [checked source at `5477999`](https://github.com/exaspec/leanexe/tree/5477999a1d63acc24b28ad59b9acaa0b752d8bac/Demos/ATC)
 
 **The next deliverable is a verified, runnable WebAssembly artifact for the crossing decision.** The Lean specification, executable Lean checker and source proofs exist. At this snapshot there is no ATC `verified_compile` declaration, emitted Wasm module, file theorem or Wasmtime case registration. A broad build timed out while compiling dependencies. No diagnostic established that the ATC functions fail to compile.

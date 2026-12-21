@@ -253,3 +253,4 @@ Demos.ATC.TaxiVerified:Demos.ATC.Taxi.compiled.module:atcTaxi
 Demos.ATC.SpacingVerified:Demos.ATC.Spacing.compiled.module:atcSpacing
 Demos.ATC.VortexVerified:Demos.ATC.Vortex.compiled.module:atcVortex
 Demos.ATC.LineupVerified:Demos.ATC.Lineup.compiled.module:atcLineup
+Demos.ATC.LandingVerified:Demos.ATC.Landing.compiled.module:atcLanding

@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.LandingProof
 public import Demos.ATC.LineupProof
 public import Demos.ATC.VortexProof
 public import Demos.ATC.SpacingProof
@@ -225,3 +226,14 @@ run_cmd do
 #print axioms Demos.ATC.Lineup.delay_exact
 #print axioms Demos.ATC.Lineup.rolling_exact
 #print axioms Demos.ATC.Lineup.holdForWake_exact
+#print axioms Demos.ATC.Landing.threshold_exact
+#print axioms Demos.ATC.Landing.intersecting_exact
+#print axioms Demos.ATC.Landing.anticipate_exact
+#print axioms Demos.ATC.Landing.inform_exact
+#print axioms Demos.ATC.Landing.alignment_exact
+#print axioms Demos.ATC.Landing.unseen_exact
+#print axioms Demos.ATC.Landing.turnoff_exact
+#print axioms Demos.ATC.Landing.localTaxi_exact
+#print axioms Demos.ATC.Landing.junction_exact
+#print axioms Demos.ATC.Landing.request_exact
+#print axioms Demos.ATC.Landing.low_exact

@@ -198,6 +198,19 @@ lake -R -K leanThreads=1 build Demos.ATC.LineupExport LeanExe.Pipeline.FileBytes
 make file-atcLineup
 ```
 
+## Landing clearance and threshold
+
+The [arrival procedures](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_10.html) distinguish a decision about issuing a landing clearance from the requirement at the threshold or another aircraft's flight path.  The caller supplies the traffic identities, phase, expected separation, and observed separation.  An expectation applies only in the clearance test.  For a preceding arrival, the distance alternative under §3-10-3(a)(1) requires daylight and excludes a Category III aircraft in either position.
+
+The same-runway test reuses the [minimum distance proof](Spacing.lean).  The distance in feet is a lower bound from the landing threshold.  The visual alternative assumes an authorized visual separation procedure in effect for the succeeding helicopter or powered-lift aircraft.  The caller establishes the conditions for an altitude-restricted low approach, a land-and-hold-short procedure, wake separation, traffic notices, and runway availability separately.
+
+The [predicates](LandingSpec.lean) and [word proofs](LandingProof.lean) use the argument order in the [call proofs](LandingExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](LandingFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.LandingExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcLanding
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

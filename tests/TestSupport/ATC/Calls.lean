@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Landing
 import Demos.ATC.Lineup
 import Demos.ATC.Vortex
 import Demos.ATC.SpacingProof
@@ -122,6 +123,17 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Lineup", "delay" => Apply.run Lineup.delay
   | "Lineup", "rolling" => Apply.run Lineup.rolling
   | "Lineup", "holdForWake" => Apply.run Lineup.holdForWake
+  | "Landing", "threshold" => Apply.run Landing.threshold
+  | "Landing", "intersecting" => Apply.run Landing.intersecting
+  | "Landing", "anticipate" => Apply.run Landing.anticipate
+  | "Landing", "inform" => Apply.run Landing.inform
+  | "Landing", "alignment" => Apply.run Landing.alignment
+  | "Landing", "unseen" => Apply.run Landing.unseen
+  | "Landing", "turnoff" => Apply.run Landing.turnoff
+  | "Landing", "localTaxi" => Apply.run Landing.localTaxi
+  | "Landing", "junction" => Apply.run Landing.junction
+  | "Landing", "request" => Apply.run Landing.request
+  | "Landing", "low" => Apply.run Landing.low
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

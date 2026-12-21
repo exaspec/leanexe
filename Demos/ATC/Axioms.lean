@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.TaxiCases
 public import Demos.ATC.TimedFootprint
 public import Demos.ATC.Findings
 public import Demos.ATC.Readback
@@ -148,3 +149,12 @@ run_cmd do
 #print axioms Demos.ATC.Footprint.assess_iff
 #print axioms Demos.ATC.Footprint.clock_exact
 #print axioms Demos.ATC.Footprint.timed_iff_beyond
+#print axioms Demos.ATC.Routing.route_walk
+#print axioms Demos.ATC.Taxi.run_iff
+#print axioms Demos.ATC.Taxi.prefix_iff
+#print axioms Demos.ATC.Taxi.judged_unique
+#print axioms Demos.ATC.Taxi.deviated_first
+#print axioms Demos.ATC.Taxi.complete_trip
+#print axioms Demos.ATC.Taxi.eligible_iff
+#print axioms Demos.ATC.Taxi.clears_iff
+#print axioms Demos.ATC.Taxi.Cases.exception_grants_nothing

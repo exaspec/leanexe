@@ -93,3 +93,11 @@ lake -R -K leanThreads=1 build Demos.ATC.FootprintExport LeanExe.Pipeline.FileBy
 make file-atcFootprint
 make cases-atcFootprint
 ```
+
+## Taxi routes and revisions
+
+The [route monitor](TaxiCheck.lean) compares reviewed movements with an authorized, validated route from the current vertex.  A crossing visit has an aircraft, revision number, and ordinal within that revision.  A new route preserves an outstanding report, and only a report with the matching key discharges it.  Reaching the last vertex can leave the last report due.
+
+The [history proof](TaxiProof.lean) identifies the first deviation or break in coverage at every prefix using the [independent specification](Taxi.lean).  An observed move to the wrong vertex differs from a record that starts at an unexpected vertex.  The former establishes a deviation and the latter indicates missing movement.  Either result persists for the rest of the stream.
+
+The caller identifies the aircraft, binds each revision number to one route, and supplies complete sightings between explicit gap records.  Missing a loop back to the same vertex can defeat a contiguity check.  The [cases](TaxiCases.lean) exercise that limit, closed segments, repeated visits, changes of route, and the [separate rule for issuing crossing clearances](TaxiRule.lean).  Eligibility to include several crossings in one clearance supplies no evidence of a runway grant on entry.

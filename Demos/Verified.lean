@@ -3,6 +3,7 @@ module
 public import Demos.ATC.Export
 public import Demos.ATC.StepExport
 public import Demos.ATC.SharedExport
+public import Demos.ATC.ProtectionExport
 public import Demos.ATC.LaneExport
 public import Demos.ATC.SignalsExport
 public import Demos.ATC.DepartExport

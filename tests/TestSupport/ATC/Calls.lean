@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Protection
 import Demos.ATC.LaneWords
 import Demos.ATC.Signals
 import Demos.ATC.DepartWords
@@ -231,6 +232,18 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Lane", "currentBlocker" => Apply.run Lane.currentBlocker
   | "Lane", "grant" => Apply.run Lane.grant
   | "Lane", "event" => Apply.run Lane.event
+  | "Protection", "power" => Apply.run Protection.power
+  | "Protection", "hold" => Apply.run Protection.hold
+  | "Protection", "traffic" => Apply.run Protection.traffic
+  | "Protection", "integrity" => Apply.run Protection.integrity
+  | "Protection", "glide" => Apply.run Protection.glide
+  | "Protection", "localizer" => Apply.run Protection.localizer
+  | "Protection", "inner" => Apply.run Protection.inner
+  | "Protection", "advisory" => Apply.run Protection.advisory
+  | "Protection", "axis" => Apply.run Protection.axis
+  | "Protection", "pofz" => Apply.run Protection.pofz
+  | "Protection", "ocs" => Apply.run Protection.ocs
+  | "Protection", "missed" => Apply.run Protection.missed
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

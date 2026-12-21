@@ -295,6 +295,19 @@ lake -R -K leanThreads=1 build Demos.ATC.LaneExport LeanExe.Pipeline.FileBytes L
 make file-atcLane
 ```
 
+## Protection of an approach
+
+The [ground movement rules](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_7.html) distinguish access to the localizer and glideslope critical areas.  The caller supplies the official weather, the marker or substitute fix, and the status of the arriving aircraft.  The additional localizer test applies independently of the preceding movement exception.  At 2,000 feet of runway visual range the `atLimit` flag specifies whether equality triggers protection.  The caller also supplies whether the general sight or circling exception applies to the localizer.  An unresolved interpretation requires both evaluations and withholding if their results differ.
+
+Ceilings and runway visual range use feet.  Visibility uses thousandths of a statute mile.  Approach distance uses thousandths of a nautical mile.  The obstacle clearance test takes vehicle height in tenths of a foot.  Each call checks one aircraft or vehicle at the supplied position.  The caller identifies protected areas, the relevant geometry, and any maintenance exemption.  Traffic information about an obstruction leaves the obligation to clear it in effect.
+
+The [predicates](ProtectionSpec.lean) and [word proofs](ProtectionProof.lean) use the argument order in the [call proofs](ProtectionExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](ProtectionFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.ProtectionExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcProtection
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

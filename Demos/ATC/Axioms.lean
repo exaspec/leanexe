@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.Message
 import Lean
 
 /-! Audit every visible ATC declaration.  Imported theorems can appear as
@@ -32,6 +33,10 @@ run_cmd do
 #print axioms Demos.ATC.journal_after_gap
 #print axioms Demos.ATC.outstanding_after_gap
 #print axioms Demos.ATC.crossing_evidence
+#print axioms Demos.ATC.Stream.Fields.plan_injective
+#print axioms Demos.ATC.Stream.Fields.valid_iff
+#print axioms Demos.ATC.Stream.Fields.samePlan_eq
+#print axioms Demos.ATC.Stream.decode_gap
 #print axioms Demos.ATC.Wake.assess_iff
 #print axioms Demos.ATC.Wake.hold_exact
 #print axioms Demos.ATC.Words.crossingMet_iff

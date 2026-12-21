@@ -511,13 +511,16 @@ fetch after a finite prefix of any infinite execution whose frames
 fit the budget.  Separate premises cover rejection at entry and
 unwinding after a nested call exceeds the remaining budget.
 
-[Implements.total](../x86/DirectX86/TotalCall.lean) proves that every
-valid call satisfying the host and stack conditions has one of three
-behaviors.  A finite call within budget returns or traps with the Talos
-store and requests.  An unaffordable entry returns status 4 with the store and
-requests preceding the rejection.  An infinite call whose live charges
-stay within budget continues to fetch instructions and match the same
-request sequence.
+[Implements.total](../x86/DirectX86/TotalCall.lean) gives the complete
+Talos execution and the native outcome at the chosen stack budget.
+For a return or trap after `k` small steps, [Start.result](../x86/DirectX86/FuelLimit.lean)
+proves that `Wasm.run` gives that result for every fuel value greater
+than `k`.  With sufficient stack, the machine returns the values or
+trap status with the Talos store and requests.  For an infinite call
+whose live charges stay within budget, the machine continues to fetch
+instructions and match the same request sequence.  In either case,
+an unaffordable entry returns status 4 with the store and requests
+preceding the rejection.
 
 Persistent fuel exhaustion characterizes source divergence.
 [Start.diverges](../x86/DirectX86/FuelDivergence.lean) uses Talos step

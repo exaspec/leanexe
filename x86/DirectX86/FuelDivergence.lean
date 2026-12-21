@@ -65,31 +65,36 @@ theorem Fuel.Advances.diverges (adv : ∀ n, Fuel.Advances a.config n) (m : Modu
 variable {X : _root_.X86.Demo.Setting} {s : Site} {h : Host α} {x : Machine} {i : Nat}
     {st : Store α} {args : List Value}
 
-theorem Start.diverges (start : Start m im X s h i st args x)
+theorem Start.advances (start : Start m im X s h i st args x)
     (v : Encoding.Spec.Validity.Module m) (resolved : h.resolved m)
     (entry : beginCall m im h.env i st args a)
-    (fuel : ∀ n, run n m i st args.reverse h.env = .OutOfFuel) :
-    ∃ path trace, Diverges m im a path trace := by
+    (fuel : run n m i st args.reverse h.env = .OutOfFuel) :
+    Fuel.Advances a.config n := by
   by_cases imp : i < m.imports.length
   · have decl := List.getElem?_eq_getElem imp
     obtain ⟨f, host, _⟩ := resolved _ _ decl
     have len := (Prepared.importArgs (x := x) start.1 decl).length
-    have done := Dispatch.import_run decl host len 0 st []
+    have done := Dispatch.import_run decl host len n st []
     rw [List.append_nil, fuel] at done
     cases answer : f.invoke st args <;> rw [answer] at done <;> contradiction
   obtain ⟨j, fn, rfl, hit, ty, _⟩ := Prepared.defined (x := x) start.1 (Nat.le_of_not_gt imp)
   have eq := entry.unique (begin_defined (h := h) hit ty)
   subst a
   let env : Fuel.Env α := ⟨m, h, v, resolved⟩
-  apply Fuel.Advances.diverges
-  intro n
   have result := Fuel.ValidOps.result (Fuel.validOps env n) (im := im) hit
     ⟨start.1.data.toShape, start.2.2.2.1⟩ ty
   change Fuel.Settled m im _ n (run n m (m.imports.length+j) st args.reverse h.env) at result
-  rw [fuel n] at result
+  rw [fuel] at result
   rcases result with ⟨_, more⟩ | ⟨_, _, _, out, _, _, eq⟩
   · exact more
   cases out <;> contradiction
+
+theorem Start.diverges (start : Start m im X s h i st args x)
+    (v : Encoding.Spec.Validity.Module m) (resolved : h.resolved m)
+    (entry : beginCall m im h.env i st args a)
+    (fuel : ∀ n, run n m i st args.reverse h.env = .OutOfFuel) :
+    ∃ path trace, Diverges m im a path trace :=
+  Fuel.Advances.diverges (fun n => start.advances v resolved entry (fuel n)) m im
 
 #print axioms Diverges.covered
 #print axioms Start.diverges

@@ -64,7 +64,7 @@ theorem Program.invoke (p : Program m im c) {α : Type} {X : Setting} {s : Site}
         ∃ start, beginCall m im h.env idx (initial m z) args start ∧
           (∀ fuel, Corresponds m im start (Wasm.run fuel m idx (initial m z) args.reverse h.env)) ∧
           Simulation m im X s h (c.enter s f x) start ∧
-          Behavior m im X s h (c.enter s f x) start) := by
+          Behavior m im X s h (c.enter s f x) start idx (initial m z) args) := by
   obtain ⟨found, f, atF, ident⟩ := p.desc.find p.valid exported
   obtain ⟨ps, rs, native, params, results⟩ := ident.2
   have sig := (Native.Interval.signature_of_native native).1

@@ -86,17 +86,22 @@ theorem Prefix.cut (h : Prefix m im n a xs b) (budget : Nat) :
         · exact ⟨d, e, .cons ok now path, act, over, same⟩
     · exact .inr ⟨[], _, ⟨_, rfl⟩, .inl ⟨Nat.lt_of_not_ge ok, rfl, rfl⟩⟩
 
+def FiniteOutcome (m : Module) (im : Native.Image) (X : _root_.X86.Demo.Setting)
+    (s : Site) (h : Host α) (x : Machine) (a : Source α) (xs : List (Request α))
+    (last : Source α) (out : ObservableOutcome) :=
+  (Prefix m im s.budget.toNat a xs last ∧ Runs X (callback m im X s h)
+    (matchesResult m im X s h x last.config.store.wasm out) xs x) ∨
+  ∃ es st, List.IsPrefix es xs ∧ Stopped m im s.budget.toNat a es st ∧
+    Runs X (callback m im X s h) (Returned m im X s h x st 4 []) es x
+
 theorem Simulation.run {X s} {h : Host α} {x : Machine} {r : Result α}
     (sim : Simulation m im X s h x a) (source : Corresponds m im a r) (known : r ≠ .OutOfFuel) :
     ∃ bound xs last out, Prefix m im bound a xs last ∧ terminal last out ∧ result last out = r ∧
-      (Runs X (callback m im X s h)
-        (matchesResult m im X s h x last.config.store.wasm out) xs x ∨
-       ∃ es st, List.IsPrefix es xs ∧ Stopped m im s.budget.toNat a es st ∧
-         Runs X (callback m im X s h) (Returned m im X s h x st 4 []) es x) := by
+      FiniteOutcome m im X s h x a xs last out := by
   obtain ⟨bound, xs, last, out, path, term, eq⟩ := source.resolve_left known
   refine ⟨bound, xs, last, out, path, term, eq, ?_⟩
   rcases path.cut s.budget.toNat with ok | ⟨es, st, pre, stopped⟩
-  · exact .inl (sim.finish _ _ _ ok term)
+  · exact .inl ⟨ok, sim.finish _ _ _ ok term⟩
   · exact .inr ⟨es, st, pre, stopped, sim.exhaust _ _ stopped⟩
 
 #print axioms Move.over

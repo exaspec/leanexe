@@ -117,6 +117,20 @@ def met (start now : UInt64) : Bool :=
 #guard !met (endOfClock - 179) endOfClock
 #guard !met (endOfClock - 1) 1
 #guard !Words.wakeMet true true true true true .F .I 0 0 endOfClock endOfClock
+/-- The words of the synthetic pair: leader A or D, follower B, roll start in [99, 101].
+The answer is 1 at the latest start plus 180 or 120 seconds and 0 one second earlier. -/
+theorem wake_threshold :
+    Words.wake 1 1 1 1 1 0 1 99 101 281 282 = 1 ∧ Words.wake 1 1 1 1 1 0 1 99 101 280 282 = 0 ∧
+    Words.wake 1 1 1 1 1 3 1 99 101 221 222 = 1 ∧
+    Words.wake 1 1 1 1 1 3 1 99 101 220 222 = 0 := by
+  decide +kernel
+
+#guard Words.wake 2 1 1 1 1 0 1 99 101 281 282 == 0
+#guard Words.wake 1 1 1 1 1 9 1 99 101 281 282 == 0
+#guard Words.wake 1 1 1 1 1 0 9 99 101 281 282 == 0
+#guard Words.wake 1 1 1 1 1 2 3 0 0 endOfClock endOfClock == 0
+#guard Words.wake 1 1 1 1 1 0 1 (endOfClock - 180) (endOfClock - 180) endOfClock endOfClock == 1
+#guard Words.wake 1 1 1 1 1 0 1 (endOfClock - 999) (endOfClock - 999) 100 100 == 0
 #guard Words.crossingMet true false true false true true false false false
 #guard !Words.crossingMet true true true false true true false false false
 #guard Words.crossing 1 0 1 0 1 1 0 0 0 == 1

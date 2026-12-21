@@ -46,4 +46,13 @@ run_cmd do
 #print axioms Demos.ATC.Words.crossing_reachable
 #print axioms Demos.ATC.Words.crossing_positive
 #print axioms Demos.ATC.Words.wakeMet_iff
+#print axioms Demos.ATC.Words.classWords
+#print axioms Demos.ATC.Words.classOf_classWord
+#print axioms Demos.ATC.Words.classWord_classOf
+#print axioms Demos.ATC.Words.wakeMet_true
+#print axioms Demos.ATC.Words.wake_iff
+#print axioms Demos.ATC.Words.wake_word
+#print axioms Demos.ATC.Words.wake_assess
+#print axioms Demos.ATC.Words.wake_boundary
 #print axioms Demos.ATC.Cases.scenario_answers
+#print axioms Demos.ATC.Cases.wake_threshold

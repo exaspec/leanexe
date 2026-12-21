@@ -213,4 +213,245 @@ theorem wakeMet_iff (leader follower : Departure) (full timeMethod : Bool)
   · rw [ite_eq_right (by grind)]
     simp
 
+/-- The word of a wake category at the word interface: A through I are 0 through 8. -/
+def classWord (c : WakeClass) : UInt64 := c.ctorIdx.toUInt64
+
+theorem classWords :
+    [WakeClass.A, .B, .C, .D, .E, .F, .G, .H, .I].map classWord = [0, 1, 2, 3, 4, 5, 6, 7, 8] := by
+  decide
+
+/-- The category of a word at most 8. A larger word gives I, so `wake` tests the bound first. -/
+def classOf (w : UInt64) : WakeClass :=
+  if w == 0 then .A else if w == 1 then .B else if w == 2 then .C else if w == 3 then .D
+  else if w == 4 then .E else if w == 5 then .F else if w == 6 then .G else if w == 7 then .H
+  else .I
+
+theorem classOf_classWord (c : WakeClass) : classOf (classWord c) = c := by
+  cases c <;> decide
+
+theorem classWord_le (c : WakeClass) : classWord c ≤ 8 := by
+  cases c <;> decide
+
+theorem classWord_classOf {w : UInt64} (h : w ≤ 8) : classWord (classOf w) = w := by
+  have cases : w = 0 ∨ w = 1 ∨ w = 2 ∨ w = 3 ∨ w = 4 ∨ w = 5 ∨ w = 6 ∨ w = 7 ∨ w = 8 := by
+    rw [UInt64.le_iff_toNat_le] at h
+    simp only [← UInt64.toNat_inj]
+    simp at h ⊢
+    omega
+  rcases cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- `wakeMet` on words, in the same order. The five flags must each be 1 and the two
+category words at most 8. Any other word at these positions gives 0. -/
+def wake (sameRunway distinctOps distinctAircraft full timeMethod lead following
+    startLo startHi nowLo nowHi : UInt64) : UInt64 :=
+  if lead ≤ 8 ∧ following ≤ 8 then
+    if wakeMet (sameRunway == 1) (distinctOps == 1) (distinctAircraft == 1) (full == 1)
+        (timeMethod == 1) (classOf lead) (classOf following) startLo startHi nowLo nowHi
+    then 1 else 0
+  else 0
+
+/-- The meaning of the answer 1 of `wake`, stated without its code. Each of the five flags
+is 1, the category words are those of two categories, the clock bounds are nondecreasing,
+and an interval of `FAA.WakeInterval` for the two categories separates every roll start in
+`[startLo, startHi]` from every current time in `[nowLo, nowHi]`, all in seconds. -/
+def WakeWords (sameRunway distinctOps distinctAircraft full timeMethod lead following
+    startLo startHi nowLo nowHi : UInt64) : Prop :=
+  sameRunway = 1 ∧ distinctOps = 1 ∧ distinctAircraft = 1 ∧ full = 1 ∧ timeMethod = 1 ∧
+  startLo ≤ startHi ∧ startHi ≤ nowLo ∧ nowLo ≤ nowHi ∧
+  ∃ l f : WakeClass, classWord l = lead ∧ classWord f = following ∧
+    ∃ n, FAA.WakeInterval l f n ∧
+      ∀ start now : Rat, (startLo.toNat : Rat) ≤ start → start ≤ startHi.toNat →
+        (nowLo.toNat : Rat) ≤ now → now ≤ nowHi.toNat → start + n ≤ now
+
+/-- On ordered windows of words, an interval separates every pair of admitted times exactly
+when it separates the latest start from the earliest current time. -/
+theorem separated_iff {startLo startHi nowLo nowHi : UInt64} (hs : startLo ≤ startHi)
+    (hn : nowLo ≤ nowHi) (n : Nat) :
+    (∀ start now : Rat, (startLo.toNat : Rat) ≤ start → start ≤ startHi.toNat →
+        (nowLo.toNat : Rat) ≤ now → now ≤ nowHi.toNat → start + n ≤ now) ↔
+      startHi.toNat + n ≤ nowLo.toNat := by
+  rw [UInt64.le_iff_toNat_le] at hs hn
+  constructor
+  · intro all
+    have h := all startHi.toNat nowLo.toNat (Rat.natCast_le_natCast.mpr hs) Rat.le_refl
+      Rat.le_refl (Rat.natCast_le_natCast.mpr hn)
+    rwa [← Rat.natCast_add, Rat.natCast_le_natCast] at h
+  · intro h start now _ ls en _
+    have h' : ((startHi.toNat + n : Nat) : Rat) ≤ nowLo.toNat := Rat.natCast_le_natCast.mpr h
+    rw [Rat.natCast_add] at h'
+    grind
+
+theorem wakeSeconds_some {lead following : WakeClass} {n : Nat}
+    (e : FAA.WakeInterval lead following n) : wakeSeconds lead following ≠ 0 ∧
+      (wakeSeconds lead following).toNat = n := by
+  have some := (Wake.interval_iff _ _ _).mpr e
+  have eq := wakeSeconds_eq lead following
+  rw [some] at eq
+  change (wakeSeconds lead following).toNat = n at eq
+  refine ⟨fun zero => interval_nonzero some ?_, eq⟩
+  rw [← eq, zero, UInt64.toNat_zero]
+
+theorem wakeSeconds_none {lead following : WakeClass}
+    (e : ∀ n, ¬ FAA.WakeInterval lead following n) : wakeSeconds lead following = 0 := by
+  have eq := wakeSeconds_eq lead following
+  cases h : Wake.interval lead following with
+  | none =>
+    rw [h] at eq
+    exact UInt64.toNat_inj.mp eq
+  | some n => exact absurd ((Wake.interval_iff _ _ _).mp h) (e n)
+
+/-- `wakeMet` over arbitrary flags, without the typed departures of `wakeMet_iff`. -/
+theorem wakeMet_true (sameRunway distinctOps distinctAircraft full timeMethod : Bool)
+    (lead following : WakeClass) (startLo startHi nowLo nowHi : UInt64) :
+    wakeMet sameRunway distinctOps distinctAircraft full timeMethod lead following
+        startLo startHi nowLo nowHi = true ↔
+      sameRunway = true ∧ distinctOps = true ∧ distinctAircraft = true ∧ full = true ∧
+        timeMethod = true ∧ startLo ≤ startHi ∧ startHi ≤ nowLo ∧ nowLo ≤ nowHi ∧
+        ∃ n, FAA.WakeInterval lead following n ∧ startHi.toNat + n ≤ nowLo.toNat := by
+  unfold wakeMet
+  split
+  · rename_i ok
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at ok
+    obtain ⟨⟨⟨⟨⟨⟨⟨hs, hd⟩, ha⟩, hf⟩, ht⟩, h1⟩, h2⟩, h3⟩ := ok
+    simp only [hs, hd, ha, hf, ht, h1, h2, h3, true_and]
+    by_cases e : ∃ n, FAA.WakeInterval lead following n
+    · obtain ⟨n, e⟩ := e
+      obtain ⟨nz, eq⟩ := wakeSeconds_some e
+      have unique : ∀ m, FAA.WakeInterval lead following m → m = n := fun m em => by
+        have := (Wake.interval_iff _ _ _).mpr em
+        rw [(Wake.interval_iff _ _ _).mpr e] at this
+        exact (Option.some.inj this).symm
+      rw [Bool.and_eq_true, bne_iff_ne, decide_eq_true_eq, UInt64.le_iff_toNat_le,
+        UInt64.toNat_sub_of_le _ _ h2, eq]
+      rw [UInt64.le_iff_toNat_le] at h2
+      constructor
+      · rintro ⟨_, le⟩
+        exact ⟨n, e, by omega⟩
+      · rintro ⟨m, em, le⟩
+        rw [unique m em] at le
+        exact ⟨nz, by omega⟩
+    · rw [wakeSeconds_none (fun n en => e ⟨n, en⟩)]
+      simp only [bne_self_eq_false, Bool.false_and, Bool.false_eq_true, false_iff]
+      rintro ⟨n, en, _⟩
+      exact e ⟨n, en⟩
+  · rename_i bad
+    simp only [Bool.and_eq_true, decide_eq_true_eq, not_and] at bad
+    simp only [Bool.false_eq_true, false_iff]
+    grind
+
+theorem beq_one_iff (w : UInt64) : (w == 1) = true ↔ w = 1 := by simp
+
+/-- On every eleven words, 1 exactly when `WakeWords` holds and 0 exactly when it does not. -/
+theorem wake_iff (sameRunway distinctOps distinctAircraft full timeMethod lead following
+    startLo startHi nowLo nowHi : UInt64) :
+    (wake sameRunway distinctOps distinctAircraft full timeMethod lead following
+        startLo startHi nowLo nowHi = 1 ↔
+      WakeWords sameRunway distinctOps distinctAircraft full timeMethod lead following
+        startLo startHi nowLo nowHi) ∧
+    (wake sameRunway distinctOps distinctAircraft full timeMethod lead following
+        startLo startHi nowLo nowHi = 0 ↔
+      ¬ WakeWords sameRunway distinctOps distinctAircraft full timeMethod lead following
+        startLo startHi nowLo nowHi) := by
+  have one : wake sameRunway distinctOps distinctAircraft full timeMethod lead following
+      startLo startHi nowLo nowHi = 1 ↔
+      WakeWords sameRunway distinctOps distinctAircraft full timeMethod lead following
+        startLo startHi nowLo nowHi := by
+    unfold wake WakeWords
+    by_cases b : lead ≤ 8 ∧ following ≤ 8
+    · rw [ite_eq_left b]
+      by_cases m : wakeMet (sameRunway == 1) (distinctOps == 1) (distinctAircraft == 1)
+          (full == 1) (timeMethod == 1) (classOf lead) (classOf following) startLo startHi
+          nowLo nowHi = true
+      · rw [ite_eq_left m]
+        simp only [wakeMet_true, beq_one_iff] at m
+        obtain ⟨hs, hd, ha, hf, ht, h1, h2, h3, n, e, le⟩ := m
+        refine ⟨fun _ => ⟨hs, hd, ha, hf, ht, h1, h2, h3, classOf lead, classOf following,
+          classWord_classOf b.1, classWord_classOf b.2, n, e, (separated_iff h1 h3 n).mpr le⟩,
+          fun _ => rfl⟩
+      · rw [ite_eq_right m]
+        simp only [wakeMet_true, beq_one_iff, not_and] at m
+        refine ⟨fun h => absurd h (by decide), ?_⟩
+        rintro ⟨hs, hd, ha, hf, ht, h1, h2, h3, l, f, rfl, rfl, n, e, sep⟩
+        rw [classOf_classWord, classOf_classWord] at m
+        exact (m hs hd ha hf ht h1 h2 h3 ⟨n, e, (separated_iff h1 h3 n).mp sep⟩).elim
+    · rw [ite_eq_right b]
+      refine ⟨fun h => absurd h (by decide), ?_⟩
+      rintro ⟨_, _, _, _, _, _, _, _, l, f, rfl, rfl, _⟩
+      exact (b ⟨classWord_le l, classWord_le f⟩).elim
+  refine ⟨one, ?_⟩
+  rw [← one]
+  unfold wake
+  split
+  · split <;> decide
+  · decide
+
+/-- On the words of flags and categories, the word of `wakeMet`. -/
+theorem wake_word (sameRunway distinctOps distinctAircraft full timeMethod : Bool)
+    (lead following : WakeClass) (startLo startHi nowLo nowHi : UInt64) :
+    wake (word sameRunway) (word distinctOps) (word distinctAircraft) (word full)
+        (word timeMethod) (classWord lead) (classWord following) startLo startHi nowLo nowHi =
+      word (wakeMet sameRunway distinctOps distinctAircraft full timeMethod lead following
+        startLo startHi nowLo nowHi) := by
+  have decode (b : Bool) : (word b == 1) = b := by cases b <;> decide
+  simp only [wake, classWord_le, and_self, ite_true, decode, classOf_classWord]
+  rfl
+
+/-- The typed encoding of a departure pair: the words of the runway, operation, and aircraft
+comparisons, of the procedure flags, and of the categories, then the clock bounds. The answer
+is 1 exactly when the typed assessment reports the interval met, which `Wake.assess_iff`
+characterizes, and 0 exactly when it does not. -/
+theorem wake_assess (leader follower : Departure) (full timeMethod : Bool)
+    (lead following : WakeClass) (startLo startHi nowLo nowHi : UInt64) :
+    let q := pair leader follower full timeMethod lead following startLo startHi nowLo nowHi
+    let answer := wake (word (decide (leader.runway = follower.runway)))
+      (word (decide (leader.operation ≠ follower.operation)))
+      (word (decide (leader.aircraft ≠ follower.aircraft))) (word full) (word timeMethod)
+      (classWord lead) (classWord following) startLo startHi nowLo nowHi
+    (answer = 1 ↔ Wake.assess q = .intervalMet) ∧
+    (answer = 1 ↔ q.Valid ∧ ∃ n, FAA.WakeInterval lead following n ∧ Wake.Elapsed q n) ∧
+    (answer = 0 ↔ Wake.assess q ≠ .intervalMet) := by
+  intro q answer
+  have one : answer = 1 ↔ Wake.assess q = .intervalMet := by
+    simp only [answer, wake_word, word_eq_one]
+    exact wakeMet_iff leader follower full timeMethod lead following startLo startHi nowLo nowHi
+  refine ⟨one, one.trans (Wake.assess_iff q), ?_⟩
+  simp only [answer, wake_word, word_eq_zero, ← Bool.not_eq_true]
+  exact not_congr (wakeMet_iff leader follower full timeMethod lead following startLo startHi
+    nowLo nowHi)
+
+/-- For every pair with an interval of `n` seconds and every ordered start window that leaves
+room for `n` seconds before the largest word, the answer is 1 when the current time equals the
+latest start plus `n` and 0 one second earlier. -/
+theorem wake_boundary {lead following : WakeClass} {n : Nat}
+    (e : FAA.WakeInterval lead following n) {startLo startHi now : UInt64}
+    (hs : startLo ≤ startHi) (room : startHi.toNat + n = now.toNat) :
+    wake 1 1 1 1 1 (classWord lead) (classWord following) startLo startHi now now = 1 ∧
+    wake 1 1 1 1 1 (classWord lead) (classWord following) startLo startHi (now - 1)
+      (now - 1) = 0 := by
+  have pos : 0 < n := Nat.pos_of_ne_zero (interval_nonzero ((Wake.interval_iff _ _ _).mpr e))
+  have ws : startHi ≤ now - 1 := by
+    rw [UInt64.le_iff_toNat_le, UInt64.toNat_sub_of_le _ _ (by
+      rw [UInt64.le_iff_toNat_le]; simp; omega)]
+    simp
+    omega
+  have one := (wake_iff 1 1 1 1 1 (classWord lead) (classWord following) startLo startHi
+    now now).1
+  have zero := (wake_iff 1 1 1 1 1 (classWord lead) (classWord following) startLo startHi
+    (now - 1) (now - 1)).2
+  refine ⟨one.mpr ⟨rfl, rfl, rfl, rfl, rfl, hs, ?_, UInt64.le_refl _, lead, following, rfl, rfl,
+    n, e, (separated_iff hs (UInt64.le_refl _) n).mpr (by omega)⟩, zero.mpr ?_⟩
+  · rw [UInt64.le_iff_toNat_le]
+    omega
+  · rintro ⟨_, _, _, _, _, _, h2, _, l, f, hl, hf, m, em, sep⟩
+    have hl' : l = lead := by rw [← classOf_classWord l, hl, classOf_classWord]
+    have hf' : f = following := by rw [← classOf_classWord f, hf, classOf_classWord]
+    subst hl' hf'
+    have em' := (Wake.interval_iff _ _ _).mpr em
+    rw [(Wake.interval_iff _ _ _).mpr e] at em'
+    cases em'
+    have := (separated_iff hs (UInt64.le_refl _) n).mp sep
+    rw [UInt64.toNat_sub_of_le _ _ (by rw [UInt64.le_iff_toNat_le]; simp; omega)] at this
+    simp at this
+    omega
+
 end Demos.ATC.Words

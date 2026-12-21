@@ -599,6 +599,17 @@ the available stack bytes gives at least the initial stack capacity.
 These bounds determine how much stack a callback can use for another
 guest call on the same instance.
 
+[Completes.peak](../x86/DirectX86/CallPeak.lean) computes the maximum
+live charge along a finite Talos execution.  [Peak.run](../x86/DirectX86/PeakRun.lean)
+requires mapped capacity for the smaller of that maximum and the
+initial budget.  The call returns or traps at every budget at least
+as large as the maximum.  At every lower budget it returns status 4
+and the effects through the first rejected entry.
+[Implements.direct](../x86/DirectX86/ClosedRun.lean) transfers a
+`Wasm.Runs false` assertion for a module without imports to this
+native execution.  Its result includes the final store, the returned
+values, and a proof that the call makes no host requests.
+
 [The compiler reduction](../x86/DirectX86/FromBodies.lean) requires
 proofs of function entry, execution of straight-line operations, and
 result transfer.  [The case split](../x86/DirectX86/BodyCases.lean)

@@ -30,8 +30,8 @@ variable {tree : Runtime.Tree fn.numParams} {fuel : Nat} {value : UInt64}
 theorem purePath (found : e.m.funcs[j]? = some fn) (types : typed args fn.params)
     (ok : e.good st) (same : Fuel.Here calls)
     (eval : Wasm.run fuel e.m (e.m.imports.length+j) st args.reverse e.h.env =
-      .Success vs st) :
-    Fuel.Path (invocation e im j fn st args calls stack).config (e.backTo calls st vs) 0
+      .Success vs t) :
+    Fuel.Path (invocation e im j fn st args calls stack).config (e.backTo calls t vs) 0
       (.exit calls) := by
   have hit : e.m.funcs[e.m.imports.length+j-e.m.imports.length]? = some fn := by
     simpa using found

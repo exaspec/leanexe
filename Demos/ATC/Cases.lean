@@ -7,6 +7,7 @@ public import Demos.ATC.AuthorityProof
 public import Demos.ATC.Recovery
 public import Demos.ATC.Shared
 public import Demos.ATC.SharedHost
+public import Demos.ATC.RoutingCases
 public meta import Demos.ATC.Evidence
 public meta import Demos.ATC.Words
 

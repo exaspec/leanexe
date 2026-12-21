@@ -1,6 +1,4 @@
-module
-
-import DirectX86.Inline
+import DirectX86.SourceTrace
 
 namespace LeanExe.X86.Check
 
@@ -18,5 +16,17 @@ example : lowerCalls (calls [.constI64 42, .localGet 0, .constI64 7, .call 0, .a
 example : lowerCalls (calls [.localGet 0, .call 0]) 1 1 = none := by decide +kernel
 example : lowerCalls (calls [.localGet 0, .call 1]) 1 1 = none := by decide +kernel
 example : lowerCalls (calls [.localGet 0, .call 2]) 1 1 = none := by decide +kernel
+
+open Execution
+
+private def liveBytes : Option (Nat × Nat × Nat) := do
+  let m := calls [.constI64 42, .localGet 0, .constI64 7, .call 0, .addI64]
+  let im ← (Native.compile m).toOption
+  let frames := live m im [allocate m im 1] (.instruction (.call 0))
+  return (charge m im 0, charge m im 1, (frames.map Activation.bytes).sum)
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 2400000 in
+example : liveBytes = some (56, 56, 56) := by decide +kernel
 
 end LeanExe.X86.Check

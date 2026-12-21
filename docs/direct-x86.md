@@ -375,6 +375,14 @@ a reply, and the continuation must hold for every permitted reply.
 [The reduction to definitions](../x86/DirectX86/Defined.lean) leaves
 `DefinedCorrect` open for arbitrary emitted bodies.
 
+The [source trace](../x86/DirectX86/SourceTrace.lean) records each
+entry charge and whether the compiler selected a register expression.
+A call inside that expression adds a zero charge.  The enclosing frame
+already accounts for the expression's temporary words.  The
+[inlining test](../x86/DirectX86/InlineCheck.lean) compiles two
+functions that each charge 56 bytes at entry.  The call in the second
+function uses 56 bytes in total.
+
 [Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
 decoded instructions occupy exactly the slice starting at offset 64 of
 the returned object, up to the length of the generated code. Its layout

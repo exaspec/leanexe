@@ -13,7 +13,7 @@ set_option maxHeartbeats 4500000
 
 variable {peak : Nat → Nat} {n : Nat} {p q : Program} {i : Wasm.Instruction} {cs : List ControlFrame}
 variable {α : Type} {m : Wasm.Module} {im : Native.Image} {k : Nat}
-    {fs : List CallFrame} {s : List Nat} {r : RuntimeEnv α}
+    {fs : List CallFrame} {s : List Activation} {r : RuntimeEnv α}
 
 theorem unchanged (other : ∀ j, i ≠ .call j) : live m im s (.instruction i) = s := by
   unfold live

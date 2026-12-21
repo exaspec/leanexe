@@ -15,7 +15,7 @@ variable {α : Type} {m : Module} {im : Native.Image} {i j : Nat} {fn : Function
 def definedStart (m : Module) (im : Native.Image) (h : Host α) (i : Nat) (fn : Function)
     (st : Store α) (args : List Value) : Source α :=
   ⟨⟨.running ⟨fn.toLocals args, fn.body, fn.results.length, [], [], []⟩,
-    machineStore m h.env st⟩, [charge m im i]⟩
+    machineStore m h.env st⟩, [allocate m im i]⟩
 
 theorem Prepared.defined (call : Prepared m im i X s args st x.a x.v)
     (internal : m.imports.length ≤ i) :

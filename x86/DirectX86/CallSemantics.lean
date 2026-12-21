@@ -53,7 +53,7 @@ theorem CorrectAt.singleFrame (entry : beginCall m im h.env i st args a)
   · exact .of_terminal (p.weaken fits) endAt (enough fits)
   · have over := Nat.lt_of_not_ge fits
     exact .of_stopped (p.safe endAt)
-      (.inl ⟨by simpa [entry.2] using over, rfl, rfl⟩) (short over)
+      (.inl ⟨by simpa [Source.charges, entry.2, allocate] using over, rfl, rfl⟩) (short over)
 
 #print axioms CorrectAt.singleFrame
 

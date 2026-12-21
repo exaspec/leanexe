@@ -16,17 +16,17 @@ structure Bound (m : Wasm.Module) (im : Native.Image) (peak : Nat → Nat) : Pro
   body : ∀ i f, m.imports.length ≤ i → m.funcs[i-m.imports.length]? = some f →
     charge m im i ≤ peak i ∧ Code peak (peak i - charge m im i) f.body
 
-def Room (peak : Nat → Nat) (k : Nat) (s : List Nat) (p : Program) (cs : List ControlFrame) :=
-  ∃ n, n + s.sum ≤ k ∧ Code peak n p ∧ Labels peak n cs
+def Room (peak : Nat → Nat) (k : Nat) (s : List Activation) (p : Program) (cs : List ControlFrame) :=
+  ∃ n, n + (s.map Activation.bytes).sum ≤ k ∧ Code peak n p ∧ Labels peak n cs
 
 def Saved (peak : Nat → Nat) (k : Nat) (id : ModuleInstanceId) :
-    List Nat → List CallFrame → Prop
+    List Activation → List CallFrame → Prop
   | _, [] => True
   | s, f :: fs => f.returningInstance = id ∧ Room peak k s.tail f.continuation f.control ∧
     Saved peak k id s.tail fs
 
 structure Active {α : Type} (m : Wasm.Module) (peak : Nat → Nat) (k : Nat)
-    (r : RuntimeEnv α) (s : List Nat) (p : Program) (cs : List ControlFrame)
+    (r : RuntimeEnv α) (s : List Activation) (p : Program) (cs : List ControlFrame)
     (fs : List CallFrame) : Prop where
   same : r.currentModule = m
   resolved : m.imports.length ≤ r.currentHost.funcs.length
@@ -35,20 +35,20 @@ structure Active {α : Type} (m : Wasm.Module) (peak : Nat → Nat) (k : Nat)
   saved : Saved peak k r.entry s fs
 
 def Invariant {α : Type} (m : Wasm.Module) (peak : Nat → Nat) (k : Nat)
-    (s : List Nat) (x : Config α) :=
+    (s : List Activation) (x : Config α) :=
   match x.expr with
   | .running t => Active m peak k x.store.runtime s t.code t.control t.calls
-  | _ => s.sum ≤ k
+  | _ => (s.map Activation.bytes).sum ≤ k
 
 variable {peak : Nat → Nat} {n : Nat} {p q : Program} {i : Wasm.Instruction} {cs : List ControlFrame}
 variable {α : Type} {m : Wasm.Module} {im : Native.Image} {k : Nat}
-    {fs : List CallFrame} {s : List Nat} {r : RuntimeEnv α}
+    {fs : List CallFrame} {s : List Activation} {r : RuntimeEnv α}
 
-theorem Active.fits (h : Active m peak k r s p cs fs) : s.sum ≤ k := by
+theorem Active.fits (h : Active m peak k r s p cs fs) : (s.map Activation.bytes).sum ≤ k := by
   obtain ⟨_, le, _⟩ := h.room
   omega
 
-theorem Invariant.fits {x : Config α} (h : Invariant m peak k s x) : s.sum ≤ k := by
+theorem Invariant.fits {x : Config α} (h : Invariant m peak k s x) : (s.map Activation.bytes).sum ≤ k := by
   unfold Invariant at h
   split at h
   · exact h.fits
@@ -102,13 +102,14 @@ theorem Active.call {j : Nat} {f : Wasm.Function} {caller : CallFrame}
     (found : r.currentModule.funcs[j - r.currentModule.imports.length]? = some f)
     (same : caller.returningInstance = r.entry) (cont : caller.continuation = p)
     (labels : caller.control = cs) :
-    Active m peak k r (charge m im j :: s) f.body [] (caller :: fs) := by
+    Active m peak k r (nested m im s j :: s) f.body [] (caller :: fs) := by
   rw [h.same] at defined found
   obtain ⟨fits, body⟩ := b.body _ _ (Nat.le_of_not_lt defined) found
   obtain ⟨n, le, code, old⟩ := h.room
   have needed := code.called
+  have charged := nested_le m im s j
   exact { h with
-    room := ⟨_, by rw [List.sum_cons]; omega, body, trivial⟩
+    room := ⟨_, by rw [List.map_cons, List.sum_cons]; omega, body, trivial⟩
     saved := ⟨same, by rw [cont, labels]; exact ⟨n, le, code.cons.2, old⟩, h.saved⟩ }
 
 #print axioms Active.call

@@ -38,7 +38,7 @@ theorem of_checks {tax : Nat → Nat} {d : Nat}
   rw [same]
   exact ⟨info.1, d, info.2⟩
 
-theorem Invariant.within {a : Source α} (inv : Invariant m peak k a.charges a.config)
+theorem Invariant.within {a : Source α} (inv : Invariant m peak k a.frames a.config)
     (b : Bound m im peak) : Within m im k a := by
   intro n xs last path
   induction path with
@@ -63,7 +63,7 @@ theorem Bound.within {a : Source α} {env : HostEnv α} {idx : Nat} {st : Store 
     · exact RuntimeEnv.currentModule_mk1 _
     · simpa using envLen
     · simpa using ordinary
-    · simp only [List.sum_cons, List.sum_nil]
+    · simp only [List.map_cons, List.map_nil, allocate, List.sum_cons, List.sum_nil]
       omega
 
 #print axioms of_checks

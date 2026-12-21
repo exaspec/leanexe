@@ -58,7 +58,7 @@ def finalState (host : HostEnv α) (st : Store α) (out : ObservableOutcome) : C
 theorem trap_steps (im : Native.Image) {budget : Nat} (ok : charge sample im 15 ≤ budget) :
     let begin := activate host (counter st v rest) ⟨[], [], []⟩ trap.body 0
     let stop := finalState host (counter st 77 rest) (.trapped .unreachable)
-    let live := [charge sample im 15]
+    let live := [allocate sample im 15]
     beginCall sample im host 15 (counter st v rest) [] ⟨begin, live⟩ ∧
     Prefix sample im budget ⟨begin, live⟩ [] ⟨stop, live⟩ := by
   have fits : [charge sample im 15].sum ≤ budget := by simpa using ok
@@ -74,7 +74,7 @@ theorem touch_steps (im : Native.Image) (delta : UInt64) {budget : Nat}
     (ok : charge sample im 6 ≤ budget) :
     let begin := activate host (counter st v rest) ⟨[.i64 delta], [], []⟩ touch.body 1
     let stop := finalState host (counter st (delta+v) rest) (.done [.i64 (delta+v)])
-    let live := [charge sample im 6]
+    let live := [allocate sample im 6]
     beginCall sample im host 6 (counter st v rest) [.i64 delta] ⟨begin, live⟩ ∧
     Prefix sample im budget ⟨begin, live⟩ [] ⟨stop, live⟩ := by
   have fits : [charge sample im 6].sum ≤ budget := by simpa using ok

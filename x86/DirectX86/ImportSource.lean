@@ -15,10 +15,10 @@ def machineStore (m : Module) (env : HostEnv α) (st : Store α) : MachineStore 
 def importStart (m : Module) (env : HostEnv α) (i : Nat) (d : ImportDecl) (st : Store α)
     (args : List Value) : Source α :=
   ⟨⟨.running ⟨⟨[], [], args.reverse⟩, [.call i], d.results.length, [], [], []⟩,
-    machineStore m env st⟩, [0]⟩
+    machineStore m env st⟩, [⟨0, false⟩]⟩
 
 def importEnd (m : Module) (env : HostEnv α) (st : Store α) (out : ObservableOutcome) : Source α :=
-  ⟨⟨out.toExpr, machineStore m env st⟩, [0]⟩
+  ⟨⟨out.toExpr, machineStore m env st⟩, [⟨0, false⟩]⟩
 
 variable {m : Module} {im : Native.Image} {env : HostEnv α} {st t : Store α}
     {args vs : List Value} {i : Nat} {d : ImportDecl} {f : HostFn α} {budget : Nat}
@@ -28,7 +28,7 @@ theorem begin_import (imp : m.imports[i]? = some d) (host : env.funcs[i]? = some
     beginCall m im env i st args (importStart m env i d st args) := by
   have bound := (List.getElem?_eq_some_iff.mp imp).1
   have len : args.reverse.length = d.params.length := by simpa
-  refine ⟨?_, by simp [importStart, charge, bound]⟩
+  refine ⟨?_, by simp [importStart, allocate, specialized, charge, bound]⟩
   simp only [importStart, machineStore, initConfig, bound, ↓reduceIte, imp, host, ← len,
     List.take_length, List.drop_length]
 
@@ -50,7 +50,7 @@ theorem import_return (imp : m.imports[i]? = some d) (host : env.funcs[i]? = som
     (params := []) (localValues := []) (code := []) (arity := d.results.length)
     (remainder := []) (calls := []) (controls := []) (results := vs) (wasm := t)
     bound decl host (by rw [← len, List.take_length, List.reverse_reverse]; exact reply)
-  have first := Move.step (m := m) (im := im) (stack := [0]) step
+  have first := Move.step (m := m) (im := im) (stack := [⟨0, false⟩]) step
   have event := import_effects (env := env) (st := st) imp arity
   dsimp only [importStart] at event
   rw [event] at first
@@ -73,7 +73,7 @@ theorem import_trap {msg : String} (imp : m.imports[i]? = some d) (host : env.fu
     (params := []) (localValues := []) (code := []) (arity := d.results.length)
     (remainder := []) (calls := []) (controls := []) (message := msg) (wasm := t)
     bound decl host (by rw [← len, List.take_length, List.reverse_reverse]; exact reply)
-  have first := Move.step (m := m) (im := im) (stack := [0]) step
+  have first := Move.step (m := m) (im := im) (stack := [⟨0, false⟩]) step
   have event := import_effects (env := env) (st := st) imp arity
   dsimp only [importStart] at event
   rw [event] at first

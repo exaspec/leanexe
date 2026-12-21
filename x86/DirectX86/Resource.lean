@@ -16,17 +16,22 @@ theorem Move.over (h : Move m im a xs b) (ok : a.charges.sum ≤ n)
       b.charges = charge m im i :: a.charges := by
   cases h with
   | @step x y k stack step =>
-    change n < (live m im stack k).sum at over
-    change stack.sum ≤ n at ok
+    change n < ((live m im stack k).map Activation.bytes).sum at over
+    change (stack.map Activation.bytes).sum ≤ n at ok
     unfold live at over
     split at over
     · rename_i i
-      have defined : m.imports.length ≤ i := by
-        apply Nat.le_of_not_gt
-        intro h
-        simp [charge, h] at over
-        omega
-      exact ⟨by unfold effects; cases x.expr <;> rfl, i, defined, step, rfl⟩
+      simp only [List.map_cons, List.sum_cons, nested] at over
+      split at over
+      · simp at over; omega
+      next orig =>
+        have defined : m.imports.length ≤ i := by
+          apply Nat.le_of_not_gt
+          intro h
+          simp [allocate, charge, h] at over
+          omega
+        refine ⟨by unfold effects; cases x.expr <;> rfl, i, defined, step, ?_⟩
+        simp only [Source.charges, live, List.map_cons, nested, ite_eq_right orig, allocate]
     · cases stack <;> simp_all <;> omega
     · omega
 

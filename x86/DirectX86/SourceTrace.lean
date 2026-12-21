@@ -27,14 +27,40 @@ def charge (m : Module) (im : Native.Image) (i : Nat) : Nat :=
   if i < m.imports.length then 0
   else Native.readWord im.code (im.entries[i]?.getD 0 + 1)
 
-def live (m : Module) (im : Native.Image) (stack : List Nat) : StepKind → List Nat
-  | .instruction (.call i) => charge m im i :: stack
+structure Activation where
+  bytes : Nat
+  inlines : Bool
+
+def specialized (m : Module) (i : Nat) : Bool :=
+  if i < m.imports.length then false else
+  match m.funcs[i-m.imports.length]? with
+  | some fn => (Native.selected m i fn.numParams).isSome
+  | none => false
+
+def allocate (m : Module) (im : Native.Image) (i : Nat) : Activation :=
+  ⟨charge m im i, specialized m i⟩
+
+def nested (m : Module) (im : Native.Image) (stack : List Activation) (i : Nat) : Activation :=
+  if stack.head?.any (·.inlines) then ⟨0, true⟩ else allocate m im i
+
+theorem nested_le (m : Module) (im : Native.Image) (s : List Activation) (i : Nat) :
+    (nested m im s i).bytes ≤ charge m im i := by
+  unfold nested
+  split
+  · exact Nat.zero_le _
+  · exact Nat.le_refl _
+
+def live (m : Module) (im : Native.Image) (stack : List Activation) :
+    StepKind → List Activation
+  | .instruction (.call i) => nested m im stack i :: stack
   | .administrative .returnFromCall => stack.tail
   | _ => stack
 
 structure Source (α : Type) where
   config : Config α
-  charges : List Nat
+  frames : List Activation
+
+def Source.charges (a : Source α) := a.frames.map Activation.bytes
 
 variable (m : Module) (im : Native.Image)
 
@@ -53,7 +79,7 @@ inductive Prefix (budget : Nat) : Source α → List (Request α) → Source α 
 def beginCall (host : HostEnv α) (i : Nat) (st : Store α)
     (args : List Value) (start : Source α) : Prop :=
   initConfig ⟨m, host, #[]⟩ i st args.reverse = .ok start.config ∧
-    start.charges = [charge m im i]
+    start.frames = [allocate m im i]
 
 def Stopped (budget : Nat) (start : Source α) (trace : List (Request α))
     (st : Store α) : Prop :=

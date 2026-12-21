@@ -29,12 +29,7 @@ theorem Slice.arg (h : Slice im p (argumentBytes i)) (bound : 8*(i+1) < 2^31) :
     exact Bytes.saveA _
 
 theorem placed_step :
-    put (Copy.placed ws arr i) i (arr i) = Copy.placed ws arr (i+1) := by
-  funext j
-  unfold put Copy.placed
-  by_cases eq : j = i
-  · simp [eq]
-  · simp only [ite_eq_right eq, show j < i+1 ↔ j < i by omega]
+    put (Copy.placed ws arr i) i (arr i) = Copy.placed ws arr (i+1) := Copy.placed_step
 
 theorem Slice.arguments (code : Slice im p (argumentsBytes i))
     (bound : 8*i < 2^31) (room : i ≤ n) (length : i ≤ m)

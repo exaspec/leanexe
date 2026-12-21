@@ -36,6 +36,14 @@ def placed (ws args : Words) (count : Nat) : Words :=
 variable {X : Setting} {sp q : U64} {n m start i : Nat} {a : IntRegs} {v : MachineView}
     {args ws : Words} {code : List Byte}
 
+theorem placed_step :
+    put (placed ws args i) i (args i) = placed ws args (i+1) := by
+  funext j
+  unfold put placed
+  by_cases eq : j = i
+  · simp [eq]
+  · simp only [ite_eq_right eq, show j < i+1 ↔ j < i by omega]
+
 def argOK (code : List Byte) (off i : Nat) :=
   matchesOp code off 7 (readArg (disp i)) && matchesOp code (off+7) 8 (store (disp i))
 

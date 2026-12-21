@@ -433,8 +433,13 @@ entry obligation covers stack functions that use the compact copy.
 [The compact frame setup](../x86/DirectX86/CopySetup.lean) loads the
 input and output pointers and the word count.  [The result layout](../x86/DirectX86/CopiedWords.lean)
 separates the source words from the destination and recovers the frame
-invariant after a copy.  The execution of the repeated string operations
-remains open.
+invariant after a copy.  For a batch of disjoint words, Rattle may
+divide a word into bytes and reorder the memory requests.
+[Each permitted swap](../x86/DirectX86/PartOrder.lean) preserves memory
+and the values accumulated by the loads.  The
+[batch rule](../x86/DirectX86/PartTransfer.lean) derives the resulting
+words and preserves the source and the surrounding memory.  The remaining
+obligation connects the batches across faults and suspensions.
 
 [The simulation rule](../x86/DirectX86/StepSimulation.lean) composes
 individual steps for a fixed initial state.  Each step either fetches

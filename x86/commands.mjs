@@ -19,7 +19,11 @@ function executable(name, suffix = '') {
 }
 
 function check(cmd, label, input, output, status, stdout = 'pipe') {
-  const r = spawnSync(...cmd, {input, stdio: ['pipe', stdout, 'pipe'], timeout: 30000});
+  const stdin = typeof input === 'number' ? input : 'pipe';
+  const r = spawnSync(...cmd, {
+    input: stdin === 'pipe' ? input : undefined,
+    stdio: [stdin, stdout, 'pipe'], timeout: 30000,
+  });
   if (r.error) throw r.error;
   assert.equal(r.status, status, [label, r.status, r.signal, r.stderr].join(' '));
   assert.equal(r.stderr.length, 0, label);
@@ -60,6 +64,7 @@ async function interactive(cmd, replies) {
 }
 
 const full = openSync('/dev/full', 'w');
+const directory = openSync(root, 'r');
 try {
   for (const [name, replies] of [['sum', ['12', '7', '27']], ['sumfp', ['1.2e1', '7e0', '2.7e1']]]) {
     const suffixes = name === 'sum' ? ['', '-short', '-static'] : ['', '-short'];
@@ -75,12 +80,14 @@ try {
         check(cmd, program + '/' + id, input, output, Number(status));
     }
     for (const [program, cmd] of commands) {
+      check(cmd, program + '/read-error', directory, Buffer.alloc(0), program === 'sum-static' ? 29 : 31);
       check(cmd, program + '/write-error', '1\n2\n', null, 51, full);
       await interactive(cmd, replies);
-      console.log(program + ' passed ' + cases.length + ' cases, write error and interactive replies');
+      console.log(program + ' passed ' + cases.length + ' cases, read and write errors, and interactive replies');
     }
   }
 } finally {
+  closeSync(directory);
   closeSync(full);
 }
 

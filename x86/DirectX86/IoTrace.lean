@@ -15,7 +15,10 @@ inductive History (sys : System) : Log → Prop
 
 variable {sys : System} {log : Log} {input : List UInt8} {schedule : Schedule}
 
-theorem History.reads (h : History (schedule.system input) log) :
+def MayFail (good sys : System) :=
+  ∀ log op, sys.answer log op = good.answer log op ∨ (sys.answer log op).result.msb = true
+
+theorem History.reads_mayFail (faults : MayFail (schedule.system input) sys) (h : History sys log) :
     inputs log ++ raw (remaining input log) = raw input := by
   induction h with
   | empty => rfl
@@ -24,13 +27,20 @@ theorem History.reads (h : History (schedule.system input) log) :
     cases op with
     | write out bs => simpa only [remaining, inputs_append, noInput, List.append_nil] using ih
     | read cap =>
-      let a := (schedule.system input).answer log (.read cap)
+      let a := sys.answer log (.read cap)
       have size : a.input = (remaining input log).take a.input.length := by
-        change (remaining input log).take (min cap.toNat (allowance (schedule.read log))) = _
-        simp [a, Schedule.system, success]
+        rcases faults log (.read cap) with same | bad
+        · simp [a, same, Schedule.system, success]
+        · have zero : a.input.length = 0 := by
+            simpa [moved, Operation.number, bad, a] using a.size
+          simp [List.length_eq_zero_iff.mp zero]
       rw [read_extends log a size] at ih
       rw [taken, List.append_assoc]
       simpa only [raw, List.map_append] using ih
+
+theorem History.reads (h : History (schedule.system input) log) :
+    inputs log ++ raw (remaining input log) = raw input :=
+  h.reads_mayFail (schedule := schedule) (fun _ _ => .inl rfl)
 
 theorem inputs_prefix {a b : Log} (h : a <+: b) : inputs a <+: inputs b := by
   obtain ⟨suffix,rfl⟩ := h

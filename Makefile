@@ -1859,7 +1859,7 @@ x86-commands:
 
 # These modules read the artifact files at elaboration, so always recheck.
 .PHONY: x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs
-X86_SUM_DEPS := DirectX86.StaticRun DirectX86.StaticBounds DirectX86.FairRun DirectX86.StaticLaunch Demos.RunningSum.Correct
+X86_SUM_DEPS := DirectX86.StaticRun DirectX86.StaticErrors DirectX86.StaticBounds DirectX86.FairRun DirectX86.StaticLaunch Demos.RunningSum.Correct
 X86_SUM_FILES := SumObject SumImage SumFile StaticFile StaticLoader StaticProgram
 X86_FP_FILES := SumFpObject SumFpImage SumFpFile
 X86_COPY_FILES := CopyImage CopyFile

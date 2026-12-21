@@ -15,6 +15,7 @@ open Demos.StreamFold (stdoutWords)
 
 variable {sys : System} {X : Setting} {im : Native.Image} {top : Nat} {x : Machine}
     {input : List UInt8} {values : List Int} {status : UInt64} {e : Link.Disk} {expected : Log}
+    {z : Guest} {code : Bits 32} {fuel : Nat}
 
 def stackUse : Nat := 12560
 
@@ -42,38 +43,55 @@ theorem source {rank : Log → Nat} (ok : Reliable sys input rank)
   intro k ge
   exact (Wasm.run_fuel_mono ge (by rw [run]; simp)).trans run
 
-theorem guestResult (code : CorrectAt sum im X (site top) (sys.host X) x 23
-      (initial emptyFiles) [])
-    (fits : Budgeted im sys) (parsed : InputValues (input.map UInt8.toUInt64) values status)
-    (ends : StartResult sys values status expected) :
-    Process X sys (Finished X expected values status) x := by
-  obtain ⟨a, entry, corresponds, sim⟩ := code
-  obtain ⟨fuel, final, all, trace, printed, exited⟩ := ends
-  have run := all fuel (Nat.le_refl _)
+theorem guestResult (entry : CorrectAt sum im X (site top) (sys.host X) x 23
+      (initial emptyFiles) []) (fits : Budgeted im sys)
+    (ends : ExitResult (Wasm.run fuel sum 23 (initial emptyFiles) [] sys.env) z code) :
+    Process X sys (Finished X (SameIO z) code) x := by
+  obtain ⟨a,start,corresponds,sim⟩ := entry
   have sourcePath : Corresponds sum im a (Wasm.run fuel sum 23 (initial emptyFiles) [] sys.env) :=
     corresponds fuel
-  rw [run] at sourcePath
-  obtain ⟨_, xs, last, out, path, term, eq⟩ := sourcePath.resolve_left (by intro h; cases h)
+  rcases sourcePath with empty | ⟨_,xs,last,out,path,term,eq⟩
+  · rw [empty] at ends
+    cases ends
   have enough : stackUse ≤ budget := by decide
-  have execution := sim.finish xs last out (((fits a entry).take path).weaken enough) term
-  exact (runGuest execution).bind fun _ post => toExit parsed eq trace printed exited post
+  have execution := sim.finish xs last out (((fits a start).take path).weaken enough) term
+  rw [← eq] at ends
+  exact (runGuest execution).bind fun _ post => toExit ends post
 
-theorem Launch.result (launch : Launch e X top x) (disk : Layout e im) (clean : x.v.trace = [])
+theorem Launch.outcome (launch : Launch e X top x) (disk : Layout e im) (clean : x.v.trace = [])
     (implements : Implements sum im) (fits : Budgeted im sys)
-    (parsed : InputValues (input.map UInt8.toUInt64) values status)
-    (ends : StartResult sys values status expected) :
-    Process X sys (Finished X expected values status) x := by
+    (ends : ExitResult (Wasm.run fuel sum 23 (initial emptyFiles) [] sys.env) z code) :
+    Process X sys (Finished X (SameIO z) code) x := by
   refine (Process.of_silent (launch.toGuest disk)).bind ?_
   intro y arrived
-  have code := implements (sys.host X) X (site top) y 23 (initial emptyFiles) []
+  have entry := implements (sys.host X) X (site top) y 23 (initial emptyFiles) []
     (sys.resolved sum_imports) (sys.stable X) (sys.responsive im X sum_imports)
     (launch.start disk clean sys arrived) (launch.ready disk arrived emptyFiles).rip
     (fun _ _ _ _ path => by
       rw [launch.stack.stackBytes]
       exact path.fits)
-  exact guestResult code fits parsed ends
+  exact guestResult entry fits ends
 
-#print axioms source
+theorem Launch.result (launch : Launch e X top x) (disk : Layout e im) (clean : x.v.trace = [])
+    (implements : Implements sum im) (fits : Budgeted im sys)
+    (parsed : InputValues (input.map UInt8.toUInt64) values status)
+    (ends : StartResult sys values status expected) :
+    Process X sys (Finished X (Printed expected values) status.toUInt32.toBitVec) x := by
+  obtain ⟨fuel,final,all,trace,printed,exited⟩ := ends
+  have ok : ExitResult (Wasm.run fuel sum 23 (initial emptyFiles) [] sys.env)
+      final.host status.toUInt32.toBitVec := by
+    rw [all fuel (Nat.le_refl _)]
+    have saved : final.host.world.status = status.toUInt32 := by
+      unfold Files.status
+      rw [exited]
+      rcases parsed.status with rfl|rfl <;> decide
+    simpa [saved] using (ExitResult.trap (st := final) (msg := exitTrap))
+  refine (Launch.outcome launch disk clean implements fits ok).bind ?_
+  rintro y ⟨⟨log,out⟩,exit⟩
+  exact .done ⟨⟨log.trans trace,bytes_output (out.trans printed)⟩,exit⟩
+
+#print axioms Launch.outcome
 #print axioms Launch.result
+#print axioms source
 
 end LeanExe.X86.StaticSum

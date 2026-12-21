@@ -70,15 +70,15 @@ theorem Attempts.cycles (calls : Attempts X op ptr r bs P n x)
     refine .interrupt issue.entered plan fun c l f df => ?_
     exact .silent (interrupted c l f df) fun y hit => ih y hit .retry
 
-theorem Process.cycles {expected values code}
-    (run : Process X sys (Finished X expected values code) x) :
-    Executes X sys (Printed expected values) code.toUInt32.toBitVec .user x := by
+theorem Process.cycles {code : Bits 32}
+    (run : Process X sys (Finished X observe code) x) :
+    Executes X sys observe code .user x := by
   induction run with
   | done h => exact .exit h.1 (Exits.cycle h.2)
   | step step _ ih => exact .step step.cycle ih
   | io issue _ ih => exact Attempts.cycles issue .first ih
 
-#print axioms Attempts.cycles
 #print axioms Process.cycles
+#print axioms Attempts.cycles
 
 end LeanExe.X86.StaticSum

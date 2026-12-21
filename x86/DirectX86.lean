@@ -66,6 +66,7 @@ public import DirectX86.GcdModule
 public import DirectX86.TickExports
 public import DirectX86.InfoResult
 public import DirectX86.StaticRun
+public import DirectX86.StaticErrors
 public import DirectX86.StaticBounds
 public import DirectX86.FairRun
 public import DirectX86.StaticLaunch

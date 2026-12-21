@@ -81,7 +81,7 @@ uses three results.
 
 1. [WordSum.certified](../x86/DirectX86/WordSumObject.lean) proves that
    compiling the exact Wasm file with the restricted compiler yields
-   this object. The file certificate checks both linked payloads.
+   this object. The file proof checks both linked payloads.
 2. [WordSum.step](../x86/DirectX86/WordStream.lean) gives the Wasm
    semantics of the transition on any two inputs. The installed
    execution theorem gives the corresponding Rattle call. Uniqueness
@@ -228,7 +228,7 @@ printf 'hello\n' | ./build/x86/commands/copy
 
 Use `make x86-copy-proof` or `make x86-sumfp-proof` to check either of
 these commands independently. Run `make x86-commands-check` for all three
-proofs, batch cases, interactive pipes and write errors. The target also
+proofs, batch cases, interactive pipes, and read and write errors.  The target also
 links [test wrappers](../x86/short-io.c) with GNU
 ld's `--wrap` option to force short transfers and interruptions. On a Linux
 x86-64 build host with QEMU user mode installed, rerun
@@ -354,6 +354,23 @@ choices and transfer sizes.  The [uniqueness proof](../Demos/RunningSum/StreamCo
 identifies the same integers and status for every such choice.  For
 each schedule there exists a fair run, and every fair run terminates
 with the same standard output bytes and status.
+
+`StaticSum.linux_failures` allows the system to replace any read or
+write in this schedule with a Linux error other than `EINTR`.  On
+error, the [stream proof](../x86/DirectX86/StaticErrors.lean) identifies
+the last failed request and reply.  Standard output is a byte prefix
+of the specified output and may end inside a line.  The static
+executable exits with 51 for `ENOSPC` and 29 for other errors.
+The command tests give the process a directory as stdin and
+`/dev/full` as stdout in separate runs.  The general host maps
+the directory error to 31.
+
+For any conclusive Talos result, `StaticSum.linux_outcome` relates
+the complete trace to the Linux execution with the same system of
+replies and no signals.  It distinguishes normal return, accepted
+`proc_exit`, and a trap that makes the host exit with 126.
+[The guest result](../x86/DirectX86/StaticResult.lean) excludes
+interpreter fuel exhaustion.
 
 The [instruction proof](../x86/DirectX86/FairCycle.lean) allows a
 delayed fault to preserve the current step.  A suspension that sets
@@ -807,8 +824,9 @@ handles f32 and f64.  On the interval from 2^63 inclusive to 2^64
 exclusive, [the subtraction of 2^63](../x86/DirectX86/SseOffset.lean)
 is exact.  The code truncates the difference and sets bit 63.
 [The scalar instruction proof](../x86/DirectX86/FloatRule.lean)
-covers the emitter's 31 floating-point cases.  Its two interpreter
-hypotheses apply only when execution can reach the respective width change.
+covers the emitter's 31 floating-point cases.  `FloatRules.all` uses
+`Handles.f32DemoteF64` and `Handles.f64PromoteF32` for the two width
+conversions.
 
 [The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
 and the store's distinct global identifiers to identify the same slot in
@@ -931,7 +949,7 @@ image and descriptor, the exact ELF payload, and an `ImageCall` for
 every definition at **any** installation preserving the text. Each
 call has a low-budget return and a successful execution rule for all
 arguments with the ABI resources. For actual files use
-`Artifacts.verified_calls` with the file certificate and object size
+`Artifacts.verified_calls` with the file proof and object size
 bound. It recovers the entry table and code position and yields
 `Calls m o e true`, including unexported functions.
 
@@ -1028,11 +1046,11 @@ to ordinary compilation. The coverage check includes unexported functions.
 This is a sufficient criterion for machine execution proofs. A module
 outside it can still have a dedicated proof.
 
-Run `make x86-pure-check` for [certificates on real artifacts](../x86/DirectX86/PureFiles.lean).
+Run `make x86-pure-check` for [proofs about emitted files](../x86/DirectX86/PureFiles.lean).
 `Madd.certified_object` uses the register path and `Det.certified_object`
 uses the stack path. `DetPlus.needs_composition` proves the automatic
 mode declines the out-of-line wrapper. Its [separate proof](#a-value-live-across-a-native-call)
-composes the inner and outer function contracts.
+composes the proofs for the inner and outer functions.
 
 ### Which native control transfers are proved?
 
@@ -1376,7 +1394,7 @@ function must have a checked frame and body or a separate total word
 proof. Removing a candidate can only help if no retained caller needs it.
 
 [Typed.recursiveCheck_ok](../x86/DirectX86/TypedCycle.lean) proves the
-contract for each depth by induction. At depth zero a successful source
+call rule for each depth by induction.  At depth zero a successful source
 call cannot enter a child. At positive depth the caller may invoke a
 child at the preceding depth. The proof covers argument order, old
 operands below the arguments, the native destination, status check,
@@ -1557,15 +1575,15 @@ at its real restart target. A [native call window](../x86/DirectX86/ControlCall.
 can be discharged with an installed callee rule and the call-site mapping.
 [Control.recurse](../x86/DirectX86/ControlRecursion.lean) allows recursive
 and mutually recursive proofs by exposing only calls at smaller source
-depth. It requires proofs of the bodies, the import interface and the
-validity of the function indices. Those obligations remain for arbitrary
-compiled programs, including general control flow, calls, memory, globals,
-floating point, traps and host I/O. No instruction scan, native test or
-individual file theorem discharges that general obligation.
+depth.  That rule takes proofs of the bodies, the import interface,
+and the validity of the function indices.  The [ordinary compiler
+theorem](../x86/DirectX86/Compiler.lean) derives its own body rules
+from emission.  It covers calls, memory, globals, floating point,
+and traps under the [host and caller assumptions](../x86/DirectX86/ExecutionGoal.lean).
 
 ### What reaches the linked executable?
 
-For a module with a file certificate, start with
+For a module with a file proof, start with
 [Artifacts.compile_iff](../x86/DirectX86/DiskTable.lean). Assume that
 the object fits in a 64-bit file and that the source, object and
 executable satisfy [Artifacts](../x86/DirectX86/ObjectFile.lean).
@@ -1581,7 +1599,7 @@ payloads from the section lengths. Given the same module,
 [describe_entries](../x86/DirectX86/Descriptor.lean) shows that equal
 descriptor bytes determine all the bounded function offsets. The
 reader checks that the offsets are strictly increasing and inside the
-text. The [installed contracts](../x86/DirectX86/InstalledContracts.lean)
+text. The [installation proofs](../x86/DirectX86/InstalledContracts.lean)
 identify the copies of both payloads at their named symbols in the
 executable's file-backed segments.  The loader must map those bytes
 as specified.  [The initialization proof](../x86/DirectX86/InfoLinked.lean)
@@ -1602,7 +1620,7 @@ preservation of the fixups. It does not infer them from a byte scan.
 When you already have a source theorem, use
 [Artifacts.verified_export](../x86/DirectX86/ExportRule.lean). Choose a
 type of application inputs, a function `pack` from inputs to argument
-words, and the mathematical answer. Supply the file certificate,
+words, and the mathematical answer. Supply the file proof,
 object size bound, successful verified compilation, export and function
 lookups, and the Wasm result for each input. For example, the
 [mutable step](../x86/DirectX86/VerifiedFiles.lean) uses this rule.
@@ -1681,7 +1699,7 @@ composing the compiler and artifact theorems.
 3. `linked_body` locates the register body in the linked executable.
    `correct` combines that fact with compiler equality and the all-input
    theorem for `a * b + c`. It proves execution of the expression under
-   the register continuation contract.
+   the register assumptions on the continuation.
 4. `linked_call` and `native_madd` cover execution from the linked entry
    through return. The 185-byte function requires 40 bytes for the frame,
    24 for the saved registers and return address, and 16 for temporary
@@ -1836,12 +1854,12 @@ image are known. See `Det.linked_call` for an application. It needs no
 second byte check for this function. For **every defined function**,
 including unrecognized bodies and register code,
 [Artifacts.compiled_frame](../x86/DirectX86/CompiledFrame.lean) proves
-the frame contract and the complete short-budget return. The frame size
+the frame layout and the complete short-budget return. The frame size
 comes from offset 34 and the charge from offset 1. The latter includes
 temporary stack space used by the register code. `Det.rejected` uses
 this rule. Imported functions have separate dispatch stubs.
 
-#### A reusable function certificate
+#### A reusable function proof
 
 `Det.certified` applies [`Artifacts.stack_function`](../x86/DirectX86/StackArtifact.lean).
 It needs no determinant-specific byte offsets. For another function,
@@ -1851,7 +1869,7 @@ to use the stack path. Then prove `checkStack` by kernel reduction.
 
 The check takes the function index including imports. It reads the entry
 table, computes the length of the compiler's prologue, checks the frame
-capacity, and compares the body with the actual bytes at `lx_code`.
+capacity, and compares the body with the bytes at `lx_code`.
 The interval must end within the function. The resulting [function
 rule](../x86/DirectX86/StackFunction.lean) relates Rattle execution of
 that interval to `Wasm.run` for every argument vector. Its current
@@ -1860,7 +1878,7 @@ one i64 result. [The expression checker](#checking-an-expression-once-for-all-in
 determines which bodies it covers.
 
 [StackArtifact.call](../x86/DirectX86/StackInvoke.lean) extends this
-certificate through the return. Prove `checkCall` by kernel reduction.
+proof through the return.  Prove `checkCall` by kernel reduction.
 It checks the function extent, size and charge, each scalar copy
 encoding and the exact linked interval through the normal exit jump.
 The resulting `RunsLinked` theorem gives the same output word for the
@@ -2064,7 +2082,7 @@ module, compiler frame, block base, frame capacity, parameters and locals.
 
 [`Slot.Expr.correct`](../x86/DirectX86/StackExpr.lean) applies to every
 accepted tree of i64 local reads, constants and the six binary operations.
-The certificate `Expr.accepts` checks local types, frame bounds, immediate
+`Expr.accepts` checks local types, frame bounds, immediate
 sizes and machine encodings. It uses no argument values. Match the tree's
 `program` to the source instructions and the initial i64 locals to the
 frame words. The theorem yields the exact `Native.sequence` result, the
@@ -2074,10 +2092,10 @@ above the initial operand stack. Every word below the result is preserved.
 The key induction case compiles the left subtree, then evaluates the
 right subtree one slot higher. The right subtree preserves the left
 result. The binary operation takes its left argument from the lower
-slot. See `Det.certificate` and `Det.from_expression` in [the determinant
-proof](../x86/DirectX86/DetBody.lean) for a closed certificate that
-accepts seven slots and rejects six. The explicit `Det.segment` proof
-also specifies the final contents of the scratch slots.
+slot.  In [the determinant proof](../x86/DirectX86/DetBody.lean),
+`Det.certificate` shows that the checker accepts seven slots and
+rejects six.  `Det.from_expression` uses the accepted expression.
+`Det.segment` also specifies the final contents of the scratch slots.
 
 #### From locals to a record address
 
@@ -2320,12 +2338,12 @@ whether a particular command will enter the loop with such a mask.
 
 The [three file specializations](../x86/DirectX86/RefFiles.lean)
 are `CopyFile.fieldScan`, `SumFile.fieldScan` and `SumFpFile.fieldScan`.
-Each [certificate](../x86/DirectX86/RefCertificate.lean) includes the
+Each [proof](../x86/DirectX86/RefCertificate.lean) includes the
 source statement, compiler result, link result and execution rule at
 one file position. No proof about execution of the loop body is
 required from the caller.
 
-For a direct application, take the `ScanRun` from the certificate.
+For a direct application, take the `ScanRun` from the file proof.
 Use [`Plan.run`](../x86/DirectX86/RefPlan.lean) with an initial
 register file, machine view and Wasm snapshot. Start at the header
 with sixteen or more frame words and an empty Wasm operand stack.
@@ -2347,7 +2365,7 @@ The [functional walk](../x86/DirectX86/RefTrace.lean) uses bit
 as in Wasm. The tag is at child minus 48 and the count at child
 minus 40. [The live path](../x86/DirectX86/RefPath.lean) reads the
 slot, tag and count before the write. The masked and null paths
-never write the heap. The [store certificate](../x86/DirectX86/StoreCertificate.lean)
+never write the heap. The [store proof](../x86/DirectX86/StoreCertificate.lean)
 also relates the emitted store and its bounds fixup to the linked
 55-byte sequence. An out-of-bounds store reaches the status-2 exit
 without a heap write. The scan theorem covers successful iterations.
@@ -2466,9 +2484,8 @@ budget and disjoint caller memory. They relate the result slot to
 `Wasm.run`. The count includes one instruction for the call in addition
 to the callee. With insufficient budget, `RejectsLinked.invoke` takes
 six instructions, returns status 4 and leaves the pushed word in memory.
-These rules require the callee contract and layout. Validating a call
-destination alone cannot establish that a caller supplied the intended
-Wasm operands.
+These rules require the callee's execution theorem and layout.
+The caller must also supply the intended Wasm operands.
 
 [Audited.window](../x86/DirectX86/AuditedWindow.lean) takes the
 compiler's audit and a mapping of the entire emitted text. It derives
@@ -2524,10 +2541,13 @@ disassembly. Exhaustiveness of the scanner is outside these file proofs.
 apply the eight-instruction transfer rule to the 14 locations in the
 last column.  The proofs fix the setup offset, import index, and first
 vector slot at each site.  For example, `sum` passes slot 3 at offset
-`0x10ac6` to import 0.  The transfer rule assumes the argument
+`0x10c43` to import 0.  The transfer rule assumes the argument
 representation and memory mappings above.  Its continuation receives the
-pushed return address and source host invocation.  Execution from command
-entry to each site and execution of the general WASI host remain open.
+pushed return address and source host invocation.  [The command
+proofs](#what-the-command-file-proofs-establish) start at `_start` and
+cover each request the execution makes.  They assume the general WASI
+host implements the imports.  [The static sum](#linux-commands) proves
+that interface from the linked host instructions.
 
 ### Composing an import with a continuation
 
@@ -2581,7 +2601,7 @@ the start and 21 from the end of each function, including internal
 helpers. Imports use the separate dispatch rule.
 
 [Object.compiled_frames](../x86/DirectX86/FrameProof.lean) proves the
-same frame contract for every defined function of every successfully
+same frame properties for every defined function of every successfully
 compiled object. The code reserves a size congruent to 8 modulo 16,
 with space for all parameters, locals and results. The entry charge is
 that size plus 24 bytes for the return address and saved registers, plus
@@ -2591,8 +2611,8 @@ For example, multiply-add reserves 40 bytes and uses two temporary
 words, for a charge of 80 bytes.
 
 [The register proof](../x86/DirectX86/RuntimeProof.lean) uses this same
-temporary bound in the Rattle execution rule. The frame contract
-checks the patched stack and refund instructions against all portable
+temporary bound in the Rattle execution rule.  The frame proof
+checks the final stack and refund instructions against all portable
 encodings, including the longer forms used for small frame sizes.
 
 [Budget.guards](../x86/DirectX86/Budget.lean) starts at the first
@@ -2641,7 +2661,7 @@ unchanged saved registers.
 #### Composing a call
 
 [FrameContract.call](../x86/DirectX86/FrameCall.lean) applies when the
-budget is sufficient. The caller supplies the frame contract, the CPU
+budget is sufficient. The caller supplies the frame layout proof, the CPU
 policy above, and executable bytes, the instance budget and aligned
 caller cells at separate addresses. The rule composes nine fetched
 instructions at entry and five at exit with a proof of the middle
@@ -2653,10 +2673,8 @@ stack pointer after popping the return address.
 The middle interval starts at function offset 38 and ends 21 bytes
 before the next function or the end of the text. The proof must cover
 argument setup, the body, result handling and the jump to the exit.
-It must preserve the charged budget and the three saved words. This is
-a conditional rule. A body-only certificate does not discharge all of
-those obligations. The insufficient-budget path uses `Budget.guards`
-directly and needs no body proof.
+The middle interval must preserve the charged budget and the three
+saved words.  The insufficient-budget path uses `Budget.guards` directly.
 
 ### What the command file proofs establish
 
@@ -2669,7 +2687,7 @@ the table lead to the proofs that read each file.
 | Wasm file | Behavioral conclusion and assumptions |
 | --- | --- |
 | [sum.wasm](../x86/DirectX86/SumFile.lean) | `wasm_stdout` proves eventual accepted exit and the cumulative decimal totals of the valid input prefix. It uses the stream host specification, input bounds, heap room and accepted exits of [the integer theorem](../Demos/RunningSum/Correct.lean). |
-| [sumfp.wasm](../x86/DirectX86/SumFpFile.lean) | `wasm_stdout` proves eventual accepted exit and the exact sequential binary64 output of the valid prefix under [the stream, line and memory assumptions](../Demos/RunningSumFp/Correct.lean). `wasm_process` also relates each completed run to the process and its ordered host effects under the host contract. |
+| [sumfp.wasm](../x86/DirectX86/SumFpFile.lean) | `wasm_stdout` proves eventual accepted exit and the exact sequential binary64 output of the valid prefix under [the stream, line and memory assumptions](../Demos/RunningSumFp/Correct.lean). `wasm_process` also relates each completed run to the process and its ordered host effects under the host assumptions. |
 | [copy.wasm](../x86/DirectX86/CopyFile.lean) | `wasm_copy` proves the copy and exit status under the modeled Linux shim with sufficient allocation budget, successful reads and writes that make progress. |
 
 Each `linked` theorem also compares the actual relocatable object with
@@ -2837,7 +2855,7 @@ on the binaries from `make x86-wasi-check`.
 | `x86-word-sum-proof` | Repeated calls on an arbitrary stream of 64-bit words and native stdin/stdout checks |
 | `x86-mutable-sum-proof` | Ordinary and verified object equality, mutable call and stream proofs, native stdin/stdout checks |
 | `x86-installed-proofs` | Recover both ELF payloads and all function entries, then derive the linked call rules |
-| `x86-pure-check` | Automatic all-function contracts and byte equality for the two proof paths |
+| `x86-pure-check` | Automatic proofs for every definition and byte equality for the two proof paths |
 | `x86-verified-check` | All three verified call paths, the mutable production pass, the object call proof, byte comparisons, long bodies, arity limits, damaged code and unsupported private calls |
 | `x86-window-proofs` | Direct call sequences, including the setup and status branch, in all three linked commands |
 | `x86-slot-proofs` | General-stack i64 arithmetic on linked command intervals |
@@ -2859,7 +2877,7 @@ on the binaries from `make x86-wasi-check`.
 | `x86-wasi-check` | Six LeanExe commands plus bounds, signature, descriptor and path checks |
 | `x86-sum-proof`, `x86-copy-proof`, `x86-sumfp-proof` | File proofs for each command with axiom audits |
 | `x86-command-proofs` | Combined file proofs and axiom audit for all three commands |
-| `x86-commands-check` | 45 running-sum cases under both ordinary and interrupted short I/O, interactive replies, write errors and a binary copy |
+| `x86-commands-check` | 45 running-sum cases under both ordinary and interrupted short I/O, interactive replies, read and write errors, and a binary copy |
 | `x86-functions` | All-input return proofs for four function files and their linked symbols, 538 native calls and a proof audit |
 | `x86-examples` | Fixed-input ELF execution, file theorems and proof audits |
 

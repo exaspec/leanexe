@@ -62,6 +62,7 @@ inconclusive for release. The conservative deadline is 281 seconds.
 | [Program](Program.lean) | `step` processes one input under a fixed plan. Use `initial` once per reconciled episode. |
 | [Refinement](Refinement.lean) | `update_represents` gives each of eight flags its history meaning. `authorize_iff` proves both directions of acceptance. |
 | [Safety](Safety.lean) | `run_sound`, `crossing_authorized`, `no_conflicting_authorizations`, `departure_identity`, `completion_order`, `readback_obligations` and `crossing_possible`. |
+| [Shared runway](Authority.lean) and [history proof](AuthorityProof.lean) | `next_iff` checks a proposal against the local and shared histories.  `intervening_release` requires release of the first owner between two grants on one strip. |
 | [Passage](Passage.lean) and [Evidence](Evidence.lean) | `passage_iff` characterizes robust passage. `crossing_evidence` traces a positive decision in the optional simulation adapter to a matching sample. |
 | [Wake](Wake.lean) | `interval_iff`, `assess_iff` and `hold_exact` relate the table and timing checks to the four modeled clauses. |
 | [Words](Words.lean) | `crossingMet_iff` and `wakeMet_iff` relate the fixed-size checks to the policy and the exact clock model. |
@@ -72,10 +73,20 @@ The independent `journal` stores the newest event first. A pending readback
 appears in `State.readbackDue`. `Decision.verdict` groups detailed reasons into
 accept, reject and undetermined. Missing evidence can never authorize an action.
 
+## Independent episodes
+
 Airport geometry and authoritative assignment data are external. There is no
 network-wide scheduler yet. Multiple simultaneous episodes on the same runway
 would require a shared authority model before their guarantees could compose.
 See [proof notes](review.md) for the choices behind the statements.
+
+## Shared authority
+
+`Authority.execute` processes serialized requests for a fixed airport and one immutable plan per episode key.  Every position and both runway directions refer to the same physical strip.  A grant requires a free strip and permission under the episode's policy.  A conflict leaves the local state and all owners unchanged.  The host must supply fresh episode keys and resolve physical runway identities.
+
+An accepted completion report releases the crossing.  An observation that the aircraft is clear leaves the report outstanding.  A trusted departure release names the episode, aircraft, operation, and runway.  The ending of the reservation is an input fact.  The checker retains the local reservation history so a later operation needs a fresh episode.
+
+`Authority.ledger` retains accepted requests in reverse order.  Its definition tests the local history and looks for an earlier grant with no matching release.  A later grant cannot erase the witness.  `Authority.execute_sound` proves agreement with the ledger over every finite input list, and `Authority.local_safe` projects the result to one episode.
 
 ## Recheck the proofs
 

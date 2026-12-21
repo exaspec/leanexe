@@ -20,6 +20,11 @@ definitions omit both instructions.
 [Fixed.pure](../x86/DirectX86/FixedProgram.lean) proves the syntax
 condition for every `Verified.compileWith` output, including its
 allocator, entries, and table wrappers.
+[Fixed.wasi](../x86/DirectX86/FixedCommand.lean) and
+[Fixed.process](../x86/DirectX86/FixedProcess.lean) preserve the
+condition through `Verified.Wasi.compileCalls` and
+`Verified.Wasi.compileProcessWith`.  Both compiler proofs therefore
+apply to these generated modules without a conversion hypothesis.
 
 The [static integer running sum](#linux-commands) has a proof from
 Rattle's Linux loader through the linked startup, guest, and C host

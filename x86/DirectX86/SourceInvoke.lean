@@ -36,7 +36,7 @@ theorem Checks.defined (ops : ValidOps e n) (inside : ¬i < e.m.imports.length)
   have same := caller.here (f := f) (l := l) (p := p) (base := base)
   let callee := entry fn _ same
   have call : Path (e.active f st l (.call i :: p)) (e.active callee st
-      (fn.toLocals (l.values.take fn.numParams).reverse) fn.body) 1 := by
+      (fn.toLocals (l.values.take fn.numParams).reverse) fn.body) 1 .push := by
     have drop : l.values.drop fn.numParams = base := args.drop
     subst base
     exact .single (.call inside hit)
@@ -47,8 +47,8 @@ theorem Checks.defined (ops : ValidOps e n) (inside : ¬i < e.m.imports.length)
   generalize run n e.m i st l.values e.h.env = r at checked ⊢
   cases checked with
   | @success t vs good ty path =>
-    exact Eval.fall (r := {l with values := vs ++ base}) good loc ⟨vs,rfl,ty⟩ (call.trans path)
-  | trap reason path => exact .trap reason (call.trans path)
+    exact Eval.fall (r := {l with values := vs ++ base}) good loc ⟨vs,rfl,ty⟩ (call.call path)
+  | trap reason path => exact .trap reason (call.appendAny path)
   | short prog => exact .short (prog.prepend call)
 
 theorem Checks.imported (hit : e.m.imports[i]? = some decl) :
@@ -58,6 +58,10 @@ theorem Checks.imported (hit : e.m.imports[i]? = some decl) :
   obtain ⟨hf,found,reply⟩ := e.resolves _ _ hit
   have valid := reply st _ typedArgs ok.1 ok.2
   obtain ⟨lt,eq⟩ := List.getElem?_eq_some_iff.mp hit
+  have openMod : ¬ Closed (e.active f st ⟨ps,ls,vs⟩ (.call i :: p)) := by
+    intro absent
+    change e.m.imports = [] at absent
+    simp [absent] at lt
   have eqCall : execOne (n+1) e.m st ⟨ps,ls,vs⟩ (.call i) e.h.env =
       match hf.invoke st (vs.take decl.params.length).reverse with
       | .Return xs t => .Fallthrough t ⟨ps,ls,xs.take decl.results.length ++ vs.drop decl.params.length⟩
@@ -72,13 +76,13 @@ theorem Checks.imported (hit : e.m.imports[i]? = some decl) :
     rw [answer] at valid
     obtain ⟨types,good⟩ := show typed xs.reverse decl.results ∧ e.good t from valid
     have len : xs.length = decl.results.length := by simpa using types.length
-    refine .fall good loc ?_ (.single (.callHostReturn lt eq found answer))
+    refine .fall good loc ?_ (.single (.callHostReturn lt eq found answer) (ok := fun h => False.elim (openMod h)))
     change Stack _ base (xs.take _ ++ vs.drop _)
     have drop : vs.drop decl.params.length = base := args.drop
     rw [drop,← len,List.take_length]
     exact ⟨xs,rfl,by simpa using types.rev⟩
   | Trap t msg =>
-    exact .trap (.host msg) (.single (.callHostTrap lt eq found answer))
+    exact .trap (.host msg) (.single (.callHostTrap lt eq found answer) (ok := fun h => False.elim (openMod h)))
   | Throw t tag xs =>
     rw [answer] at valid
     contradiction

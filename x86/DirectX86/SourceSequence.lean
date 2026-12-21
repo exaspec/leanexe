@@ -23,19 +23,21 @@ theorem Eval.prepend (first : Path a b i) (rest : Eval e f p base output n k b c
   | short prog => exact .short (prog.prepend first)
 
 theorem Eval.restart {x : Config α} {kind : StepKind}
-    (first : Path a b 2) (entry : Step x kind b) (rest : Eval e f p base output n 1 x c) :
+    (first : Path a b 2) (entry : Step x kind b) (rest : Eval e f p base output n 1 x c)
+    (same : x.store.runtime = b.store.runtime := by rfl)
+    (flat : change kind = .same := by rfl) :
     Eval e f p base output (n+1) 1 a c := by
   cases rest with
-  | fall ok loc out path => exact .fall ok loc out (first.trans (path.next entry))
+  | fall ok loc out path => exact .fall ok loc out (first.trans (path.next entry same flat))
   | branch ok loc label out path =>
     obtain ⟨_,_,_,hit,last⟩ := path
-    exact .branch ok loc label out ⟨_,_,_,hit,first.trans (last.next entry)⟩
-  | leave ok out path => exact .leave ok out (first.trans (path.next entry))
-  | trap reason path => exact .trap reason (first.trans (path.next entry))
+    exact .branch ok loc label out ⟨_,_,_,hit,first.trans (last.next entry same flat)⟩
+  | leave ok out path => exact .leave ok out (first.trans (path.next entry same flat))
+  | trap reason path => exact .trap reason (first.trans (path.next entry same flat))
   | short prog =>
     apply Eval.short
     cases n with
-    | zero => exact ⟨_,first.lower (by decide)⟩
+    | zero => exact ⟨_,first.forget.lower (by decide)⟩
     | succ n => exact (prog.next entry).prepend first
 
 theorem ChecksCode.nil : ChecksCode e n f [] input input := by

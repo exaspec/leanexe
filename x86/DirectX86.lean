@@ -29,6 +29,8 @@ public import DirectX86.ShortResult
 public import DirectX86.LocalStep
 public import DirectX86.SuspendCall
 public import DirectX86.FromBodies
+public import DirectX86.StackStart
+public import DirectX86.SelectedValue
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
 public import DirectX86.FrameAdjust

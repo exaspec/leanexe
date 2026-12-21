@@ -21,21 +21,21 @@ def entry (fn : Function) (calls : List CallFrame) (same : Here calls) : Frame :
 inductive Invocation (e : Env α) (f : Frame) (base : List Value)
     (n : Nat) (a : Config α) : Result α → Prop
   | success {t : Store α} {vs : List Value} (ok : e.good t) (out : typed vs f.results.reverse)
-      (path : Path a (e.endCall f t vs)) :
+      (path : Path a (e.endCall f t vs) 0 (.exit f.calls)) :
       Invocation e f base n a (.Success (vs ++ base) t)
-  | trap {t : Store α} (reason : TrapReason) (path : Path a ⟨.trapped reason,e.store t⟩) :
+  | trap {t : Store α} (reason : TrapReason) (path : Path a ⟨.trapped reason,e.store t⟩ 0 .any) :
       Invocation e f base n a (.Trap t reason.message)
   | short (prog : Advances a n) : Invocation e f base n a .OutOfFuel
 
 theorem Frame.finish (empty : f.control = []) :
-    Path (e.active f st l []) (e.endCall f st (l.values.take f.results.length)) 1 := by
+    Path (e.active f st l []) (e.endCall f st (l.values.take f.results.length)) 1 (.exit f.calls) := by
   unfold Env.active Env.endCall
   rw [empty]
   cases eq : f.calls with
   | nil =>
     have step := Step.finish (store := e.store st) (locals := l)
       (arity := f.results.length) (remainder := [])
-    simpa only [Env.backTo,List.append_nil] using Path.single step
+    simpa only [Env.backTo,List.append_nil] using Path.single (tag := .exit []) step
   | cons c cs =>
     exact .single (.returnFromCallFallthrough (f.same c (by rw [eq]; exact .head _)))
 
@@ -43,7 +43,7 @@ theorem Frame.top {same : Here calls}
     (hit : (entry fn calls same).labels[i]? = some ts)
     (path : (entry fn calls same).jump e t l i a) :
     (i = 0 ∧ ts = fn.results) ∧
-      Path a (e.endCall (entry fn calls same) t (l.values.take fn.results.length)) := by
+      Path a (e.endCall (entry fn calls same) t (l.values.take fn.results.length)) 0 (.exit calls) := by
   cases i with
   | succ i => cases hit
   | zero =>

@@ -393,6 +393,13 @@ already accounts for the expression's temporary words.  The
 functions that each charge 56 bytes at entry.  The call in the second
 function uses 56 bytes in total.
 
+For a successful [register selection](../x86/DirectX86/SelectedValue.lean),
+the source module has no imports.  The [interpreter path](../x86/DirectX86/PureCall.lean)
+records the nested call depths and the return to the original caller.
+[Each inlined activation](../x86/DirectX86/InlineBalance.lean) adds zero
+bytes to the live charge.  The source steps can therefore match a
+single register computation without host effects.
+
 [The simulation rule](../x86/DirectX86/StepSimulation.lean) composes
 individual steps for a fixed initial state.  Each step either fetches
 an instruction or leaves the machine unchanged, emits no host request,

@@ -27,7 +27,13 @@ theorem unaryFloat {A B : Type} {arg : A → Value} {res : B → Value} {u v : V
   subst vs
   obtain ⟨w,rfl⟩ := input tx
   rw [one]
-  exact .fall ok loc (Stack.push (output _)) (.single (.scalarFloat1 absent (rule w)))
+  exact .fall ok loc (Stack.push (output _)) (.single (.scalarFloat1 absent (rule w))
+      (sig := by
+        left
+        have opRule := rule w
+        apply change_instruction
+        rintro i rfl
+        contradiction))
 
 local macro "unary_step " ty:ident " => " rule:term : tactic => `(tactic| (
   rintro st ⟨ps,ls,vs⟩ base p ok loc args

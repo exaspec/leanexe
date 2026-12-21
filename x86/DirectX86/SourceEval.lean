@@ -62,10 +62,10 @@ inductive Eval (e : Env α) (f : Frame) (p : Program) (base : List Value)
       (out : typed (r.values.take ts.length) ts.reverse) (path : f.jump e t r i a) :
       Eval e f p base output fuel ticks a (.Break i t r)
   | leave {t vs} (ok : e.good t) (out : typed (vs.take f.results.length) f.results.reverse)
-      (path : Path a (e.endCall f t (vs.take f.results.length)) 1) :
+      (path : Path a (e.endCall f t (vs.take f.results.length)) 1 (.exit f.calls)) :
       Eval e f p base output fuel ticks a (.Return t vs)
   | trap {t} (reason : TrapReason)
-      (path : Path a ⟨.trapped reason,e.store t⟩ 1) :
+      (path : Path a ⟨.trapped reason,e.store t⟩ 1 .any) :
       Eval e f p base output fuel ticks a (.Trap t reason.message)
   | short (prog : Advances a fuel) : Eval e f p base output fuel ticks a .OutOfFuel
 

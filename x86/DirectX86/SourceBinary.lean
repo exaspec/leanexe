@@ -30,7 +30,13 @@ theorem binaryFloat {A B : Type} {arg : A → Value} {res : B → Value} {u v : 
   subst x y
   rw [one]
   exact .fall ok loc (Stack.push (output _))
-    (.single (.scalarFloat2 absent (pair a) (rule b a)))
+    (.single (.scalarFloat2 absent (pair a) (rule b a))
+      (sig := by
+        left
+        have opRule := rule b a
+        apply change_instruction
+        rintro i rfl
+        contradiction))
 
 theorem Checks.divUI64 : Checks e (n+1) f .divUI64 [.i64,.i64] [.i64] := by
   rintro st ⟨ps,ls,vs⟩ base p ok loc args

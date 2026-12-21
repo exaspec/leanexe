@@ -3,6 +3,7 @@ module
 public import Demos.ATC.Evidence
 public import Demos.ATC.Words
 public import Demos.ATC.Stream
+public import Demos.ATC.AuthorityProof
 public meta import Demos.ATC.Evidence
 public meta import Demos.ATC.Words
 

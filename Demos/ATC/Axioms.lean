@@ -63,3 +63,16 @@ run_cmd do
 #print axioms Demos.ATC.Words.wake_boundary
 #print axioms Demos.ATC.Cases.scenario_answers
 #print axioms Demos.ATC.Cases.wake_threshold
+#print axioms Demos.ATC.Authority.refused_unchanged
+#print axioms Demos.ATC.Authority.local_step
+#print axioms Demos.ATC.Authority.active_cons
+#print axioms Demos.ATC.Authority.enabled_iff
+#print axioms Demos.ATC.Authority.answer_iff
+#print axioms Demos.ATC.Authority.commit_represents
+#print axioms Demos.ATC.Authority.execute_sound
+#print axioms Demos.ATC.Authority.next_iff
+#print axioms Demos.ATC.Authority.exclusive
+#print axioms Demos.ATC.Authority.intervening_release
+#print axioms Demos.ATC.Authority.local_safe
+#print axioms Demos.ATC.Authority.outstanding_active
+#print axioms Demos.ATC.Authority.outstanding_blocks_grant

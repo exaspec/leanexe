@@ -503,6 +503,13 @@ subnormal results, a carry into the next exponent, and overflow.
 [The result equations](../x86/DirectX86/SseSource.lean) account for
 the sign of zero, infinities, and invalid operations.
 
+[The unary rules](../x86/DirectX86/FloatUnary.lean) cover square root
+at both widths and rounding to the nearest integer at binary32.
+For the [square root](../x86/DirectX86/SseRoot.lean), Rattle adds a low
+bit when four times the radicand is a nonsquare.  The proof compares
+that numerator with each rounding midpoint and derives Talos's test
+against the square of the midpoint.
+
 [The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
 and the store's distinct global identifiers to identify the same slot in
 Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)

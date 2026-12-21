@@ -33,6 +33,7 @@ public import DirectX86.CallerRun
 public import DirectX86.NestedCall
 public import DirectX86.Subframe
 public import DirectX86.CompileStages
+public import DirectX86.PackedLink
 public import DirectX86.Backend
 public import DirectX86.NestedFailure
 public import DirectX86.ExecutionWindow

@@ -2139,6 +2139,22 @@ and [a separate kernel check per definition](../x86/DirectX86/PackedPass.lean).
 The kernel checks each distinct instruction encoding and the positions
 of all occurrences in the [decoder walk](../x86/DirectX86/InstructionRows.lean).
 
+[The state execution proof](../x86/DirectX86/StateRun.lean) uses the
+instructions at offsets 3005 and 884 of the linked `lx_code`.  With a
+budget of at least 48 bytes, `observe77` proves the Talos and native
+results of two calls.  The first takes a null vector, stores 77 in the
+counter, and returns status 1 for `unreachable`.  The second adds zero
+and returns 77 in its single result slot.  Both calls restore the budget.
+[The caller between entries](../x86/DirectX86/StateRepeat.lean)
+sets RIP, RSP, RDI, and RSI for the second call and reuses the returned
+memory.  This models the caller's actions.  The proof assumes the ABI
+state and code mapping at the first entry.
+
+With 32 to 47 bytes the first call changes the counter and the second
+returns status 4.  Below 32 bytes, `insufficient` proves status 4 and
+preservation of the counter at the first entry.  The C test exercises all
+three cases.
+
 For the floating-point sum and copy command, `files.compile_of_image`
 requires equality of the generated text and entry offsets.  Native stream
 and exit behavior for all three commands still requires execution proofs
@@ -2185,7 +2201,7 @@ are also available.
 | `x86-budget-proofs` | Linked entry checks across seven modules and host-call argument proofs for the three commands |
 | `x86-scalars` | 13,565 edge cases against Talos and 124,928 seeded raw-bit comparisons with V8 across all 61 operations |
 | `x86-state` | Multi-result branches, reentrant imports, exports, recursion, stack exhaustion, the 4 GiB memory boundary, globals, isolation and malformed inputs |
-| `x86-state-proof` | Regeneration, exact ordinary compilation of the state object, linked payloads, and axiom audit |
+| `x86-state-proof` | State object compilation, linked trap and counter calls, entry exhaustion, and axiom audit |
 | `x86-modules` | 2,033 comparisons with Lean across eight modules, 9,216 with Node’s Wasm engine across six of them, and array tests in a ninth module |
 | `x86-module-proofs` | Recompilation of four named exports, linked function and body bytes, all-input register semantics and axiom audit |
 | `x86-wasi-check` | Six LeanExe commands plus bounds, signature, descriptor and path checks |

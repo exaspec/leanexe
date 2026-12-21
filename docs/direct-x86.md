@@ -467,6 +467,13 @@ Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)
 replaces one word and preserves all other globals, the instance header,
 and the heap.
 
+[Memory size and growth](../x86/DirectX86/PageRule.lean) return the old
+page count, except that growth past capacity returns 0xffffffff and
+leaves the instance unchanged.  The [success path](../x86/DirectX86/PageData.lean)
+updates the page count in the header.  The heap relation includes the
+zero bytes up to capacity, so the newly accessible bytes already have
+their Talos values.
+
 [Local access](../x86/DirectX86/LocalStep.lean) uses the same distinction
 between incoming words and operand slots.  The [call proof](../x86/DirectX86/SuspendCall.lean)
 splits the source stack at the parameter count and follows the three

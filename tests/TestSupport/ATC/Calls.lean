@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.IssuedStop
 
 open Demos.ATC
 
@@ -51,6 +52,10 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Findings", "requireRow" => Apply.run Findings.requireRow
   | "Footprint", "sampleAge" => Apply.run Footprint.sampleAge
   | "Footprint", "footprint" => Apply.run Footprint.footprint
+  | "Issued", "observe" => Apply.run Issued.observe
+  | "Issued", "unresolved" => Apply.run Issued.unresolved
+  | "Issued", "strip" => Apply.run Issued.strip
+  | "Issued", "closeStop" => Apply.run Issued.closeStop
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

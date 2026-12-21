@@ -114,6 +114,21 @@ The [stop report operation](StopRelease.lean) applies to an endorsed crossing.  
 
 `next_grant` characterizes the authority's answer after the operation.  The local check must pass, and the slot must have been free or released by the report.  The check for other unresolved movements on the strip still applies.
 
+### Issued movement calls
+
+The [word encoding](IssuedWords.lean) uses an unsigned 64-bit word per visit, initially zero.  Bits 0 through 7 record opening, entry, clearance of the runway, completion report, cancellation, acknowledgment, verified stop, and stop report.  The validity test rejects a word outside the byte or a combination of flags that no history can produce.
+
+| Export | Inputs in order | Result |
+|---|---|---|
+| `observe` | State, fact | New state and status.  Status 0 means applied, 1 means invalid fact, and 2 means invalid state.  An error preserves the input state. |
+| `unresolved` | State | 1 for an open visit, 0 otherwise, or 2 for an invalid state. |
+| `strip` | Accumulator, requested airport and strip, visit airport and strip, state | Start at 0.  After all visits, 2 identifies invalid storage, 1 an open visit on the requested strip, and 0 a free strip. |
+| `closeStop` | Episode, open indicators before and after a stop report, four shared slot words | 1 releases the matching grant.  Any other result preserves the slot. |
+
+Fact numbers 0 through 10 follow the order in [the event type](IssuedSpec.lean).  The host calls `observe` for every observation, including an entry with no recorded issuance.  For a grant it folds `strip` over every visit in each possible history and requires the authority's approval and a zero result in every history.  The [host proof](IssuedHost.lean) relates the fold to the history, including the case of several possible histories.
+
+The [stop decision](IssuedStop.lean) uses the outputs of `unresolved` on both sides of the same stop report.  The [export proofs](IssuedExport.lean) cover all four calls, their signatures, and the issued-movement series of observations, queries, and grant checks.  The [file proof](IssuedFile.lean) connects the module to `atcIssued.wasm`.  The caller applies the authority's slot update and the stop decision to the right strip.  The series proof uses the original book operations.  `onStop` and `next_grant` cover the separate stop update and its effect on the next request.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

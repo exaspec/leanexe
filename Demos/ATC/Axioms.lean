@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.IssuedHost
+public import Demos.ATC.IssuedStop
 public import Demos.ATC.StopRelease
 public import Demos.ATC.IssuedCases
 public import Demos.ATC.TaxiCases
@@ -173,3 +175,10 @@ run_cmd do
 #print axioms Demos.ATC.Issued.retire_iff
 #print axioms Demos.ATC.Issued.stop_effect
 #print axioms Demos.ATC.Issued.next_grant
+#print axioms Demos.ATC.Issued.closeStop_history
+#print axioms Demos.ATC.Issued.observe_replay
+#print axioms Demos.ATC.Issued.unresolved_replay
+#print axioms Demos.ATC.Issued.valid_iff
+#print axioms Demos.ATC.Issued.Slots.Represents.verdict
+#print axioms Demos.ATC.Issued.shared_fold
+#print axioms Demos.ATC.Issued.judge_fold

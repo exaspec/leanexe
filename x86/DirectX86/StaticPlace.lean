@@ -15,13 +15,13 @@ theorem Stack.placed (s : Stack top) (disk : Layout e im) : Placed (site top) su
   have low := s.low
   have al := s.aligned
   have r : (site top).stack :: (site top).args :: (site top).instancePtr.regions sum =
-      [⟨top-stackUse-8, stackUse+8⟩, ⟨0, 0⟩, ⟨0x41a540, 48⟩, ⟨0x41a5c0, 32⟩,
+      [⟨top-budget-8, budget+8⟩, ⟨0, 0⟩, ⟨0x41a540, 48⟩, ⟨0x41a5c0, 32⟩,
        ⟨0x41a5e0, 0xffff0000⟩] := by
     unfold Instance.regions
     rw [globals_length, cap]
-    have eq : (site top).stack = ⟨top-stackUse-8, stackUse+8⟩ := by
-      change Region.mk (top-stackUse-8) (top-(top-stackUse-8)) = _
-      rw [show top-(top-stackUse-8) = stackUse+8 by omega]
+    have eq : (site top).stack = ⟨top-budget-8, budget+8⟩ := by
+      change Region.mk (top-budget-8) (top-(top-budget-8)) = _
+      rw [show top-(top-budget-8) = budget+8 by omega]
     rw [eq]
     rfl
   have g : (site top).code = 0x401140 := rfl
@@ -42,7 +42,7 @@ theorem Stack.placed (s : Stack top) (disk : Layout e im) : Placed (site top) su
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     omega
   · exact al
-  · change top-stackUse-8+8 ≤ top
+  · change top-budget-8+8 ≤ top
     omega
   · exact (show (pc base 0x116).toNat < 2^47 by decide)
   · intro _

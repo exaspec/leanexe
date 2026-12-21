@@ -50,7 +50,7 @@ static int dispatch(lx_instance *s, uint64_t *v, uint64_t index) {
 
 static lx_instance instance = {
     .mem = memory, .pages = PAGES, .cap = LIMIT, .globals = globals,
-    .stack_left = 1048576, .dispatch = dispatch
+    .stack_left = 16384, .dispatch = dispatch
 };
 
 __attribute__((force_align_arg_pointer, noreturn)) void _start(void) {

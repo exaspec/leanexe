@@ -21,7 +21,7 @@ def resultCopy (f : Frame) : Build Unit := do
       raw (resultBytes f.locals.length)
     else
       raw ([0x4c,0x89,0xef, 0x48,0x8d,0xb4,0x24] ++ word (8*f.locals.length) ++
-        [0xb9] ++ word f.results.length ++ [0xf3,0x48,0xa5])
+        [0xb9] ++ word f.results.length ++ copyWords)
 
 def outbound (f : Frame) : Build Unit := do
   mark f.returned

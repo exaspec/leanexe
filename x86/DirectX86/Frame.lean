@@ -40,6 +40,14 @@ def directFrame (f : Function) : Bool :=
   (f.locals.isEmpty && f.params.length ≤ 8) ||
     (f.params.length + f.locals.length ≤ 64 && f.results.length == 1)
 
+def nextWord (back : UInt8) : List UInt8 :=
+  [0x48,0x89,0x07, 0x48,0x83,0xc7,8, 0xff,0xc9, 0x75,back]
+
+def copyWords : List UInt8 :=
+  [0x48,0x8b,0x06, 0x48,0x83,0xc6,8] ++ nextWord 0xee
+
+def zeroWords := nextWord 0xf5
+
 variable {B : Type} [TextBuffer B]
 
 def enter (f : Function) : Emit B Frame := do
@@ -60,9 +68,9 @@ def enter (f : Function) : Emit B Frame := do
   else
     raw [0x48,0x89,0xe7]  -- RDI = RSP
     if !f.params.isEmpty then
-      raw ([0xb9] ++ word f.params.length ++ [0xf3,0x48,0xa5]) -- rep movsq
+      raw ([0xb9] ++ word f.params.length ++ copyWords)
     if !f.locals.isEmpty then
-      raw ([0x31,0xc0,0xb9] ++ word f.locals.length ++ [0xf3,0x48,0xab]) -- rep stosq
+      raw ([0x31,0xc0,0xb9] ++ word f.locals.length ++ zeroWords)
   return ⟨budgetPos, reservePos, ← fresh, ← fresh, ← fresh, ← fresh, locals, f.results⟩
 
 def fault (f : Frame) (code : UInt8) : Emit B Unit := do
@@ -77,7 +85,7 @@ def leave (f : Frame) (extraWords : Nat := 0) : Emit B Unit := do
       raw (resultBytes f.locals.length)
     else
       raw ([0x4c,0x89,0xef, 0x48,0x8d,0xb4,0x24] ++ word (8*f.locals.length) ++
-        [0xb9] ++ word f.results.length ++ [0xf3,0x48,0xa5])
+        [0xb9] ++ word f.results.length ++ copyWords)
   raw [0x31,0xc0]
   jump f.exit
   mark f.bounds

@@ -49,11 +49,11 @@ open Link Execution
 def base : Nat := 0x401000
 def entry : Nat := 0x4010ef
 def guest : Nat := 0x401140
-def guestSize : Nat := 96804
+def guestSize : Nat := 97436
 def startWord : Nat := 0x4193e0
-def startOffset : Nat := 0x149aa
+def startOffset : Nat := 0x14c1a
 def exitWord : Nat := 0x41a5b0
-def budget : Nat := 1048576
+def budget : Nat := 16384
 def heapSize : Nat := 65535 * 65536
 def layout : Instance := ⟨0x41a540, 0x41a5c0, 0x41a5e0, 0x401000⟩
 

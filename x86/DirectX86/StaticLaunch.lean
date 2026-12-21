@@ -15,7 +15,7 @@ open Link
 theorem Launch.of_started {e : Disk} {im : Native.Image} {n : Nat} {X : Setting}
     {s : UserMachine Linux.interface Linux.State} {u : UserRegs}
     (disk : Layout e im) (h : Started e n X s u)
-    (room : stackUse + 24 ≤ n) (policy : Budget.restartSafe X.config)
+    (room : budget + 24 ≤ n) (policy : Budget.restartSafe X.config)
     (cpu : X.config.Supports processorFeatures) :
     Launch e X (initialSp u-16) (initialMachine s u) := by
   have gap := h.above layout.heap.toNat (heapSize-1) disk.bss
@@ -25,7 +25,7 @@ theorem Launch.of_started {e : Disk} {im : Native.Image} {n : Nat} {X : Setting}
   have sp : initialSp u-16+16 = initialSp u := by omega
   refine ⟨h.memory,⟨by omega,by omega,by omega⟩,?_,policy,cpu,h.entry.rip,?_,?_,?_⟩
   · intro a lower _ upper
-    change initialSp u-16-stackUse-8 ≤ a at lower
+    change initialSp u-16-budget-8 ≤ a at lower
     exact h.slot a (by omega) (by omega)
   · rw [sp]
     change u.gpr.get .rsp = Bits.ofNat 64 (u.gpr.get .rsp).toNat

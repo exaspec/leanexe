@@ -249,7 +249,7 @@ The tests execute the binaries directly by default.
 [freestanding C host](../x86/sum-static.c).  The resulting
 `build/x86/commands/sum-static` uses Linux `read`, `write`, and `exit`.
 It reserves 65,535 pages of virtual memory for a single instance.  The
-guest starts with 16 pages, four globals, and a 1 MiB stack budget.
+guest starts with 16 pages, four globals, and a 16 KiB stack budget.
 The static host accepts the running sum's three WASI imports and fixed
 iovec layout.  The general WASI executable remains `sum`.
 
@@ -273,8 +273,8 @@ entry registers, segment mappings, and stack words on Rattle's Zen 4
 model.  The command line contains only `sum-static`, and the environment
 is empty.  With an 8 MiB stack limit the loader guarantees 126,686 bytes
 below the initial RSP.  [The launch proof](../x86/DirectX86/StaticLaunch.lean)
-uses 12,584 of those bytes, including 16 for startup and 8 for the
-guest return address.
+establishes a mapping for all 16,384 bytes of guest budget plus 16
+bytes for startup and 8 for the guest return address.
 
 The [dispatcher proof](../x86/DirectX86/StaticDispatch.lean) follows
 the fixed host instructions through argument and memory checks, each
@@ -504,33 +504,35 @@ and preserves the saved registers and direction flag.
 
 [The compact frame setup](../x86/DirectX86/CopySetup.lean) loads the
 input and output pointers and the word count.  [The result layout](../x86/DirectX86/CopiedWords.lean)
-separates the source words from the destination and recovers the frame
-invariant after a copy.  For a batch of disjoint words, Rattle may
-divide a word into bytes and reorder the memory requests.
-[Each permitted swap](../x86/DirectX86/PartOrder.lean) preserves memory
-and the values accumulated by the loads.  The
-[batch rule](../x86/DirectX86/PartTransfer.lean) derives the resulting
+separates the source words from the destination.  Each iteration of
+[the copy loop](../x86/DirectX86/CopyLoop.lean) loads a word into RAX
+and advances RSI.  Both the copy loop and
+[the zeroing loop](../x86/DirectX86/WordLoop.lean) store RAX, advance
+RDI, decrement ECX, and branch on the zero flag.  The loops execute
+six instructions per copied word and four per zeroed word.
+[The frame proof](../x86/DirectX86/BulkFrame.lean) preserves the
+untouched suffix of each slot array.  [The entry and return proofs](../x86/DirectX86/BulkBodies.lean)
+handle empty ranges without entering a loop and use the frame proof
+for each nonempty transfer.
+
+[The separate rules for REP MOVSQ and REP STOSQ](../x86/DirectX86/StringSlots.lean)
+cover Rattle's partial executions of a repeated string instruction.
+For a batch of disjoint words, Rattle may divide a word into bytes and
+reorder the memory requests.  [Each permitted swap](../x86/DirectX86/PartOrder.lean)
+preserves memory and the values accumulated by the loads.
+[The batch rule](../x86/DirectX86/PartTransfer.lean) derives the resulting
 words and preserves the source and the surrounding memory.
-
-[Across batches](../x86/DirectX86/StringIteration.lean), RCX records
-the count left to process.  A batch can write more destination words
-than it counts.  The proof keeps the values of the counted prefix and
-allows each later word to change until its turn.  On suspension with
-no counted word since fetch, the processor sets the resume flag.
-[The restart proof](../x86/DirectX86/StringCycle.lean) shows that
-the next suspension from that state must decrease RCX.  Induction on
-the remaining count gives the [complete transfer](../x86/DirectX86/StringChain.lean)
-for a positive count.  The proof assumes that the OS services a delayed
-page fault at a mapped address.  The retry uses the saved registers and
-the memory at the fault.
-
-[The instruction rules](../x86/DirectX86/StringSlots.lean) specialize
-the transfer to REP MOVSQ and REP STOSQ.  [The frame proof](../x86/DirectX86/StringFrame.lean)
-saves the untouched suffix of each slot array.  The
-[entry and return proofs](../x86/DirectX86/StringBodies.lean) copy
-parameters from the caller, zero the declared locals, and transfer
-multiple results back to the caller's array.  Empty ranges require no
-string instruction.
+[A batch](../x86/DirectX86/StringIteration.lean) can write more
+destination words than it counts.  The proof keeps the values of
+the counted prefix and allows each later word to change until its turn.
+On suspension with no counted word since fetch, the processor sets
+the resume flag.  [The restart proof](../x86/DirectX86/StringCycle.lean)
+shows that the next suspension from that state must decrease RCX.
+Induction on the remaining count gives the
+[complete transfer](../x86/DirectX86/StringChain.lean) for a positive
+count.  The proof assumes the OS services a delayed page fault at a
+mapped address.  The retry uses the saved registers and the memory
+at the fault.
 
 [The simulation rule](../x86/DirectX86/StepSimulation.lean) composes
 individual steps for a fixed initial state.  Each step either fetches
@@ -2630,7 +2632,7 @@ headers. It also checks the resulting text and descriptor against the
 linked symbols.
 
 For the integer sum, [the image proof](../x86/DirectX86/SumImage.lean)
-also checks the compiler's output against all 96,804 bytes of text and
+also checks the compiler's output against all 97,436 bytes of text and
 the 24 entry offsets.  `SumFile.exact_object` proves that ordinary
 `Object.compileObject` on the Wasm file returns the whole object on disk.
 The [state test](../x86/DirectX86/StateImage.lean) uses the same proof.

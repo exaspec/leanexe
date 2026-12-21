@@ -16,6 +16,8 @@ open Demos.StreamFold (stdoutWords)
 variable {sys : System} {X : Setting} {im : Native.Image} {top : Nat} {x : Machine}
     {input : List UInt8} {values : List Int} {status : UInt64} {e : Link.Disk} {expected : Log}
 
+def stackUse : Nat := 12560
+
 def Budgeted (im : Native.Image) (sys : System) : Prop :=
   ∀ a, beginCall sum im sys.env 23 (initial emptyFiles) [] a → Within sum im stackUse a
 
@@ -66,9 +68,9 @@ theorem Launch.result (launch : Launch e X top x) (disk : Layout e im) (clean : 
   have code := implements (sys.host X) X (site top) y 23 (initial emptyFiles) []
     (sys.resolved sum_imports) (sys.stable X) (sys.responsive im X sum_imports)
     (launch.start disk clean sys arrived) (launch.ready disk arrived emptyFiles).rip
-    (fun a first xs b path => by
+    (fun _ _ _ _ path => by
       rw [launch.stack.stackBytes]
-      exact fits a first _ xs b path)
+      exact path.fits)
   exact guestResult code fits parsed ends
 
 #print axioms source

@@ -4,7 +4,7 @@ public import DirectX86.SyntaxProof
 public import DirectX86.OperationList
 public import DirectX86.RegisterStart
 public import DirectX86.FromBodies
-public import DirectX86.StringBodies
+public import DirectX86.BulkBodies
 
 @[expose] public section
 

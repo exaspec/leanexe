@@ -1,8 +1,9 @@
 module
 
-public import DirectX86.StringFrame
+public import DirectX86.BulkFrame
 public import DirectX86.InputCopy
 public import DirectX86.BodyCases
+public import DirectX86.QuietAfter
 
 @[expose] public section
 
@@ -23,9 +24,9 @@ theorem Copies.compact (which : directFrame fn = false) : Copies e X fn := by
   simp only [fillLocals,which,Bool.false_eq_true,↓reduceIte] at seen
   obtain ⟨_,after,start,more⟩ := seen.split (raw_t _) (by preserve)
   have parts : Seen v
-      ((if !fn.params.isEmpty then raw ([0xb9] ++ Native.word fn.params.length ++ [0xf3,0x48,0xa5])
+      ((if !fn.params.isEmpty then raw ([0xb9] ++ Native.word fn.params.length ++ copyWords)
         else pure ()) >>= fun _ =>
-          if !fn.locals.isEmpty then raw ([0x31,0xc0,0xb9] ++ Native.word fn.locals.length ++ [0xf3,0x48,0xab])
+          if !fn.locals.isEmpty then raw ([0x31,0xc0,0xb9] ++ Native.word fn.locals.length ++ zeroWords)
           else pure ()) after () b := by
     split <;> rename_i h <;> simpa only [h,Bool.false_eq_true,↓reduceIte,pure_bind] using more
   obtain ⟨_,mid,read,zero⟩ := parts.split (by range_steps) (by range_steps)
@@ -33,8 +34,9 @@ theorem Copies.compact (which : directFrame fn = false) : Copies e X fn := by
   refine Quiet.after (here.startInputs head) ?_
   rintro r w ⟨first,rfl,di,si⟩
   rw [← show after.code.size = a.code.size+3 from pos] at first
-  have start : ∃ us, AtWords us 0 args ∧ Quiet X ⟨r,y.v,y.f⟩
-      (fun z => InFrame F st us mid.code.size z ∧ z.a.gpr.get .rdi = addr F.layout.bp args.length) := by
+  have start : ∃ us, AtWords us 0 args ∧ ∃ steps,
+      Reaches X (fun a v' => InFrame F st us mid.code.size ⟨a,v',y.f⟩ ∧
+        a.gpr.get .rdi = addr F.layout.bp args.length) steps r y.v := by
     split at read
     · rename_i pos
       simp only [Bool.not_eq_true',List.isEmpty_eq_false_iff] at pos
@@ -44,25 +46,25 @@ theorem Copies.compact (which : directFrame fn = false) : Copies e X fn := by
       obtain ⟨us,reps,run⟩ := first.readInputs bytes (si.trans src) di inputs
         (by omega) (by omega) (by omega)
       rw [off]
-      exact ⟨us,reps,run⟩
+      exact ⟨us,reps,_,run⟩
     · rename_i empty
       have nil : fn.params = [] := by simpa using empty
       have : args = [] := List.length_eq_zero_iff.mp (by rw [arity,nil]; rfl)
       subst args
       obtain ⟨_,rfl⟩ := read.pure
-      refine ⟨ws,fun _ _ h => by simp at h,Quiet.same ⟨first,?_⟩⟩
+      refine ⟨ws,fun _ _ h => by simp at h,0,first,?_⟩
       simpa [addr,disp,Bits.ofNat] using di
-  obtain ⟨us,reps,run⟩ := start
-  refine run.thenDo ?_
-  rintro a ⟨next,ptr⟩
+  obtain ⟨us,reps,k,run⟩ := start
+  refine Quiet.after run ?_
+  rintro a v' ⟨next,ptr⟩
   split at zero
   · rename_i pos
     simp only [Bool.not_eq_true',List.isEmpty_eq_false_iff] at pos
     obtain ⟨bytes,off⟩ := zero.raw
     rw [off]
-    refine (next.zeroLocals bytes ptr (List.length_pos_iff.mpr pos)
-      (by omega)).thenDo fun _ done => ?_
-    exact .same ⟨_,done,full,reps.zero valid⟩
+    refine Quiet.reaches (next.zeroLocals bytes ptr (List.length_pos_iff.mpr pos)
+      (by omega)) fun b u done => ?_
+    exact ⟨_,done,full,reps.zero valid⟩
   · rename_i empty
     have nil : fn.locals = [] := by simpa using empty
     obtain ⟨_,rfl⟩ := zero.pure
@@ -91,10 +93,12 @@ theorem Outputs.many (large : 1 < c.view.frame.results.length) : Outputs c := by
   have cap := Nat.le_trans (Nat.le_of_eq len) c.results
   have := c.room
   rw [← len] at copy
-  refine (here.writeOutputs copy vals (by omega) cap (by omega)).thenDo ?_
-  rintro z ⟨endAt,stored⟩
-  rw [← show b.code.size = a.code.size+19 from off] at endAt
-  exact .same ⟨6,endAt.leave (clear.zero jump c.exits.exit) stored (typed.rev ok) cap⟩
+  refine ⟨9+6*vs.reverse.length,?_⟩
+  rw [show 9+6*vs.reverse.length+1 = 7+(6*vs.reverse.length+1+2) by omega]
+  refine (here.writeOutputs copy vals (by omega) cap (by omega)).bind ?_
+  rintro r w ⟨endAt,stored⟩
+  rw [← show b.code.size = a.code.size+34 from off] at endAt
+  exact endAt.leave (clear.zero jump c.exits.exit) stored (typed.rev ok) cap
 
 theorem Results.all : Results e X := by
   intro c _

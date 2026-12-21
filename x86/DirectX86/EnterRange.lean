@@ -21,9 +21,9 @@ def fillLocals (fn : Function) : Build Unit := do
   else
     raw [0x48,0x89,0xe7]
     if !fn.params.isEmpty then
-      raw ([0xb9] ++ word fn.params.length ++ [0xf3,0x48,0xa5])
+      raw ([0xb9] ++ word fn.params.length ++ copyWords)
     if !fn.locals.isEmpty then
-      raw ([0x31,0xc0,0xb9] ++ word fn.locals.length ++ [0xf3,0x48,0xab])
+      raw ([0x31,0xc0,0xb9] ++ word fn.locals.length ++ zeroWords)
 
 def fields (fn : Function) (p q : Nat) : Build Frame := do
   return ⟨p, q, ← fresh, ← fresh, ← fresh, ← fresh, fn.params ++ fn.locals, fn.results⟩

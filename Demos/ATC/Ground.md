@@ -321,6 +321,19 @@ lake -R -K leanThreads=1 build Demos.ATC.FieldExport LeanExe.Pipeline.FileBytes 
 make file-atcField
 ```
 
+## Arresting systems and localizer alarms
+
+The [airport condition rules](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_3.html) distinguish a request to raise an arresting system from permission to leave it up.  The caller confirms who operates the system, the requested end, and any military exception or local procedure.  The alarm test concerns an engagement of a raised system.  The practice exception depends on prior notifications and the absence of an emergency.
+
+For the far field monitor the caller supplies times for the delayed alarm, passage of the middle marker, passage of the inner marker, and any clearance of the alarm.  The substitutions are the half-mile point and the CAT II missed approach point respectively.  Each time uses one ordered clock.  A clearance at middle marker passage fails the requirement for prior clearance.  The caller establishes the timeliness of an advisory and evaluates the test after the relevant facts are available.
+
+The [predicates](EquipmentSpec.lean) and [word proofs](EquipmentProof.lean) use the argument order in the [call proofs](EquipmentExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](EquipmentFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.EquipmentExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcEquipment
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

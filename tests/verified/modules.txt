@@ -262,3 +262,4 @@ Demos.ATC.SignalsVerified:Demos.ATC.Signals.compiled.module:atcSignals
 Demos.ATC.LaneVerified:Demos.ATC.Lane.compiled.module:atcLane
 Demos.ATC.ProtectionVerified:Demos.ATC.Protection.compiled.module:atcProtection
 Demos.ATC.FieldVerified:Demos.ATC.Field.compiled.module:atcField
+Demos.ATC.EquipmentVerified:Demos.ATC.Equipment.compiled.module:atcEquipment

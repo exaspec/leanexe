@@ -261,3 +261,4 @@ atcSignals:Demos.ATC.SignalsVerified:Demos/ATC/SignalsFile.lean
 atcLane:Demos.ATC.LaneVerified:Demos/ATC/LaneFile.lean
 atcProtection:Demos.ATC.ProtectionVerified:Demos/ATC/ProtectionFile.lean
 atcField:Demos.ATC.FieldVerified:Demos/ATC/FieldFile.lean
+atcEquipment:Demos.ATC.EquipmentVerified:Demos/ATC/EquipmentFile.lean

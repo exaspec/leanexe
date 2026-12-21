@@ -97,15 +97,15 @@ theorem behavior : Behavior compiled.module := by
         shared_allows c qs e site active state op condition p w x rep⟩
 
 /-- Each call reads the tables left by the preceding calls, including calls
-from other episodes.  The final tables represent the full typed execution. -/
+from other episodes.  The final tables account for every outstanding grant. -/
 def Calls (mod : Wasm.Module) (env : HostEnv Unit) (store : Store Unit)
     (c : Authority.Setup UInt64) :
     Storage → List (Authority.Request UInt64) → List Invocation → Prop
-  | m, qs, [] => m.Represents (Authority.execute c qs)
+  | m, qs, [] => m.AccountsFor c qs
   | m, qs, i :: is =>
     ∃ out, Returned mod env store i.site i.active i.plan (m.state i.episode)
         i.message.op i.message.condition i.message.fields i.episode (m.slot i.strip) out ∧
-      out.2.1 = answerCode i.request.message (Authority.answer c (Authority.execute c qs) i.request) ∧
+      Agrees c (Authority.execute c qs) i.request out ∧
       (out.2.1 = answerCode i.request.message .ok ↔
         Authority.Allows c (Authority.ledger c qs) i.request) ∧
       Calls mod env store c (m.save i out) (qs ++ [i.request]) is
@@ -115,13 +115,13 @@ theorem calls_from (env : HostEnv Unit) (store : Store Unit) (c : Authority.Setu
     (rep : m.Represents (Authority.execute c qs)) (bound : ∀ i ∈ xs, i.Bound c) :
     Calls compiled.module env store c m qs xs := by
   induction xs generalizing m qs with
-  | nil => exact rep
+  | nil => exact rep.accountsFor
   | cons i rest ih =>
     have table := bound i (.head _)
     have input := rep.load table
     have ok := shared_agrees c _ i.episode i.site i.active _ i.message.op i.message.condition
       i.plan i.message.fields _ input
-    refine ⟨_, call env store _ _ _ _ _ _ _ _ _, ok.reply, ?_, ?_⟩
+    refine ⟨_, call env store _ _ _ _ _ _ _ _ _, ok, ?_, ?_⟩
     · rw [ok.reply]
       exact (answerCode_ok c _ i.request).trans (Authority.next_iff c qs _)
     · apply ih _ _ _ (fun x mem => bound x (.tail _ mem))

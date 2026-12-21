@@ -77,4 +77,28 @@ theorem Storage.Represents.preserve (rep : m.Represents s) (bound : i.Bound c)
     · have other : r ≠ select c i.request := by rw [selected]; exact hr
       simp only [save, ite_eq_right hr, ok.runways r other, rep.slots]
 
+/-- The history lists accepted requests in reverse order.  A repeated
+grant to the same owner also needs an intervening release. -/
+structure Storage.AccountsFor (m : Storage) (c : Authority.Setup UInt64)
+    (qs : List (Authority.Request UInt64)) : Prop where
+  tables : m.Represents (Authority.execute c qs)
+  owners : ∀ r u, (m.slot r).read = some (some u) ↔ Authority.Active c (Authority.ledger c qs) r u
+  authorized : Authority.Authorized c (Authority.ledger c qs)
+  unique : ∀ r u v, Authority.Active c (Authority.ledger c qs) r u →
+    Authority.Active c (Authority.ledger c qs) r v → u = v
+  safe : ∀ e, Safe c.field (c.plan e) (Authority.history (Authority.ledger c qs) e)
+  released : ∀ newer between older first second r u v,
+    Authority.ledger c qs = newer ++ second :: (between ++ first :: older) →
+    first.change c = .grant r u → second.change c = .grant r v →
+    ∃ x ∈ between, x.change c = .release r u
+
+theorem Storage.Represents.accountsFor {qs : List (Authority.Request UInt64)}
+    (rep : m.Represents (Authority.execute c qs)) : m.AccountsFor c qs := by
+  obtain ⟨book, auth⟩ := Authority.execute_sound c qs
+  refine ⟨rep, ?_, auth, fun _ _ _ => Authority.exclusive c qs, Authority.local_safe auth,
+    fun a b d x y _ _ _ => Authority.intervening_release c qs a b d x y⟩
+  intro r u
+  rw [rep.slots, Option.some.injEq]
+  exact book.slots r u
+
 end Demos.ATC.Shared

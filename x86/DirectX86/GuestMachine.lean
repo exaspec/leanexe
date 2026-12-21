@@ -68,23 +68,27 @@ theorem Runs.bind {x : Machine} {xs ys} {p q : Machine → Prop}
   | compute act _ ih => exact .compute act ih
   | callback act _ ih => exact .callback act ih
 
+theorem first_of_reaches {a : IntRegs} {v : MachineView} {p : IntRegs → MachineView → Prop}
+    {n : Nat} (h : Reaches X p (n+1) a v) (f : SIMD) :
+    Instruction X ⟨a,v,f⟩ (fun y => Reaches X p n y.a y.v ∧ y.f = f) := by
+  obtain ⟨bs, i, next, fetch, run⟩ := h
+  refine ⟨bs, i, next, fetch, ?_⟩
+  intro o j g s now _ restart r ok regs
+  refine (run o s.env g now.user restart r ok regs.1).mono ?_
+  rintro _ _ _ ⟨saved, b, rfl, later⟩
+  exact ⟨saved, b, f, by rw [← show simd r.user = f from regs.2]; rfl, later, rfl⟩
+
 theorem of_reaches {a : IntRegs} {v : MachineView} {p : IntRegs → MachineView → Prop}
     {n : Nat} (h : Reaches X p n a v) (f : SIMD) :
     Runs X host (fun y => p y.a y.v ∧ y.f = f) [] ⟨a, v, f⟩ := by
   induction n generalizing a v with
   | zero => exact .done ⟨h, rfl⟩
   | succ n ih =>
-    obtain ⟨bs, i, next, fetch, run⟩ := h
-    refine .compute (p := fun y => Reaches X p n y.a y.v ∧ y.f = f)
-      ⟨bs, i, next, fetch, ?_⟩ ?_
-    · intro o j g s now _ restart r ok regs
-      refine (run o s.env g now.user restart r ok regs.1).mono ?_
-      rintro _ _ _ ⟨saved, b, rfl, later⟩
-      exact ⟨saved, b, f, by rw [← show simd r.user = f from regs.2]; rfl, later, rfl⟩
-    · rintro ⟨b, w, g⟩ ⟨later, eq⟩
-      change g = f at eq
-      subst g
-      exact ih later
+    refine .compute (first_of_reaches h f) ?_
+    rintro ⟨b, w, g⟩ ⟨later, eq⟩
+    change g = f at eq
+    subst g
+    exact ih later
 
 theorem of_path {a : IntRegs} {v : MachineView} {p : IntRegs → MachineView → Prop}
     (h : Loop.Path X p a v) (f : SIMD) :

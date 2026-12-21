@@ -383,6 +383,14 @@ already accounts for the expression's temporary words.  The
 functions that each charge 56 bytes at entry.  The call in the second
 function uses 56 bytes in total.
 
+[The simulation rule](../x86/DirectX86/StepSimulation.lean) composes
+individual steps for a fixed initial state.  Each step either fetches
+an instruction or leaves the machine unchanged, emits no host request,
+and decreases a natural number.  Induction on that number gives a
+fetch after a finite prefix of any infinite execution whose frames
+fit the budget.  Separate premises cover rejection at entry and
+unwinding after a nested call exceeds the remaining budget.
+
 [Object.compiled_payload](../x86/DirectX86/Artifact.lean) proves that the
 decoded instructions occupy exactly the slice starting at offset 64 of
 the returned object, up to the length of the generated code. Its layout

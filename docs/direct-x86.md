@@ -547,7 +547,11 @@ the operand, the result, and the exception flags through the register
 transfers.  [Signed i32 to f32](../x86/DirectX86/FloatSigned.lean) uses
 the same rounded integer as Talos.  For a [change of float width](../x86/DirectX86/FloatCast.lean),
 the machine proof derives [an integer formula](../x86/DirectX86/SseCast.lean)
-for the rounded value.  The pinned [Talos interpreter](https://github.com/jsmorph/talos/blob/468f66de75d4386ebe08808af2cb6970257ec6f2/interpreter/Interpreter/Wasm/Float.lean#L136-L137)
+for the rounded value.  Finite binary32 and binary64 magnitudes use
+units of 2⁻¹⁴⁹ and 2⁻¹⁰⁷⁴.  Promotion multiplies the integer magnitude
+by 2⁹²⁵.  Demotion rounds once with 925 fractional bits.  Cancelling
+the common factor preserves both the quotient and the comparison with
+the rounding midpoint.  The pinned [Talos interpreter](https://github.com/jsmorph/talos/blob/468f66de75d4386ebe08808af2cb6970257ec6f2/interpreter/Interpreter/Wasm/Float.lean#L136-L137)
 uses opaque Lean float conversions.  Agreement of each such conversion
 with the integer formula remains a hypothesis of its source step.
 

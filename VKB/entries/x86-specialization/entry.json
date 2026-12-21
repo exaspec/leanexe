@@ -303,7 +303,7 @@
     "x86/DirectX86/SseConvertValue.lean": ["LeanExe.X86.Execution.SSE.from_value", "LeanExe.X86.Execution.SSE.to_value", "LeanExe.X86.Execution.SSE.cast_value"],
     "x86/DirectX86/SseConvertFrame.lean": ["LeanExe.X86.Execution.InFrame.convert", "LeanExe.X86.Execution.InFrame.convertBits", "LeanExe.X86.Execution.InFrame.truncate", "LeanExe.X86.Execution.InFrame.castScalar"],
     "x86/DirectX86/SseIntegral.lean": ["LeanExe.X86.Execution.SSE.convert32", "LeanExe.X86.Execution.SSE.unsigned32", "LeanExe.X86.Execution.SSE.unsigned64"],
-    "x86/DirectX86/SseCast.lean": ["LeanExe.X86.Execution.SSE.conversion", "LeanExe.X86.Execution.SSE.promote", "LeanExe.X86.Execution.SSE.demote", "LeanExe.X86.Execution.SSE.promote_eq", "LeanExe.X86.Execution.SSE.demote_eq"],
+    "x86/DirectX86/SseCast.lean": ["LeanExe.X86.Execution.SSE.conversion", "LeanExe.X86.Execution.SSE.promote", "LeanExe.X86.Execution.SSE.demote", "LeanExe.X86.Execution.SSE.promote_eq", "LeanExe.X86.Execution.SSE.demote_eq", "LeanExe.X86.Execution.SSE.scale_ratio", "LeanExe.X86.Execution.SSE.scale_up", "LeanExe.X86.Execution.SSE.scale_down"],
     "x86/DirectX86/FloatSigned.lean": ["LeanExe.X86.Execution.Sim.Handles.f32ConvertI32S"],
     "x86/DirectX86/FloatCast.lean": ["LeanExe.X86.Execution.Sim.Calculates.promote", "LeanExe.X86.Execution.Sim.Calculates.demote", "LeanExe.X86.Execution.Sim.Handles.f64PromoteF32", "LeanExe.X86.Execution.Sim.Handles.f32DemoteF64"],
     "x86/DirectX86/FrameRegister.lean": ["LeanExe.X86.Execution.InFrame.setReg", "LeanExe.X86.Execution.InFrame.jump", "LeanExe.X86.Execution.InFrame.testA"],

@@ -2,6 +2,7 @@ module
 
 public import DirectX86.SseConvertValue
 public import DirectX86.SseSource
+public import DirectX86.SseHalf
 
 @[expose] public section
 
@@ -62,27 +63,50 @@ theorem cast_source (w : Bool) (a : Raw w) :
   simp only [castBits,conversion,converted,castRaw,apply_ite (repr (!w)),repr_nan,
     raw_inf,repr_ratio _ _ _ (Nat.two_pow_pos _)]
 
+theorem scale_ratio (w s : Bool) (n d : Nat) {m : Nat} (pos : 0 < m) :
+    ratio w s (n*m) (d*m) = ratio w s n d := by
+  simp only [ratio, Nat.mul_div_mul_right _ _ pos]
+  rw [Nat.mul_right_comm d, scale_round n _ pos]
+
 def promote (x : UInt32) : UInt64 :=
   if Wasm.IEEE32.isNaN x then Wasm.IEEE64.canonicalNaN
   else if Wasm.IEEE32.isInfinite x then Wasm.IEEE64.infinity (Wasm.IEEE32.sign x)
-  else Wasm.IEEE64.roundRationalMagnitude (Wasm.IEEE32.sign x)
-    (Wasm.IEEE32.scaledMagnitude x * 2^1074) (2^149)
+  else Wasm.IEEE64.roundScaledMagnitude (Wasm.IEEE32.sign x)
+    (Wasm.IEEE32.scaledMagnitude x * 2^925)
 
 def demote (x : UInt64) : UInt32 :=
   if Wasm.IEEE64.isNaN x then Wasm.IEEE32.canonicalNaN
   else if Wasm.IEEE64.isInfinite x then Wasm.IEEE32.infinity (Wasm.IEEE64.sign x)
-  else Wasm.IEEE32.roundRationalMagnitude (Wasm.IEEE64.sign x)
-    (Wasm.IEEE64.scaledMagnitude x * 2^149) (2^1074)
+  else Wasm.IEEE32.roundDyadicMagnitude (Wasm.IEEE64.sign x)
+    (Wasm.IEEE64.scaledMagnitude x) 925
 
 set_option exponentiation.threshold 1074
 
+theorem scale_up (s : Bool) (n : Nat) :
+    Wasm.IEEE64.roundRationalMagnitude s (n * 2^1074) (2^149) =
+      Wasm.IEEE64.roundScaledMagnitude s (n * 2^925) := by
+  apply UInt64.toBitVec_inj.mp
+  rw [divide64 _ _ (Nat.two_pow_pos _), round64, show 1074 = 925+149 by rfl,
+    Nat.pow_add, ← Nat.mul_assoc]
+  simpa only [Nat.one_mul] using scale_ratio true s (n * 2^925) 1 (Nat.two_pow_pos 149)
+
+theorem scale_down (s : Bool) (n : Nat) :
+    Wasm.IEEE32.roundRationalMagnitude s (n * 2^149) (2^1074) =
+      Wasm.IEEE32.roundDyadicMagnitude s n 925 := by
+  apply UInt32.toUInt64_inj.mp
+  apply UInt64.toBitVec_inj.mp
+  rw [divide32 _ _ (Nat.two_pow_pos _), dyadic32, show 1074 = 925+149 by rfl,
+    Nat.pow_add, scale_ratio _ _ _ _ (Nat.two_pow_pos _)]
+
 theorem promote_eq (x : UInt32) :
-    canonical true (castBits false x.toBitVec) = (promote x).toBitVec :=
-  cast_source false x
+    canonical true (castBits false x.toBitVec) = (promote x).toBitVec := by
+  simp only [promote, ← scale_up]
+  exact cast_source false x
 
 theorem demote_eq (x : UInt64) :
-    canonical false (castBits true x.toBitVec) = (demote x).toUInt64.toBitVec :=
-  cast_source true x
+    canonical false (castBits true x.toBitVec) = (demote x).toUInt64.toBitVec := by
+  simp only [demote, ← scale_down]
+  exact cast_source true x
 
 #print axioms promote_eq
 #print axioms demote_eq

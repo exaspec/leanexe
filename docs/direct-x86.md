@@ -411,6 +411,12 @@ derives the scratch area below the frame pointer from the entry debit
 and preserves the saved registers and direction flag.  The remaining
 entry obligation covers stack functions that use the compact copy.
 
+[The compact frame setup](../x86/DirectX86/CopySetup.lean) loads the
+input and output pointers and the word count.  [The result layout](../x86/DirectX86/CopiedWords.lean)
+separates the source words from the destination and recovers the frame
+invariant after a copy.  The execution of the repeated string operations
+remains open.
+
 [The simulation rule](../x86/DirectX86/StepSimulation.lean) composes
 individual steps for a fixed initial state.  Each step either fetches
 an instruction or leaves the machine unchanged, emits no host request,

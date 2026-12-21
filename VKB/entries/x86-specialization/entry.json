@@ -218,6 +218,8 @@
     "x86/DirectX86/Departures.lean": ["LeanExe.X86.Native.Interval.Edges.departures"],
     "x86/DirectX86/FrameExit.lean": ["LeanExe.X86.Execution.InFrame.leave", "LeanExe.X86.Execution.InFrame.fail"],
     "x86/DirectX86/ShortResult.lean": ["LeanExe.X86.Execution.InFrame.shortExit"],
+    "x86/DirectX86/CopySetup.lean": ["LeanExe.X86.Execution.InFrame.startInputs", "LeanExe.X86.Execution.InFrame.startOutputs", "LeanExe.X86.Execution.InFrame.copyCount"],
+    "x86/DirectX86/CopiedWords.lean": ["LeanExe.X86.Execution.ExactWords.copied", "LeanExe.X86.Execution.Allocation.results_apart", "LeanExe.X86.Execution.InFrame.afterOutputs"],
     "x86/DirectX86/CallEvidence.lean": ["LeanExe.X86.Native.Interval.Seen.call"],
     "x86/DirectX86/Visit.lean": ["LeanExe.X86.Execution.Sim.Visit.plain", "LeanExe.X86.Execution.Sim.ContinueAt.resume", "LeanExe.X86.Execution.Sim.split_args"],
     "x86/DirectX86/LocalStep.lean": ["LeanExe.X86.Execution.Sim.Handles.localGet", "LeanExe.X86.Execution.Sim.Handles.localSet", "LeanExe.X86.Execution.Sim.Handles.localTee"],

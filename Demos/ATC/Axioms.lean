@@ -123,3 +123,7 @@ run_cmd do
 #print axioms Demos.ATC.Routing.Cases.sink_route
 #print axioms Demos.ATC.Routing.Cases.unknown_endpoint
 #print axioms Demos.ATC.Routing.Cases.rejected
+#print axioms Demos.ATC.Routing.Trip.check_iff
+#print axioms Demos.ATC.Routing.reported_iff
+#print axioms Demos.ATC.Routing.mayCross_iff
+#print axioms Demos.ATC.Routing.eligible_step

@@ -63,6 +63,8 @@ inconclusive for release. The conservative deadline is 281 seconds.
 | [Refinement](Refinement.lean) | `update_represents` gives each of eight flags its history meaning. `authorize_iff` proves both directions of acceptance. |
 | [Safety](Safety.lean) | `run_sound`, `crossing_authorized`, `no_conflicting_authorizations`, `departure_identity`, `completion_order`, `readback_obligations` and `crossing_possible`. |
 | [Shared runway](Authority.lean) and [history proof](AuthorityProof.lean) | `next_iff` checks a proposal against the local and shared histories.  `intervening_release` requires release of the first owner between two grants on one strip. |
+| [Route validator](Routing.lean) and [examples](RoutingCases.lean) | `validate_iff` relates the returned requirements to a path in a labelled graph.  `route_append_iff` preserves order and repeated visits. |
+| [Crossing sequence](Itinerary.lean) | `mayCross_iff` checks the next visit against the shared history.  `eligible_step` locates the step and the reports for earlier visits. |
 | [Episode and runway tables](SharedHost.lean) and [shared calls](SharedExport.lean) | `series` proves that interleaved WebAssembly calls from empty tables agree with the shared history at each step. |
 | [Passage](Passage.lean) and [Evidence](Evidence.lean) | `passage_iff` characterizes robust passage. `crossing_evidence` traces a positive decision in the optional simulation adapter to a matching sample. |
 | [Wake](Wake.lean) | `interval_iff`, `assess_iff` and `hold_exact` relate the table and timing checks to the four modeled clauses. |
@@ -88,6 +90,14 @@ See [proof notes](review.md) for the choices behind the statements.
 An accepted completion report releases the crossing.  An observation that the aircraft is clear leaves the report outstanding.  A trusted departure release names the episode, aircraft, operation, and runway.  The ending of the reservation is an input fact.  The checker retains the local reservation history so a later operation needs a fresh episode.
 
 `Authority.ledger` retains accepted requests in reverse order.  Its definition tests the local history and looks for an earlier grant with no matching release.  A later grant cannot erase the witness.  `Authority.execute_sound` proves agreement with the ledger over every finite input list, and `Authority.local_safe` projects the result to one episode.
+
+## Routes and crossing order
+
+`Routing.validate` checks a proposed path in a directed graph supplied by the caller.  Vertices are the endpoints of its segments.  A path with no steps can start and end at a sink, but both endpoints must name the same known vertex.  Each crossing segment must start at a marked hold for its physical strip, and its assignment must be active at the crossing point.  A plain segment and a crossing segment can have the same endpoints.  The caller must identify which segment the aircraft will follow.
+
+`Trip.check` matches the ordered requirements with distinct episodes for one aircraft.  An episode fixes the point, controller assignment, and preceding departure.  Opposite designators refer to the same physical runway.  A repeat visit to the same point needs its own episode.
+
+`Routing.mayCross` tests the unconditional proposal for the first visit without an accepted completion report.  It requires the shared authority to allow the proposal.  The host must identify the current hold, use fresh keys across trips, and check each proposal against the current tables.  The query describes the next decision at the supplied history.  Neither route validation nor this query changes the tables.  The graph and trip checks run in Lean, outside the WebAssembly modules.
 
 ## Recovery from a trusted journal
 

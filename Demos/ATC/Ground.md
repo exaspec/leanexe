@@ -74,3 +74,22 @@ The [tests](../../tests/TestSupport/ATC/Findings.lean) exercise the status table
 | `deadline(now, due, present, reported)` | A report (1) by the inclusive deadline and available by the query time gives 1.  An outstanding duty gives 3 through the deadline and 2 after it.  A late report preserves the failure.  For an absent report both final arguments are zero. |
 
 The deadline test assumes a complete record for the history under consideration.  The caller supplies times on a common clock and in the same units.  A truncated record can require several possible histories, including one in which a report occurred.
+
+## Timed positions
+
+The [position test](Footprint.lean) projects an aircraft or vehicle onto an axis that increases toward the desired side of a boundary.  A departure passing a crossing point uses the direction of travel.  A test for holding short uses the opposite direction, so the part nearest the runway has the smallest projected coordinate.
+
+| Call | Result |
+|---|---|
+| `sampleAge(mLo, mHi, rLo, rHi, now, lifetime)` | The measurement and receipt windows share a clock.  A measurement precedes or coincides with receipt.  For every feasible pair, receipt by `now` and age at most `lifetime` gives 1 and the greatest age.  The other codes are 2 for all received and stale, 3 for all future receipts, 4 for uncertainty, and 5 for incompatible windows.  Only code 1 supplies an age. |
+| `footprint(lo, hi, lineLo, lineHi, reachLo, reachHi, age, speed)` | The three closed intervals bound the measured station, the boundary, and the distance from the station to the trailing extremity.  Displacement in either direction is at most elapsed time times speed.  Each input must fit in 32 unsigned bits.  Codes are 0 for excessive input, 5 for an empty interval, 1 for every possible position strictly beyond the line, 2 for none, and 4 for both possibilities. |
+
+The [clock proof](SampleAge.lean) uses integer ticks and includes equality at the lifetime limit.  The [combined proof](TimedFootprint.lean) uses rational positions and the exact ages of feasible measurements.  When the first call returns 1, the greatest age occurs at a feasible measurement and receipt pair.  Both extreme displacements can occur at that age, so the second call gives an exact answer under the independent bounds.  The [export proof](FootprintExport.lean) follows both calls, including the age passed between them.
+
+The host supplies a common time origin, consistent units, outward rounding, identification, and bounds that cover the movement.  The host also checks restrictions on further movement beyond the applicable holding position.  A point track by itself establishes none of those facts.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.FootprintExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcFootprint
+make cases-atcFootprint
+```

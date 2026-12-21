@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.TimedFootprint
 public import Demos.ATC.Findings
 public import Demos.ATC.Readback
 import Lean
@@ -143,3 +144,7 @@ run_cmd do
 #print axioms Demos.ATC.Findings.unknown_iff
 #print axioms Demos.ATC.Findings.endorse_iff
 #print axioms Demos.ATC.Findings.deadline_iff
+#print axioms Demos.ATC.Footprint.passage
+#print axioms Demos.ATC.Footprint.assess_iff
+#print axioms Demos.ATC.Footprint.clock_exact
+#print axioms Demos.ATC.Footprint.timed_iff_beyond

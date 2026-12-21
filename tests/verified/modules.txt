@@ -247,3 +247,4 @@ Demos.LineRatingForecast.Compiled:Demos.LineRatingForecast.compiled.module:liner
 Demos.ATC.SharedVerified:Demos.ATC.Shared.compiled.module:atcShared
 Demos.ATC.ControlVerified:Demos.ATC.Control.compiled.module:atcControl
 Demos.ATC.FindingsVerified:Demos.ATC.Findings.compiled.module:atcFindings
+Demos.ATC.FootprintVerified:Demos.ATC.Footprint.compiled.module:atcFootprint

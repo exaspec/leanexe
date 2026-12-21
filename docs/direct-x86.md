@@ -326,6 +326,25 @@ standard output bytes and reaches kernel entry for the Linux exit
 syscall with the specified status.  The proof derives the input copies,
 local initialization, and result transfers from the emitted code.
 
+`StaticSum.linux_total` follows the same file through Rattle's Linux
+kernel and scheduler.  The external world supplies the input and
+two functions of the preceding trace.  Each function gives the
+number of extra bytes that a read or write may transfer after its
+first byte.  The count also respects the requested size, the kernel
+limit, and, for reads, the remaining input.  This world delivers
+no signals.  The preceding `linux` theorem allows interrupted calls
+at the syscall boundary.
+
+The [instruction proof](../x86/DirectX86/FairCycle.lean) allows a
+delayed fault to preserve the current step.  A suspension that sets
+the resume flag enters a new step requiring that flag.  Interrupts
+preserve it.  [The scheduler proof](../x86/DirectX86/FairPlan.lean)
+uses Rattle's adequacy theorem to derive `X86.User.Total`.  All reachable
+states stay within the model.  Each terminal state has the specified
+standard output and exit status, and every fair run terminates.
+[The existence proof](../x86/DirectX86/FairRun.lean) also gives a fair
+run reaching such a state.
+
 To build a single command from a Wasm file, use `x86-wasi`.
 
 ```sh

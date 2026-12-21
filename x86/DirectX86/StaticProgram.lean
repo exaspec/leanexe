@@ -1,7 +1,7 @@
 import DirectX86.StaticLoader
 import DirectX86.StaticLaunch
 import DirectX86.StaticDepth
-import DirectX86.CycleRun
+import DirectX86.FairRun
 import DirectX86.StaticRules
 import DirectX86.LinkedBodies
 
@@ -46,15 +46,50 @@ theorem linux
     (room : 4104 + limitMemory L D ≤ 65536 * 65535)
     (choices : Linux.LoaderChoices) (pid : Linux.isTaskId choices.pid = true) :
     ∃ s u values status, Linux.load zen.boot elf.asFile invocation choices = some s ∧
-      s.threads.get 0 = .ready u ∧ InputValues (input.map UInt8.toUInt64) values status ∧
+      Started elf invocation.stackBytes (elf.setting zen s small) s u ∧
+      InputValues (input.map UInt8.toUInt64) values status ∧
       Executes (elf.setting zen s small) sys (stdout values) status.toUInt32.toBitVec
         .user (initialMachine s u) := by
   obtain ⟨s,u,found,ready⟩ := startup choices pid
   have launch := Launch.of_started file_layout ready (by rw [stack_bytes]; decide)
     zen_config.2.1 zen_config.2.2
   obtain ⟨values,status,read,run⟩ := program os bounds limits room launch rfl
-  exact ⟨s,u,values,status,found,ready.ready,read,run⟩
+  exact ⟨s,u,values,status,found,ready,read,run⟩
 
+def io (input : List UInt8) (read write : Log → Nat) :=
+  (Schedule.mk read write (fun _ _ => 0)).system input
+
+open _root_.X86 _root_.X86.User in
+theorem linux_total
+    {input : List UInt8} (bounds : InputBounds (input.map UInt8.toUInt64))
+    {L D : Nat} (limits : InputLimits L D (input.map UInt8.toUInt64))
+    (room : 4104 + limitMemory L D ≤ 65536 * 65535)
+    (read write : Log → Nat) (choices : Linux.LoaderChoices)
+    (pid : Linux.isTaskId choices.pid = true) :
+    ∃ s values status, Linux.load zen.boot elf.asFile invocation choices = some s ∧
+      InputValues (input.map UInt8.toUInt64) values status ∧
+      Total x86Isa zen.config Linux.Scope.alone.linux
+        (Kernel.streams (io input read write)) (Kernel.booted s)
+        (fun _ log code => Linux.output 1 log = stdout values ∧ code = .exited status.toUInt8.toBitVec) ∧
+      Kernel.ReachedExit (elf.setting zen s small) (io input read write) s (stdout values)
+        status.toUInt32.toBitVec := by
+  let schedule := Schedule.mk read write (fun _ _ => 0)
+  have direct : Kernel.Uncut (io input read write) := by
+    intro log op
+    cases op <;> rfl
+  obtain ⟨s,u,values,status,load,h,parsed,run⟩ := linux (schedule.reliable input)
+    bounds limits room choices pid
+  have fds : ∀ n, n < 3 → n ∈ invocation.descriptors := by
+    intro n small
+    simp only [invocation,commandLine,List.mem_cons,List.not_mem_nil,or_false]
+    omega
+  obtain ⟨idle,alone⟩ := Kernel.initial load rfl fds ([] : Log)
+  have ends := Kernel.Starts.of_execution run direct rfl
+  have whole := ends.total s.kernel.space.footprint_valid alone h.ready h.entry.plain idle
+  refine ⟨s,values,status,load,parsed,?_,Kernel.reaches_exit whole⟩
+  rcases parsed.status with rfl|rfl <;> exact whole
+
+#print axioms linux_total
 #print axioms linux
 #print axioms installed_execution
 #print axioms program

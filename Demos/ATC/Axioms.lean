@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.LahsoProof
 public import Demos.ATC.ArrivalCases
 public import Demos.ATC.LandingProof
 public import Demos.ATC.LineupProof
@@ -247,3 +248,22 @@ run_cmd do
 #print axioms Demos.ATC.Arrival.decided_stable
 #print axioms Demos.ATC.Arrival.observe_invalid
 #print axioms Demos.ATC.Arrival.assess_invalid
+#print axioms Demos.ATC.Lahso.band_exact
+#print axioms Demos.ATC.Lahso.feet_exact
+#print axioms Demos.ATC.Lahso.lengthTest_exact
+#print axioms Demos.ATC.Lahso.longDistance_exact
+#print axioms Demos.ATC.Lahso.configuration_exact
+#print axioms Demos.ATC.Lahso.geometry_exact
+#print axioms Demos.ATC.Lahso.condition_exact
+#print axioms Demos.ATC.Lahso.wind_exact
+#print axioms Demos.ATC.Lahso.resume_exact
+#print axioms Demos.ATC.Lahso.guidance_exact
+#print axioms Demos.ATC.Lahso.weather_exact
+#print axioms Demos.ATC.Lahso.point_exact
+#print axioms Demos.ATC.Lahso.bar_exact
+#print axioms Demos.ATC.Lahso.broadcast_exact
+#print axioms Demos.ATC.Lahso.crew_exact
+#print axioms Demos.ATC.Lahso.announcement_exact
+#print axioms Demos.ATC.Lahso.lesser_exact
+#print axioms Demos.ATC.Lahso.traffic_exact
+#print axioms Demos.ATC.Lahso.crossing_exact

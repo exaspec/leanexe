@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Lahso
 import Demos.ATC.ArrivalCheck
 import Demos.ATC.Landing
 import Demos.ATC.Lineup
@@ -137,6 +138,23 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Landing", "low" => Apply.run Landing.low
   | "Arrival", "observe" => Apply.run Arrival.observe
   | "Arrival", "assess" => Apply.run Arrival.assess
+  | "Lahso", "lengthTest" => Apply.run Lahso.lengthTest
+  | "Lahso", "longDistance" => Apply.run Lahso.longDistance
+  | "Lahso", "configuration" => Apply.run Lahso.configuration
+  | "Lahso", "geometry" => Apply.run Lahso.geometry
+  | "Lahso", "condition" => Apply.run Lahso.condition
+  | "Lahso", "wind" => Apply.run Lahso.wind
+  | "Lahso", "resume" => Apply.run Lahso.resume
+  | "Lahso", "guidance" => Apply.run Lahso.guidance
+  | "Lahso", "weather" => Apply.run Lahso.weather
+  | "Lahso", "point" => Apply.run Lahso.point
+  | "Lahso", "bar" => Apply.run Lahso.bar
+  | "Lahso", "broadcast" => Apply.run Lahso.broadcast
+  | "Lahso", "crew" => Apply.run Lahso.crew
+  | "Lahso", "announcement" => Apply.run Lahso.announcement
+  | "Lahso", "lesser" => Apply.run Lahso.lesser
+  | "Lahso", "traffic" => Apply.run Lahso.traffic
+  | "Lahso", "crossing" => Apply.run Lahso.crossing
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

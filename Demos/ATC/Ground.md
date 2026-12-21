@@ -226,6 +226,21 @@ lake -R -K leanThreads=1 build Demos.ATC.ArrivalExport LeanExe.Pipeline.FileByte
 make file-atcArrival
 ```
 
+## Land and hold short operations
+
+[JO 7110.118C](https://www.faa.gov/documentLibrary/media/Order/Order_JO_7110.118C_Land_and_Hold_Short_Operations_LAHSO_FINAL.pdf) supplies the configuration, aircraft, lighting, and operating requirements.  [JO 7110.65BB §§3-10-4(b) and 3-10-5(b)](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_10.html) supply duties at clearance.  Calls test individual criteria for a civil operation.  The caller identifies every applicable criterion, the authorized configuration, agreements, aircraft group, weather reports, and source of each acknowledgment.
+
+The [length calculation](Lahso.lean) limits the measured distance by any published landing distance available.  Elevations start at sea level.  The proof checks the closed calculation against every group and elevation column in [Table 1](https://www.faa.gov/documentLibrary/media/Order/Order_JO_7110.118C_Land_and_Hold_Short_Operations_LAHSO_FINAL.pdf#page=8) for groups 1 through 9.  Group 2 requires 3,500 feet from 7,000 feet up.  Group 0 indicates an aircraft without a group.  For Group 10 the caller supplies a specific requirement above 8,000 feet.  A separate call checks the letter of authorization for requirements above 8,000 feet.
+
+The weather call takes a reported ceiling in feet above ground and visibility in thousandths of a mile.  The caller supplies alternate minima only for an approved rejected landing procedure.  A positive glidepath finding assumes an operating system of the required type.  The lighting call for an announcement uses 0 for no announcement, 1 for a generic one, and 2 for specified points.  The caller tests each point and establishes whether a failed sign qualifies for continued operation pending repair.  The crossing test concerns the participant beyond the hold point.  It supplements the [arrival timing test](#arrival-crossings).
+
+The [predicates](LahsoSpec.lean) and [word proofs](LahsoProof.lean) use the argument order in the [call proofs](LahsoExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](LahsoFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.LahsoExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcLahso
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

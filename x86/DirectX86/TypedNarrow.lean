@@ -61,16 +61,20 @@ def eval (s : Narrow) (a b : UInt32) : UInt32 :=
   | .add => a + b
   | .and => a &&& b
 
-theorem sets (s : Narrow) :
-    Sets s.instr .rax (fun t => s.apply (t.get .rax) (t.get .rcx)) := by
+theorem setsDF (s : Narrow) :
+    LeanExe.X86.Native.SetsKeepingDF s.instr .rax (fun t => s.apply (t.get .rax) (t.get .rcx)) := by
   rintro _ _ _ _ k r _ rfl
   cases s
-  case add => exact ⟨rfl, _, rfl, k _⟩
+  case add => refine ⟨rfl, _, rfl, k _ ?_⟩; rfl
   case and =>
     refine ⟨trivial, fun free _ => ?_⟩
     cases free
-    · exact ⟨rfl, _, rfl, k _⟩
-    · exact ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _⟩⟩
+    · refine ⟨rfl, _, rfl, k _ ?_⟩; rfl
+    · refine ⟨trivial, fun _ _ => ⟨rfl, _, rfl, k _ ?_⟩⟩; rfl
+
+theorem sets (s : Narrow) :
+    Sets s.instr .rax (fun t => s.apply (t.get .rax) (t.get .rcx)) :=
+  (setsDF s).sets
 
 theorem correct (s : Narrow) (a b : UInt64) :
     s.apply a.toBitVec b.toBitVec = (s.eval (low32 a) (low32 b)).toUInt64.toBitVec := by

@@ -41,10 +41,10 @@ private theorem loose {s : WpEnv} {r : Regs} {x : InstrState} {Q : Bool → Regs
     (k : ∀ b, Q b r x) : s.Runs (Sem.shows .sarFreesOverflow) r x Q := by
   exact ⟨trivial, fun _ _ => k _⟩
 
-theorem shift (s : ShiftKind) :
-    Sets s.instr .rax (fun t => s.apply (t.get .rax) (t.get .rcx)) := by
+theorem shiftDF (s : ShiftKind) :
+    LeanExe.X86.Native.SetsKeepingDF s.instr .rax (fun t => s.apply (t.get .rax) (t.get .rcx)) := by
   cases s
-  case logical => exact Loop.shift
+  case logical => exact Loop.shiftDF
   all_goals
     rintro s a x Q k r _ rfl
     refine .bind (.done rfl ?_)
@@ -55,9 +55,13 @@ theorem shift (s : ShiftKind) :
     rw [Sem.when]
     split
     · first
-      | exact .bind (.done rfl (.bind (.done rfl (.undefine fun _ => ⟨rfl, _, rfl, k _⟩))))
-      | exact .bind (loose fun _ => .bind (.done rfl (.undefine fun _ => ⟨rfl, _, rfl, k _⟩)))
-    · exact ⟨rfl, _, rfl, k _⟩
+      | exact .bind (.done rfl (.bind (.done rfl (undefineDF fun _ df => ⟨rfl, _, rfl, k _ df⟩))))
+      | exact .bind (loose fun _ => .bind (.done rfl (undefineDF fun _ df => ⟨rfl, _, rfl, k _ df⟩)))
+    · exact ⟨rfl, _, rfl, k _ rfl⟩
+
+theorem shift (s : ShiftKind) :
+    Sets s.instr .rax (fun t => s.apply (t.get .rax) (t.get .rcx)) :=
+  (shiftDF s).sets
 
 def eval (s : ShiftKind) (a b : UInt64) : UInt64 :=
   match s with

@@ -453,6 +453,14 @@ caller's vector, with a zero high half for a 32-bit result.  The host
 ABI leaves that half unspecified, so the caller normalizes narrow
 import results.
 
+[The integer rule](../x86/DirectX86/IntegerRule.lean) proves all 30 cases
+of the integer selector.  [The operand rules](../x86/DirectX86/ScalarRule.lean)
+use the type stack at emission to identify the operands and destination.
+For [unsigned division and remainder](../x86/DirectX86/DivideRule.lean),
+the zero case follows the linked branch to the status 3 handler.
+On the other path, [the division proof](../x86/DirectX86/DivideWord.lean)
+uses the cleared high word to bound the quotient by the dividend.
+
 [Local access](../x86/DirectX86/LocalStep.lean) uses the same distinction
 between incoming words and operand slots.  The [call proof](../x86/DirectX86/SuspendCall.lean)
 splits the source stack at the parameter count and follows the three

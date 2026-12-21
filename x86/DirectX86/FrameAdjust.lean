@@ -18,6 +18,10 @@ def SetsKeepingDF (i : Instr) (g : Gpr) (value : Table Gpr U64 → U64) : Prop :
     (∀ f : Flags, f.df = a.flags.df → Q { a.set g (value a.gpr) with flags := f } x.mem) →
     s.Computes i a x Q
 
+theorem SetsKeepingDF.sets {i : Instr} {g : Gpr} {value : Table Gpr U64 → U64}
+    (h : SetsKeepingDF i g value) : Sets i g value :=
+  fun s a x Q k => h s a x Q fun f _ => k f
+
 theorem SetsKeepingDF.mov {g src : Gpr} :
     SetsKeepingDF (_root_.X86.Demo.mov g src) g (·.get src) :=
   fun _ _ _ _ k => .movReg (k _ rfl)

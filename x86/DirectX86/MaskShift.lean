@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.GuardOps
+public import DirectX86.WordDF
 
 /-! The six low count bits are all that the 64-bit variable shift reads. -/
 
@@ -17,7 +18,7 @@ def amount (v : U64) := Bits.field (Bits.zext 8 v) 0 6
 theorem amount_eq (v : UInt64) : amount v.toBitVec = v.toNat % 64 := by
   simp [amount, Bits.field, Bits.slice, Bits.toNat, Bits.zext]
 
-theorem shift : Sets shr .rax (fun t => t.get .rax >>> amount (t.get .rcx)) := by
+theorem shiftDF : LeanExe.X86.Native.SetsKeepingDF shr .rax (fun t => t.get .rax >>> amount (t.get .rcx)) := by
   rintro s a x Q k r _ rfl
   refine .bind (.done rfl ?_)
   refine .bind (.done rfl ?_)
@@ -26,8 +27,11 @@ theorem shift : Sets shr .rax (fun t => t.get .rax >>> amount (t.get .rcx)) := b
   refine .bind (.done rfl ?_)
   rw [Sem.when]
   split
-  · exact .bind (.done rfl (.bind (.done rfl (.undefine fun _ => ⟨rfl, _, rfl, k _⟩))))
-  · exact ⟨rfl, _, rfl, k _⟩
+  · exact .bind (.done rfl (.bind (.done rfl (undefineDF fun _ df => ⟨rfl, _, rfl, k _ df⟩))))
+  · exact ⟨rfl, _, rfl, k _ rfl⟩
+
+theorem shift : Sets shr .rax (fun t => t.get .rax >>> amount (t.get .rcx)) :=
+  shiftDF.sets
 
 def shifted (v k : UInt64) := v >>> (k % 64)
 

@@ -32,6 +32,7 @@ public import DirectX86.FromBodies
 public import DirectX86.StackStart
 public import DirectX86.SelectedValue
 public import DirectX86.RegisterStart
+public import DirectX86.IntegerRule
 public import DirectX86.LinkedImage
 public import DirectX86.StaticDepth
 public import DirectX86.FrameAdjust

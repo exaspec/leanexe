@@ -303,6 +303,17 @@ registers at retirement against the most recent save.
 [After an interruption](../x86/DirectX86/CycleRun.lean), the next
 syscall must retry the same operation with the same pointer.
 
+For a run without signals, [the Linux loader](../x86/DirectX86/KernelBoot.lean)
+starts one thread with descriptors 0, 1, and 2.  The
+[external world](../x86/DirectX86/StreamWorld.lean) offers a reply
+to a read on descriptor 0 or a write on descriptor 1 or 2 with a
+matching count.  [The read proof](../x86/DirectX86/ReadBuffer.lean)
+checks the kernel's temporary signal record and writes the supplied
+bytes to the requested buffer.  [The write proof](../x86/DirectX86/WriteBuffer.lean)
+relates the kernel's buffer contents to the request.  At
+[exit](../x86/DirectX86/LinuxExit.lean) the last thread releases its
+locks and Linux takes the low eight bits of the status.
+
 [The stack check](../x86/DirectX86/StaticDepth.lean) uses 12,560 bytes
 as the upper bound on the sum of live guest charges.  Its two checks
 compare the per-function charges to the linked entry instructions and

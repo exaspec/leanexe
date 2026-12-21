@@ -27,11 +27,21 @@ variable {g : Root e X} {stack : List Activation} {s : Site} {origin : Machine}
 def Outputs (c : Context e X) : Prop :=
   ∀ {st ws vs y}, InFrame c.alloc st ws c.ret y →
     Fits ws c.view.frame.locals.length c.view.frame.results.reverse vs →
-    TransfersResults c.alloc st vs.reverse y
+    Quiet X y (TransfersResults c.alloc st vs.reverse)
 
 theorem Outputs.short (small : c.view.frame.results.length ≤ 1) : Outputs c := by
   intro st ws vs y here fit
-  exact here.shortExit c.exits rfl small c.room fit c.results
+  exact Quiet.same (here.shortExit c.exits rfl small c.room fit c.results)
+
+theorem Quiet.beforeSegment {pred : Machine → Prop} {P : Nat → Machine → Prop}
+    {host : Request α → Machine → (Machine → Prop) → Prop}
+    (run : Quiet X y pred) (thenDo : ∀ z, pred z → Segment X host P k xs z) :
+    Segment X host P k xs y := by
+  cases run host with
+  | done now => exact thenDo y now
+  | compute first rest =>
+    exact .inr (first.mono fun a h =>
+      (rest a h).bind (ys := xs) fun z reached => (thenDo z reached).runs)
 
 theorem Callers.transfer (code : Emitted g c)
     (trail : Callers g c.site c.origin c.view.frame.results calls stack)
@@ -44,7 +54,8 @@ theorem Callers.transfer (code : Emitted g c)
   rw [List.reverse_reverse] at types
   refine segment_before (here.travel travel) ?_
   intro b w endAt
-  obtain ⟨_,run⟩ := out endAt fit
+  refine (out endAt fit).beforeSegment ?_
+  rintro z ⟨_,run⟩
   refine segment_after run ?_
   rintro r v ⟨done,vals⟩
   exact trail.resume here.1.admits types (code.image ▸ done) vals g.host

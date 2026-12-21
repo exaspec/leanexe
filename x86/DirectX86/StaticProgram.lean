@@ -20,11 +20,11 @@ theorem file_budget (sys : System) : Budgeted installed sys := budgeted file_cha
 
 #print axioms file_budget
 
-theorem installed_execution (copy : Sim.CompactInputs sum) (out : Sim.MultipleResults sum) :
+theorem installed_execution :
     Implements sum installed :=
-  Sim.linked artifacts (by decide +kernel) command.validity exact_object (bodies copy out installed)
+  Sim.linked artifacts (by decide +kernel) command.validity exact_object (bodies installed)
 
-theorem program_of_frames (copy : Sim.CompactInputs sum) (out : Sim.MultipleResults sum)
+theorem program
     {sys : System}
     {input : List UInt8} {rank : Log → Nat} (os : Reliable sys input rank)
     (bounds : InputBounds (input.map UInt8.toUInt64))
@@ -36,10 +36,10 @@ theorem program_of_frames (copy : Sim.CompactInputs sum) (out : Sim.MultipleResu
       Executes X sys (stdout values) status.toUInt32.toBitVec .user x := by
   obtain ⟨values, status, parsed, ends⟩ := source os bounds limits room
   exact ⟨values, status, parsed,
-    (launch.result file_layout clean (installed_execution copy out) (file_budget sys) parsed ends).cycles⟩
+    (launch.result file_layout clean installed_execution (file_budget sys) parsed ends).cycles⟩
 
 open _root_.X86.User in
-theorem linux_of_frames (copy : Sim.CompactInputs sum) (out : Sim.MultipleResults sum)
+theorem linux
     {sys : System} {input : List UInt8} {rank : Log → Nat} (os : Reliable sys input rank)
     (bounds : InputBounds (input.map UInt8.toUInt64))
     {L D : Nat} (limits : InputLimits L D (input.map UInt8.toUInt64))
@@ -52,11 +52,11 @@ theorem linux_of_frames (copy : Sim.CompactInputs sum) (out : Sim.MultipleResult
   obtain ⟨s,u,found,ready⟩ := startup choices pid
   have launch := Launch.of_started file_layout ready (by rw [stack_bytes]; decide)
     zen_config.2.1 zen_config.2.2
-  obtain ⟨values,status,read,run⟩ := program_of_frames copy out os bounds limits room launch rfl
+  obtain ⟨values,status,read,run⟩ := program os bounds limits room launch rfl
   exact ⟨s,u,values,status,found,ready.ready,read,run⟩
 
-#print axioms linux_of_frames
+#print axioms linux
 #print axioms installed_execution
-#print axioms program_of_frames
+#print axioms program
 
 end LeanExe.X86.StaticSum

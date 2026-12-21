@@ -16,9 +16,8 @@ theorem integerOnly : Sim.Syntax.Checked sum Sim.integerOnly := by
   apply Sim.Syntax.checked (d := 128)
   decide +kernel
 
-theorem bodies (copy : Sim.CompactInputs sum) (out : Sim.MultipleResults sum)
-    (im : Native.Image) : Sim.BodyRules sum im :=
-  Sim.BodyRules.integer integerOnly copy out
+theorem bodies (im : Native.Image) : Sim.BodyRules sum im :=
+  Sim.BodyRules.integer integerOnly
 
 #print axioms integerOnly
 #print axioms bodies

@@ -17,12 +17,9 @@ set_option maxHeartbeats 2000000
 run_cmd Verified.Wasi.Reflect.emitValidity `recursive ``source
 
 theorem direct (im : Native.Image) : Sim.BodyRules source im := by
-  apply Sim.BodyRules.direct
-  · apply Sim.Syntax.checked (d := 8)
-    decide +kernel
-  · intro f mem
-    obtain rfl := List.mem_singleton.mp (show f ∈ [fn] from mem)
-    decide +kernel
+  apply Sim.BodyRules.integer
+  apply Sim.Syntax.checked (d := 8)
+  decide +kernel
 
 #print axioms recursive.validity
 #print axioms direct

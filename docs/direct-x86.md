@@ -7,25 +7,25 @@ the emitted bytes in the [Rattle x86 model](https://github.com/anthropics/rattle
 The C compiler builds the host and links it with the generated object.
 The resulting process needs neither Lean nor a Wasm runtime.
 
-**Verification status.** Four fixed-input executables have proofs from
-Wasm decoding through output and exit in Rattle. The [checked compiler](#which-native-control-transfers-are-proved)
-proves a native execution rule for every definition it accepts. For the
-general compiler, the proofs cover instruction boundaries, relative
-targets, the ELF payload, frame checks, import dispatch and [complete
-calls on the register path](#verified-calls-on-the-register-path). [The stack proofs](#composing-straight-line-stack-code)
-compose i64 local reads and writes, constants and nine binary operations. The
-[determinant](#a-whole-function-body-on-the-stack-path) uses these rules
-from its linked entry through return, including the copies and the
-budget updates. [A two-function example](#a-value-live-across-a-native-call)
-proves the result, return and both budget failure paths of a caller
-with a live operand across an out-of-line call. The [restricted compiler](#which-call-proofs-come-with-an-object) requires
-a complete execution rule for every function it accepts. A general theorem
-for every function accepted by the ordinary compiler remains open. See [the command
-file proofs](#what-the-command-file-proofs-establish) before relying on
-a native command's behavior. The [word-sum example](#a-running-sum-built-from-verified-calls)
-shows how to compose an arbitrary number of verified calls. The
-[release loop](#marked-fields-and-heap-writes) illustrates compilation
-and execution of a loop that reads and writes the heap.
+The [ordinary compiler proof](../x86/DirectX86/Compiler.lean) starts
+with a valid decoded module and successful object generation.  It
+relates the emitted text to Talos calls, including returns, traps,
+ordered host requests, stack exhaustion, and divergence while the
+stack suffices.  It covers register and stack code, including recursion,
+compact frames, and multiple results.  For `f64.promote_f32` and
+`f32.demote_f64` the proof assumes that Talos's two opaque conversions
+agree with the [integer rounding formulas](#supported-wasm-and-verification-scope).
+`Sim.compiled_fixed` discharges those premises for modules whose
+definitions omit both instructions.
+
+The [static integer running sum](#linux-commands) has a proof from
+Rattle's Linux loader through the linked startup, guest, and C host
+instructions to the exit syscall.  The proof gives the output bytes
+and exit status under the stated input, memory, and syscall conditions.
+[The command file proofs](#what-the-command-file-proofs-establish)
+describe the separate results for the general WASI host.  Four
+[fixed-input executables](#static-executables) have proofs from Wasm
+decoding through output and exit in Rattle.
 
 The [20 December handoff](direct-x86-handoff.md) records the state
 of the branch at recovery and the gaps in the earlier claims.
@@ -281,6 +281,17 @@ write must decrease a natural-number rank.  A
 [schedule](../x86/DirectX86/Schedule.lean) can choose short counts and
 any finite number of interruptions from the preceding trace.
 
+[InputBounds](../Demos/RunningSum/Model.lean) requires line lengths
+and the decimal digit counts of the running totals to be less than
+2⁶⁴ − 3.  [InputLimits](../Demos/RunningSum/Limits.lean) bounds the
+length of each line through the first invalid one by `L` and the
+digits of each preceding total by `D`.  The [memory bound](../Demos/RunningSum/Correct.lean)
+is `4104 + 220 * (L + D) + 1010000 ≤ 65536 * 65535` bytes.
+The [stream specification](../Demos/RunningSum/StreamCorrect.lean)
+includes all valid lines before the first rejected line.  The program
+writes each running total in decimal with a newline.  The status is 28
+on rejection and zero when all lines are valid.
+
 [Each instruction cycle](../x86/DirectX86/MachineCycle.lean) uses
 Rattle's fetch, decode, and dispatch rules.  [At kernel entry](../x86/DirectX86/SystemCycle.lean),
 RCX holds the address after SYSCALL.  The proof checks the number and
@@ -293,14 +304,12 @@ as the upper bound on the sum of live guest charges.  Its two checks
 compare the per-function charges to the linked entry instructions and
 check every call against the calling function's remaining allowance.
 [The file theorem](../x86/DirectX86/StaticProgram.lean)
-`linux_of_frames` starts with the loader choices and a valid process
-ID.  It still needs two proofs for this module.  `Sim.CompactInputs`
-covers argument copies and local initialization in compact frames.
-`Sim.MultipleResults` covers writes to the caller's result vector
-for functions with two or more results.  Under those premises and the
-OS and input conditions, the theorem gives the running sum's exact
-standard output bytes and status at kernel entry for the Linux exit
-syscall.
+`StaticSum.linux` takes the loader choices, a valid process ID, and
+the OS and input hypotheses of the stream proof.  It constructs the
+loaded state and proves that each execution produces the specified
+standard output bytes and reaches kernel entry for the Linux exit
+syscall with the specified status.  The proof derives the input copies,
+local initialization, and result transfers from the emitted code.
 
 To build a single command from a Wasm file, use `x86-wasi`.
 
@@ -393,8 +402,10 @@ covers every imported entry of a successfully compiled module.  The
 caller supplies typed arguments and a resolved, responsive host.  The
 stub dispatches one request at zero stack charge.  The host must admit
 a reply, and the continuation must hold for every permitted reply.
-[The reduction to definitions](../x86/DirectX86/Defined.lean) leaves
-`DefinedCorrect` open for arbitrary emitted bodies.
+[The reduction to definitions](../x86/DirectX86/Defined.lean) isolates
+execution of defined entries in `DefinedCorrect`.  The
+[simulation proof](../x86/DirectX86/FromBodies.lean) derives it from
+the rules for the code emitted at each definition.
 
 [The source theorem](../x86/DirectX86/SourceValid.lean) proves that
 each defined entry is safe in Talos and that every conclusive
@@ -403,8 +414,7 @@ It assumes module validity, typed arguments, the initial store
 invariant, and a resolved host that accepts the initial host state.
 It covers the 61 scalar operations, memory access and growth, locals,
 globals, control, and recursive and imported calls.  At fuel exhaustion
-the proof gives a path at least as long as the fuel.  The proof of
-`DefinedCorrect` still needs the corresponding machine execution.
+the proof gives a path at least as long as the fuel.
 
 The [source trace](../x86/DirectX86/SourceTrace.lean) records each
 entry charge and whether the compiler selected a register expression.
@@ -427,8 +437,7 @@ the expression, the result store, and the return to the caller.
 [The byte range](../x86/DirectX86/RegisterSlice.lean) comes from the
 successful emitter run.  [The frame proof](../x86/DirectX86/RegisterTravel.lean)
 derives the scratch area below the frame pointer from the entry debit
-and preserves the saved registers and direction flag.  The remaining
-entry obligation covers stack functions that use the compact copy.
+and preserves the saved registers and direction flag.
 
 [The compact frame setup](../x86/DirectX86/CopySetup.lean) loads the
 input and output pointers and the word count.  [The result layout](../x86/DirectX86/CopiedWords.lean)
@@ -451,6 +460,14 @@ the remaining count gives the [complete transfer](../x86/DirectX86/StringChain.l
 for a positive count.  The proof assumes that the OS services a delayed
 page fault at a mapped address.  The retry uses the saved registers and
 the memory at the fault.
+
+[The instruction rules](../x86/DirectX86/StringSlots.lean) specialize
+the transfer to REP MOVSQ and REP STOSQ.  [The frame proof](../x86/DirectX86/StringFrame.lean)
+saves the untouched suffix of each slot array.  The
+[entry and return proofs](../x86/DirectX86/StringBodies.lean) copy
+parameters from the caller, zero the declared locals, and transfer
+multiple results back to the caller's array.  Empty ranges require no
+string instruction.
 
 [The simulation rule](../x86/DirectX86/StepSimulation.lean) composes
 individual steps for a fixed initial state.  Each step either fetches
@@ -485,13 +502,15 @@ result counts.  The [syntax proof](../x86/DirectX86/SyntaxProof.lean)
 transfers a test of all definition bodies to every reachable
 instruction, including after a branch or a nested call.
 
-[Sim.compiled_direct](../x86/DirectX86/IntegerBodies.lean) derives
-`Execution.Implements` from validity, decoding, ordinary compilation,
-and three restrictions on every definition.  The body must pass the
-syntax check excluding the floating selector and unsupported control
-forms, the frame must use the unrolled entry, and the function must
-return at most one value.  The theorem allows recursion, imports, and
-changes to globals and memory.  [Sim.linked](../x86/DirectX86/LinkedBodies.lean)
+[Sim.compiled_integer](../x86/DirectX86/IntegerBodies.lean) proves
+`Execution.Implements` for definition bodies that pass the integer
+syntax test.  [Sim.compiled_fixed](../x86/DirectX86/Compiler.lean)
+includes every floating-point operation in the profile except the
+two conversions between binary32 and binary64.  `Sim.compiler_of_casts`
+derives `Execution.CompilerCorrect` for the full profile from the two
+conversion equations.  Each proof recovers the image, descriptor,
+object bytes, and text from validity, decoding, and successful ordinary
+compilation.  [Sim.linked](../x86/DirectX86/LinkedBodies.lean)
 identifies the compiled image with the text and entries read from
 the linked file.
 
@@ -815,15 +834,10 @@ composes the inner and outer function contracts.
 
 ### Which native control transfers are proved?
 
-The ordinary compiler still needs an execution theorem covering every
-module in its input profile. The goal is to derive execution of the
-returned ELF bytes from compilation success, source execution and
-explicit machine and host assumptions. In particular, a proof of a
-whole function's behavior should not appear among the premises of its
-own compiler theorem.
-
-There are two different ways for structured source code to acquire a
-machine proof.
+The [general simulation](../x86/DirectX86/Compiler.lean) follows
+branches, calls, and returns in both code generators.  Two earlier
+proofs for structured code provide more specific conclusions about
+the register expression and the locations of control transfers.
 
 * [Structured.lower_ok](../x86/DirectX86/SymbolicRun.lean) proves that
   successful symbolic lowering preserves the result and store for every
@@ -2512,8 +2526,10 @@ three cases.
 
 For the floating-point sum and copy command, `files.compile_of_image`
 requires equality of the generated text and entry offsets.  Native stream
-and exit behavior for all three commands still requires execution proofs
-for the guest and the linked host.
+and exit behavior for the three dynamically linked commands requires a
+proof of the general WASI host.  [The static sum](#linux-commands)
+uses the same integer object with a separate host whose machine code
+is part of the file proof.
 
 ## Checks
 

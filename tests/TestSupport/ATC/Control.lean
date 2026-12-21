@@ -28,6 +28,12 @@ def holds (key : UInt64) (events : List (Entry × UInt64)) : IO Unit := do
     state := out.1
 
 def cases : IO Unit := do
+  for (radio, flags, expected) in [
+      (1, 3102, [2, 1, 1, 1, 1, 1]), (2, 3102, [1, 1, 1, 1, 1, 1]),
+      (2, 3073, [1, 2, 2, 1, 1, 1]), (2, 345, [1, 1, 1, 2, 2, 2]),
+      (2, 16384, [0, 0, 0, 0, 0, 0])] do
+    let (a, b, c, d, e, f) := criteria radio 2 flags
+    verifyWords "atcControl" "criteria" [radio, 2, flags] expected [a, b, c, d, e, f]
   let ramp : Station := ⟨1, 1⟩
   let freq ← control ramp ⟨0, 1, 2, 0⟩ ⟨1, 2⟩ 1
   let _ ← control freq ⟨3, 2, 0, 0⟩ freq 0

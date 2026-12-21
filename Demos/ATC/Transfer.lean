@@ -50,11 +50,20 @@ def Allows (s : Station) (q : Request) : Prop :=
      (q.action = 2 ∧ (s.radio = q.target ∨ has q.facts 8192)) ∨
      (q.action = 3 ∧ q.source = s.control))
 
+def grade (b : Bool) : UInt64 := if b then 1 else 2
+
+def criteria (radio target facts : UInt64) :
+    UInt64 × UInt64 × UInt64 × UInt64 × UInt64 × UInt64 :=
+  if facts < 16384 then
+    (grade (has facts 1 || has facts 2 && radio == target && has facts 4),
+     grade (has facts 8), grade (has facts 16 || has facts 32),
+     grade (!has facts 64 || has facts 128), grade (!has facts 256 || has facts 512),
+     grade (has facts 1024 && has facts 2048 || has facts 4096))
+  else (0, 0, 0, 0, 0, 0)
+
 def transferOK (radio target facts : UInt64) : Bool :=
-  (has facts 1 || has facts 2 && radio == target && has facts 4) &&
-  has facts 8 && (has facts 16 || has facts 32) &&
-  (!has facts 64 || has facts 128) && (!has facts 256 || has facts 512) &&
-  (has facts 1024 && has facts 2048 || has facts 4096)
+  let (a, b, c, d, e, f) := criteria radio target facts
+  a == 1 && b == 1 && c == 1 && d == 1 && e == 1 && f == 1
 
 def handoff (owner radio action source target facts : UInt64) : UInt64 × UInt64 × UInt64 :=
   if facts < 16384 && action < 4 then
@@ -68,17 +77,33 @@ def handoff (owner radio action source target facts : UInt64) : UInt64 × UInt64
 def reply (s : Station) (q : Request) : UInt64 × UInt64 × UInt64 :=
   handoff s.control s.radio q.action q.source q.target q.facts
 
-theorem transferOK_iff (s : Station) (q : Request) :
-    transferOK s.radio q.target q.facts = true ↔
-      q.AtTransfer s ∧ q.Separated ∧ q.Jurisdiction ∧ q.Notifications := by
-  simp only [Request.AtTransfer, Request.Separated, Request.Jurisdiction, Request.Notifications,
-    transferOK, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq]
+theorem grade_iff (b : Bool) : grade b = 1 ↔ b = true := by cases b <;> decide
+
+theorem criteria_iff (s : Station) (q : Request) (valid : q.facts < 16384) :
+    let row := criteria s.radio q.target q.facts
+    (row.1 = 1 ↔ q.AtTransfer s) ∧ (row.2.1 = 1 ↔ q.Separated) ∧
+    (row.2.2.1 = 1 ↔ q.Jurisdiction) ∧
+    (row.2.2.2.1 = 1 ↔ (has q.facts 64 → has q.facts 128)) ∧
+    (row.2.2.2.2.1 = 1 ↔ (has q.facts 256 → has q.facts 512)) ∧
+    (row.2.2.2.2.2 = 1 ↔ (¬ (has q.facts 1024 ∧ has q.facts 2048) → has q.facts 4096)) := by
+  simp only [Request.AtTransfer, Request.Separated, Request.Jurisdiction, criteria, valid,
+    ite_true, grade_iff, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq]
   simp only [← Bool.not_eq_true]
   grind only
 
+theorem transferOK_iff (s : Station) (q : Request) :
+    transferOK s.radio q.target q.facts = true ↔
+      q.facts < 16384 ∧ q.AtTransfer s ∧ q.Separated ∧ q.Jurisdiction ∧ q.Notifications := by
+  by_cases valid : q.facts < 16384
+  · obtain ⟨a, b, c, d, e, f⟩ := criteria_iff s q valid
+    simp only [transferOK, Bool.and_eq_true, beq_iff_eq, a, b, c, d, e, f, Request.Notifications]
+    grind only
+  simp [transferOK, criteria, valid]
+
 theorem reply_iff (s : Station) (q : Request) :
     (reply s q).2.2 = 1 ↔ Allows s q := by
-  simp only [reply, handoff, Allows, ← transferOK_iff, Bool.and_eq_true,
+  have fact := transferOK_iff s q
+  simp only [reply, handoff, Allows, Bool.and_eq_true,
     Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq]
   repeat' split
   all_goals grind only

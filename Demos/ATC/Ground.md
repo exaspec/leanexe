@@ -36,6 +36,8 @@ The transfer profile uses [JO 7110.65BB, 2-1-15 and 2-1-17(a)](https://www.faa.g
 | 1024, 2048, 4096 | Visibility of the runway from the tower (1024) and of the aircraft on the airport surface detection display (2048) suffice.  Otherwise the releasing controller must advise the receiving controller of the location before release (4096). |
 | 8192 | Coordination, an agreement, or a directive permits an exception to prior transfer of communications.  This affects action 2. |
 
+`criteria(radio, target, facts)` returns six independent findings for the first six rows of the table, in order.  A value of 1 means met and 2 means failed.  An invalid fact word returns six zeros.  The transfer decision also checks the source against the owner.
+
 The caller establishes the time, actor, addressee, and content of each notice.  The position keys refer to responsible controllers under the supplied assignments.  The scope excludes frequency selection, the text of instructions, the suitability of a local directive, and separation calculations.
 
 ### Hold calls

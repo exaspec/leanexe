@@ -131,6 +131,7 @@ run_cmd do
 #print axioms Demos.ATC.Routing.reported_iff
 #print axioms Demos.ATC.Routing.mayCross_iff
 #print axioms Demos.ATC.Routing.eligible_step
+#print axioms Demos.ATC.Transfer.criteria_iff
 #print axioms Demos.ATC.Transfer.reply_iff
 #print axioms Demos.ATC.Transfer.history
 #print axioms Demos.ATC.Transfer.next_iff

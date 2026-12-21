@@ -78,12 +78,18 @@ private theorem bitFlags {s : WpEnv} {r : Regs} {x : InstrState} {Q : Unit → R
   · exact k _ df
   · exact ⟨trivial, fun _ _ => k _ df⟩
 
-theorem sets64DF : SetsKeepingDF abs64 .rax (fun t => (t.get .rax).setBit 63 false) := by
+def bit63 (b : Bool) : Instr :=
+  .bitOps (.bitModify (if b then .bts else .btr) .b64 (.reg (.low .rax)) (.imm 63))
+
+theorem bit63DF (b : Bool) : SetsKeepingDF (bit63 b) .rax (fun t => (t.get .rax).setBit 63 b) := by
   rintro s a x Q k r _ rfl
   refine .bind (.done rfl ?_)
   refine .bind (.done rfl ?_)
   refine .bind (.done rfl ?_)
-  exact bitFlags fun _ df => ⟨rfl, _, rfl, k _ df⟩
+  cases b <;> exact bitFlags fun _ df => ⟨rfl, _, rfl, k _ df⟩
+
+theorem sets64DF : SetsKeepingDF abs64 .rax (fun t => (t.get .rax).setBit 63 false) :=
+  bit63DF false
 
 theorem sets32 : Sets abs32 .rax (fun t => clear32 (t.get .rax)) := sets32DF.sets
 

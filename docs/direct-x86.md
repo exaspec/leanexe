@@ -527,6 +527,15 @@ the comparison of the remainder with the midpoint.  [Doubling the
 converted value](../x86/DirectX86/SseDouble.lean) gives the bits of a
 single rounding of the original integer at either precision.
 
+[Signed saturation](../x86/DirectX86/FloatClamp.lean) uses conditional
+moves after truncating f32 to i32.  [Unsigned saturation](../x86/DirectX86/FloatToUnsigned.lean)
+handles f32 and f64.  On the interval from 2^63 inclusive to 2^64
+exclusive, [the subtraction of 2^63](../x86/DirectX86/SseOffset.lean)
+is exact.  The code truncates the difference and sets bit 63.
+[The scalar instruction proof](../x86/DirectX86/FloatRule.lean)
+covers the emitter's 31 floating-point cases.  Its two interpreter
+hypotheses apply only when execution can reach the respective width change.
+
 [The global rules](../x86/DirectX86/GlobalRule.lean) use the declaration
 and the store's distinct global identifiers to identify the same slot in
 Talos and the native table.  [A write](../x86/DirectX86/GlobalData.lean)

@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.ApproachWords
 import Demos.ATC.Pilot
 import Demos.ATC.Chronology
 import Demos.ATC.Icing
@@ -105,6 +106,16 @@ private instance : Apply (Lane.StateWords × UInt64) where
 private instance : Apply (Lane.ChoiceWords × UInt64) where
   run s
     | [] => some [s.1.id, s.1.side, s.2]
+    | _ => none
+
+private instance : Apply Approach.Out where
+  run s
+    | [] => some [s.state, s.code, s.failed, s.status]
+    | _ => none
+
+private instance [Apply α] : Apply (Approach.Key → α) where
+  run f
+    | a :: b :: c :: d :: e :: rest => Apply.run (f ⟨a,b,c,d,e⟩) rest
     | _ => none
 
 private instance [Apply α] : Apply (Shared.Slot → α) where
@@ -496,6 +507,7 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Pilot", "duties" => Apply.run Pilot.duties
   | "Pilot", "distraction" => Apply.run Pilot.distraction
   | "Pilot", "devices" => Apply.run Pilot.devices
+  | "Approach", "approach" => Apply.run Approach.approach
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

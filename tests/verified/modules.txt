@@ -278,3 +278,4 @@ Demos.ATC.RadioVerified:Demos.ATC.Radio.compiled.module:atcRadio
 Demos.ATC.IcingVerified:Demos.ATC.Icing.compiled.module:atcIcing
 Demos.ATC.ChronologyVerified:Demos.ATC.Chronology.compiled.module:atcChronology
 Demos.ATC.PilotVerified:Demos.ATC.Pilot.compiled.module:atcPilot
+Demos.ATC.ApproachVerified:Demos.ATC.Approach.compiled.module:atcApproach

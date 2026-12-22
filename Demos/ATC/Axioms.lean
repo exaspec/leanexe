@@ -1,6 +1,9 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ApproachCases
+public import Demos.ATC.ApproachWords
+public import Demos.ATC.ApproachExchange
 public import Demos.ATC.PilotProof
 public import Demos.ATC.ChronologyProof
 public import Demos.ATC.IcingProof
@@ -590,3 +593,13 @@ run_cmd do
 #print axioms Demos.ATC.Pilot.duties_exact
 #print axioms Demos.ATC.Pilot.distraction_exact
 #print axioms Demos.ATC.Pilot.devices_exact
+#print axioms Demos.ATC.Approach.failed_iff
+#print axioms Demos.ATC.Approach.propose_inert
+#print axioms Demos.ATC.Approach.evidence_persists
+#print axioms Demos.ATC.Approach.wrong_runway
+#print axioms Demos.ATC.Approach.duties_kept
+#print axioms Demos.ATC.Approach.approach_invariants
+#print axioms Demos.ATC.Approach.interleaved
+#print axioms Demos.ATC.Approach.Exchange.reply_duties
+#print axioms Demos.ATC.Approach.Exchange.unrelated
+#print axioms Demos.ATC.Approach.series

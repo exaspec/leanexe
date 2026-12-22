@@ -575,6 +575,16 @@ lake -R -K leanThreads=1 build Demos.ATC.PilotExport LeanExe.Pipeline.FileBytes 
 make file-atcPilot
 ```
 
+## Arrival and exit
+
+[ApproachSpec](ApproachSpec.lean) separates a landing clearance, threshold passage, touchdown, and runway occupancy.  A go-around withdraws landing authority.  The host must still record subsequent motion.  A threshold passage after a go-around retains a separation check as a project precaution.  The checker tests landing authority at touchdown under [14 CFR §91.129(i)](https://www.ecfr.gov/current/title-14/section-91.129) and records earlier authority at the threshold as a separate project finding.
+
+[ApproachWords](ApproachWords.lean) defines the layout of `atcApproach.approach`.  Its arguments are the five-word visit key (airport, strip, aircraft, position, operation), the previous state, the record’s five-word key, mode, act, requirements, contents, and external checks.  The reply contains a new state, result, failed tests, and visit status.  Zero starts a new visit.  Result zero rejects a malformed input, 1 and 2 assess a proposal, 3 and 4 record an observation, and 5 and 6 identify another operation or a conflicting key.  A proposal leaves the state unchanged.  An observation updates it even when a test fails.
+
+[ApproachProof](ApproachProof.lean) establishes the meaning of each duty and the persistence of failed tests.  [The execution proof](ApproachExport.lean) covers a series of calls with exact state reuse.  The host supplies the chronology, unique keys, instruction contents, clearance requirements, physical observations, and current separation, line-up, wake, and geometry findings.  A taxi record must satisfy any applicable §3-10-9(b)(1) directions.  The entry bit tests the distinct duty under §3-10-9(b)(2).  The host keeps each reply because an evidence bit records only the existence of a failure.
+
+The visit’s acknowledgment flag assumes each identified acknowledgment answers all outstanding instructions in that history.  For overlapping instructions, [ApproachExchange](ApproachExchange.lean) proves that a table indexed by instruction number returns the same word as replay of each instruction’s own calls.  The host uses the visit for movement and exit duties, and each exchange for its acknowledgment, readback, and request.  An answer to one instruction leaves the others unchanged.  A request for a missing readback belongs to the original exchange.  The caller identifies the transmissions each reply answers.  Readiness for another movement requires a separate runway check.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

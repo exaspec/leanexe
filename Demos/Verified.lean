@@ -5,6 +5,7 @@ public import Demos.ATC.StepExport
 public import Demos.ATC.SharedExport
 public import Demos.ATC.JournalExport
 public import Demos.ATC.LedgerExport
+public import Demos.ATC.CompositeScope
 public import Demos.ATC.AirspaceExport
 public import Demos.ATC.ApproachExport
 public import Demos.ATC.PilotExport

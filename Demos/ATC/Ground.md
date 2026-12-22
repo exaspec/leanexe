@@ -623,6 +623,14 @@ The first frame carries the configuration.  Each later frame carries one event. 
 
 The [file proof](JournalFile.lean) covers the comparison on the emitted module.  Only a final 3 permits replay.  The [continuation proof](JournalProof.lean) assumes the same deterministic monitor and configuration.  Equal records yield the same duties and results at every interruption and through the remaining events.  The caller establishes the origin of the reference, includes the configuration version and generation, and supplies the complete streams.
 
+## Combined findings and runway calls
+
+[CompositeSpec](CompositeSpec.lean) gives each required finding a visit, operation, rule, and evidence period.  The host names the required findings and certifies coverage separately from its statement about traffic.  The [composition proof](CompositeProof.lean) relates each monitor to its own projection of the history, gives the reply of the compiled ledger on the resulting checks, and proves that reconciliation preserves every other visit.  An empty or uncertified inventory prevents endorsement.
+
+[Scoped calls](CompositeScope.lean) use `Inventory.checked` before a proposal or reconciliation.  The theorem `scoped_calls` characterizes both replies after any earlier history.  Each required key must name the requested operation, either the subject visit or a declared member, and the current period for that visit.  An individual request supplies an empty member list.  The caller establishes the correct group, the current periods, the complete rule set, and the association of each monitor with its key.
+
+In the [worked example](CompositeCases.lean) each monitor returns a value even before it receives an event.  Two monitors for a key can therefore disagree because one still returns its initial value.  The example checks this interpretation of total monitors.  A source with optional reports needs a separate test for whether it has provided a judgment.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

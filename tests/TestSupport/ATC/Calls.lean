@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Airspace
 import Demos.ATC.ApproachWords
 import Demos.ATC.Pilot
 import Demos.ATC.Chronology
@@ -508,6 +509,27 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Pilot", "distraction" => Apply.run Pilot.distraction
   | "Pilot", "devices" => Apply.run Pilot.devices
   | "Approach", "approach" => Apply.run Approach.approach
+  | "Airspace", "inbound" => Apply.run Airspace.inbound
+  | "Airspace", "outbound" => Apply.run Airspace.outbound
+  | "Airspace", "towerContact" => Apply.run Airspace.towerContact
+  | "Airspace", "lost" => Apply.run Airspace.lost
+  | "Airspace", "instrument" => Apply.run Airspace.instrument
+  | "Airspace", "untowered" => Apply.run Airspace.untowered
+  | "Airspace", "flaps" => Apply.run Airspace.flaps
+  | "Airspace", "pattern" => Apply.run Airspace.pattern
+  | "Airspace", "airplaneEntry" => Apply.run Airspace.airplaneEntry
+  | "Airspace", "glide" => Apply.run Airspace.glide
+  | "Airspace", "slope" => Apply.run Airspace.slope
+  | "Airspace", "approach" => Apply.run Airspace.approach
+  | "Airspace", "climb" => Apply.run Airspace.climb
+  | "Airspace", "noise" => Apply.run Airspace.noise
+  | "Airspace", "deviation" => Apply.run Airspace.deviation
+  | "Airspace", "bravo" => Apply.run Airspace.bravo
+  | "Airspace", "floorRule" => Apply.run Airspace.floorRule
+  | "Airspace", "pilot" => Apply.run Airspace.pilot
+  | "Airspace", "navigation" => Apply.run Airspace.navigation
+  | "Airspace", "radio" => Apply.run Airspace.radio
+  | "Airspace", "surveillance" => Apply.run Airspace.surveillance
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

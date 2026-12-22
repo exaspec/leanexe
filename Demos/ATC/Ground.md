@@ -585,6 +585,19 @@ make file-atcPilot
 
 The visit’s acknowledgment flag assumes each identified acknowledgment answers all outstanding instructions in that history.  For overlapping instructions, [ApproachExchange](ApproachExchange.lean) proves that a table indexed by instruction number returns the same word as replay of each instruction’s own calls.  The host uses the visit for movement and exit duties, and each exchange for its acknowledgment, readback, and request.  An answer to one instruction leaves the others unchanged.  A request for a missing readback belongs to the original exchange.  The caller identifies the transmissions each reply answers.  Readiness for another movement requires a separate runway check.
 
+## Airport operating rules
+
+The caller identifies the airspace class and all applicable rules, including those incorporated by reference in [14 CFR §§91.126–131](https://www.ecfr.gov/current/title-14/part-91/subpart-B).  A towered departure requires communication with the tower and subsequent compliance with instructions.  For a satellite airport without an operating tower in Class C or D, the test uses contact with the responsible facility as soon as practicable after departure.  The four-mile check in §§91.126(d) and 91.127(c) uses altitude above ground at the boundary.  The caller supplies the weather assessment, tower contact, and actual landing clearance after a radio failure.  The IFR procedure in §91.185(c) remains an external finding.
+
+Class B clearance, equipment, and pilot qualifications have separate tests.  The host supplies compliance with the referenced Part 61 qualifications, any applicable deviations, and the obligations of §§91.215 and 91.225.  The [Appendix D, section 4](https://www.law.cornell.edu/cfr/text/14/appendix-D_to_part_91) restriction applies to civil takeoffs and landings at listed airports.  A clearance to operate in the area leaves the pilot’s runway clearance requirement to the [pilot checker](PilotSpec.lean).
+
+The [predicates](AirspaceSpec.lean) and [word proofs](AirspaceProof.lean) use the argument order in the [call proofs](AirspaceExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](AirspaceFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.AirspaceExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcAirspace
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

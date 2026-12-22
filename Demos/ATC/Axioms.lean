@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.AirspaceProof
 public import Demos.ATC.ApproachCases
 public import Demos.ATC.ApproachWords
 public import Demos.ATC.ApproachExchange
@@ -603,3 +604,24 @@ run_cmd do
 #print axioms Demos.ATC.Approach.Exchange.reply_duties
 #print axioms Demos.ATC.Approach.Exchange.unrelated
 #print axioms Demos.ATC.Approach.series
+#print axioms Demos.ATC.Airspace.inbound_exact
+#print axioms Demos.ATC.Airspace.outbound_exact
+#print axioms Demos.ATC.Airspace.towerContact_exact
+#print axioms Demos.ATC.Airspace.lost_exact
+#print axioms Demos.ATC.Airspace.instrument_exact
+#print axioms Demos.ATC.Airspace.untowered_exact
+#print axioms Demos.ATC.Airspace.flaps_exact
+#print axioms Demos.ATC.Airspace.pattern_exact
+#print axioms Demos.ATC.Airspace.airplaneEntry_exact
+#print axioms Demos.ATC.Airspace.glide_exact
+#print axioms Demos.ATC.Airspace.slope_exact
+#print axioms Demos.ATC.Airspace.approach_exact
+#print axioms Demos.ATC.Airspace.climb_exact
+#print axioms Demos.ATC.Airspace.noise_exact
+#print axioms Demos.ATC.Airspace.deviation_exact
+#print axioms Demos.ATC.Airspace.bravo_exact
+#print axioms Demos.ATC.Airspace.floorRule_exact
+#print axioms Demos.ATC.Airspace.pilot_exact
+#print axioms Demos.ATC.Airspace.navigation_exact
+#print axioms Demos.ATC.Airspace.radio_exact
+#print axioms Demos.ATC.Airspace.surveillance_exact

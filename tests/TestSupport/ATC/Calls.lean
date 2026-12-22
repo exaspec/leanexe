@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Habitat
 import Demos.ATC.MarkingWords
 import Demos.ATC.ReliefWords
 import Demos.ATC.Terminal
@@ -921,6 +922,16 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Relief", "attempt" => Apply.run Relief.attempt
   | "Marking", "observe" => Apply.run Marking.observe
   | "Marking", "conclude" => Apply.run Marking.conclude
+  | "Habitat", "force" => Apply.run Habitat.force
+  | "Habitat", "forceAt" => Apply.run Habitat.forceAt
+  | "Habitat", "seek" => Apply.run Habitat.seek
+  | "Habitat", "planLink" => Apply.run Habitat.planLink
+  | "Habitat", "claimPlan" => Apply.run Habitat.claimPlan
+  | "Habitat", "eventLink" => Apply.run Habitat.eventLink
+  | "Habitat", "claimEvent" => Apply.run Habitat.claimEvent
+  | "Habitat", "chainLink" => Apply.run Habitat.chainLink
+  | "Habitat", "claimChain" => Apply.run Habitat.claimChain
+  | "Habitat", "unite" => Apply.run Habitat.unite
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

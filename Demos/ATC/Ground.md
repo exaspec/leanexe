@@ -900,6 +900,14 @@ For one entry, the host initializes three flags to zero and fixes the operation,
 
 Each closed interval uses a common clock.  The model allows independent choices of times and either order at a tie.  An inverted interval anywhere makes the record inconsistent.  An incomplete inventory permits an earlier unreported observation.  The [cases](MarkingCases.lean) cover identity, uncertainty, and the largest word.  The host establishes observation quality, identity, independence, clock bounds, and completeness.
 
+## Links between wildlife records
+
+The [record comparisons](Habitat.lean) complete the four summaries of a [wildlife episode](WildlifeSpec.lean).  The host folds occurrences, determinations, event reviews, and lists of periodic reviews in strictly increasing key order within each group.  It retains the trigger word of each occurrence, the determination word of each plan record, and the final review state of each period sequence.  A summary of 32 rejects the input.
+
+The host searches for the assessment submission cited by a determination, compares the event records with the occurrence and the plans in force at the time, and checks each sequence of periods against the implementation time.  It also checks each record in the reverse direction to detect a reference with no corresponding row.  The [link proofs](HabitatProof.lean) establish equality with the episode summary on canonical rows and rejection on malformed rows.  The [examples](HabitatCases.lean) include a decision before submission and a review that claims a plan was in force before implementation.
+
+The [call proofs](HabitatExport.lean) cover the combined sequence of calls to both programs.  The [file proof](HabitatFile.lean) identifies the bytes of `atcHabitat.wasm`.  The caller supplies the collection of records, their identities, and the evidence for the findings in each row.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

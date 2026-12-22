@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.HabitatCases
 public import Demos.ATC.MarkingCases
 public import Demos.ATC.ShiftRelief
 public import Demos.ATC.OutageScopeCases
@@ -1152,3 +1153,28 @@ run_cmd do
 #print axioms Demos.ATC.Marking.Cases.exact
 #print axioms Demos.ATC.Marking.Cases.overlap
 #print axioms Demos.ATC.Marking.Cases.turn_only
+#print axioms Demos.ATC.Habitat.seek_fold
+#print axioms Demos.ATC.Habitat.claim_fold
+#print axioms Demos.ATC.Habitat.planLinkWord_eq
+#print axioms Demos.ATC.Habitat.eventLinkWord_eq
+#print axioms Demos.ATC.Habitat.chainLinkWord_eq
+#print axioms Demos.ATC.Habitat.host_summary
+#print axioms Demos.ATC.Habitat.host_rejects
+#print axioms Demos.ATC.Habitat.force_malformed
+#print axioms Demos.ATC.Habitat.forceAt_malformed
+#print axioms Demos.ATC.Habitat.seek_malformed
+#print axioms Demos.ATC.Habitat.planLink_malformed
+#print axioms Demos.ATC.Habitat.claimPlan_malformed
+#print axioms Demos.ATC.Habitat.eventLink_malformed
+#print axioms Demos.ATC.Habitat.claimEvent_malformed
+#print axioms Demos.ATC.Habitat.chainLink_malformed
+#print axioms Demos.ATC.Habitat.claimChain_malformed
+#print axioms Demos.ATC.Habitat.unite_malformed
+#print axioms Demos.ATC.Habitat.Cases.positive
+#print axioms Demos.ATC.Habitat.Cases.unsupported_decision
+#print axioms Demos.ATC.Habitat.Cases.decision_before_submission
+#print axioms Demos.ATC.Habitat.Cases.occurrence_without_review
+#print axioms Demos.ATC.Habitat.Cases.orphan_and_mistimed_chains
+#print axioms Demos.ATC.Habitat.Cases.claim_before_implementation
+#print axioms Demos.ATC.Habitat.Cases.wildlife_episodes
+#print axioms Demos.ATC.Habitat.Cases.separating_links

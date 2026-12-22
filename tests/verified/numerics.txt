@@ -299,3 +299,4 @@ atcOutage:Demos.ATC.OutageVerified:Demos/ATC/OutageFile.lean
 atcTerminal:Demos.ATC.TerminalVerified:Demos/ATC/TerminalFile.lean
 atcRelief:Demos.ATC.ReliefVerified:Demos/ATC/ReliefFile.lean
 atcMarking:Demos.ATC.MarkingVerified:Demos/ATC/MarkingFile.lean
+atcHabitat:Demos.ATC.HabitatVerified:Demos/ATC/HabitatFile.lean

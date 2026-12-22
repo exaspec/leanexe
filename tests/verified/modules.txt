@@ -271,3 +271,4 @@ Demos.ATC.IntensityVerified:Demos.ATC.Intensity.compiled.module:atcIntensity
 Demos.ATC.StatusLightsVerified:Demos.ATC.StatusLights.compiled.module:atcStatusLights
 Demos.ATC.ServiceVerified:Demos.ATC.Service.compiled.module:atcService
 Demos.ATC.InstructionVerified:Demos.ATC.Instruction.compiled.module:atcInstruction
+Demos.ATC.PatternVerified:Demos.ATC.Pattern.compiled.module:atcPattern

@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.PatternProof
 public import Demos.ATC.InstructionProof
 public import Demos.ATC.ServiceProof
 public import Demos.ATC.StatusLightsProof
@@ -467,3 +468,18 @@ run_cmd do
 #print axioms Demos.ATC.Instruction.power_exact
 #print axioms Demos.ATC.Instruction.wash_exact
 #print axioms Demos.ATC.Instruction.proximity_exact
+#print axioms Demos.ATC.Pattern.classify_exact
+#print axioms Demos.ATC.Pattern.phase_exact
+#print axioms Demos.ATC.Pattern.sequenceRule_exact
+#print axioms Demos.ATC.Pattern.optionUse_exact
+#print axioms Demos.ATC.Pattern.weather_exact
+#print axioms Demos.ATC.Pattern.communication_exact
+#print axioms Demos.ATC.Pattern.sameDirection_exact
+#print axioms Demos.ATC.Pattern.opposite_exact
+#print axioms Demos.ATC.Pattern.restricted_exact
+#print axioms Demos.ATC.Pattern.closedTraffic_exact
+#print axioms Demos.ATC.Pattern.overhead_exact
+#print axioms Demos.ATC.Pattern.overheadBreak_exact
+#print axioms Demos.ATC.Pattern.overheadFlight_exact
+#print axioms Demos.ATC.Pattern.practice_exact
+#print axioms Demos.ATC.Pattern.reports_exact

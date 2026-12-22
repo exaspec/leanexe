@@ -472,6 +472,25 @@ lake -R -K leanThreads=1 build Demos.ATC.InstructionExport LeanExe.Pipeline.File
 make file-atcInstruction
 ```
 
+## Traffic patterns and parallel operations
+
+The `phase` call follows one cleared operation under §3-8-2.  Operation codes 1, 2, and 3 mean touch-and-go, stop-and-go, and low approach.  Observation codes 1, 2, and 3 mean touchdown, complete stop, and threshold passage.  Code 0 stands for any other observation.  The first call uses 0 for the previous departure flag.  Each later call uses 1 exactly when its predecessor returned 1.  The [classification proof](PatternProof.lean) equates the departure phase with occurrence of the corresponding observation in a complete history.
+
+| Calls | Tests |
+|---|---|
+| `sequenceRule`, `optionUse` | Spacing adjustments and hold readbacks, and approval of the option at an operating tower |
+| `weather`, `communication`, `sameDirection`, `opposite` | Parallel operations under §§3-8-3 and 3-8-4.  Distances in feet between runway centerlines, or nearest edges if a strip is involved.  The host checks wake separation. |
+| `restricted`, `closedTraffic` | Low approach restrictions in feet above the airport and the response to a request for successive operations |
+| `overhead`, `overheadBreak`, `overheadFlight` | Initial and break reports, conflict avoidance, and the initial point at a functioning tower |
+| `practice`, `reports` | Military practice procedures, agreement terms, prior altitude information, and reports for overhead or straight-in maneuvers |
+
+The [predicates](PatternSpec.lean) and [word proofs](PatternProof.lean) use the argument order in the [call proofs](PatternExport.lean).  Each Boolean input uses 0 or 1.  All calls return 0 for malformed input.  The phase result is 1 for departing and 2 for arriving.  Other calls return 1 for a met condition and 2 for a failed condition.  The [file proof](PatternFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.PatternExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcPattern
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

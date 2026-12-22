@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Pattern
 import Demos.ATC.Instruction
 import Demos.ATC.Service
 import Demos.ATC.StatusLights
@@ -377,6 +378,20 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Instruction", "power" => Apply.run Instruction.power
   | "Instruction", "wash" => Apply.run Instruction.wash
   | "Instruction", "proximity" => Apply.run Instruction.proximity
+  | "Pattern", "phase" => Apply.run Pattern.phase
+  | "Pattern", "sequenceRule" => Apply.run Pattern.sequenceRule
+  | "Pattern", "optionUse" => Apply.run Pattern.optionUse
+  | "Pattern", "weather" => Apply.run Pattern.weather
+  | "Pattern", "communication" => Apply.run Pattern.communication
+  | "Pattern", "sameDirection" => Apply.run Pattern.sameDirection
+  | "Pattern", "opposite" => Apply.run Pattern.opposite
+  | "Pattern", "restricted" => Apply.run Pattern.restricted
+  | "Pattern", "closedTraffic" => Apply.run Pattern.closedTraffic
+  | "Pattern", "overhead" => Apply.run Pattern.overhead
+  | "Pattern", "overheadBreak" => Apply.run Pattern.overheadBreak
+  | "Pattern", "overheadFlight" => Apply.run Pattern.overheadFlight
+  | "Pattern", "practice" => Apply.run Pattern.practice
+  | "Pattern", "reports" => Apply.run Pattern.reports
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

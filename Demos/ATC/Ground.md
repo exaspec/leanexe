@@ -1018,6 +1018,14 @@ The [proof of equivalence](ReopeningInput.lean) limits the search to at most 48 
 
 The [program calls](ReopeningInputCalls.lean) allow the caller to choose identifiers for each alternative.  The [combination proof](ReopeningInputCombine.lean) checks the compiled `atcFindings.combine` calls for each group of alternatives.  The caller takes the conjunction of the seven category results and passes the findings to `atcReopening.step`.  The [test cases](ReopeningInputCases.lean) distinguish an unknown that leaves the decision unchanged from missing evidence that prevents reopening.
 
+## Distance intervals for simultaneous movements and sea lanes
+
+The [interval model](BoundedReadings.lean) allows any rational distance between two inclusive whole-foot bounds.  The caller supplies a Boolean observation or leaves it unknown.  An unknown admits both values at every distance.  For each fixed value, the test must agree with the predicate at whole feet, and increasing the distance must preserve a positive result.  Under those hypotheses, testing the distinct endpoints gives the same finding as considering all fitting pairs of distance and observation.
+
+With reversed bounds there are no pairs and the finding is inconsistent.  Otherwise the finding is met if every pair passes, failed if every pair fails, and unknown if both results occur.  The [examples](BoundedReadingsCases.lean) include an exact distance and an interval with an endpoint at the minimum.
+
+The [applications](SpecialBounds.lean) cover conflict evidence for simultaneous pad movements and landmark evidence for a preceding departure or arrival on a sea lane.  The [proofs of the calls](SpecialBoundsCalls.lean) use the compiled `atcSpecial` exports and `atcFindings.combine` starting at code 5.  They assume valid aircraft categories for the sea lane tests.  The host supplies the other facts, establishes applicability, and identifies the distances and observations to which the tests apply.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

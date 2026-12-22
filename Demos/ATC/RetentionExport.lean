@@ -6,7 +6,7 @@ public import Verified.Call
 
 @[expose] public section
 
-/-! The export `retention` of `atcRetention.wasm`, function 16: ten argument words in the order of
+/-! The export `retention` of `atcRetention.wasm`, function 17: ten argument words in the order of
 `Demos/ATC/Retention.lean` and two result words, the findings word and the disposition word.  The
 call keeps the store and holds no state between calls.
 
@@ -29,10 +29,10 @@ def arguments (k f h c p pc s sc q v : UInt64) : List Value :=
 /-- The two result words in host order: findings and disposition. -/
 def results (out : UInt64 × UInt64) : List Value := [out.1, out.2].map Value.i64
 
-/-- Every run of function 16 on the arguments returns `out` and keeps the store. -/
+/-- Every run of function 17 on the arguments returns `out` and keeps the store. -/
 def Returned (mod : Wasm.Module) (env : HostEnv Unit) (store : Store Unit)
     (k f h c p pc s sc q v : UInt64) (out : UInt64 × UInt64) : Prop :=
-  Runs false env mod 16 store (arguments k f h c p pc s sc q v).reverse fun final vs =>
+  Runs false env mod 17 store (arguments k f h c p pc s sc q v).reverse fun final vs =>
     final = store ∧ vs = (results out).reverse
 
 theorem call (env : HostEnv Unit) (store : Store Unit) (k f h c p pc s sc q v : UInt64) :
@@ -128,13 +128,13 @@ theorem nonvacuous_runs (env : HostEnv Unit) (store : Store Unit) :
     by decide +kernel, by decide +kernel⟩
 
 def inventory : List (UInt8 × String × Nat) :=
-  [(0, "alloc", 0), (0, "release", 1), (0, "retention", 16),
+  [(0, "alloc", 0), (0, "release", 1), (0, "retention", 17),
     (3, "allocCount", 2), (3, "freeCount", 3), (2, "memory", 0)]
 
 def Interface (mod : Wasm.Module) : Prop :=
   Wasm.Encoding.Spec.Validity.Module mod ∧ Wasm.Encoding.Spec.exports mod = inventory ∧
-    mod.findExport "retention" = some 16 ∧ mod.imports = [] ∧
-    (Wasm.Encoding.Spec.Validity.functionTypes mod)[16]? =
+    mod.findExport "retention" = some 17 ∧ mod.imports = [] ∧
+    (Wasm.Encoding.Spec.Validity.functionTypes mod)[17]? =
       some ⟨List.replicate 10 .i64, List.replicate 2 .i64⟩ ∧
     Wasm.Encoding.Spec.dataSegments mod = [] ∧ mod.startFunc = none ∧
     Verified.Ready mod [] (Verified.initialHeap []) mod.initialStore ∧

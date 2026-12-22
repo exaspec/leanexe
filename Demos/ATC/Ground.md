@@ -681,7 +681,7 @@ make file-atcFacilities
 
 ## Record retention and requests
 
-The [record terms](RetentionSpec.lean) cover the ten classes in 14 CFR 139.301(b), the separate access and incident rules of 139.329(f), and requests under 139.301(a).  Access can continue after the general training term has ended.  A pedestrian alone can trigger the specific incident rule.  Safety risk documentation can require both the analysis and mitigation periods.
+The [record terms](RetentionSpec.lean) cover the ten classes in 14 CFR 139.301(b), the separate access and incident rules of 139.329(f), and requests under 139.301(a).  Access can continue after the general training term has ended.  A pedestrian alone can trigger the specific incident rule.  For a covered record the event date limits the specific term, while the content check depends on the parties.  Safety risk documentation can require both the analysis and mitigation periods.
 
 The `retention` export of `atcRetention` accepts a class, fact bits, maintenance and content evidence, two pairs of clock status and count, a request, and an inventory.  [Row encoding](Retention.lean) defines the tags.  Invalid inputs return two zero words.  For each canonical row, [the program proof](RetentionProof.lean) gives the exact findings and a nonzero disposition.  [Field extraction](RetentionFields.lean) recovers the six findings from successive groups of three bits and the five disposition flags from individual bits.
 

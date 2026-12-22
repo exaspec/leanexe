@@ -701,6 +701,7 @@ run_cmd do
 #print axioms Demos.ATC.Retention.request_independent
 #print axioms Demos.ATC.Retention.overlaps
 #print axioms Demos.ATC.Retention.pedestrian_only
+#print axioms Demos.ATC.Retention.incident_date
 #print axioms Demos.ATC.Retention.risk_elapsed_iff
 #print axioms Demos.ATC.Retention.read_finding
 #print axioms Demos.ATC.Retention.read_disposition

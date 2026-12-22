@@ -31,9 +31,10 @@ Section 139.329(f)(1) independently requires a record of the description and dat
 training of each individual with access to movement and safety areas trained after June 9, 2004,
 retained throughout the individual's access and for 24 consecutive months after the access ends.
 Its clock is the access clock, separate from the class 6 clock.  Section 139.329(f)(2) requires a
-record of the description and date of each accident or incident in those areas after June 9,
-2004 involving an air carrier aircraft, a ground vehicle, or a pedestrian, retained for 12
-consecutive calendar months from the date of the event.  A pedestrian alone brings an event under
+record of the description and date of each accident or incident in those areas involving an air
+carrier aircraft, a ground vehicle, or a pedestrian.  The 12 consecutive calendar months from
+the event apply to an accident or incident after June 9, 2004.  For a covered record of an
+earlier event the model checks the contents and infers no retroactive duty to create it.  A pedestrian alone brings an event under
 139.329(f)(2) and not under class 7.  When a general and a specific provision both apply, both
 findings appear.  Section 139.301(a) requires the certificate holder to furnish required records
 upon a request of the Administrator, in the manner the Administrator authorizes.  The model sets no
@@ -204,7 +205,7 @@ def Applies (r : Row) : Rule → Prop
   | .general => r.kind = .incident → r.facts.aircraft = true ∨ r.facts.vehicle = true
   | .trainingContent => r.kind = .access ∧ r.facts.recent = true
   | .trainingTerm => r.kind = .access ∧ r.facts.recent = true
-  | .incidentContent => r.kind = .incident ∧ r.facts.recent = true ∧
+  | .incidentContent => r.kind = .incident ∧
       (r.facts.aircraft = true ∨ r.facts.vehicle = true ∨ r.facts.pedestrian = true)
   | .incidentTerm => r.kind = .incident ∧ r.facts.recent = true ∧
       (r.facts.aircraft = true ∨ r.facts.vehicle = true ∨ r.facts.pedestrian = true)

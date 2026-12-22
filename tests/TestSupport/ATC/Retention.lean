@@ -159,9 +159,9 @@ def scenarios : IO Unit := do
     checkRow (plain k (.elapsed (k.months - 1).toUInt64)) (some (2, 1))
     checkRow (plain k (.elapsed k.months.toUInt64)) (some (3, 16))
   checkRow { plain .incident (.elapsed 11) with facts := { bare with aircraft := true } }
-    (some (2, 1))
+    (some (2562, 1))
   checkRow { plain .incident (.elapsed 12) with facts := { bare with aircraft := true } }
-    (some (3, 16))
+    (some (2563, 16))
   let mit : Facts := { bare with mitigations := true }
   checkRow { plain .risk (.elapsed 36) with facts := mit, secondary := .elapsed 11 } (some (2, 1))
   checkRow { plain .risk (.elapsed 36) with facts := mit, secondary := .elapsed 12 } (some (3, 16))
@@ -185,10 +185,12 @@ def scenarios : IO Unit := do
   checkRow { ped with secondary := .elapsed 11 } (some (8704, 1))
   checkRow { ped with secondary := .elapsed 12 } (some (12800, 16))
   checkRow { plain .incident .unknown with facts := { bare with pedestrian := true } }
-    (some (0, 16))
+    (some (2560, 16))
+  checkRow { plain .incident .unknown with
+    facts := { bare with pedestrian := true }, content := .no } (some (2048, 16))
   checkRow { plain .incident .unknown with facts := { bare with recent := true } } (some (0, 16))
   checkRow { plain .incident (.elapsed 11) with facts := { bare with vehicle := true } }
-    (some (2, 1))
+    (some (2562, 1))
   checkRow { plain .incident (.elapsed 12) with
     facts := { bare with vehicle := true, recent := true }, content := .yes,
     secondary := .elapsed 12 } (some (12803, 16))
@@ -210,7 +212,7 @@ def scenarios : IO Unit := do
   checkRow (plain .condition (.elapsed 0x100000003)) (some (3, 16))
   checkRow { plain .incident .unknown with
     facts := { bare with pedestrian := true }, held := .no, request := .outstanding }
-    (some (65536, 16))
+    (some (68096, 16))
 
 /-- The clock values that the sweep gives a clock with the term `t`. -/
 def clockValues (t : Nat) : List Clock :=

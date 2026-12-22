@@ -99,10 +99,17 @@ theorem training_iff (r : Row) :
   rw [n]
   cases r.kind <;> simp [Kind.code]
 
+theorem reported_iff (r : Row) :
+    reported r.kind.code r.facts.bits = true ↔ Applies r .incidentContent := by
+  obtain ⟨-, -, p, -⟩ := bits_and r.facts
+  unfold reported Applies
+  rw [p]
+  cases r.kind <;> simp [Kind.code, Bool.or_assoc]
+
 theorem incident_iff (r : Row) :
     incident r.kind.code r.facts.bits = true ↔ Applies r .incidentTerm := by
   obtain ⟨-, n, p, -⟩ := bits_and r.facts
-  unfold incident Applies
+  unfold incident reported Applies
   rw [n, p]
   cases r.kind <;> simp [Kind.code, Bool.or_assoc]
 
@@ -182,16 +189,16 @@ theorem trainingTerm_eq (r : Row) :
     rfl
 
 theorem incidentContent_eq (r : Row) :
-    (if incident r.kind.code r.facts.bits then contains r.content.code else 0) =
+    (if reported r.kind.code r.facts.bits then contains r.content.code else 0) =
       (finding r .incidentContent).code := by
   unfold finding
   by_cases a : Applies r .incidentContent
-  · rw [(incident_iff r).mpr a, ite_eq_left a, contains_code]
+  · rw [(reported_iff r).mpr a, ite_eq_left a, contains_code]
     rfl
-  · have t : incident r.kind.code r.facts.bits = false := by
-      cases e : incident r.kind.code r.facts.bits
+  · have t : reported r.kind.code r.facts.bits = false := by
+      cases e : reported r.kind.code r.facts.bits
       · rfl
-      · exact absurd ((incident_iff r).mp e) a
+      · exact absurd ((reported_iff r).mp e) a
     rw [t, ite_eq_right a]
     rfl
 
@@ -422,12 +429,12 @@ theorem wellFormed_row (r : Row) (h : r.Canonical) :
     (allowed_iff _ _).mpr ⟨h.parties, h.recent, h.mitigations⟩
   have he : decide (r.held.code ≤ 3) = true := by cases r.held <;> rfl
   have ce : decide (r.content.code ≤ 3) = true := by cases r.content <;> rfl
-  have cc : (training r.kind.code r.facts.bits || incident r.kind.code r.facts.bits ||
+  have cc : (training r.kind.code r.facts.bits || reported r.kind.code r.facts.bits ||
       r.content.code == 0) = true := by
     by_cases t : Applies r .trainingTerm
     · simp [(training_iff r).mpr t]
-    · by_cases i : Applies r .incidentTerm
-      · simp [(incident_iff r).mpr i]
+    · by_cases i : Applies r .incidentContent
+      · simp [(reported_iff r).mpr i]
       · rw [h.content t i]
         simp [Evidence.code]
   have p1 : decide (r.primary.status ≤ 3) = true := by cases r.primary <;> rfl
@@ -553,9 +560,10 @@ theorem wellFormed_words {k f h c p pc s sc q v : UInt64}
   have rf : r.facts.bits = f := ef
   have gi := general_iff r
   have ti := training_iff r
+  have ri := reported_iff r
   have ii := incident_iff r
   have mi := mitigated_iff r
-  rw [rk, rf] at gi ti ii mi
+  rw [rk, rf] at gi ti ri ii mi
   rw [← rk, ← rf] at f2
   have facts := (allowed_iff r.kind r.facts).mp f2
   refine ⟨⟨facts.1, facts.2.1, facts.2.2, fun nt ni => ?_, fun ng => ?_, fun nt ni nm => ?_⟩, ?_⟩
@@ -563,10 +571,10 @@ theorem wellFormed_words {k f h c p pc s sc q v : UInt64}
       cases e : training k f
       · rfl
       · exact absurd (ti.mp e) nt
-    have i : incident k f = false := by
-      cases e : incident k f
+    have i : reported k f = false := by
+      cases e : reported k f
       · rfl
-      · exact absurd (ii.mp e) ni
+      · exact absurd (ri.mp e) ni
     rw [t, i] at cc
     simp only [Bool.false_or, beq_iff_eq] at cc
     show evidenceOf c = .unknown
@@ -883,12 +891,20 @@ theorem overlaps (r : Row) :
   · refine ⟨fun _ => p, ⟨k, n, by rcases p with p | p <;> simp [p]⟩, ?_, rfl⟩
     simp [clocks, k, Kind.months]
 
+theorem incident_date (r : Row) (k : r.kind = .incident)
+    (p : r.facts.aircraft = true ∨ r.facts.vehicle = true ∨ r.facts.pedestrian = true) :
+    finding r .incidentContent = r.content.contains ∧
+    (Applies r .incidentTerm ↔ r.facts.recent = true) := by
+  have applies : Applies r .incidentContent := ⟨k, p⟩
+  exact ⟨by rw [(content_finding r).2, ite_eq_left applies],
+    fun t => t.2.1, fun n => ⟨k, n, p⟩⟩
+
 /-- An accident or incident with a pedestrian alone is outside class 7 and, after June 9, 2004,
 under 139.329(f)(2). -/
 theorem pedestrian_only (r : Row) (k : r.kind = .incident) (a : r.facts.aircraft = false)
     (v : r.facts.vehicle = false) (p : r.facts.pedestrian = true) (n : r.facts.recent = true) :
     ¬ Applies r .general ∧ Applies r .incidentContent ∧ Applies r .incidentTerm := by
-  refine ⟨fun g => ?_, ⟨k, n, .inr (.inr p)⟩, ⟨k, n, .inr (.inr p)⟩⟩
+  refine ⟨fun g => ?_, ⟨k, .inr (.inr p)⟩, ⟨k, n, .inr (.inr p)⟩⟩
   rcases g k with g | g
   · rw [a] at g
     exact absurd g (by decide)

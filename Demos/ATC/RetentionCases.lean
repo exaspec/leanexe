@@ -35,12 +35,12 @@ theorem class_boundaries :
         .pending ∧ finding (plain k (.elapsed k.months.toUInt64)) .general = .elapsed)) := by
   decide +kernel
 
-/-- An accident or incident with an air carrier aircraft before June 9, 2004 falls under class 7
-alone: pending at 11, elapsed at 12. -/
+/-- An accident or incident with an air carrier aircraft before June 9, 2004 has a class 7 term
+and a separate description and date check. -/
 theorem class7_boundary :
     let at11 : Row := { plain .incident (.elapsed 11) with facts := { bare with aircraft := true } }
     let at12 : Row := { plain .incident (.elapsed 12) with facts := { bare with aircraft := true } }
-    at11.call = (2, 1) ∧ at12.call = (3, 16) ∧ finding at11 .general = .pending ∧
+    at11.call = (2562, 1) ∧ at12.call = (2563, 16) ∧ finding at11 .general = .pending ∧
       finding at12 .general = .elapsed ∧ ¬ Applies at11 .incidentTerm := by
   decide +kernel
 
@@ -99,8 +99,8 @@ theorem access_before :
   decide +kernel
 
 /-- An incident with a pedestrian alone after June 9, 2004: class 7 does not apply, and
-139.329(f)(2) is pending at 11 and elapsed at 12, with its content met.  Before that date no rule
-applies, and the disposition is 16. -/
+139.329(f)(2) is pending at 11 and elapsed at 12, with its content met.  For a record of an earlier
+event the description and date check remains. -/
 theorem pedestrian :
     let base : Row := { plain .incident .unknown with
       facts := { bare with pedestrian := true, recent := true }, content := .yes }
@@ -109,7 +109,8 @@ theorem pedestrian :
     let old : Row := { plain .incident .unknown with facts := { bare with pedestrian := true } }
     at11.call = (512 * 1 + 4096 * 2, 1) ∧ at12.call = (512 * 1 + 4096 * 3, 16) ∧
       finding at11 .general = .notApplicable ∧ finding at11 .incidentTerm = .pending ∧
-      old.call = (0, 16) ∧ TermsEnded old := by
+      old.call = (2560, 16) ∧ finding old .incidentContent = .unknown ∧
+      ¬ Applies old .incidentTerm ∧ TermsEnded old := by
   decide +kernel
 
 /-- Class 7 and 139.329(f)(2) on the same incident with an air carrier aircraft, with the two
@@ -138,8 +139,8 @@ theorem furnish :
   decide +kernel
 
 /-- An accident or incident after June 9, 2004 with none of the listed parties falls under no
-rule.  One with a ground vehicle alone falls under class 7 before that date and under both class 7
-and 139.329(f)(2) after it. -/
+rule.  For a ground vehicle the class 7 term applies at both dates and the term of
+139.329(f)(2) only at the later date. -/
 theorem parties :
     let none : Row := { plain .incident .unknown with facts := { bare with recent := true } }
     let vehicleBefore : Row := { plain .incident (.elapsed 11) with
@@ -148,7 +149,7 @@ theorem parties :
       facts := { bare with vehicle := true, recent := true }, content := .yes,
       secondary := .elapsed 12 }
     none.call = (0, 16) ∧ ¬ Applies none .general ∧ ¬ Applies none .incidentTerm ∧
-      vehicleBefore.call = (2, 1) ∧ ¬ Applies vehicleBefore .incidentTerm ∧
+      vehicleBefore.call = (2562, 1) ∧ ¬ Applies vehicleBefore .incidentTerm ∧
       vehicleAfter.call = (3 + 512 * 1 + 4096 * 3, 16) := by
   decide +kernel
 

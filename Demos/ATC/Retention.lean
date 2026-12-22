@@ -93,8 +93,9 @@ def general (kind facts : UInt64) : Bool := kind != 7 || facts &&& 3 != 0
 /-- 139.329(f)(1) applies. -/
 def training (kind facts : UInt64) : Bool := kind == 6 && facts &&& 8 != 0
 
-/-- 139.329(f)(2) applies. -/
-def incident (kind facts : UInt64) : Bool := kind == 7 && facts &&& 8 != 0 && facts &&& 7 != 0
+def reported (kind facts : UInt64) : Bool := kind == 7 && facts &&& 7 != 0
+
+def incident (kind facts : UInt64) : Bool := facts &&& 8 != 0 && reported kind facts
 
 /-- The class 9 rule reads the mitigation clock. -/
 def mitigated (kind facts : UInt64) : Bool := kind == 9 && facts &&& 16 != 0
@@ -107,7 +108,7 @@ def allowed (kind : UInt64) : UInt64 :=
 def wellFormed (kind facts held content primary primaryCount secondary secondaryCount request
     inventory : UInt64) : Bool :=
   1 ≤ kind && kind ≤ 10 && facts ≤ 31 && facts &&& allowed kind == facts && held ≤ 3 &&
-    content ≤ 3 && (training kind facts || incident kind facts || content == 0) &&
+    content ≤ 3 && (training kind facts || reported kind facts || content == 0) &&
     primary ≤ 3 && (primary == 2 || primaryCount == 0) &&
     (general kind facts || (primary == 0 && primaryCount == 0)) &&
     secondary ≤ 3 && (secondary == 2 || secondaryCount == 0) &&
@@ -144,7 +145,7 @@ def retention (kind facts held content primary primaryCount secondary secondaryC
     let gf := classFinding kind facts held primary primaryCount secondary secondaryCount
     let tc := if t then contains content else 0
     let tt := if t then term ta held else 0
-    let ic := if i then contains content else 0
+    let ic := if reported kind facts then contains content else 0
     let it := if i then term ia held else 0
     (gf + 8 * tc + 64 * tt + 512 * ic + 4096 * it + 32768 * asked request,
       disposition (g && (ga == 1 || gb == 1) || t && ta == 1 || i && ia == 1 || inventory == 2)

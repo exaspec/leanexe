@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.VehicleStopWords
 import Demos.ATC.ApronWords
 import Demos.ATC.Fleet
 import Demos.ATC.Retention
@@ -724,6 +725,7 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Apron", "proposal" => Apply.run Apron.proposal
   | "Apron", "updateCell" => Apply.run Apron.updateCell
   | "Apron", "updateStatus" => Apply.run Apron.updateStatus
+  | "VehicleStop", "observe" => Apply.run VehicleStop.Words.observe
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

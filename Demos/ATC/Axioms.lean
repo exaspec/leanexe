@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.VehicleStopRefine
 public import Demos.ATC.ApronWords
 public import Demos.ATC.FleetProof
 public import Demos.ATC.RetentionCases
@@ -741,3 +742,13 @@ run_cmd do
 #print axioms Demos.ATC.Apron.aircraft_safety
 #print axioms Demos.ATC.Apron.ground_regulated
 #print axioms Demos.ATC.Apron.airfield_check
+#print axioms Demos.ATC.VehicleStop.entry_after_stop
+#print axioms Demos.ATC.VehicleStop.conflict_iff
+#print axioms Demos.ATC.VehicleStop.permitted_history
+#print axioms Demos.ATC.VehicleStop.breach_history
+#print axioms Demos.ATC.VehicleStop.entry_history
+#print axioms Demos.ATC.VehicleStop.unclear_lift
+#print axioms Demos.ATC.VehicleStop.findings_other
+#print axioms Demos.ATC.VehicleStop.Words.possible_spec
+#print axioms Demos.ATC.VehicleStop.Words.observe_input
+#print axioms Demos.ATC.VehicleStop.Words.run_possible

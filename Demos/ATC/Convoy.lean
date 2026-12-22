@@ -87,10 +87,11 @@ completion as a separate history or withholds endorsement.  Every order that a c
 is strict.  On an observed exact tie the host places first the event that the criterion requires
 to come later: an entry before a simultaneous instruction, a crossing instruction before the
 simultaneous record of the previous crossing, and a report before a simultaneous clear
-observation, so a tie never satisfies a criterion.  Evidence that two events fall in the same
-reported second does not by itself establish a tie, and the host evaluates each order that it
-cannot resolve as a separate possible history.  When separate histories, or the two bindings of an
-unknown route, give different results for a finding, the host reports the finding as unknown, as
+observation.  These orders deny the required precedence and can establish a premature
+instruction or a conflict.  A shared reported second can leave the order unresolved.
+The host evaluates each unresolved order as a separate possible history.  When separate histories,
+or the two bindings of an unknown route, give different results for a finding, the host reports
+the finding as unknown, as
 `Findings.combine` does in the project's earlier work, and endorses nothing.
 
 The caller assumptions of the issued-movement model apply to its facts: a clear observation shows

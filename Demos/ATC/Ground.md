@@ -723,6 +723,32 @@ updating only the keys selected by `touches` and `Fact.observes`.  The
 [trip example](ApronCases.lean) covers gate departure, pushback, entry, return,
 and tow.  Its choices of local authority apply to the example.
 
+## Vehicle entries after a stop
+
+[VehicleStop](VehicleStop.lean) adds a project restriction to [Convoy](Convoy.lean).
+An addressed stop bars entry for that visit until the controller gives a fresh
+movement instruction for the participant, visit, and physical runway.  A crossing
+instruction qualifies only when the preceding crossing requirement holds.
+An instruction lifting the stop leaves the other entry requirements and
+outstanding protections in force.  The [history proof](VehicleStopProof.lean)
+preserves a recorded violation even after a new instruction.
+
+[VehicleStopWords](VehicleStopWords.lean) defines `observe`.  Each visit starts
+with state 1.  Arguments in order are the participant, visit, airport, strip,
+previous-runway flag, previous state, tag, addressed participant and visit, and
+the named airport and strip.  Tags 1 through 27 follow the convoy interface.
+Tag 28 reports a fresh direction other than a crossing instruction.  The result
+gives the next state, the restriction on a new entry, and the finding for
+recorded entries.  The two findings use 1 for met, 2 for failed, 3 for unknown,
+and 0 for a malformed call.
+
+The [call proof](VehicleStopExport.lean) covers the state reached by applying
+every observation to each visit in order.  A missing event name uses 0.  An
+ambiguous attribution can produce more than one possible state.  For the
+combined criterion, the host evaluates both monitors on the same order and
+binding for each alternative.  A difference between alternatives leaves the
+finding unknown.  An incomplete roster or record precludes endorsement.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

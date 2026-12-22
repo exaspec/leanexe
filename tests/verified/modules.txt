@@ -288,3 +288,4 @@ Demos.ATC.FacilitiesVerified:Demos.ATC.Facilities.compiled.module:atcFacilities
 Demos.ATC.RetentionVerified:Demos.ATC.Retention.compiled.module:atcRetention
 Demos.ATC.FleetVerified:Demos.ATC.Fleet.compiled.module:atcFleet
 Demos.ATC.ApronVerified:Demos.ATC.Apron.compiled.module:atcApron
+Demos.ATC.VehicleStopVerified:Demos.ATC.VehicleStop.Words.compiled.module:atcVehicleStop

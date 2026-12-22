@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.TerminalCases
 public import Demos.ATC.OutageProof
 public import Demos.ATC.OutageCases
 public import Demos.ATC.ShiftCases
@@ -1064,3 +1065,17 @@ run_cmd do
 #print axioms Demos.ATC.Outage.Cases.every_change
 #print axioms Demos.ATC.Outage.Cases.proposal_unknown
 #print axioms Demos.ATC.Outage.Cases.restoration_not_authority
+#print axioms Demos.ATC.Terminal.commonOk_iff
+#print axioms Demos.ATC.Terminal.visual_met
+#print axioms Demos.ATC.Terminal.failed_not_hidden
+#print axioms Demos.ATC.Terminal.joint_pilot
+#print axioms Demos.ATC.Terminal.joint_tower
+#print axioms Demos.ATC.Terminal.radar_joint_pilot
+#print axioms Demos.ATC.Terminal.radar_joint_tower
+#print axioms Demos.ATC.Terminal.run_paths
+#print axioms Demos.ATC.Terminal.Cases.joint_refusals
+#print axioms Demos.ATC.Terminal.Cases.merge500
+#print axioms Demos.ATC.Terminal.Cases.advisory1000
+#print axioms Demos.ATC.Terminal.Cases.multiple2500
+#print axioms Demos.ATC.Terminal.Cases.radar1500
+#print axioms Demos.ATC.Terminal.Cases.exchanges

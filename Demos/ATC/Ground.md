@@ -868,6 +868,14 @@ The [word program](OutageWords.lean) takes the change key, the previous time and
 
 The [joint proof](OutageExport.lean) uses the coverage answer from [Rescue](Rescue.lean) and the current capability of every change.  The [file proof](OutageFile.lean) relates the joint calls with the compiled Rescue module to the bytes of `atcOutage.wasm`.  The host establishes the completeness of the change list, attributes each carrier operation to each applicable record, and supplies evidence of restoration for each affected change.  A favorable capability finding supplies no runway authority.
 
+## Terminal separation
+
+The [terminal criteria](TerminalSpec.lean) cover selected provisions for civil operations under JO 7110.65BB Change 3 and Notices 7110.801 through 805.  The [program](Terminal.lean) uses unsigned flight levels, feet, and thousandths of a nautical mile.  The caller supplies measurements and identifies the applicable rules and method.  The advisory, parallel approach, overtaking, target resolution, and wake checks report distinct findings.  A parallel runway distance of 2,500 feet or more leaves the additional clearance criteria outside this model.
+
+The host assigns a separate chronological exchange to the pilot maintaining visual separation in each encounter.  It starts `exchange` at zero and checks the returned mask before retaining the next state or using a path.  It rejects a malformed record.  The [path proof](TerminalMeaning.lean) characterizes the two ordered exchanges on the selected history.  The host passes the common findings and the selected method’s findings to `joint` and supplies its verdict to `radar` for the visual method.
+
+The [call proofs](TerminalExport.lean) and [file proof](TerminalFile.lean) relate the results to `atcTerminal.wasm`.  The program accepts a word for each numerical argument.  Handling a missing measurement, checking the source of a findings word, and determining whether the exchange record is complete belong to the host.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

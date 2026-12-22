@@ -2,6 +2,7 @@
   "id": "kernel-evaluation-costs",
   "goals": [
     "(kernel) deterministic timeout",
+    "lean4lean times out on a generated denote_eq or rfl proof that unfolds a chain of definitions",
     "(kernel) deep recursion detected",
     "lean4lean reports deep recursion in a Decidable proof for x + M < y with a large literal M",
     "a declaration that passes with set_option debug.skipKernelTC true and fails without it",
@@ -28,6 +29,7 @@
     "Library.Numerics.Float64.Bessel.BesselYnTheorem"
   ],
   "declarations": [
+    "Eq.trans",
     "Nat.decLt",
     "Bool.Reflects",
     "Verified.Reflect.reflect",

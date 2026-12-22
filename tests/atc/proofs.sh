@@ -3,8 +3,13 @@ set -euo pipefail
 export LEAN_ABORT_ON_PANIC=1
 
 here=$(cd -- "$(dirname -- "$0")" && pwd)
+programs=("$@")
+if [[ $# == 1 && $1 == --all-files ]]; then
+  list=$(awk -F: '$1 ~ /^Demos[.]ATC[.]/ {print $3}' tests/verified/modules.txt)
+  mapfile -t programs <<<"$list"
+fi
 sources=()
-for name; do
+for name in "${programs[@]}"; do
   source=$(awk -F: -v name="$name" '$1 == name {print $3}' tests/verified/numerics.txt)
   if [[ ! $source =~ ^Demos/ATC/[a-zA-Z0-9]*File\.lean$ ]]; then
     echo "Expected one registered ATC program for $name" >&2
@@ -40,4 +45,4 @@ printf 'Exporting %s theorems to %s\n' "${#names[@]}" "$file"
 checked leanexport "${modules[@]}" -- "${names[@]}" >"$file"
 checked lean -j1 --run "$here/Export.lean" "$file" "${modules[@]}" -- "${names[@]}"
 checked leanchecker --from-export "$file"
-checked lean4lean --import "$file"
+checked lean4lean --config:lazyDelta=2000 --import "$file"

@@ -126,6 +126,12 @@ make file-atcLedger file-atcOutage
 tests/atc/proofs.sh atcLedger atcOutage
 ```
 
+The `--all-files` option selects each ATC program in the [module registry](../../tests/verified/modules.txt).  It requires the emitted files from `make check`.  Both kernels check all the selected statements and their dependencies in one export.
+
+```sh
+tests/atc/proofs.sh --all-files
+```
+
 For each selected source file, the driver checks the axiom reports and takes the names from its explicit `#print axioms` lines.  The [statement check](../../tests/atc/Export.lean) requires an exported theorem with the same universe parameters and a definitionally equal type for each name.  It assumes the definitions in the export came from that build.  The driver runs `leanchecker` and `lean4lean` on the same export.  The second checker reads the export without decoding Lean’s module files.
 
 Both checkers verify mathematical derivations.  Human review addresses the interpretation of the source rules and the assumptions about observations and control.  The caller supplies the evidence identified in the [ground operations models](Ground.md).

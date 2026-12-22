@@ -1063,6 +1063,13 @@ run_cmd do
 #print axioms Demos.ATC.Shift.checked_entry
 #print axioms Demos.ATC.Shift.same_owner
 #print axioms Demos.ATC.Shift.owner_words
+#print axioms Demos.ATC.Shift.Runway.meaning
+#print axioms Demos.ATC.Shift.Runway.review_iff
+#print axioms Demos.ATC.Shift.Runway.grant
+#print axioms Demos.ATC.Shift.Runway.later_opening
+#print axioms Demos.ATC.Shift.Runway.grant_history
+#print axioms Demos.ATC.Shift.Runway.unchanged
+#print axioms Demos.ATC.Shift.Cases.unsupported
 #print axioms Demos.ATC.Shift.Cases.response_iff
 #print axioms Demos.ATC.Shift.Cases.controls
 #print axioms Demos.ATC.Shift.Cases.between_flights

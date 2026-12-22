@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.ShiftAuthority
+public import Demos.ATC.ShiftRunway
+public import Demos.ATC.ReopeningCases
 public import Demos.ATC.ServiceProof
 
 @[expose] public section
@@ -20,6 +22,7 @@ inductive Signal where
   | command (c : Ordinary)
   | protection (areas : List UInt64)
   | closed (value : Bool)
+  | runway (p : Reopening.Proposal)
 
 def binding (k : UInt64) : Binding :=
   ⟨k, (bindE k).runway.1, (bindE k).runway.2, 1, k, if k == 23 || k == 25 then 1 else 2⟩
@@ -49,6 +52,10 @@ where
     ⟨fun h s => s = h.getLast?, rfl, fun h s ev _ => by simp [latest],
       fun h s eq => by rw [eq]; rfl⟩
 
+def statusChange : Signal → Option Reopening.Proposal
+  | .runway p => some p
+  | _ => none
+
 def configuration : Rule Signal :=
   lastRule (fun | .evidence (.localEvent (.closed c) _) => some c | _ => none)
     (fun | none => .unknown | some true => .failed | some false => .met)
@@ -73,7 +80,7 @@ theorem response_iff (h : List (Entry Signal)) :
 
 def policy : Policy Signal :=
   ⟨bindE, fun op k => positionRule assign.read (binding k) op ::
-    match op with | .grant => [configuration, response] | .release => [],
+    match op with | .grant => [configuration, Runway.rule statusChange, response] | .release => [],
     fun _ _ => []⟩
 
 theorem controls : assign.Controls policy :=
@@ -84,6 +91,10 @@ def command (c : Tower.Command) (refresh : Refresh := .unchanged)
   .evidence (.localEvent (.command ⟨c, ok⟩) refresh)
 
 def protect (areas : List UInt64) : Event Signal := .evidence (.localEvent (.protection areas) .all)
+
+def proposal (kind : Reopening.Kind) (v : UInt64)
+    (checks : Reopening.Findings Reopening.Finding := Reopening.Cases.met) : Event Signal :=
+  .evidence (.localEvent (.runway (Reopening.Cases.change kind v checks)) .unchanged)
 
 def close (c : Bool) : Event Signal := .evidence (.localEvent (.closed c) .all)
 
@@ -101,7 +112,8 @@ def finish (k : UInt64) (n : Nat) : Event Signal :=
 def reply (es : List (Event Signal)) (x : Event Signal) : UInt64 := (step policy (run policy es) x).2
 
 def opened : List (Event Signal) :=
-  [command (.service .restored) .all, command (.reconcile []), close false, protect []]
+  [command (.service .restored) .all, command (.reconcile []), proposal .active 1,
+    close false, protect []]
 
 def arrival := opened ++ reports 21 .grant 3 ++ [ask 21 3, .observe 21 .issued, .observe 21 .occupied]
 def beforeTug := arrival ++ reports 23 .grant 3
@@ -134,11 +146,24 @@ theorem interruption :
 
 def crew := accounted ++ [finish 23 8] ++ reports 25 .grant 5
 def inspection := crew ++ [ask 25 5, .observe 25 .issued, .observe 25 .occupied,
-  .notice runwayA .shift, close true, .notice runwayA .closure]
+  .notice runwayA .shift, proposal .closing 2, close true, .notice runwayA .closure]
 def vacant := inspection ++ [.observe 25 .clear, .observe 25 .report] ++ reports 25 .release 9 ++ [finish 25 9]
 def blocked := vacant ++ reports 22 .grant 6
-def reopened := blocked ++ [ask 22 6, close false, .notice runwayA .reopening]
+def claimed (attempt : Event Signal) :=
+  blocked ++ [ask 22 6, attempt, close false, .notice runwayA .reopening]
+def reopened := claimed (proposal .reopening 3)
 def available := reopened ++ reports 22 .grant 7
+
+def reassess (attempt : Event Signal) :=
+  reply (claimed attempt ++ reports 22 .grant 7) (ask 22 7)
+
+theorem unsupported :
+    reassess (proposal .active 3) ≠ 2 ∧
+    reassess (proposal .reopening 2) ≠ 2 ∧
+    reassess (proposal .reopening 3 { Reopening.Cases.met with authority := .failed }) ≠ 2 ∧
+    reassess (proposal .reopening 3 { Reopening.Cases.met with factors := .unknown }) ≠ 2 ∧
+    reassess (proposal .reopening 3) = 2 := by
+  decide +kernel
 
 theorem closure :
     reply crew (ask 25 5) = 2 ∧

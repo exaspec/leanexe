@@ -860,6 +860,10 @@ The [decision proof](ShiftProof.lean) characterizes a grant or release using the
 
 The [restart proof](ShiftReplay.lean) relates the compiled journal comparison to the whole sequence of states and replies.  The host supplies independent retention, injective encodings, the same policy for the same configuration, and the remaining events in order.  The [examples](ShiftCases.lean) include an omitted tug, loss of tower service between a clear observation and a report, a closure during inspection, emergency protection, and an entry reported after a departure reservation.  The tug has an issued crossing duty.  The other visits rely on the named positions’ findings for the evidence of completion.
 
+The [closure rule](ShiftRunway.lean) reads every proposed status change for a physical runway, including a change that the reopening check withholds.  For any shift policy requiring this rule, `grant_history` proves that a grant has a compiled call history with a later accepted reopening after each closing report.  Each such reopening has a version above every preceding forwarded version and meets all seven findings.  Status evidence changes neither the runway owner nor any open movement duty.  The host identifies the runway, supplies each proposal in order, and requires separate evidence of readiness.
+
+The [inspection case](ShiftCases.lean) compares proposed changes after the inspector leaves and the position reports are current.  A direction alone, a duplicate version, a failed authority check, and an unresolved safety review each block the grant even with a claim that the runway is available.  The same request succeeds after a newer reopening with all findings met.
+
 ## Changes in firefighting capability
 
 The [outage record](Outage.lean) distinguishes a reduction below the required Index from complete loss of capability.  The host identifies the change, ties each notice to that change, and supplies the end of the immediate response period.  The [examples](OutageCases.lean) distinguish a timely notice with wrong content, a late correction, a missing closure, and a missing notice to the assigned inspector.

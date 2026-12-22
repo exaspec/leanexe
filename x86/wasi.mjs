@@ -5,9 +5,12 @@ import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, statSync,
 import { join } from 'node:path';
 
 const root = process.argv[2];
+const runner = process.env.X86_RUNNER;
 
 function run(name, args = [], status = 0, options = {}) {
-  const proc = spawnSync(join(root, name), args, { timeout: 15000, maxBuffer: 4000000, ...options });
+  const path = join(root, name);
+  const proc = spawnSync(runner || path, runner ? [path, ...args] : args,
+    { timeout: 15000, maxBuffer: 4000000, ...options });
   if (proc.error) throw proc.error;
   assert.equal(proc.status, status, [name, proc.status, proc.signal, proc.stderr].join(' '));
   if (name === 'signature') assert.match(proc.stderr.toString(), /failed \(status 5\)/);

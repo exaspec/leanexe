@@ -2831,9 +2831,12 @@ The [Makefile](../Makefile) runs the x86 suite with `make x86-check`.
 Node.js runs the differential, command, and object-byte tests.  The
 [WASI directory test](../x86/wasi.mjs) requires Linux `openat2` on the
 machine executing the x86 binaries.  QEMU 8.2.2 user mode reports
-unknown syscall 437 for that call, giving WASI error 52.  On native
-x86-64 Linux, `node x86/wasi.mjs build/x86/wasi` runs the same tests
-on the binaries from `make x86-wasi-check`.
+unknown syscall 437 for that call, giving WASI error 52.  QEMU 10.2.1
+passes the directory test.  The WASI and command tests accept the
+path of a user-mode emulator in `X86_RUNNER`.  The default is native
+execution.  For example, `make x86-wasi-check X86_RUNNER=qemu-x86_64`
+runs the tests under QEMU, and `node x86/wasi.mjs build/x86/wasi`
+repeats them directly on the same binaries.
 
 | Target | Coverage |
 | --- | --- |

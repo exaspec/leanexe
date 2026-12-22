@@ -838,6 +838,12 @@ The [joint test](Winter.lean) uses the stored words and calls of [the conditions
 
 [Scoped requests](ScopedSources.lean) check every listed key against the operation, the target visit or a named group member, and that visit’s current period.  The theorem applies after any interleaving of reports, requests, and observations.  The host supplies source identities, attribution, group membership, periods, and evidence of inventory completeness.  The [worked sequence](SourcesCases.lean) includes an observed issue after refusal and a release that requires new evidence.
 
+## Ramp access and taxiway assignment
+
+The [transfer rule](TransferLaneSpec.lean) uses the ramp and movement evidence at the instant of each proposal.  The host supplies a complete priority list with distinct movement identities and a report about each far exit.  [Selection and exclusion](TransferLaneProof.lean) characterizes the first eligible movement and proves that a later loss of authority leaves the holder unchanged.  Only a verified exit at the other end for the same movement releases the segment.
+
+The [composition proof](TransferLaneExport.lean) relates calls to both programs to the area and segment records from the same history.  The caller retires a waiting request when its party leaves that ramp, reports unauthorized use of the segment, and distinguishes the two ends.  The [examples](TransferLaneCases.lean) include a return to the near end, reentry under a new instruction, and a later selection based on refreshed evidence.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

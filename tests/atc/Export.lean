@@ -4,10 +4,13 @@ import LeanExport.Parse
 open Lean
 
 def main (args : List String) : IO Unit := do
-  let path :: targets := args | throw (IO.userError "Expected the export and theorem names")
-  if targets.isEmpty then throw (IO.userError "No theorems selected")
+  let path :: args := args | throw (IO.userError "Expected the export path")
+  let (modules, rest) := args.span (· != "--")
+  let targets := rest.drop 1
+  if modules.isEmpty || targets.isEmpty then
+    throw (IO.userError "Expected modules, --, and the theorem names")
   initSearchPath (← findSysroot)
-  let env ← importModules #[{ module := `Demos.ATC.Axioms }] {}
+  let env ← importModules (modules.toArray.map fun m => { module := m.toName }) {}
   let exported ← IO.FS.withFile path .read fun f => LeanExport.parseStream (.ofHandle f)
   for target in targets do
     let n := target.toName
@@ -19,4 +22,4 @@ def main (args : List String) : IO Unit := do
       throw (IO.userError s!"Universe parameters differ for {n}")
     let .ok true := Kernel.isDefEq env {} source.type proof.type
       | throw (IO.userError s!"Could not confirm the statement of {n}")
-  IO.println s!"The export contains all {targets.length} requested theorems with matching statements."
+  IO.println s!"Requested statements matched in the export: {targets.length}."

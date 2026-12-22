@@ -111,18 +111,21 @@ The live model has two explicit retry rules.  `stop` blocks the stream on a repe
 
 ## Recheck the proofs
 
-[Axioms.lean](Axioms.lean) audits the imported ATC theorems and reports the
-principal results. Run the following commands from the repository root after
-the build above. The second checker reads the Lean export so that it does
-not need to decode the compiler's module files.
+The [proof driver](../../tests/atc/proofs.sh) exports the principal results in [the axiom audit](Axioms.lean) and their transitive dependencies.  It writes the list of requested theorems and the proof export to a fresh directory under `build/atc/`.  The commands run from the repository root after the checked build.
 
 ```sh
 tests/atc/proofs.sh
 ```
 
-The [proof driver](../../tests/atc/proofs.sh) builds `Demos.ATC.Axioms` and exports its named results to a fresh directory under `build/atc/`.  For each requested name the [statement check](../../tests/atc/Export.lean) requires a theorem with the same universe parameters and a definitionally equal type in the source environment.  It assumes the definitions in the export came from that build.  The driver runs `leanchecker` and `lean4lean` on the same export.
+A program name from the [file registry](../../tests/verified/numerics.txt) selects its file proof.  For example, the [runway ledger theorem](LedgerFile.lean) relates the bytes of `atcLedger.wasm` to the interface, the behavior of each call, and sequences of calls over a complete enumeration of visits.  The [outage proof](OutageFile.lean) also relates service changes to the rescue program.  After Lake builds the imports, Make emits and checks the files.  The final command exports the named theorems for both files together.
 
-The export contains the named results and their transitive dependencies.
-The kernel and the separate checker both check mathematical derivations.
-Human review of the source interpretation and operating assumptions remains
-necessary.
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.LedgerExport Demos.ATC.OutageExport \
+  LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcLedger file-atcOutage
+tests/atc/proofs.sh atcLedger atcOutage
+```
+
+For each selected source file, the driver checks the axiom reports and takes the names from its explicit `#print axioms` lines.  The [statement check](../../tests/atc/Export.lean) requires an exported theorem with the same universe parameters and a definitionally equal type for each name.  It assumes the definitions in the export came from that build.  The driver runs `leanchecker` and `lean4lean` on the same export.  The second checker reads the export without decoding Lean’s module files.
+
+Both checkers verify mathematical derivations.  Human review addresses the interpretation of the source rules and the assumptions about observations and control.  The caller supplies the evidence identified in the [ground operations models](Ground.md).

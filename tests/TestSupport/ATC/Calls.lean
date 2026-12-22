@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.RightOfWay
 import Demos.ATC.TakeoffWeatherWords
 import Demos.ATC.RunwayUse
 import Demos.ATC.SpecialDutyWords
@@ -1023,6 +1024,31 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "TakeoffWeather", "source" => Apply.run TakeoffWeather.Words.source
   | "TakeoffWeather", "straightIn" => Apply.run TakeoffWeather.Words.straightIn
   | "TakeoffWeather", "takeoff135" => Apply.run TakeoffWeather.Words.takeoff135
+  | "RightOfWay", "vigilance" => Apply.run RightOfWay.vigilance
+  | "RightOfWay", "giveWay" => Apply.run RightOfWay.giveWay
+  | "RightOfWay", "distress" => Apply.run RightOfWay.distress
+  | "RightOfWay", "rightHand" => Apply.run RightOfWay.rightHand
+  | "RightOfWay", "categories" => Apply.run RightOfWay.categories
+  | "RightOfWay", "headOn" => Apply.run RightOfWay.headOn
+  | "RightOfWay", "overtaken" => Apply.run RightOfWay.overtaken
+  | "RightOfWay", "overtaking" => Apply.run RightOfWay.overtaking
+  | "RightOfWay", "landing" => Apply.run RightOfWay.landing
+  | "RightOfWay", "forcing" => Apply.run RightOfWay.forcing
+  | "RightOfWay", "lower" => Apply.run RightOfWay.lower
+  | "RightOfWay", "cutIn" => Apply.run RightOfWay.cutIn
+  | "RightOfWay", "waterVessels" => Apply.run RightOfWay.waterVessels
+  | "RightOfWay", "waterGiveWay" => Apply.run RightOfWay.waterGiveWay
+  | "RightOfWay", "crossing" => Apply.run RightOfWay.crossing
+  | "RightOfWay", "waterHeadOn" => Apply.run RightOfWay.waterHeadOn
+  | "RightOfWay", "waterOvertaken" => Apply.run RightOfWay.waterOvertaken
+  | "RightOfWay", "waterOvertaking" => Apply.run RightOfWay.waterOvertaking
+  | "RightOfWay", "care" => Apply.run RightOfWay.care
+  | "RightOfWay", "night" => Apply.run RightOfWay.night
+  | "RightOfWay", "positionLights" => Apply.run RightOfWay.positionLights
+  | "RightOfWay", "parking" => Apply.run RightOfWay.parking
+  | "RightOfWay", "anchoring" => Apply.run RightOfWay.anchoring
+  | "RightOfWay", "anticollision" => Apply.run RightOfWay.anticollision
+  | "RightOfWay", "groundCritical" => Apply.run RightOfWay.groundCritical
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

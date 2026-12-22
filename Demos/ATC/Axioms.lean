@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.RightOfWayCases
 public import Demos.ATC.TakeoffWeatherCases
 public import Demos.ATC.RunwayUseCases
 public import Demos.ATC.SpecialDutyCases
@@ -1311,3 +1312,28 @@ run_cmd do
 #print axioms Demos.ATC.TakeoffWeather.source_spec
 #print axioms Demos.ATC.TakeoffWeather.straightIn_spec
 #print axioms Demos.ATC.TakeoffWeather.takeoff135_spec
+#print axioms Demos.ATC.RightOfWay.vigilance_decides
+#print axioms Demos.ATC.RightOfWay.giveWay_decides
+#print axioms Demos.ATC.RightOfWay.distress_ranks
+#print axioms Demos.ATC.RightOfWay.rightHand_ranks
+#print axioms Demos.ATC.RightOfWay.categories_ranks
+#print axioms Demos.ATC.RightOfWay.headOn_decides
+#print axioms Demos.ATC.RightOfWay.overtaken_ranks
+#print axioms Demos.ATC.RightOfWay.overtaking_decides
+#print axioms Demos.ATC.RightOfWay.landing_ranks
+#print axioms Demos.ATC.RightOfWay.forcing_decides
+#print axioms Demos.ATC.RightOfWay.lower_ranks
+#print axioms Demos.ATC.RightOfWay.cutIn_decides
+#print axioms Demos.ATC.RightOfWay.waterVessels_decides
+#print axioms Demos.ATC.RightOfWay.waterGiveWay_decides
+#print axioms Demos.ATC.RightOfWay.crossing_ranks
+#print axioms Demos.ATC.RightOfWay.waterHeadOn_decides
+#print axioms Demos.ATC.RightOfWay.waterOvertaken_ranks
+#print axioms Demos.ATC.RightOfWay.waterOvertaking_decides
+#print axioms Demos.ATC.RightOfWay.care_decides
+#print axioms Demos.ATC.RightOfWay.night_decides
+#print axioms Demos.ATC.RightOfWay.positionLights_decides
+#print axioms Demos.ATC.RightOfWay.parking_decides
+#print axioms Demos.ATC.RightOfWay.anchoring_decides
+#print axioms Demos.ATC.RightOfWay.anticollision_decides
+#print axioms Demos.ATC.RightOfWay.groundCritical_decides

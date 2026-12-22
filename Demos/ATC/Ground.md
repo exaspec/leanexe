@@ -982,6 +982,14 @@ For [§91.175(f)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/p
 
 For [§121.651(a)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-121/subpart-U/section-121.651) and [§135.225(g–i)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-135/subpart-D/section-135.225), the caller checks both `source` and the corresponding weather test.  For [§125.381(a)(1)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-125/subpart-K/section-125.381), `weather125` checks the supplied comparison with the operator’s specifications.  The caller supplies the applicable specifications, approvals, operating limits, and reports.  None of the weather findings issues a clearance.
 
+## Pilot priority, aircraft lights, and crew duties
+
+[Right of way](RightOfWaySpec.lean) separates a priority comparison from a pilot’s conduct.  Each [word function](RightOfWay.lean) reads complete observations for one provision at one event.  A priority table returns 1 for the first craft, 2 for the second, and 3 when that comparison assigns neither.  Other tests return 1 for a satisfied implication and 2 for a violation.  All exports return 0 for an out-of-range input, including an unused flag.  The [proofs](RightOfWayProof.lean) give both directions for each table and test.
+
+For [14 CFR §91.113(d)](https://www.ecfr.gov/current/title-14/section-91.113), the caller identifies the categories and their relationship.  The class codes are balloon, glider, airship, and other powered aircraft, in that order from 1.  The last includes powered-lift in either mode under [Amendment 91-381](https://www.govinfo.gov/content/pkg/FR-2025-07-24/pdf/2025-13972.pdf#page=187).  For an encounter with landing traffic the caller can pass the result of `landing` to `giveWay` after comparing the priority with 2.  Competing provisions need separate review.
+
+On water, an overtaking craft may change course either way to pass well clear.  The corresponding rule in flight requires a turn to the right.  The [cases](RightOfWayCases.lean) distinguish these operations and test the separate lighting period in Alaska.  The caller selects the applicable provision, supplies the observations, and decides whether a change of course kept the craft well clear.  The [export proofs](RightOfWayExport.lean) and [file proof](RightOfWayFile.lean) cover the word tests.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

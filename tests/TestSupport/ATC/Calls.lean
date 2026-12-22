@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Pilot
 import Demos.ATC.Chronology
 import Demos.ATC.Icing
 import Demos.ATC.Radio
@@ -478,6 +479,23 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Icing", "maximum" => Apply.run Icing.maximum
   | "Chronology", "possible" => Apply.run Chronology.possible
   | "Chronology", "assignable" => Apply.run Chronology.assignable
+  | "Pilot", "identifies" => Apply.run Pilot.identifies
+  | "Pilot", "clearance" => Apply.run Pilot.clearance
+  | "Pilot", "deviation" => Apply.run Pilot.deviation
+  | "Pilot", "clarify" => Apply.run Pilot.clarify
+  | "Pilot", "instruction" => Apply.run Pilot.instruction
+  | "Pilot", "notify" => Apply.run Pilot.notify
+  | "Pilot", "priority" => Apply.run Pilot.priority
+  | "Pilot", "radar" => Apply.run Pilot.radar
+  | "Pilot", "cancelPlan" => Apply.run Pilot.cancelPlan
+  | "Pilot", "immediate" => Apply.run Pilot.immediate
+  | "Pilot", "written" => Apply.run Pilot.written
+  | "Pilot", "care" => Apply.run Pilot.care
+  | "Pilot", "preflight" => Apply.run Pilot.preflight
+  | "Pilot", "distance" => Apply.run Pilot.distance
+  | "Pilot", "duties" => Apply.run Pilot.duties
+  | "Pilot", "distraction" => Apply.run Pilot.distraction
+  | "Pilot", "devices" => Apply.run Pilot.devices
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

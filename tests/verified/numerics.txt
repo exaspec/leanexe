@@ -276,3 +276,4 @@ atcBriefing:Demos.ATC.BriefingVerified:Demos/ATC/BriefingFile.lean
 atcRadio:Demos.ATC.RadioVerified:Demos/ATC/RadioFile.lean
 atcIcing:Demos.ATC.IcingVerified:Demos/ATC/IcingFile.lean
 atcChronology:Demos.ATC.ChronologyVerified:Demos/ATC/ChronologyFile.lean
+atcPilot:Demos.ATC.PilotVerified:Demos/ATC/PilotFile.lean

@@ -3,6 +3,7 @@ module
 public import Demos.ATC.Export
 public import Demos.ATC.StepExport
 public import Demos.ATC.SharedExport
+public import Demos.ATC.PilotExport
 public import Demos.ATC.ChronologyExport
 public import Demos.ATC.IcingExport
 public import Demos.ATC.RadioExport

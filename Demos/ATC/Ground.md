@@ -560,6 +560,21 @@ lake -R -K leanThreads=1 build Demos.ATC.ChronologyExport LeanExe.Pipeline.FileB
 make file-atcChronology
 ```
 
+## Pilot and crew evidence
+
+The [receipt theorem](PilotProof.lean) characterizes a search of the current clearances received by a pilot.  Each record has an aircraft key, an operation, a location, and a visit.  For a single candidate, the host passes its current validity and keys to `identifies`.  The list theorem assumes the caller has already selected the current received records.  An addressed transmission alone leaves receipt open.
+
+The ordinary clearance condition in 14 CFR §91.129(i) concerns an aircraft operating on a runway or taxiway, taking off, or landing at an airport with an operating tower.  The host determines applicability and the meaning of each restriction.  Sections 91.3, 91.13, 91.103, and 91.123 supply the separate deviation, preflight, notification, and reporting tests.  The emergency priority report uses seconds elapsed from the applicable origin, supplied by the host.
+
+The carrier duty and distraction tests in §121.542(a–c) cover ground operations involving taxi under the airplane’s own power, takeoff, or landing.  The device test in (d) uses flight time and duty station instead.  External judgments include whether an activity can distract the crew and whether a use follows approved procedures.
+
+The [predicates](PilotSpec.lean) and [word proofs](PilotProof.lean) use the argument order in the [call proofs](PilotExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](PilotFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.PilotExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcPilot
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

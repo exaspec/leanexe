@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.PilotProof
 public import Demos.ATC.ChronologyProof
 public import Demos.ATC.IcingProof
 public import Demos.ATC.RadioProof
@@ -570,3 +571,22 @@ run_cmd do
 #print axioms Demos.ATC.Chronology.tested_iff
 #print axioms Demos.ATC.Chronology.possible_exact
 #print axioms Demos.ATC.Chronology.assignable_exact
+#print axioms Demos.ATC.Pilot.confirmed_iff
+#print axioms Demos.ATC.Pilot.received_iff_member
+#print axioms Demos.ATC.Pilot.identifies_exact
+#print axioms Demos.ATC.Pilot.clearance_exact
+#print axioms Demos.ATC.Pilot.deviation_exact
+#print axioms Demos.ATC.Pilot.clarify_exact
+#print axioms Demos.ATC.Pilot.instruction_exact
+#print axioms Demos.ATC.Pilot.notify_exact
+#print axioms Demos.ATC.Pilot.priority_exact
+#print axioms Demos.ATC.Pilot.radar_exact
+#print axioms Demos.ATC.Pilot.cancelPlan_exact
+#print axioms Demos.ATC.Pilot.immediate_exact
+#print axioms Demos.ATC.Pilot.written_exact
+#print axioms Demos.ATC.Pilot.care_exact
+#print axioms Demos.ATC.Pilot.preflight_exact
+#print axioms Demos.ATC.Pilot.distance_exact
+#print axioms Demos.ATC.Pilot.duties_exact
+#print axioms Demos.ATC.Pilot.distraction_exact
+#print axioms Demos.ATC.Pilot.devices_exact

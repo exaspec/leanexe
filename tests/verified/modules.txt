@@ -305,3 +305,4 @@ Demos.ATC.RadarWakeVerified:Demos.ATC.RadarWake.compiled.module:atcRadarWake
 Demos.ATC.ArrivalDutyVerified:Demos.ATC.ArrivalDuty.Words.compiled.module:atcArrivalDuty
 Demos.ATC.SpecialDutyVerified:Demos.ATC.SpecialDuty.compiled.module:atcSpecialDuty
 Demos.ATC.RunwayUseVerified:Demos.ATC.RunwayUse.compiled.module:atcRunwayUse
+Demos.ATC.TakeoffWeatherVerified:Demos.ATC.TakeoffWeather.Words.compiled.module:atcTakeoffWeather

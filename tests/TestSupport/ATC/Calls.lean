@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.TakeoffWeatherWords
 import Demos.ATC.RunwayUse
 import Demos.ATC.SpecialDutyWords
 import Demos.ATC.ArrivalDutyWords
@@ -1010,6 +1011,18 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "RunwayUse", "performance" => Apply.run RunwayUse.performance
   | "RunwayUse", "diagrams" => Apply.run RunwayUse.diagrams
   | "RunwayUse", "exitDirective" => Apply.run RunwayUse.exitDirective
+  | "TakeoffWeather", "scope" => Apply.run TakeoffWeather.Words.scope
+  | "TakeoffWeather", "minima" => Apply.run TakeoffWeather.Words.minima
+  | "TakeoffWeather", "departure" => Apply.run TakeoffWeather.Words.departure
+  | "TakeoffWeather", "obstacle" => Apply.run TakeoffWeather.Words.obstacle
+  | "TakeoffWeather", "conversion" => Apply.run TakeoffWeather.Words.conversion
+  | "TakeoffWeather", "rvrRow" => Apply.run TakeoffWeather.Words.rvrRow
+  | "TakeoffWeather", "visibility" => Apply.run TakeoffWeather.Words.visibility
+  | "TakeoffWeather", "weather121" => Apply.run TakeoffWeather.Words.weather121
+  | "TakeoffWeather", "weather125" => Apply.run TakeoffWeather.Words.weather125
+  | "TakeoffWeather", "source" => Apply.run TakeoffWeather.Words.source
+  | "TakeoffWeather", "straightIn" => Apply.run TakeoffWeather.Words.straightIn
+  | "TakeoffWeather", "takeoff135" => Apply.run TakeoffWeather.Words.takeoff135
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

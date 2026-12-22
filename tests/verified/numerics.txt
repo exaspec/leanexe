@@ -304,3 +304,4 @@ atcRadarWake:Demos.ATC.RadarWakeVerified:Demos/ATC/RadarWakeFile.lean
 atcArrivalDuty:Demos.ATC.ArrivalDutyVerified:Demos/ATC/ArrivalDutyFile.lean
 atcSpecialDuty:Demos.ATC.SpecialDutyVerified:Demos/ATC/SpecialDutyFile.lean
 atcRunwayUse:Demos.ATC.RunwayUseVerified:Demos/ATC/RunwayUseFile.lean
+atcTakeoffWeather:Demos.ATC.TakeoffWeatherVerified:Demos/ATC/TakeoffWeatherFile.lean

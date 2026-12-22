@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.TakeoffWeatherCases
 public import Demos.ATC.RunwayUseCases
 public import Demos.ATC.SpecialDutyCases
 public import Demos.ATC.RadarEvidence
@@ -1298,3 +1299,15 @@ run_cmd do
 #print axioms Demos.ATC.RunwayUse.performance_exact
 #print axioms Demos.ATC.RunwayUse.diagrams_exact
 #print axioms Demos.ATC.RunwayUse.exitDirective_exact
+#print axioms Demos.ATC.TakeoffWeather.scope_spec
+#print axioms Demos.ATC.TakeoffWeather.minima_spec
+#print axioms Demos.ATC.TakeoffWeather.departure_spec
+#print axioms Demos.ATC.TakeoffWeather.obstacle_spec
+#print axioms Demos.ATC.TakeoffWeather.conversion_spec
+#print axioms Demos.ATC.TakeoffWeather.rvrRow_spec
+#print axioms Demos.ATC.TakeoffWeather.visibility_spec
+#print axioms Demos.ATC.TakeoffWeather.weather121_spec
+#print axioms Demos.ATC.TakeoffWeather.weather125_spec
+#print axioms Demos.ATC.TakeoffWeather.source_spec
+#print axioms Demos.ATC.TakeoffWeather.straightIn_spec
+#print axioms Demos.ATC.TakeoffWeather.takeoff135_spec

@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.RadarWakeWords
 public import Demos.ATC.HabitatCases
 public import Demos.ATC.MarkingCases
 public import Demos.ATC.ShiftRelief
@@ -1178,3 +1179,16 @@ run_cmd do
 #print axioms Demos.ATC.Habitat.Cases.claim_before_implementation
 #print axioms Demos.ATC.Habitat.Cases.wildlife_episodes
 #print axioms Demos.ATC.Habitat.Cases.separating_links
+#print axioms Demos.ATC.RadarWake.cell_minimum
+#print axioms Demos.ATC.RadarWake.cell_blank
+#print axioms Demos.ATC.RadarWake.approach_dominates
+#print axioms Demos.ATC.RadarWake.distance_meets
+#print axioms Demos.ATC.RadarWake.distance_short
+#print axioms Demos.ATC.RadarWake.distance_straddle
+#print axioms Demos.ATC.RadarWake.nowgt_meets
+#print axioms Demos.ATC.RadarWake.approach_applies
+#print axioms Demos.ATC.RadarWake.substitution_met
+#print axioms Demos.ATC.RadarWake.substitution_findings
+#print axioms Demos.ATC.RadarWake.parallel_met
+#print axioms Demos.ATC.RadarWake.notice_met
+#print axioms Demos.ATC.RadarWake.foldNotes_spec

@@ -301,3 +301,4 @@ Demos.ATC.TerminalVerified:Demos.ATC.Terminal.compiled.module:atcTerminal
 Demos.ATC.ReliefVerified:Demos.ATC.Relief.compiled.module:atcRelief
 Demos.ATC.MarkingVerified:Demos.ATC.Marking.compiled.module:atcMarking
 Demos.ATC.HabitatVerified:Demos.ATC.Habitat.compiled.module:atcHabitat
+Demos.ATC.RadarWakeVerified:Demos.ATC.RadarWake.compiled.module:atcRadarWake

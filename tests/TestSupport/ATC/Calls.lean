@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.RadarWakeWords
 import Demos.ATC.Habitat
 import Demos.ATC.MarkingWords
 import Demos.ATC.ReliefWords
@@ -358,6 +359,11 @@ private instance : Apply Marking.ObserveReply where
 private instance : Apply Marking.ConcludeReply where
   run r
     | [] => some [r.id, r.code, r.status]
+    | _ => none
+
+private instance : Apply (RadarWake.FindingsWords × UInt64) where
+  run s
+    | [] => some (s.1.list ++ [s.2])
     | _ => none
 
 private instance [Apply α] : Apply (Shared.Slot → α) where
@@ -932,6 +938,14 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Habitat", "chainLink" => Apply.run Habitat.chainLink
   | "Habitat", "claimChain" => Apply.run Habitat.claimChain
   | "Habitat", "unite" => Apply.run Habitat.unite
+  | "RadarWake", "cell" => Apply.run RadarWake.cell
+  | "RadarWake", "distance" => Apply.run RadarWake.distance
+  | "RadarWake", "nowgt" => Apply.run RadarWake.nowgt
+  | "RadarWake", "approach" => Apply.run RadarWake.approach
+  | "RadarWake", "substitute" => Apply.run RadarWake.substitute
+  | "RadarWake", "parallelIE" => Apply.run RadarWake.parallelIE
+  | "RadarWake", "matchNotice" => Apply.run RadarWake.matchNotice
+  | "RadarWake", "notice" => Apply.run RadarWake.notice
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

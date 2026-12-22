@@ -908,6 +908,14 @@ The host searches for the assessment submission cited by a determination, compar
 
 The [call proofs](HabitatExport.lean) cover the combined sequence of calls to both programs.  The [file proof](HabitatFile.lean) identifies the bytes of `atcHabitat.wasm`.  The caller supplies the collection of records, their identities, and the evidence for the findings in each row.
 
+## Radar wake separation
+
+The [table relations](RadarWakeSpec.lean) give terminal wake minima for each ordered pair of categories.  The [two tables](https://www.faa.gov/documentLibrary/media/Order/7110.65BB_Bsc_w_Chg_1_2_and_3_dtd_7-9-26_Final.pdf#page=329) distinguish an aircraft directly behind another from an aircraft on approach behind another.  [Notice 7110.806](https://www.faa.gov/documentLibrary/media/Notice/2026-08-11_Notice_7110.806_MEARTS_3_NM_Separation_Utilizing_FDM_v2.pdf) changes the paragraph letters.  The [table proof](RadarWakeProof.lean) covers every pair, including blank cells, and compares the minima in the two tables.  A blank cell supplies no minimum under that table.
+
+The [word interface](RadarWakeWords.lean) takes distances in thousandths of a nautical mile with the lower bound rounded down and the upper bound rounded up.  The interval proof considers every rational separation within these bounds.  The host supplies applicability and the currency of each observation.  For Table 5-5-2 it checks applicability at the time the preceding aircraft is over the landing threshold.  The separate NOWGT test covers an ordered pair.  An aircraft with that indication needs the test on both sides when there is traffic ahead and behind.
+
+For a proposed substitution under §3-9-6(f)–(h), the host supplies the clause, method, authorization, and evidence of separation by the time the follower becomes airborne.  The [program](RadarWake.lean) also distinguishes the parallel departure procedure for category I following category E and the notification due when a hold is necessary.  For the latter the host supplies the need, opportunity, and completeness, and calls `matchNotice` for each recorded message with a fixed aircraft and visit.  The [call proofs](RadarWakeExport.lean) relate the fold of these replies and the final `notice` call to the same recorded observations.  The [file proof](RadarWakeFile.lean) identifies the module bytes.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

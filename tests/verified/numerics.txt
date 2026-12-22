@@ -288,3 +288,4 @@ atcRetention:Demos.ATC.RetentionVerified:Demos/ATC/RetentionFile.lean
 atcFleet:Demos.ATC.FleetVerified:Demos/ATC/FleetFile.lean
 atcApron:Demos.ATC.ApronVerified:Demos/ATC/ApronFile.lean
 atcVehicleStop:Demos.ATC.VehicleStopVerified:Demos/ATC/VehicleStopFile.lean
+atcEmergency:Demos.ATC.EmergencyVerified:Demos/ATC/EmergencyFile.lean

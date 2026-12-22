@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Emergency
 import Demos.ATC.VehicleStopWords
 import Demos.ATC.ApronWords
 import Demos.ATC.Fleet
@@ -726,6 +727,26 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Apron", "updateCell" => Apply.run Apron.updateCell
   | "Apron", "updateStatus" => Apply.run Apron.updateStatus
   | "VehicleStop", "observe" => Apply.run VehicleStop.Words.observe
+  | "Emergency", "responder" => Apply.run Emergency.responder
+  | "Emergency", "familiarity" => Apply.run Emergency.familiarity
+  | "Emergency", "responseSubjects" => Apply.run Emergency.responseSubjects
+  | "Emergency", "medical" => Apply.run Emergency.medical
+  | "Emergency", "medicalSubjects" => Apply.run Emergency.medicalSubjects
+  | "Emergency", "record" => Apply.run Emergency.record
+  | "Emergency", "staff" => Apply.run Emergency.staff
+  | "Emergency", "alarm" => Apply.run Emergency.alarm
+  | "Emergency", "emergencyPlan" => Apply.run Emergency.emergencyPlan
+  | "Emergency", "incidentPlans" => Apply.run Emergency.incidentPlans
+  | "Emergency", "contingencies" => Apply.run Emergency.contingencies
+  | "Emergency", "support" => Apply.run Emergency.support
+  | "Emergency", "coordination" => Apply.run Emergency.coordination
+  | "Emergency", "notification" => Apply.run Emergency.notification
+  | "Emergency", "significant" => Apply.run Emergency.significant
+  | "Emergency", "waterRescue" => Apply.run Emergency.waterRescue
+  | "Emergency", "capacity" => Apply.run Emergency.capacity
+  | "Emergency", "participants" => Apply.run Emergency.participants
+  | "Emergency", "reviewCycle" => Apply.run Emergency.reviewCycle
+  | "Emergency", "exercise" => Apply.run Emergency.exercise
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

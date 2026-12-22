@@ -749,6 +749,21 @@ combined criterion, the host evaluates both monitors on the same order and
 binding for each alternative.  A difference between alternatives leaves the
 finding unknown.  An incomplete roster or record precludes endorsement.
 
+## Rescue personnel and emergency plans
+
+The [personnel requirements](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.319) in 14 CFR 139.319(i) apply to each responder and the available complement during carrier operations.  Initial training, live-fire participation, and medical qualifications have distinct evidence.  Medical instruction uses minutes.  A recurrence gap counts complete consecutive calendar months without the required event.  For records, the caller supplies the months of continuous retention after completion or confirms retention through the present.
+
+The [airport emergency plan](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.325) checks cover §139.325(a–i).  The caller evaluates the scope and adequacy of the reported provisions, including qualifications about practicability.  The medical planning target uses the largest carrier aircraft reasonably expected.  Water rescue capacity uses the largest carrier aircraft in the required Index group.  The capacity comparison tests the full target.  A shortfall requires separate evidence about practicability.
+
+The area of each body of water or marsh uses hundredths of an acre.  The test requires more than 16,000 units and terrain that conventional land rescue vehicles cannot traverse.  The caller establishes adjacency and intersection with the carrier flight paths.  A review involves all parties and covers the allocation of duties and the accuracy of the plan.  A qualifying exercise for the separate Class I requirement is full scale.
+
+The [predicates](EmergencySpec.lean) and [word proofs](EmergencyProof.lean) use the argument order in the [call proofs](EmergencyExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](EmergencyFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.EmergencyExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcEmergency
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

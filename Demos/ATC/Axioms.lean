@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.EmergencyProof
 public import Demos.ATC.VehicleStopRefine
 public import Demos.ATC.ApronWords
 public import Demos.ATC.FleetProof
@@ -752,3 +753,23 @@ run_cmd do
 #print axioms Demos.ATC.VehicleStop.Words.possible_spec
 #print axioms Demos.ATC.VehicleStop.Words.observe_input
 #print axioms Demos.ATC.VehicleStop.Words.run_possible
+#print axioms Demos.ATC.Emergency.responder_exact
+#print axioms Demos.ATC.Emergency.familiarity_exact
+#print axioms Demos.ATC.Emergency.responseSubjects_exact
+#print axioms Demos.ATC.Emergency.medical_exact
+#print axioms Demos.ATC.Emergency.medicalSubjects_exact
+#print axioms Demos.ATC.Emergency.record_exact
+#print axioms Demos.ATC.Emergency.staff_exact
+#print axioms Demos.ATC.Emergency.alarm_exact
+#print axioms Demos.ATC.Emergency.emergencyPlan_exact
+#print axioms Demos.ATC.Emergency.incidentPlans_exact
+#print axioms Demos.ATC.Emergency.contingencies_exact
+#print axioms Demos.ATC.Emergency.support_exact
+#print axioms Demos.ATC.Emergency.coordination_exact
+#print axioms Demos.ATC.Emergency.notification_exact
+#print axioms Demos.ATC.Emergency.significant_exact
+#print axioms Demos.ATC.Emergency.waterRescue_exact
+#print axioms Demos.ATC.Emergency.capacity_exact
+#print axioms Demos.ATC.Emergency.participants_exact
+#print axioms Demos.ATC.Emergency.reviewCycle_exact
+#print axioms Demos.ATC.Emergency.exercise_exact

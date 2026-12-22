@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.TerminalTraceCases
 public import Demos.ATC.ArrivalMessagesCases
 public import Demos.ATC.MarkingReceiptCalls
 public import Demos.ATC.MarkingReceiptCases
@@ -1219,3 +1220,17 @@ run_cmd do
 #print axioms Demos.ATC.ArrivalMessages.after_closure
 #print axioms Demos.ATC.ArrivalMessages.message_calls
 #print axioms Demos.ATC.ArrivalMessages.host_words
+#print axioms Demos.ATC.Terminal.Trace.accepted_call
+#print axioms Demos.ATC.Terminal.Trace.step_start
+#print axioms Demos.ATC.Terminal.Trace.radio_accepted
+#print axioms Demos.ATC.Terminal.Trace.run_reject
+#print axioms Demos.ATC.Terminal.Trace.run_split
+#print axioms Demos.ATC.Terminal.Trace.no_credit
+#print axioms Demos.ATC.Terminal.Trace.completions_map
+#print axioms Demos.ATC.Terminal.Trace.verdicts
+#print axioms Demos.ATC.Terminal.Trace.tests_returned
+#print axioms Demos.ATC.Terminal.Trace.joint_reported
+#print axioms Demos.ATC.Terminal.Trace.reported_words
+#print axioms Demos.ATC.Terminal.Trace.accepted_record
+#print axioms Demos.ATC.Terminal.Trace.Cases.filtering
+#print axioms Demos.ATC.Terminal.Trace.Cases.incomplete

@@ -938,6 +938,12 @@ The [message history](ArrivalMessages.lean) fixes the recipient and the traffic 
 
 The [history proof](ArrivalMessagesProof.lean) characterizes each item by the transmissions in that prefix.  An affirmative transmission supplies the item even if another transmission omitted it.  The theorem about delivery requires altitude when the controller knew it.  The altitude result for unknown or conflicting knowledge still enters the four-item result.  The [cases](ArrivalMessagesCases.lean) include a split message, different visits, and a late transmission that leaves the result unchanged.
 
+## Interleaved pilot exchanges
+
+The [exchange history proof](TerminalTrace.lean) assigns each pilot a separate state in the current encounter.  The caller supplies chronological inputs, pilot identities, and increasing encounter numbers.  The host opens each encounter with empty records, stops at the first rejected input, and returns the unprocessed suffix including that input.  For every accepted prefix, the retained words equal the results of the exported reducer on that pilot’s own events in the encounter, in order.
+
+A trusted partial recording preserves the events it contains and their order.  An observed qualifying exchange persists under every insertion of missing calls.  When the recorded calls establish no exchange, the pilot and joint verdicts for all possible completions reduce to two tests, one with a qualifying exchange and one without.  A disagreement leaves the verdict incomplete.  The [examples](TerminalTraceCases.lean) distinguish the pilots’ acknowledgments and compare the separate records with a single shared record.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

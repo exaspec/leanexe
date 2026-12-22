@@ -281,3 +281,4 @@ Demos.ATC.PilotVerified:Demos.ATC.Pilot.compiled.module:atcPilot
 Demos.ATC.ApproachVerified:Demos.ATC.Approach.compiled.module:atcApproach
 Demos.ATC.AirspaceVerified:Demos.ATC.Airspace.compiled.module:atcAirspace
 Demos.ATC.LedgerVerified:Demos.ATC.Ledger.Words.compiled.module:atcLedger
+Demos.ATC.JournalVerified:Demos.ATC.Journal.compiled.module:atcJournal

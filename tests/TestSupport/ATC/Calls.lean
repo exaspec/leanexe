@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Journal
 import Demos.ATC.LedgerWords
 import Demos.ATC.Airspace
 import Demos.ATC.ApproachWords
@@ -537,6 +538,8 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Ledger", "tally" => Apply.run Ledger.Words.tally
   | "Ledger", "propose" => Apply.run Ledger.Words.propose
   | "Ledger", "reconcile" => Apply.run Ledger.Words.reconcile
+  | "Journal", "feed" => Apply.run Journal.feed
+  | "Journal", "verdict" => Apply.run Journal.verdict
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

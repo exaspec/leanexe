@@ -608,6 +608,21 @@ The host binds each visit key once to an airport, physical strip, and kind.  It 
 
 The [execution proof](LedgerExport.lean) relates those calls from empty tables to the decisions on every prefix.  It assumes that the caller uses the stored visit and owner words, reports all observations, supplies current results for every applicable check, and identifies the correct physical strip.  The [file theorem](LedgerFile.lean) covers the distributed bytes.  The example with a roster that omits an earlier duty demonstrates the consequence of violating the enumeration assumption.
 
+## Recovery from an independent record
+
+The [journal comparison](JournalSpec.lean) requires the same configuration and ordered events, including observations and refused proposals.  The host keeps a reference for the interruption point apart from the candidate.  It encodes each configuration and each event as a byte sequence that identifies the value uniquely.
+
+The first frame carries the configuration.  Each later frame carries one event.  The host sends bytes in order, 256 after each frame, and 257 after the record.  It pairs the two streams, using 258 to pad the shorter one after its end.  Starting with state zero, the host calls `feed` with the current state and one pair, and retains the returned state and code.  After the last pair it calls `verdict` with the final state.
+
+| Code | Evidence |
+|---:|---|
+| 0 | The state or framing is invalid.  Subsequent calls preserve this result. |
+| 1 | The prefixes agree and the comparison is incomplete. |
+| 2 | The streams differ.  Later malformed input changes the code to 0. |
+| 3 | Both records ended and all tokens agree. |
+
+The [file proof](JournalFile.lean) covers the comparison on the emitted module.  Only a final 3 permits replay.  The [continuation proof](JournalProof.lean) assumes the same deterministic monitor and configuration.  Equal records yield the same duties and results at every interruption and through the remaining events.  The caller establishes the origin of the reference, includes the configuration version and generation, and supplies the complete streams.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

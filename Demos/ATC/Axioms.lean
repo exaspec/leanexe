@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.JournalCases
 public import Demos.ATC.LedgerCases
 public import Demos.ATC.LedgerCalls
 public import Demos.ATC.LedgerRoster
@@ -637,3 +638,10 @@ run_cmd do
 #print axioms Demos.ATC.Ledger.Words.call_step
 #print axioms Demos.ATC.Ledger.Words.propose_granted
 #print axioms Demos.ATC.Ledger.Words.fold_met
+#print axioms Demos.ATC.Journal.compare_iff
+#print axioms Demos.ATC.Journal.compare_encoded
+#print axioms Demos.ATC.Journal.verdict_prefix
+#print axioms Demos.ATC.Journal.reachable_iff
+#print axioms Demos.ATC.Journal.differ_persists
+#print axioms Demos.ATC.Journal.replay_continuation
+#print axioms Demos.ATC.Journal.agree_replay

@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.OutageWords
 import Demos.ATC.RescueWords
 import Demos.ATC.Wildlife
 import Demos.ATC.TowerWords
@@ -842,6 +843,8 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Rescue", "drill" => Apply.run Rescue.Words.drill
   | "Rescue", "tally" => Apply.run Rescue.Words.tally
   | "Rescue", "verdict" => Apply.run Rescue.Words.verdict
+  | "Outage", "outage" => Apply.run Outage.Words.outage
+  | "Outage", "permit" => Apply.run Outage.Words.permit
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

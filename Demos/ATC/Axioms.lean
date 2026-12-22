@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.OutageProof
+public import Demos.ATC.OutageCases
 public import Demos.ATC.ShiftCases
 public import Demos.ATC.ReserveLedger
 public import Demos.ATC.ReserveCases
@@ -1048,3 +1050,17 @@ run_cmd do
 #print axioms Demos.ATC.Shift.Cases.response_and_late_entry
 #print axioms Demos.ATC.Shift.Cases.reports_required
 #print axioms Demos.ATC.Shift.Cases.same_assignment
+#print axioms Demos.ATC.Outage.findings_spec
+#print axioms Demos.ATC.Outage.outage_findings
+#print axioms Demos.ATC.Outage.capability_word
+#print axioms Demos.ATC.Outage.joint
+#print axioms Demos.ATC.Outage.joint_necessity
+#print axioms Demos.ATC.Outage.duties_persist
+#print axioms Demos.ATC.Outage.restored_keeps
+#print axioms Demos.ATC.Outage.unrelated_event
+#print axioms Demos.ATC.Outage.Cases.content_mismatch
+#print axioms Demos.ATC.Outage.Cases.operation_every_change
+#print axioms Demos.ATC.Outage.Cases.inspector_needs_closure
+#print axioms Demos.ATC.Outage.Cases.every_change
+#print axioms Demos.ATC.Outage.Cases.proposal_unknown
+#print axioms Demos.ATC.Outage.Cases.restoration_not_authority

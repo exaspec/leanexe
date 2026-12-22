@@ -295,3 +295,4 @@ atcInspection:Demos.ATC.InspectionVerified:Demos/ATC/InspectionFile.lean
 atcTower:Demos.ATC.TowerVerified:Demos/ATC/TowerFile.lean
 atcWildlife:Demos.ATC.WildlifeVerified:Demos/ATC/WildlifeFile.lean
 atcRescue:Demos.ATC.RescueVerified:Demos/ATC/RescueFile.lean
+atcOutage:Demos.ATC.OutageVerified:Demos/ATC/OutageFile.lean

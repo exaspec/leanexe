@@ -860,6 +860,14 @@ The [decision proof](ShiftProof.lean) characterizes a grant or release using the
 
 The [restart proof](ShiftReplay.lean) relates the compiled journal comparison to the whole sequence of states and replies.  The host supplies independent retention, injective encodings, the same policy for the same configuration, and the remaining events in order.  The [examples](ShiftCases.lean) include an omitted tug, loss of tower service between a clear observation and a report, a closure during inspection, emergency protection, and an entry reported after a departure reservation.  The tug has an issued crossing duty.  The other visits rely on the named positions’ findings for the evidence of completion.
 
+## Changes in firefighting capability
+
+The [outage record](Outage.lean) distinguishes a reduction below the required Index from complete loss of capability.  The host identifies the change, ties each notice to that change, and supplies the end of the immediate response period.  The [examples](OutageCases.lean) distinguish a timely notice with wrong content, a late correction, a missing closure, and a missing notice to the assigned inspector.
+
+The [word program](OutageWords.lean) takes the change key, the previous time and two state words, the event key, an action, three fields, and the event time.  The host starts each record with three zeros.  The first three results pass to the next call.  The remaining results report carrier notice, notice content, closure, inspector notice, observed operations, current capability, and evidence of a closing notice.  The last finding records issuance and does not track cancellation.
+
+The [joint proof](OutageExport.lean) uses the coverage answer from [Rescue](Rescue.lean) and the current capability of every change.  The [file proof](OutageFile.lean) relates the joint calls with the compiled Rescue module to the bytes of `atcOutage.wasm`.  The host establishes the completeness of the change list, attributes each carrier operation to each applicable record, and supplies evidence of restoration for each affected change.  A favorable capability finding supplies no runway authority.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

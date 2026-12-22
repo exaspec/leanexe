@@ -700,6 +700,29 @@ lake -R -K leanThreads=1 build Demos.ATC.FleetExport LeanExe.Pipeline.FileBytes 
 make file-atcFleet
 ```
 
+## Gate, apron, and movement area
+
+[ApronSpec](ApronSpec.lean) describes a single visit.  The airport identifies the
+areas, local issuers, control arrangements, and procedures.  The host supplies
+observations and effective changes in order, including loss of contact or
+accompaniment, the expiration of an instruction, and loss of evidence of compliance.
+[ApronProof](ApronProof.lean) relates the findings and unresolved entries to that
+history.  `following_requires_renewed_evidence` rules out another valid instruction
+to follow an aircraft after loss of observation until fresh evidence arrives.
+
+[ApronWords](ApronWords.lean) specifies the word order.  The host starts with a
+zero cell for each participant and area and a zero status for each participant.
+For a grant it reads `grantVerdict`.  For an observed entry it reads `escortView`
+and `proposal` before recording the entry, including one that lacks evidence.
+All calls to `updateCell` and `updateStatus` read the same preceding state.
+A nonzero final word identifies a malformed call.
+
+[ApronExport](ApronExport.lean) proves the individual calls, the results on raw
+words, and `series` for any finite history.  The `runTouched_eq` proof permits
+updating only the keys selected by `touches` and `Fact.observes`.  The
+[trip example](ApronCases.lean) covers gate departure, pushback, entry, return,
+and tow.  Its choices of local authority apply to the example.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

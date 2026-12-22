@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ApronWords
 public import Demos.ATC.FleetProof
 public import Demos.ATC.RetentionCases
 public import Demos.ATC.RetentionFields
@@ -728,3 +729,15 @@ run_cmd do
 #print axioms Demos.ATC.Fleet.agentChange_exact
 #print axioms Demos.ATC.Fleet.guidance_exact
 #print axioms Demos.ATC.Fleet.roads_exact
+#print axioms Demos.ATC.Apron.run_represents
+#print axioms Demos.ATC.Apron.following_requires_renewed_evidence
+#print axioms Demos.ATC.Apron.decide_iff
+#print axioms Demos.ATC.Apron.clean_iff
+#print axioms Demos.ATC.Apron.lapsed_iff
+#print axioms Demos.ATC.Apron.present_until_clear
+#print axioms Demos.ATC.Apron.unresolved_until_clear
+#print axioms Demos.ATC.Apron.evidenced_iff
+#print axioms Demos.ATC.Apron.aircraft_movement
+#print axioms Demos.ATC.Apron.aircraft_safety
+#print axioms Demos.ATC.Apron.ground_regulated
+#print axioms Demos.ATC.Apron.airfield_check

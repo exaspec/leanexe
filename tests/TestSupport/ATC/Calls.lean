@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.ApronWords
 import Demos.ATC.Fleet
 import Demos.ATC.Retention
 import Demos.ATC.Facilities
@@ -84,6 +85,56 @@ private instance : Apply Depart.Grades where
 private instance [Apply α] : Apply (Lane.Clock → α) where
   run f
     | a :: b :: rest => Apply.run (f ⟨a,b⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Apron.ItemsWords → α) where
+  run f := Apply.run (fun a b c d e g h i j k m => f ⟨a, b, c, d, e, g, h, i, j, k, m⟩)
+
+private instance [Apply α] : Apply (Apron.PartiesWords → α) where
+  run f := Apply.run (fun a b c d e g => f ⟨a, b, c, d, e, g⟩)
+
+private instance [Apply α] : Apply (Apron.PlacesWords → α) where
+  run f := Apply.run (fun a b c d e => f ⟨a, b, c, d, e⟩)
+
+private instance [Apply α] : Apply (Apron.TermsWords → α) where
+  run f := Apply.run (fun a b c => f ⟨a, b, c⟩)
+
+private instance [Apply α] : Apply (Apron.GrantWords → α) where
+  run f := Apply.run (fun a b c d e g h i j k m n => f ⟨a, b, c, d, e, g, h, i, j, k, m, n⟩)
+
+private instance [Apply α] : Apply (Apron.AirportWords → α) where
+  run f := Apply.run (fun a b c d e g h i j k m => f ⟨a, b, c, d, e, g, h, i, j, k, m⟩)
+
+private instance [Apply α] : Apply (Apron.StatusWords → α) where
+  run f := Apply.run (fun a b c d => f ⟨a, b, c, d⟩)
+
+private instance [Apply α] : Apply (Apron.CellWords → α) where
+  run f := Apply.run (fun a b c d e g h i j => f ⟨a, b, c, d, e, g, h, i, j⟩)
+
+private instance [Apply α] : Apply (Apron.ActWords → α) where
+  run f := Apply.run (fun a b c d e g => f ⟨a, b, c, d, e, g⟩)
+
+private instance [Apply α] : Apply (Apron.EscortWords → α) where
+  run f := Apply.run (fun a b c d => f ⟨a, b, c, d⟩)
+
+private instance : Apply (Apron.StatusWords × UInt64) where
+  run s
+    | [] => some (s.1.list ++ [s.2])
+    | _ => none
+
+private instance : Apply (Apron.CellWords × UInt64) where
+  run s
+    | [] => some (s.1.list ++ [s.2])
+    | _ => none
+
+private instance : Apply (Apron.EscortWords × UInt64) where
+  run s
+    | [] => some (s.1.list ++ [s.2])
+    | _ => none
+
+private instance : Apply (Apron.FindingsWords × UInt64) where
+  run s
+    | [] => some (s.1.list ++ [s.2])
     | _ => none
 
 private instance [Apply α] : Apply (Lane.StateWords → α) where
@@ -668,6 +719,11 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Fleet", "agentChange" => Apply.run Fleet.agentChange
   | "Fleet", "guidance" => Apply.run Fleet.guidance
   | "Fleet", "roads" => Apply.run Fleet.roads
+  | "Apron", "grantVerdict" => Apply.run Apron.grantVerdict
+  | "Apron", "escortView" => Apply.run Apron.escortView
+  | "Apron", "proposal" => Apply.run Apron.proposal
+  | "Apron", "updateCell" => Apply.run Apron.updateCell
+  | "Apron", "updateStatus" => Apply.run Apron.updateStatus
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

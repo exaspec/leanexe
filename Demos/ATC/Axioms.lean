@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.RadioProof
 public import Demos.ATC.BriefingProof
 public import Demos.ATC.AtisProof
 public import Demos.ATC.PatternProof
@@ -530,3 +531,29 @@ run_cmd do
 #print axioms Demos.ATC.Briefing.inWeather_exact
 #print axioms Demos.ATC.Briefing.forwardInfo_exact
 #print axioms Demos.ATC.Briefing.changed_exact
+#print axioms Demos.ATC.Radio.destination_exact
+#print axioms Demos.ATC.Radio.frequency_exact
+#print axioms Demos.ATC.Radio.timing_exact
+#print axioms Demos.ATC.Radio.voice_exact
+#print axioms Demos.ATC.Radio.monitor_exact
+#print axioms Demos.ATC.Radio.retained_exact
+#print axioms Demos.ATC.Radio.relay_exact
+#print axioms Demos.ATC.Radio.remain_exact
+#print axioms Demos.ATC.Radio.response_exact
+#print axioms Demos.ATC.Radio.message_exact
+#print axioms Demos.ATC.Radio.immediateMessage_exact
+#print axioms Demos.ATC.Radio.abbreviation_exact
+#print axioms Demos.ATC.Radio.weight_exact
+#print axioms Demos.ATC.Radio.distinguish_exact
+#print axioms Demos.ATC.Radio.supervisor_exact
+#print axioms Demos.ATC.Radio.identity_exact
+#print axioms Demos.ATC.Radio.registration_exact
+#print axioms Demos.ATC.Radio.carrier_exact
+#print axioms Demos.ATC.Radio.foreignRegistry_exact
+#print axioms Demos.ATC.Radio.foreignService_exact
+#print axioms Demos.ATC.Radio.taxiId_exact
+#print axioms Demos.ATC.Radio.ambulance_exact
+#print axioms Demos.ATC.Radio.pilotName_exact
+#print axioms Demos.ATC.Radio.assignment_exact
+#print axioms Demos.ATC.Radio.associate_exact
+#print axioms Demos.ATC.Radio.markings_exact

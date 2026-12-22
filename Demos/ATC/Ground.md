@@ -517,6 +517,21 @@ lake -R -K leanThreads=1 build Demos.ATC.BriefingExport LeanExe.Pipeline.FileByt
 make file-atcBriefing
 ```
 
+## Terminal radio communications
+
+The radio calls check one reported exchange or one tower assignment at a time.  JO 7110.65BB §§2-1-17(b,d–h), 2-4-3, 2-4-8, 2-4-9, 2-4-14, 2-4-15, 2-4-20, and 2-10-3(c) supply the selected tests.  The caller identifies the aircraft and the position, classifies the exchange, and reports which elements the participants spoke.  The transfer and readback monitors handle the sequence of events.
+
+For `frequency`, the forms 1, 2, and 3 mean full frequency, fractional part, and omission.  The caller selects applicable exceptions for that destination.  A frequency in the 121 MHz ground band permits a fractional transmission.  Omitting the entire frequency needs separate evidence.  The helicopter relay test evaluates guidance for a known single pilot.
+
+For `registration`, the prefixes 1, 2, and 3 denote November, type or model or manufacturer, and other forms.  For `carrier`, the number forms denote group, individual digits, and other forms.  For `weight`, the categories and spoken designators denote ordinary, heavy, and super.  These tests cover terminal operations.  The ground message test excludes final radar approach guidance.  The radio exception for Air Force One or Two applies to direct communication with the aircraft.
+
+The [predicates](RadioSpec.lean) and [word proofs](RadioProof.lean) use the argument order in the [call proofs](RadioExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](RadioFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.RadioExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcRadio
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

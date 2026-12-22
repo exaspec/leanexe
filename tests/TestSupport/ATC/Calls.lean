@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Radio
 import Demos.ATC.Briefing
 import Demos.ATC.Atis
 import Demos.ATC.Pattern
@@ -439,6 +440,32 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Briefing", "inWeather" => Apply.run Briefing.inWeather
   | "Briefing", "forwardInfo" => Apply.run Briefing.forwardInfo
   | "Briefing", "changed" => Apply.run Briefing.changed
+  | "Radio", "destination" => Apply.run Radio.destination
+  | "Radio", "frequency" => Apply.run Radio.frequency
+  | "Radio", "timing" => Apply.run Radio.timing
+  | "Radio", "voice" => Apply.run Radio.voice
+  | "Radio", "monitor" => Apply.run Radio.monitor
+  | "Radio", "retained" => Apply.run Radio.retained
+  | "Radio", "relay" => Apply.run Radio.relay
+  | "Radio", "remain" => Apply.run Radio.remain
+  | "Radio", "response" => Apply.run Radio.response
+  | "Radio", "message" => Apply.run Radio.message
+  | "Radio", "immediateMessage" => Apply.run Radio.immediateMessage
+  | "Radio", "abbreviation" => Apply.run Radio.abbreviation
+  | "Radio", "weight" => Apply.run Radio.weight
+  | "Radio", "distinguish" => Apply.run Radio.distinguish
+  | "Radio", "supervisor" => Apply.run Radio.supervisor
+  | "Radio", "identity" => Apply.run Radio.identity
+  | "Radio", "registration" => Apply.run Radio.registration
+  | "Radio", "carrier" => Apply.run Radio.carrier
+  | "Radio", "foreignRegistry" => Apply.run Radio.foreignRegistry
+  | "Radio", "foreignService" => Apply.run Radio.foreignService
+  | "Radio", "taxiId" => Apply.run Radio.taxiId
+  | "Radio", "ambulance" => Apply.run Radio.ambulance
+  | "Radio", "pilotName" => Apply.run Radio.pilotName
+  | "Radio", "assignment" => Apply.run Radio.assignment
+  | "Radio", "associate" => Apply.run Radio.associate
+  | "Radio", "markings" => Apply.run Radio.markings
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

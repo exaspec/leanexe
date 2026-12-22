@@ -886,6 +886,12 @@ The host initializes the episode to 47 zero words and each question to its posit
 
 The [history proof](ReliefProof.lean) fixes the first result at the incoming specialist’s indication of assumption.  The outgoing specialist releases the position, notes the time, and uses that time to sign on the incoming specialist after review.  Sign-off or completion follows sign-on.  The [call proofs](ReliefExport.lean) distinguish the observation of assumption from its endorsement and the later progress of each question from its status at acceptance.  The [file proof](ReliefFile.lean) relates these results to `atcRelief.wasm`.
 
+## Relief in a mixed shift
+
+The [position relief monitor](ShiftRelief.lean) uses the episode and question words in the combined shift.  The caller supplies one position, the specialists, all applicable questions, and a projection from local observations to chronological lists of relief acts.  A single local observation can establish several facts.  Reports from other sources and runway decisions contribute no relief acts.
+
+Where the policy includes this rule, the shift can accept either a grant or a release after relief starts only with a completed relief.  This project restriction preserves a grant and any open duty through an incomplete review.  Later evidence cannot cure an omission at assumption within the same episode.  The [authority proof](ShiftAuthority.lean) and [restart proof](ShiftReplay.lean) apply to this policy under their stated assumptions.  The caller still establishes that the traffic inventory and the specialist’s briefing reflect the position at the time.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

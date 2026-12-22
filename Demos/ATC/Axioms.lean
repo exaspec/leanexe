@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ShiftRelief
 public import Demos.ATC.OutageScopeCases
 public import Demos.ATC.ReliefCases
 public import Demos.ATC.TerminalCases
@@ -1112,3 +1113,13 @@ run_cmd do
 #print axioms Demos.ATC.Outage.Scope.Cases.uncertain_at_zero
 #print axioms Demos.ATC.Outage.Scope.Cases.prior_failure
 #print axioms Demos.ATC.Outage.Scope.Cases.interleaved_definitive
+#print axioms Demos.ATC.Shift.Changeover.batch
+#print axioms Demos.ATC.Shift.Changeover.answer_eq
+#print axioms Demos.ATC.Shift.Changeover.meaning
+#print axioms Demos.ATC.Shift.Changeover.completed
+#print axioms Demos.ATC.Shift.Changeover.grant
+#print axioms Demos.ATC.Shift.Changeover.release
+#print axioms Demos.ATC.Shift.Changeover.calls
+#print axioms Demos.ATC.Shift.Changeover.retains
+#print axioms Demos.ATC.Shift.Changeover.late
+#print axioms Demos.ATC.Shift.Changeover.Examples.outcomes

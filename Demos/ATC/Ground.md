@@ -598,6 +598,16 @@ lake -R -K leanThreads=1 build Demos.ATC.AirspaceExport LeanExe.Pipeline.FileByt
 make file-atcAirspace
 ```
 
+## Shared runway ledger
+
+[LedgerSpec](LedgerSpec.lean) keeps the accepted grant on a physical runway separate from every observed instruction, entry, and occupancy.  Each of those observations opens a duty on its own visit, even after a refusal.  Release requires a matching owner or open duty and a nonempty list of met requirements.  It frees the owner only when that visit holds the runway.  A later observation can reopen a duty.  A used visit can never receive a new grant.
+
+The host binds each visit key once to an airport, physical strip, and kind.  It records every opening, including one reported after reconciliation, and starts fresh release evidence at each grant or opening.  A convoy has one group key, and the host checks each member’s duties before release.  A change of membership needs a new key.  The [roster proof](LedgerRoster.lean) covers enumeration of every recorded key, optionally restricted to the strip or deduplicated, plus external visits.  Missing external traffic evidence keeps the completeness input false.
+
+[LedgerWords](LedgerWords.lean) defines six exports.  Each observation uses `observe`.  A proposal calls `start` and then `tally` for each visit.  The host runs `gather` on the applicable findings from an initial zero before `propose` or `reconcile`.  Codes 1 through 5 mean met, failed, pending, unknown, and inconsistent.  The host supplies unknown for a missing finding.  An empty fold also gives unknown.  Result zero on an observation, proposal, or reconciliation signals a malformed call.  The host must correct the input before proceeding.
+
+The [execution proof](LedgerExport.lean) relates those calls from empty tables to the decisions on every prefix.  It assumes that the caller uses the stored visit and owner words, reports all observations, supplies current results for every applicable check, and identifies the correct physical strip.  The [file theorem](LedgerFile.lean) covers the distributed bytes.  The example with a roster that omits an earlier duty demonstrates the consequence of violating the enumeration assumption.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

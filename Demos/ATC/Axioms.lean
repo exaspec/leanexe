@@ -1,6 +1,9 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.LedgerCases
+public import Demos.ATC.LedgerCalls
+public import Demos.ATC.LedgerRoster
 public import Demos.ATC.AirspaceProof
 public import Demos.ATC.ApproachCases
 public import Demos.ATC.ApproachWords
@@ -625,3 +628,12 @@ run_cmd do
 #print axioms Demos.ATC.Airspace.navigation_exact
 #print axioms Demos.ATC.Airspace.radio_exact
 #print axioms Demos.ATC.Airspace.surveillance_exact
+#print axioms Demos.ATC.Ledger.exclusive
+#print axioms Demos.ATC.Ledger.roster_covers
+#print axioms Demos.ATC.Ledger.incomplete_refused
+#print axioms Demos.ATC.Ledger.build_grant_iff
+#print axioms Demos.ATC.Ledger.build_duty_after_grant
+#print axioms Demos.ATC.Ledger.Words.storage_run
+#print axioms Demos.ATC.Ledger.Words.call_step
+#print axioms Demos.ATC.Ledger.Words.propose_granted
+#print axioms Demos.ATC.Ledger.Words.fold_met

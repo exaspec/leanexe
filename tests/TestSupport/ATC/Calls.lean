@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.LedgerWords
 import Demos.ATC.Airspace
 import Demos.ATC.ApproachWords
 import Demos.ATC.Pilot
@@ -530,6 +531,12 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Airspace", "navigation" => Apply.run Airspace.navigation
   | "Airspace", "radio" => Apply.run Airspace.radio
   | "Airspace", "surveillance" => Apply.run Airspace.surveillance
+  | "Ledger", "observe" => Apply.run Ledger.Words.observe
+  | "Ledger", "gather" => Apply.run Ledger.Words.gather
+  | "Ledger", "start" => Apply.run Ledger.Words.start
+  | "Ledger", "tally" => Apply.run Ledger.Words.tally
+  | "Ledger", "propose" => Apply.run Ledger.Words.propose
+  | "Ledger", "reconcile" => Apply.run Ledger.Words.reconcile
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

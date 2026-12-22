@@ -2,6 +2,7 @@
   "id": "large-term-unfolding",
   "goals": [
     "maximum recursion depth has been reached",
+    "rfl reaches the recursion limit at Nat.ble on an address bound projected from a store with symbolic bytes",
     "(deterministic) timeout at whnf or isDefEq",
     "a goal that holds Nat.fold, Fin.foldl, or LeanExe.loop over many rounds",
     "compiled.module or compiled.f.bound inside a goal",
@@ -21,6 +22,7 @@
     "excessive memory in the elaboration of a Decidable instance or of simp over a statx record of 256 bytes"
   ],
   "modules": [
+    "Library.Regex.Spec",
     "Library.Hashing.Sha512.CompressProof",
     "Library.Hashing.Sha2.Equiv.SHA512.Foldl.Fused",
     "Library.Hashing.Sha256.Proof",
@@ -50,6 +52,11 @@
     "Verified.ShimA64.Filestat"
   ],
   "declarations": [
+    "Library.Regex.Spec.run",
+    "Lean.Meta.withNatValue",
+    "Lean.Meta.mkAuxTheorem",
+    "Nat.ble",
+    "Wasm.SmallStep.runSteps_result_terminates",
     "Library.Hashing.Sha256.foldl_append",
     "Library.Hashing.Sha3.SpongeProof.pad101_zeros",
     "Library.Hashing.Sha3.SpongeProof.padded_of_regions",

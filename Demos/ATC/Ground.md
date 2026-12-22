@@ -644,6 +644,28 @@ lake -R -K leanThreads=1 build Demos.ATC.OperatorExport LeanExe.Pipeline.FileByt
 make file-atcOperator
 ```
 
+## Airport condition reports and closed runways
+
+[The condition specification](ConditionsSpec.lean) separates evidence for a movement, notification duties on a received report, the timing of an advisory, and the exchange with a pilot requesting use of a closed or unsafe runway.  The [history proof](ConditionsProof.lean) covers stale revisions, retransmission, ordering conflicts, and the effects of a change.  Under the project rule a material change requires a new exchange, including a new judgment about other traffic.  The exchange test by itself does not require a recovery report.  The [snow removal case](ConditionsExport.lean) includes a change, a restart, and an unresolved report after reopening.
+
+The [word functions](ConditionsWords.lean) take an identity first and return it first.  The host matches the identity to its call.  Except for `decision`, the next result is 0 on success, 1 for a bad tag, or 2 for bad words.  Word validation checks ranges.  The [host proof](ConditionsHost.lean) establishes reachability from empty tables under the specified calls.
+
+| Export | Use |
+|---|---|
+| `condition`, `disturb` | Tag 0 changes a version.  If the disturb flag is set, apply `disturb` to every stored row of that dependency.  Tag 1 records recovery for a version. |
+| `report`, `status` | Update one row and query it on a common clock.  A new row starts with the dependency's `ever` flag in its `unsettled` word.  The status codes are 1 met, 2 failed, 3 pending, 4 unknown, and 5 inconsistent. |
+| `notice` | Tags 0 through 5 record receipt, copy with source, confirmation, relay, unsuccessful contact, and NOTAM.  Tag 6 queries the remaining duties. |
+| `advisory` | Tags 0 and 1 open a duty and record issue.  Tag 2 returns 1 closed, 2 due, 3 overdue, 4 timely, or 5 late.  The caller supplies the deadline. |
+| `pilot` | Tags 0 through 6 cover request through advisory.  Every change requires tag 7 on every stored request for that dependency.  Tag 8 queries the request. |
+| `decision` | Fold the status codes of the position and every other required row from 1.  The result is 1 eligible, 2 refused, 3 withheld, or 0 for invalid input. |
+
+The [export proofs](ConditionsExport.lean) assume that each change completes its follow-up calls before another event.  The host stores requests throughout the history, including after a completed exchange.  The [file proof](ConditionsFile.lean) connects the bytes to the interface, replies on arbitrary words, and call sequences.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.ConditionsExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcConditions
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

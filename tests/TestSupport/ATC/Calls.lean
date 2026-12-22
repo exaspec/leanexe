@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.ConditionsWords
 import Demos.ATC.Operator
 import Demos.ATC.Journal
 import Demos.ATC.LedgerWords
@@ -120,6 +121,71 @@ private instance : Apply Approach.Out where
 private instance [Apply α] : Apply (Approach.Key → α) where
   run f
     | a :: b :: c :: d :: e :: rest => Apply.run (f ⟨a,b,c,d,e⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Conditions.CondWords → α) where
+  run f
+    | a :: b :: c :: d :: rest => Apply.run (f ⟨a,b,c,d⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Conditions.ReportWords → α) where
+  run f
+    | a :: b :: c :: d :: e :: g :: rest => Apply.run (f ⟨a,b,c,d,e,g⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Conditions.RowWords → α) where
+  run f
+    | a :: b :: c :: d :: e :: g :: h :: i :: j :: k :: rest => Apply.run (f ⟨a,b,c,d,e,g,h,i,j,k⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Conditions.NoticeWords → α) where
+  run f
+    | a :: b :: c :: d :: e :: g :: rest => Apply.run (f ⟨a,b,c,d,e,g⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Conditions.AdvisoryWords → α) where
+  run f
+    | a :: b :: c :: rest => Apply.run (f ⟨a,b,c⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Conditions.PilotWords → α) where
+  run f
+    | a :: b :: c :: d :: rest => Apply.run (f ⟨a,b,c,d⟩) rest
+    | _ => none
+
+private instance : Apply Conditions.CondReply where
+  run s
+    | [] => some [s.id, s.code, s.words.version, s.words.pending, s.words.disordered, s.words.ever,
+        s.disturb]
+    | _ => none
+
+private instance : Apply Conditions.RowReply where
+  run s
+    | [] => some [s.id, s.code, s.words.revision, s.words.version, s.words.outcome, s.words.start,
+        s.words.stop, s.words.received, s.words.conflict, s.words.forward, s.words.current,
+        s.words.unsettled]
+    | _ => none
+
+private instance : Apply Conditions.StatusReply where
+  run s
+    | [] => some [s.id, s.code, s.status]
+    | _ => none
+
+private instance : Apply Conditions.NoticeReply where
+  run s
+    | [] => some [s.id, s.code, s.words.received, s.words.copied, s.words.confirmed, s.words.relayed,
+        s.words.unreachable, s.words.notam, s.copy, s.confirm, s.relay, s.notam]
+    | _ => none
+
+private instance : Apply Conditions.AdvisoryReply where
+  run s
+    | [] => some [s.id, s.code, s.words.opened, s.words.issued, s.words.earliest, s.status]
+    | _ => none
+
+private instance : Apply Conditions.PilotReply where
+  run s
+    | [] => some [s.id, s.code, s.words.stage, s.words.requested, s.words.improper, s.words.ownRisk,
+        s.inform, s.deny, s.may, s.improper, s.ownRisk]
     | _ => none
 
 private instance [Apply α] : Apply (Shared.Slot → α) where
@@ -551,6 +617,14 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Operator", "mainCone" => Apply.run Operator.mainCone
   | "Operator", "supplement" => Apply.run Operator.supplement
   | "Operator", "patternMarkers" => Apply.run Operator.patternMarkers
+  | "Conditions", "condition" => Apply.run Conditions.condition
+  | "Conditions", "report" => Apply.run Conditions.report
+  | "Conditions", "disturb" => Apply.run Conditions.disturb
+  | "Conditions", "status" => Apply.run Conditions.status
+  | "Conditions", "notice" => Apply.run Conditions.notice
+  | "Conditions", "advisory" => Apply.run Conditions.advisory
+  | "Conditions", "pilot" => Apply.run Conditions.pilot
+  | "Conditions", "decision" => Apply.run Conditions.decision
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

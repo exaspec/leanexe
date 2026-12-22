@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ConditionsCases
+public import Demos.ATC.ConditionsHost
 public import Demos.ATC.OperatorProof
 public import Demos.ATC.JournalCases
 public import Demos.ATC.LedgerCases
@@ -656,3 +658,15 @@ run_cmd do
 #print axioms Demos.ATC.Operator.mainCone_exact
 #print axioms Demos.ATC.Operator.supplement_exact
 #print axioms Demos.ATC.Operator.patternMarkers_exact
+#print axioms Demos.ATC.Conditions.restart_withdraws
+#print axioms Demos.ATC.Conditions.restart_requires
+#print axioms Demos.ATC.Conditions.restart_informs
+#print axioms Demos.ATC.Conditions.change_invalidates
+#print axioms Demos.ATC.Conditions.disorder_until
+#print axioms Demos.ATC.Conditions.restore
+#print axioms Demos.ATC.Conditions.retransmission_ignored
+#print axioms Demos.ATC.Conditions.status_holds
+#print axioms Demos.ATC.Conditions.notice_holds
+#print axioms Demos.ATC.Conditions.advisory_holds
+#print axioms Demos.ATC.Conditions.pilot_holds
+#print axioms Demos.ATC.Conditions.decision_holds

@@ -283,3 +283,4 @@ Demos.ATC.AirspaceVerified:Demos.ATC.Airspace.compiled.module:atcAirspace
 Demos.ATC.LedgerVerified:Demos.ATC.Ledger.Words.compiled.module:atcLedger
 Demos.ATC.JournalVerified:Demos.ATC.Journal.compiled.module:atcJournal
 Demos.ATC.OperatorVerified:Demos.ATC.Operator.compiled.module:atcOperator
+Demos.ATC.ConditionsVerified:Demos.ATC.Conditions.compiled.module:atcConditions

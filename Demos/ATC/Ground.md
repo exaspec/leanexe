@@ -924,6 +924,14 @@ The [word interface](ArrivalDutyWords.lean) uses categories A through I as 1 thr
 
 Under [§3-10-4(c)](https://www.faa.gov/documentLibrary/media/Order/7110.65BB_Bsc_w_Chg_1_2_and_3_dtd_7-9-26_Final.pdf#page=204) the separation test keeps radar, interval, and their alternative separate.  Interval bounds in whole seconds include both ends.  The host supplies the relevant observations and an outward bound on elapsed time, or marks it unknown.  Where the host establishes applicability for a pair with no listed interval, this interpretation requires appropriate radar separation.  A table lookup alone cannot supply that fact.  The [cases](ArrivalDutyCases.lean) test the boundaries and distinguish timing evidence from duties to communicate.
 
+## Passage evidence at transmission
+
+The [receipt model](MarkingReceipt.lean) takes one crossing, the departure operation, and a record in receipt order.  It uses only reports before the first instruction in that order, even if the report and the instruction have the same clock reading.  The passage test requires an ordered interval for every received report and a matching passage whose upper time bound precedes the instruction.  The host establishes the identity of the aircraft flying the designated departure and the correspondence of the binding to the plan.
+
+The [call proof](MarkingReceiptCalls.lean) uses two runs of the marking program at the instruction time.  The first checks consistency across all reports.  The second checks passage alone.  The host supplies completeness word 1 to both runs.  The two comparisons use only inconsistency and definite passage, which give the same answers with either completeness word.  The proof relates the result to the passage condition in the [instruction policy](Spec.lean) under its other hypotheses.
+
+Later reports can change the finding about physical entry.  The finding at transmission stays fixed.  The [examples](MarkingReceiptCases.lean) include an earlier turn, a report that arrives late, and observations with equal clock readings.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

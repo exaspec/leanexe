@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.MarkingReceiptCalls
+public import Demos.ATC.MarkingReceiptCases
 public import Demos.ATC.ArrivalDutyCases
 public import Demos.ATC.RadarWakeWords
 public import Demos.ATC.HabitatCases
@@ -1202,3 +1204,10 @@ run_cmd do
 #print axioms Demos.ATC.ArrivalDuty.assist_spec
 #print axioms Demos.ATC.ArrivalDuty.violation_ignored
 #print axioms Demos.ATC.ArrivalDuty.judged_exists
+#print axioms Demos.ATC.Marking.Receipt.evidence_iff
+#print axioms Demos.ATC.Marking.Receipt.evidence_bounds
+#print axioms Demos.ATC.Marking.Receipt.allows_iff
+#print axioms Demos.ATC.Marking.Receipt.issue_stable
+#print axioms Demos.ATC.Marking.Receipt.favorable_met
+#print axioms Demos.ATC.Marking.Receipt.stream_calls
+#print axioms Demos.ATC.Marking.Receipt.physical_calls

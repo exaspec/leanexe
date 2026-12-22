@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.IcingProof
 public import Demos.ATC.RadioProof
 public import Demos.ATC.BriefingProof
 public import Demos.ATC.AtisProof
@@ -557,3 +558,11 @@ run_cmd do
 #print axioms Demos.ATC.Radio.assignment_exact
 #print axioms Demos.ATC.Radio.associate_exact
 #print axioms Demos.ATC.Radio.markings_exact
+#print axioms Demos.ATC.Icing.hazard_exact
+#print axioms Demos.ATC.Icing.adhering_exact
+#print axioms Demos.ATC.Icing.route_exact
+#print axioms Demos.ATC.Icing.program_exact
+#print axioms Demos.ATC.Icing.personnel_exact
+#print axioms Demos.ATC.Icing.ordinary_exact
+#print axioms Demos.ATC.Icing.inspection_exact
+#print axioms Demos.ATC.Icing.maximum_exact

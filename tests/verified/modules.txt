@@ -275,3 +275,4 @@ Demos.ATC.PatternVerified:Demos.ATC.Pattern.compiled.module:atcPattern
 Demos.ATC.AtisVerified:Demos.ATC.Atis.compiled.module:atcAtis
 Demos.ATC.BriefingVerified:Demos.ATC.Briefing.compiled.module:atcBriefing
 Demos.ATC.RadioVerified:Demos.ATC.Radio.compiled.module:atcRadio
+Demos.ATC.IcingVerified:Demos.ATC.Icing.compiled.module:atcIcing

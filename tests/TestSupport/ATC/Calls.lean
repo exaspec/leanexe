@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Icing
 import Demos.ATC.Radio
 import Demos.ATC.Briefing
 import Demos.ATC.Atis
@@ -466,6 +467,14 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Radio", "assignment" => Apply.run Radio.assignment
   | "Radio", "associate" => Apply.run Radio.associate
   | "Radio", "markings" => Apply.run Radio.markings
+  | "Icing", "hazard" => Apply.run Icing.hazard
+  | "Icing", "adhering" => Apply.run Icing.adhering
+  | "Icing", "route" => Apply.run Icing.route
+  | "Icing", "program" => Apply.run Icing.program
+  | "Icing", "personnel" => Apply.run Icing.personnel
+  | "Icing", "ordinary" => Apply.run Icing.ordinary
+  | "Icing", "inspection" => Apply.run Icing.inspection
+  | "Icing", "maximum" => Apply.run Icing.maximum
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

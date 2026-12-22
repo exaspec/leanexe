@@ -532,6 +532,21 @@ lake -R -K leanThreads=1 build Demos.ATC.RadioExport LeanExe.Pipeline.FileBytes 
 make file-atcRadio
 ```
 
+## Ground deicing under Part 121
+
+The selected tests in 14 CFR §121.629 cover the opinion about icing in (a), contamination and authorized underwing frost in (b), and the operating alternatives in (c) and (d).  The caller establishes applicability, the aircraft and operation, the contents of the operations specifications, and which personnel and critical surfaces require evidence.  The personnel test applies to one person.  Initial and annual flight crew evidence includes testing.
+
+The contamination inspection uses exact seconds from completion of the inspection to the beginning of takeoff.  The host establishes that the check preceded takeoff.  An approved program may specify an inspection from inside.  The alternative in (d) requires an outside check.
+
+The maximum test concerns one final application of fluid.  Its elapsed seconds begin at the start of that application.  The host supplies the applicable maximum, including any adjustment, and the inspection result.  Redoing the treatment and determining a new holdover time satisfies one alternative for the earlier application.  The new application requires a fresh evaluation.  A passing maximum test alone supplies no evidence of continuing fluid effectiveness or clean critical surfaces.
+
+The [predicates](IcingSpec.lean) and [word proofs](IcingProof.lean) use the argument order in the [call proofs](IcingExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](IcingFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.IcingExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcIcing
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

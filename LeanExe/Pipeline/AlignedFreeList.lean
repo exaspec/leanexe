@@ -21,9 +21,6 @@ namespace LeanExe.Pipeline
 
 open Wasm LeanExe.Runtime LeanExe.ProofKit
 
-attribute [-simp] Wasm.Mem.read64_write64_same
-attribute [local simp] Memory.read64_write64
-
 /-- A block of `joinNodes block rest` has the root of `block` or is a block of `rest`. -/
 theorem joinNodes_root {block n : FreeNode} {rest : List FreeNode}
     (h : n ∈ joinNodes block rest) : n.root = block.root ∨ n ∈ rest := by

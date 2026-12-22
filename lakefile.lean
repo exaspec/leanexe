@@ -24,7 +24,7 @@ package leanexe where
   weakLeanArgs := leanThreads
 
 /-- The revision of Talos that supplies both CodeLib and WasmInterpreterLean. -/
-def talosRev : String := "5caaa241eadad31163eb13125cd0f385ebe190b9"
+def talosRev : String := "6c1b4b9c8dc8218dd2b264bcd5e44edada74ff48"
 
 -- CodeLib requires WasmInterpreterLean by the path `../interpreter`.  Lake would record that
 -- package in this manifest at `.lake/packages/CodeLib/codelib/../interpreter`, and a workspace

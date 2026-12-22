@@ -15,12 +15,6 @@ namespace LeanExe.Pipeline
 
 open Wasm LeanExe.Runtime LeanExe.ProofKit
 
-/- CodeLib's `Mem.read64_write64_same` is proved with `bv_decide`, which adds an
-axiom for compiled code.  The kernel-checked `Memory.read64_write64` replaces it
-here. -/
-attribute [-simp] Wasm.Mem.read64_write64_same
-attribute [local simp] Memory.read64_write64
-
 /-- The payload size `alloc` requests for `bytes`: rounded up to a multiple of 8,
 and at least 8. -/
 def allocSize (bytes : UInt64) : UInt64 :=

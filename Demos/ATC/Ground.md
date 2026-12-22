@@ -666,6 +666,19 @@ lake -R -K leanThreads=1 build Demos.ATC.ConditionsExport LeanExe.Pipeline.FileB
 make file-atcConditions
 ```
 
+## Pavement, safety areas, signs, and lighting
+
+The tests under [§139.305](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.305) and [§139.307](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.307) compare exact measurements.  `hole` uses the smallest diameter of a circle that covers the entire hole and the slope to the nearest lip.  The caller supplies each point or a certified worst case.  Inputs for depths, edge differences, and diameter are thousandths of an inch.  Angular inputs are thousandths of a degree.  `slope` uses common units for horizontal distance and descent.  The word limits on descent and edge difference are 4,294,967,295.  The descent bound keeps doubling in range.
+
+Under [§139.309](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.309), the caller establishes the applicable construction history, dimensions, and conditions of a safety area.  `fixture` checks functional necessity, practicability of the mounting and height, and an identified frangible point measured above grade.  Under [§139.311](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.311), each argument for a required system includes its approved scope and maintenance.  The host supplies eligibility for any exception, the airport class, the operating conditions, and the inventory of applicable installations.  The tests use the present-day sign requirements after the Class III transition.
+
+The [predicates](FacilitiesSpec.lean) and [word proofs](FacilitiesProof.lean) use the argument order in the [call proofs](FacilitiesExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](FacilitiesFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.FacilitiesExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcFacilities
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

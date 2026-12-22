@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Facilities
 import Demos.ATC.ConditionsWords
 import Demos.ATC.Operator
 import Demos.ATC.Journal
@@ -625,6 +626,25 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Conditions", "advisory" => Apply.run Conditions.advisory
   | "Conditions", "pilot" => Apply.run Conditions.pilot
   | "Conditions", "decision" => Apply.run Conditions.decision
+  | "Facilities", "care" => Apply.run Facilities.care
+  | "Facilities", "edge" => Apply.run Facilities.edge
+  | "Facilities", "hole" => Apply.run Facilities.hole
+  | "Facilities", "paving" => Apply.run Facilities.paving
+  | "Facilities", "material" => Apply.run Facilities.material
+  | "Facilities", "slope" => Apply.run Facilities.slope
+  | "Facilities", "unpaved" => Apply.run Facilities.unpaved
+  | "Facilities", "depression" => Apply.run Facilities.depression
+  | "Facilities", "dimension" => Apply.run Facilities.dimension
+  | "Facilities", "safetyArea" => Apply.run Facilities.safetyArea
+  | "Facilities", "fixture" => Apply.run Facilities.fixture
+  | "Facilities", "marking" => Apply.run Facilities.marking
+  | "Facilities", "signs" => Apply.run Facilities.signs
+  | "Facilities", "signLight" => Apply.run Facilities.signLight
+  | "Facilities", "illumination" => Apply.run Facilities.illumination
+  | "Facilities", "taxiLights" => Apply.run Facilities.taxiLights
+  | "Facilities", "lights" => Apply.run Facilities.lights
+  | "Facilities", "upkeep" => Apply.run Facilities.upkeep
+  | "Facilities", "interference" => Apply.run Facilities.interference
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

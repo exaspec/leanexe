@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.FacilitiesProof
 public import Demos.ATC.ConditionsCases
 public import Demos.ATC.ConditionsHost
 public import Demos.ATC.OperatorProof
@@ -670,3 +671,22 @@ run_cmd do
 #print axioms Demos.ATC.Conditions.advisory_holds
 #print axioms Demos.ATC.Conditions.pilot_holds
 #print axioms Demos.ATC.Conditions.decision_holds
+#print axioms Demos.ATC.Facilities.care_exact
+#print axioms Demos.ATC.Facilities.edge_exact
+#print axioms Demos.ATC.Facilities.hole_exact
+#print axioms Demos.ATC.Facilities.paving_exact
+#print axioms Demos.ATC.Facilities.material_exact
+#print axioms Demos.ATC.Facilities.slope_exact
+#print axioms Demos.ATC.Facilities.unpaved_exact
+#print axioms Demos.ATC.Facilities.depression_exact
+#print axioms Demos.ATC.Facilities.dimension_exact
+#print axioms Demos.ATC.Facilities.safetyArea_exact
+#print axioms Demos.ATC.Facilities.fixture_exact
+#print axioms Demos.ATC.Facilities.marking_exact
+#print axioms Demos.ATC.Facilities.signs_exact
+#print axioms Demos.ATC.Facilities.signLight_exact
+#print axioms Demos.ATC.Facilities.illumination_exact
+#print axioms Demos.ATC.Facilities.taxiLights_exact
+#print axioms Demos.ATC.Facilities.lights_exact
+#print axioms Demos.ATC.Facilities.upkeep_exact
+#print axioms Demos.ATC.Facilities.interference_exact

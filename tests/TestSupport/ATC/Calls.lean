@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.ReopeningWords
 import Demos.ATC.FacilityPlanWords
 import Demos.ATC.RightOfWay
 import Demos.ATC.TakeoffWeatherWords
@@ -128,6 +129,11 @@ private instance : Apply FacilityPlan.Reply4 where
 private instance : Apply FacilityPlan.Reply5 where
   run r
     | [] => some [r.id, r.a, r.b, r.c, r.d, r.e]
+    | _ => none
+
+private instance : Apply Reopening.Reply where
+  run r
+    | [] => some [r.code, r.closed, r.version]
     | _ => none
 
 private instance : Apply SpecialDuty.Reply where
@@ -1093,6 +1099,7 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "FacilityPlan", "deiceRelease" => Apply.run FacilityPlan.deiceRelease
   | "FacilityPlan", "deiceCapacity" => Apply.run FacilityPlan.deiceCapacity
   | "FacilityPlan", "deiceAdvice" => Apply.run FacilityPlan.deiceAdvice
+  | "Reopening", "step" => Apply.run Reopening.step
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

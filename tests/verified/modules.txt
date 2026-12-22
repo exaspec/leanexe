@@ -308,3 +308,4 @@ Demos.ATC.RunwayUseVerified:Demos.ATC.RunwayUse.compiled.module:atcRunwayUse
 Demos.ATC.TakeoffWeatherVerified:Demos.ATC.TakeoffWeather.Words.compiled.module:atcTakeoffWeather
 Demos.ATC.RightOfWayVerified:Demos.ATC.RightOfWay.compiled.module:atcRightOfWay
 Demos.ATC.FacilityPlanVerified:Demos.ATC.FacilityPlan.compiled.module:atcFacilityPlan
+Demos.ATC.ReopeningVerified:Demos.ATC.Reopening.compiled.module:atcReopening

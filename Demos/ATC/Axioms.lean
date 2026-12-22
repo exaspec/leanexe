@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ReopeningCases
 public import Demos.ATC.FacilityPlanCases
 public import Demos.ATC.RightOfWayCases
 public import Demos.ATC.TakeoffWeatherCases
@@ -1358,3 +1359,27 @@ run_cmd do
 #print axioms Demos.ATC.FacilityPlan.deiceAdvice_spec
 #print axioms Demos.ATC.FacilityPlan.ready_iff
 #print axioms Demos.ATC.FacilityPlan.factors_iff
+#print axioms Demos.ATC.Reopening.step_answer
+#print axioms Demos.ATC.Reopening.answer_unique
+#print axioms Demos.ATC.Reopening.code_iff
+#print axioms Demos.ATC.Reopening.reopening_code
+#print axioms Demos.ATC.Reopening.apply_legal
+#print axioms Demos.ATC.Reopening.annotate_spec
+#print axioms Demos.ATC.Reopening.annotated_unique
+#print axioms Demos.ATC.Reopening.closure_persists
+#print axioms Demos.ATC.Reopening.reopening_needs_closure
+#print axioms Demos.ATC.Reopening.direction_keeps
+#print axioms Demos.ATC.Reopening.withheld_keeps
+#print axioms Demos.ATC.Reopening.forward_condition
+#print axioms Demos.ATC.Reopening.carries_current
+#print axioms Demos.ATC.Reopening.carries_withhold
+#print axioms Demos.ATC.Reopening.carries_forward
+#print axioms Demos.ATC.Reopening.carries_other
+#print axioms Demos.ATC.Reopening.reopening_due
+#print axioms Demos.ATC.Reopening.late_closure
+#print axioms Demos.ATC.Reopening.opening_iff
+#print axioms Demos.ATC.Reopening.fused_iff
+#print axioms Demos.ATC.Reopening.closed_keeps
+#print axioms Demos.ATC.Reopening.recovered_after
+#print axioms Demos.ATC.Reopening.fused_sound
+#print axioms Demos.ATC.Reopening.factorsWord_met

@@ -998,6 +998,14 @@ The authority and report calls use the party named in the same report.  The call
 
 The deicing checks under §10-1-12(c) concern participation at the airport operator’s request.  The facility coordinates each time with the center.  The center forwards that time to the command center.  A ground stop applicable to a treated aircraft suspends the duty to release it.  A positive release finding in that case gives no movement authority.
 
+## Reopening a closed runway
+
+The [reopening history](ReopeningSpec.lean) covers one physical runway in both directions.  A closing report puts a closure on record even when the reported version is late.  Another inactive status leaves the closure in place.  A change to an active direction alone can take effect only in the absence of a closure.  Reopening for active use requires an outstanding closure, a version greater than every version forwarded to the condition monitor, and seven positive findings.
+
+The caller starts with closure and version both zero.  For each proposal, `atcReopening.step` takes those two words, the kind of change, the proposed version, and the findings for authority, report matching, selection authority, coordination, wind, procedures, and safety factors.  The [word program](ReopeningWords.lean) gives the codes.  The program checks the range of every finding even for ordinary changes.  The reply contains the decision, the next closure word, and the next version.  Only code 1 sends a change at the proposed version to `atcConditions`.  Code 2 withholds the change, and code 0 signals malformed input.
+
+The [proof](Reopening.lean) relates each decision to the preceding proposals and the changes sent to the condition monitor.  After a reopening, `reopening_due` requires recovery of that version and a later report for any dependent row that meets its requirement before the next change.  For complete evidence, `opening_iff` uses the findings computed by `atcFacilityPlan`.  For partial evidence, `fused_iff` assumes each supplied finding describes the same set of possible records and that the set contains the true facts.  The host supplies the set of records.  A reopening requires every finding to hold throughout that set.  An extra record can prevent reopening.  Omitting a record can conceal a failure.  The caller authenticates the reports, binds the airport and runway, and supplies every known factor.  The general test on a list of factors accepts an empty list.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

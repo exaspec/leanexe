@@ -491,6 +491,19 @@ lake -R -K leanThreads=1 build Demos.ATC.PatternExport LeanExe.Pipeline.FileByte
 make file-atcPattern
 ```
 
+## Automatic terminal information service
+
+[JO 7110.65BB §2-9](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_9.html) separates the recording, change announcement, and pilot contact.  `letter` takes an authorized contiguous range, the previous letter, an interruption in seconds (zero for continuous operation), and the proposed code.  Letters run from 1 through 26.  An interruption of more than 43,200 seconds restarts the sequence.
+
+The caller identifies the operation, relevant changes, current reports, and applicable message content.  For `item`, the numbers exception covers current runway, wind, and altimeter information.  An acknowledgment concerns a specific recording.  A later broadcast can establish the changed item when the pilot previously acknowledged the original message.  The caller checks that the broadcast covered that item on all appropriate frequencies.  Rapid changes require direct issuance.  `sky` uses feet and thousandths of a statute mile.  `illumination` uses seconds since the last report.  `shortened` and `reminder` use completed days since the respective events.  The proofs take the contents of a transmission as input.
+
+The [predicates](AtisSpec.lean) and [word proofs](AtisProof.lean) use the argument order in the [call proofs](AtisExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](AtisFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.AtisExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcAtis
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

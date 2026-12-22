@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Atis
 import Demos.ATC.Pattern
 import Demos.ATC.Instruction
 import Demos.ATC.Service
@@ -392,6 +393,21 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Pattern", "overheadFlight" => Apply.run Pattern.overheadFlight
   | "Pattern", "practice" => Apply.run Pattern.practice
   | "Pattern", "reports" => Apply.run Pattern.reports
+  | "Atis", "letter" => Apply.run Atis.letter
+  | "Atis", "recording" => Apply.run Atis.recording
+  | "Atis", "replaceMessage" => Apply.run Atis.replaceMessage
+  | "Atis", "update" => Apply.run Atis.update
+  | "Atis", "confirm" => Apply.run Atis.confirm
+  | "Atis", "direct" => Apply.run Atis.direct
+  | "Atis", "item" => Apply.run Atis.item
+  | "Atis", "rapidChange" => Apply.run Atis.rapidChange
+  | "Atis", "sky" => Apply.run Atis.sky
+  | "Atis", "runways" => Apply.run Atis.runways
+  | "Atis", "shortened" => Apply.run Atis.shortened
+  | "Atis", "reminder" => Apply.run Atis.reminder
+  | "Atis", "issueInfo" => Apply.run Atis.issueInfo
+  | "Atis", "illumination" => Apply.run Atis.illumination
+  | "Atis", "alert" => Apply.run Atis.alert
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

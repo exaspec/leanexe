@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.AtisProof
 public import Demos.ATC.PatternProof
 public import Demos.ATC.InstructionProof
 public import Demos.ATC.ServiceProof
@@ -483,3 +484,18 @@ run_cmd do
 #print axioms Demos.ATC.Pattern.overheadFlight_exact
 #print axioms Demos.ATC.Pattern.practice_exact
 #print axioms Demos.ATC.Pattern.reports_exact
+#print axioms Demos.ATC.Atis.letter_exact
+#print axioms Demos.ATC.Atis.recording_exact
+#print axioms Demos.ATC.Atis.replaceMessage_exact
+#print axioms Demos.ATC.Atis.update_exact
+#print axioms Demos.ATC.Atis.confirm_exact
+#print axioms Demos.ATC.Atis.direct_exact
+#print axioms Demos.ATC.Atis.item_exact
+#print axioms Demos.ATC.Atis.rapidChange_exact
+#print axioms Demos.ATC.Atis.sky_exact
+#print axioms Demos.ATC.Atis.runways_exact
+#print axioms Demos.ATC.Atis.shortened_exact
+#print axioms Demos.ATC.Atis.reminder_exact
+#print axioms Demos.ATC.Atis.issueInfo_exact
+#print axioms Demos.ATC.Atis.illumination_exact
+#print axioms Demos.ATC.Atis.alert_exact

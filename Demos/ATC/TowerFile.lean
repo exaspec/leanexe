@@ -1,6 +1,6 @@
 module
 
-public import Demos.ATC.TowerExport
+public import Demos.ATC.Reserve
 public import LeanExe.Pipeline.FileBytes
 public import LeanExe.Encoding.Correctness
 
@@ -30,3 +30,22 @@ theorem artifact :
 #print axioms artifact
 
 end Demos.ATC.Tower
+
+namespace Demos.ATC.Reserve
+
+open Wasm
+
+set_option maxRecDepth 100000 in
+/-- The file `atcTower.wasm` holds the bytes of a module with the tower module's interface, whose
+exports `survey` and `reply` are functions 25 and 26, and whose calls meet `ConsoleCalls` for
+every input list from empty words, in every host environment and store. -/
+theorem file_console :
+    let bytes := binary_file% "../../build/verified/atcTower.wasm"
+    Encoding.Represents
+      (fun m => Tower.Interface m ∧ ∀ env store inputs, ConsoleCalls m env store inputs) bytes :=
+  ⟨Tower.compiled.module, Encoding.encode_correct _ _ Tower.atcTower_file, Tower.interface,
+    fun env store inputs => console_calls env store inputs⟩
+
+#print axioms file_console
+
+end Demos.ATC.Reserve

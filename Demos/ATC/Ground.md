@@ -844,6 +844,14 @@ The [transfer rule](TransferLaneSpec.lean) uses the ramp and movement evidence a
 
 The [composition proof](TransferLaneExport.lean) relates calls to both programs to the area and segment records from the same history.  The caller retires a waiting request when its party leaves that ramp, reports unauthorized use of the segment, and distinguishes the two ends.  The [examples](TransferLaneCases.lean) include a return to the near end, reentry under a new instruction, and a later selection based on refreshed evidence.
 
+## Tower reservations and the runway ledger
+
+The [reservation console](Reserve.lean) takes ordinary commands, reservation attempts, and release attempts.  It records every proposal.  An affirmative tower reply permits the host to record a grant only when the other checks pass.  For every input list, `follows` proves that the resulting history respects the tower rule, and `exclusive_words` proves that at most one visit has a grant on each physical runway.  The proof permits the host to refuse an eligible proposal.
+
+The [joint decision](ReserveLedger.lean) takes the compiled ledger’s word functions as the external test.  A grant requires a fresh visit, a complete roster, a free runway, no open duty in the tally, and a nonempty list of met findings.  A release requires current recovery, no outstanding tower obligation for that visit, met findings, and a matching grant or open ledger duty.  A release for a visit without a grant preserves every grant.  The caller binds both records to the same visit and supplies the roster and the applicable checks.
+
+The [file proof](TowerFile.lean) relates the console’s tower calls to the bytes of `atcTower.wasm`.  [Examples](ReserveCases.lean) separate recovery, occupancy, and ownership.  They include a withheld request followed by a grant and two requests on distinct strips.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

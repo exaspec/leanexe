@@ -1,7 +1,7 @@
 module
 
 public import Demos.ATC.Cases
-public import Demos.ATC.FuelProof
+public import Demos.ATC.FuelCases
 public import Demos.ATC.EmergencyProof
 public import Demos.ATC.VehicleStopRefine
 public import Demos.ATC.ApronWords
@@ -787,3 +787,5 @@ run_cmd do
 #print axioms Demos.ATC.Fuel.completion_failed_iff
 #print axioms Demos.ATC.Fuel.incident_separate
 #print axioms Demos.ATC.Fuel.notice_meaning
+#print axioms Demos.ATC.Fuel.Cases.ninety_days
+#print axioms Demos.ATC.Fuel.Cases.incidents

@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Briefing
 import Demos.ATC.Atis
 import Demos.ATC.Pattern
 import Demos.ATC.Instruction
@@ -408,6 +409,36 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Atis", "issueInfo" => Apply.run Atis.issueInfo
   | "Atis", "illumination" => Apply.run Atis.illumination
   | "Atis", "alert" => Apply.run Atis.alert
+  | "Briefing", "source" => Apply.run Briefing.source
+  | "Briefing", "altimeter" => Apply.run Briefing.altimeter
+  | "Briefing", "outbound" => Apply.run Briefing.outbound
+  | "Briefing", "inbound" => Apply.run Briefing.inbound
+  | "Briefing", "falling" => Apply.run Briefing.falling
+  | "Briefing", "obtain" => Apply.run Briefing.obtain
+  | "Briefing", "windSource" => Apply.run Briefing.windSource
+  | "Briefing", "timeRequest" => Apply.run Briefing.timeRequest
+  | "Briefing", "outWeather" => Apply.run Briefing.outWeather
+  | "Briefing", "density" => Apply.run Briefing.density
+  | "Briefing", "taxiRoute" => Apply.run Briefing.taxiRoute
+  | "Briefing", "shortNotice" => Apply.run Briefing.shortNotice
+  | "Briefing", "gateTime" => Apply.run Briefing.gateTime
+  | "Briefing", "startup" => Apply.run Briefing.startup
+  | "Briefing", "delayArea" => Apply.run Briefing.delayArea
+  | "Briefing", "ended" => Apply.run Briefing.ended
+  | "Briefing", "frequency" => Apply.run Briefing.frequency
+  | "Briefing", "milChange" => Apply.run Briefing.milChange
+  | "Briefing", "urgent" => Apply.run Briefing.urgent
+  | "Briefing", "formation" => Apply.run Briefing.formation
+  | "Briefing", "contact" => Apply.run Briefing.contact
+  | "Briefing", "radio" => Apply.run Briefing.radio
+  | "Briefing", "clearance" => Apply.run Briefing.clearance
+  | "Briefing", "finalTraffic" => Apply.run Briefing.finalTraffic
+  | "Briefing", "pattern" => Apply.run Briefing.pattern
+  | "Briefing", "extraInfo" => Apply.run Briefing.extraInfo
+  | "Briefing", "fix" => Apply.run Briefing.fix
+  | "Briefing", "inWeather" => Apply.run Briefing.inWeather
+  | "Briefing", "forwardInfo" => Apply.run Briefing.forwardInfo
+  | "Briefing", "changed" => Apply.run Briefing.changed
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

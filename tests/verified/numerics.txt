@@ -272,3 +272,4 @@ atcService:Demos.ATC.ServiceVerified:Demos/ATC/ServiceFile.lean
 atcInstruction:Demos.ATC.InstructionVerified:Demos/ATC/InstructionFile.lean
 atcPattern:Demos.ATC.PatternVerified:Demos/ATC/PatternFile.lean
 atcAtis:Demos.ATC.AtisVerified:Demos/ATC/AtisFile.lean
+atcBriefing:Demos.ATC.BriefingVerified:Demos/ATC/BriefingFile.lean

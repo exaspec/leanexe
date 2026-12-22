@@ -504,6 +504,19 @@ lake -R -K leanThreads=1 build Demos.ATC.AtisExport LeanExe.Pipeline.FileBytes L
 make file-atcAtis
 ```
 
+## Terminal information and departure communications
+
+[Altimeter settings](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap2_section_7.html), [departure information and communications](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_9.html), and [landing information and forwarding](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_10.html) impose different duties on the same flight.  Each call evaluates one provision.  The host supplies the applicable facility, service and aircraft class, controlling minima, and timely delivery of each item.  `Atis` checks the basis for omitting a transmission.  `Lineup` checks the additional takeoff wording.  `Field` covers braking reports and runway condition codes.
+
+`radio` takes height in feet above the surface.  `changed` takes a ceiling in feet and visibility in thousandths of a mile.  The caller evaluates the highest circling minima independently.  `contact` uses a judgment about proximity to the half-mile point beyond the runway.  `delayArea` checks the duty to approve a pilot request when both space and traffic permit.  This test gives no authority to enter the area.
+
+The [predicates](BriefingSpec.lean) and [word proofs](BriefingProof.lean) use the argument order in the [call proofs](BriefingExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](BriefingFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.BriefingExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcBriefing
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

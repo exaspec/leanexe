@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.BriefingProof
 public import Demos.ATC.AtisProof
 public import Demos.ATC.PatternProof
 public import Demos.ATC.InstructionProof
@@ -499,3 +500,33 @@ run_cmd do
 #print axioms Demos.ATC.Atis.issueInfo_exact
 #print axioms Demos.ATC.Atis.illumination_exact
 #print axioms Demos.ATC.Atis.alert_exact
+#print axioms Demos.ATC.Briefing.source_exact
+#print axioms Demos.ATC.Briefing.altimeter_exact
+#print axioms Demos.ATC.Briefing.outbound_exact
+#print axioms Demos.ATC.Briefing.inbound_exact
+#print axioms Demos.ATC.Briefing.falling_exact
+#print axioms Demos.ATC.Briefing.obtain_exact
+#print axioms Demos.ATC.Briefing.windSource_exact
+#print axioms Demos.ATC.Briefing.timeRequest_exact
+#print axioms Demos.ATC.Briefing.outWeather_exact
+#print axioms Demos.ATC.Briefing.density_exact
+#print axioms Demos.ATC.Briefing.taxiRoute_exact
+#print axioms Demos.ATC.Briefing.shortNotice_exact
+#print axioms Demos.ATC.Briefing.gateTime_exact
+#print axioms Demos.ATC.Briefing.startup_exact
+#print axioms Demos.ATC.Briefing.delayArea_exact
+#print axioms Demos.ATC.Briefing.ended_exact
+#print axioms Demos.ATC.Briefing.frequency_exact
+#print axioms Demos.ATC.Briefing.milChange_exact
+#print axioms Demos.ATC.Briefing.urgent_exact
+#print axioms Demos.ATC.Briefing.formation_exact
+#print axioms Demos.ATC.Briefing.contact_exact
+#print axioms Demos.ATC.Briefing.radio_exact
+#print axioms Demos.ATC.Briefing.clearance_exact
+#print axioms Demos.ATC.Briefing.finalTraffic_exact
+#print axioms Demos.ATC.Briefing.pattern_exact
+#print axioms Demos.ATC.Briefing.extraInfo_exact
+#print axioms Demos.ATC.Briefing.fix_exact
+#print axioms Demos.ATC.Briefing.inWeather_exact
+#print axioms Demos.ATC.Briefing.forwardInfo_exact
+#print axioms Demos.ATC.Briefing.changed_exact

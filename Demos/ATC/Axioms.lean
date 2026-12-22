@@ -2,6 +2,9 @@ module
 
 public import Demos.ATC.Cases
 public import Demos.ATC.ReopeningCases
+public import Demos.ATC.ReopeningInputCases
+public import Demos.ATC.ReopeningInputCalls
+public import Demos.ATC.ReopeningInputCombine
 public import Demos.ATC.FacilityPlanCases
 public import Demos.ATC.RightOfWayCases
 public import Demos.ATC.TakeoffWeatherCases
@@ -117,6 +120,28 @@ run_cmd do
         throwError "{n} uses forbidden axiom {ax}"
   logInfo m!"Checked the axiom dependencies of {declarations.length} ATC declarations"
 
+#print axioms Demos.ATC.Reopening.Input.represented_iff
+#print axioms Demos.ATC.Reopening.Input.exists_fits
+#print axioms Demos.ATC.Reopening.Input.group_sizes
+#print axioms Demos.ATC.Reopening.Input.input_fused
+#print axioms Demos.ATC.Reopening.Input.input_code
+#print axioms Demos.ATC.Reopening.Input.input_sound
+#print axioms Demos.ATC.Reopening.Input.input_valid
+#print axioms Demos.ATC.Reopening.Input.input_code_typed
+#print axioms Demos.ATC.Reopening.Input.factors_cover
+#print axioms Demos.ATC.Reopening.Input.missing_category
+#print axioms Demos.ATC.Reopening.Input.obtained_words
+#print axioms Demos.ATC.Reopening.Input.obtained_findings
+#print axioms Demos.ATC.Reopening.Input.input_calls
+#print axioms Demos.ATC.Reopening.Input.combines_fuse
+#print axioms Demos.ATC.Reopening.Input.input_combines
+#print axioms Demos.ATC.Reopening.Input.Cases.success
+#print axioms Demos.ATC.Reopening.Input.Cases.irrelevant
+#print axioms Demos.ATC.Reopening.Input.Cases.factors
+#print axioms Demos.ATC.Reopening.Input.Cases.issuer
+#print axioms Demos.ATC.Reopening.Input.Cases.report
+#print axioms Demos.ATC.Reopening.Input.Cases.selection
+#print axioms Demos.ATC.Reopening.Input.Cases.unknown
 #print axioms Demos.ATC.authorize_iff
 #print axioms Demos.ATC.run_sound
 #print axioms Demos.ATC.no_conflicting_authorizations

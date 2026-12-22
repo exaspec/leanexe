@@ -1010,6 +1010,14 @@ The caller starts with closure and version both zero.  For each proposal, `atcRe
 
 The [proof](Reopening.lean) relates each decision to the preceding proposals and the changes sent to the condition monitor.  After a reopening, `reopening_due` requires recovery of that version and a later report for any dependent row that meets its requirement before the next change.  For complete evidence, `opening_iff` uses the findings computed by `atcFacilityPlan`.  For partial evidence, `fused_iff` assumes each supplied finding describes the same set of possible records and that the set contains the true facts.  The host supplies the set of records.  A reopening requires every finding to hold throughout that set.  An extra record can prevent reopening.  Omitting a record can conceal a failure.  The caller authenticates the reports, binds the airport and runway, and supplies every known factor.  The general test on a list of factors accepts an empty list.
 
+## Partial observations of a proposed reopening
+
+The [typed record](ReopeningInputSpec.lean) fixes the sample airport and physical runway to 1 and the proposed action to open.  The caller supplies a reported version and either a value or an unknown for each other field.  A complete record fits when it agrees with every supplied value.  Unknowns vary independently.  The caller accounts for all material facts and ensures that the true record fits.
+
+The [proof of equivalence](ReopeningInput.lean) limits the search to at most 48 reports, 192 selections, and three assessments per safety category.  Each record includes all seven categories.  Within a category, any known factor left out of the assessment counts as an omission.  The theorem `input_code_typed` proves that a reopening succeeds exactly when the runway is closed, the proposed version exceeds the recorded version, and every fitting record meets the requirements.
+
+The [program calls](ReopeningInputCalls.lean) allow the caller to choose identifiers for each alternative.  The [combination proof](ReopeningInputCombine.lean) checks the compiled `atcFindings.combine` calls for each group of alternatives.  The caller takes the conjunction of the seven category results and passes the findings to `atcReopening.step`.  The [test cases](ReopeningInputCases.lean) distinguish an unknown that leaves the decision unchanged from missing evidence that prevents reopening.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

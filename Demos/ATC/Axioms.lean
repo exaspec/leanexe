@@ -3,6 +3,7 @@ module
 public import Demos.ATC.Cases
 public import Demos.ATC.SafeguardsProof
 public import Demos.ATC.FuelCases
+public import Demos.ATC.FuelRoster
 public import Demos.ATC.EmergencyProof
 public import Demos.ATC.VehicleStopRefine
 public import Demos.ATC.ApronWords
@@ -786,6 +787,8 @@ run_cmd do
 #print axioms Demos.ATC.Fuel.completion_met_iff
 #print axioms Demos.ATC.Fuel.completion_enrolled_iff
 #print axioms Demos.ATC.Fuel.completion_failed_iff
+#print axioms Demos.ATC.Fuel.Roster.exact_result
+#print axioms Demos.ATC.Fuel.Roster.mixed
 #print axioms Demos.ATC.Fuel.incident_separate
 #print axioms Demos.ATC.Fuel.notice_meaning
 #print axioms Demos.ATC.Fuel.Cases.ninety_days

@@ -772,6 +772,8 @@ The [word program](Fuel.lean) takes inclusive deadlines on one caller-supplied t
 
 The individual supervisor provision and the agent’s completion finding answer different questions.  [FAA Order 5280.5D, §§4.19.2.7–9](https://www.faa.gov/sites/faa.gov/files/2021-08/order-5280-5D-airport-certification.pdf#page=61) addresses initial training, enrollment at the start of duties, and recurrence.  The host supplies enrollment and completion separately.  Enrollment alone leaves completion unproved.  The roster check concerns completion as of the stated time.  The host checks recurrence and the qualifications of each trainer at the time of instruction.  Under paragraph (g) the model applies another authorization to the corrective requirement and evaluates the notice separately.
 
+The [roster proof](FuelRoster.lean) uses two flags alongside the returned completion word.  The first starts true and remains true while every action status is 1 (outstanding).  The second starts false and becomes true on a pending provision (code 2) after duties began.  When both hold, the agent’s result is 3 (enrolled only).  An unknown enrollment cannot erase another person’s known enrollment in this case.  A missing completion record makes the first flag false.
+
 The [proofs of the calls](FuelExport.lean) cover malformed input, successive intervals, and a list of supervisors.  The [checked examples](FuelCases.lean) include late instruction and a notice due under a corrective exception.  The [file proof](FuelFile.lean) identifies the bytes.
 
 ```sh

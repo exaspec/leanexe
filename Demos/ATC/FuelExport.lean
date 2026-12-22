@@ -1,7 +1,7 @@
 module
 
 public import Demos.ATC.FuelVerified
-public import Demos.ATC.FuelProof
+public import Demos.ATC.FuelRoster
 public import Verified.Call
 
 @[expose] public section
@@ -294,6 +294,16 @@ theorem supervisors_calls : Supervisors compiled.module := by
         s.call a now from rfl, supervisor_row s a now ha (hss s (.head _))] at e
     exact e
 
+/-- The host keeps two flags alongside the returned word of each supervisor.  A pending
+provision after duties began witnesses enrollment within the permitted interval. -/
+theorem roster_calls (env : HostEnv Unit) (store : Store Unit)
+    (ss : List Supervisor) (now : UInt64) (valid : ∀ s ∈ ss, s.Canonical now) :
+    SupervisorCalls compiled.module env store now .failed ss ∧
+    (Roster.result ss now = 1 ↔ ∃ s ∈ ss, ∃ t, s.act = .done t) ∧
+    (Roster.result ss now = 3 ↔ Roster.EnrolledOnly ss now) ∧
+    (¬ Roster.EnrolledOnly ss now → Roster.result ss now = (completion ss now).code) :=
+  ⟨supervisors_calls env store now ss valid, Roster.exact_result ss now valid⟩
+
 /-- Every run of `incident` returns `out` and keeps the store. -/
 def IncidentReturned (mod : Wasm.Module) (env : HostEnv Unit) (store : Store Unit)
     (x c cd cs ct nd ns nt now : UInt64) (out : UInt64 × UInt64) : Prop :=
@@ -447,6 +457,7 @@ theorem interface : Interface compiled.module := by
 #print axioms record_behavior
 #print axioms supervisor_behavior
 #print axioms supervisors_calls
+#print axioms roster_calls
 #print axioms incident_behavior
 #print axioms nonvacuous_runs
 #print axioms interface

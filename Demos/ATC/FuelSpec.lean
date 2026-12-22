@@ -95,11 +95,11 @@ The following choices are assumptions that the request leaves open.
   the completion requirement is unmet on the evidence and that a supervisor is enrolled, and it
   does not decide whether the enrollment excuses the requirement.  A supervisor whose course is
   outstanding contributes failed before duties begin, after the 90 days, or when not enrolled.
-  Missing or contradictory evidence of a supervisor's completion outranks enrollment, since that
-  supervisor may have completed the course.  Missing or contradictory evidence of the enrollment
-  of a supervisor whose course is outstanding also outranks enrollment, so that the agent's
-  finding is then unknown or inconsistent even when another supervisor is enrolled only, which
-  every resolution would report as enrolled only.
+  The reduction in `completion` ranks missing and contradictory evidence above enrollment.
+  It loses the distinction between a missing completion and a missing enrollment.  The host
+  in `FuelRoster` retains the distinction with two flags.  One established enrollment within
+  the interval suffices when all courses are outstanding.  The individual findings still
+  identify each missing or inconsistent record.
 * A record disposed of at its last day fails, and a record held after it is met.
 * A program with no applicable item has every applicable item met.
 * The authorization exception in the first sentence of (g) applies to the corrective requirement.

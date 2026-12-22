@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.SpecialDutyWords
 import Demos.ATC.ArrivalDutyWords
 import Demos.ATC.RadarWakeWords
 import Demos.ATC.Habitat
@@ -79,6 +80,36 @@ private instance [Apply α] : Apply (UInt64 → α) where
   run f
     | a :: rest => Apply.run (f a) rest
     | [] => none
+
+private instance [Apply α] : Apply (SpecialDuty.Delivery UInt64 → α) where
+  run f
+    | a :: b :: c :: d :: e :: g :: rest => Apply.run (f ⟨a,b,c,d,e,g⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (SpecialDuty.Choice UInt64 → α) where
+  run f
+    | a :: b :: c :: d :: rest => Apply.run (f ⟨a,b,c,d⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (SpecialDuty.Luaw → α) where
+  run f
+    | a :: b :: c :: d :: rest => Apply.run (f ⟨a,b,c,d⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (SpecialDuty.NoteWords → α) where
+  run f
+    | t :: a :: b :: c :: d :: rest => Apply.run (f ⟨t,⟨a,b,c,d⟩⟩) rest
+    | _ => none
+
+private instance : Apply SpecialDuty.Reply where
+  run r
+    | [] => some [r.id, r.code]
+    | _ => none
+
+private instance : Apply SpecialDuty.FollowReply where
+  run r
+    | [] => some [r.id, r.code, r.state]
+    | _ => none
 
 private instance [Apply α] : Apply (Stream.Fields → α) where
   run f
@@ -953,6 +984,10 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "ArrivalDuty", "visual" => Apply.run ArrivalDuty.Words.visual
   | "ArrivalDuty", "wind" => Apply.run ArrivalDuty.Words.wind
   | "ArrivalDuty", "assist" => Apply.run ArrivalDuty.Words.assist
+  | "SpecialDuty", "duty" => Apply.run SpecialDuty.duty
+  | "SpecialDuty", "prefer" => Apply.run SpecialDuty.prefer
+  | "SpecialDuty", "follow" => Apply.run SpecialDuty.follow
+  | "SpecialDuty", "finding" => Apply.run SpecialDuty.finding
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

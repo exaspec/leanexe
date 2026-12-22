@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.SpecialDutyCases
 public import Demos.ATC.RadarEvidence
 public import Demos.ATC.RadarHistoryCases
 public import Demos.ATC.ArrivalMessagesEndorse
@@ -1266,3 +1267,12 @@ run_cmd do
 #print axioms Demos.ATC.RadarHistory.Evidence.policy_timing
 #print axioms Demos.ATC.RadarHistory.Evidence.Cases.states
 #print axioms Demos.ATC.RadarHistory.Evidence.Cases.withheld_findings
+#print axioms Demos.ATC.SpecialDuty.judge_iff
+#print axioms Demos.ATC.SpecialDuty.weigh_iff
+#print axioms Demos.ATC.SpecialDuty.judge_met
+#print axioms Demos.ATC.SpecialDuty.weigh_met
+#print axioms Demos.ATC.SpecialDuty.weigh_failed
+#print axioms Demos.ATC.SpecialDuty.phase_iff
+#print axioms Demos.ATC.SpecialDuty.monitor_iff
+#print axioms Demos.ATC.SpecialDuty.monitor_met
+#print axioms Demos.ATC.SpecialDuty.stable

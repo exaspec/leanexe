@@ -303,3 +303,4 @@ Demos.ATC.MarkingVerified:Demos.ATC.Marking.compiled.module:atcMarking
 Demos.ATC.HabitatVerified:Demos.ATC.Habitat.compiled.module:atcHabitat
 Demos.ATC.RadarWakeVerified:Demos.ATC.RadarWake.compiled.module:atcRadarWake
 Demos.ATC.ArrivalDutyVerified:Demos.ATC.ArrivalDuty.Words.compiled.module:atcArrivalDuty
+Demos.ATC.SpecialDutyVerified:Demos.ATC.SpecialDuty.compiled.module:atcSpecialDuty

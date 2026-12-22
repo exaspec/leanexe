@@ -962,6 +962,12 @@ The [evidence proof](RadarEvidence.lean) covers two sources of timing evidence f
 
 `RadarHistory.Evidence.series` covers the distance calls for selected observations in all four cases.  It gives the exact two timing words the host supplies at the final call and its reply.  The other findings keep their original values.  An affirmative result requires exactly one timing source and the [history test](RadarHistory.lean) to succeed.
 
+## Taxi instructions and sea-lane follow-up
+
+The [controller duties](SpecialDutySpec.lean) distinguish an open opportunity to give an instruction, a complete record, and missing evidence.  The [word interface](SpecialDutyWords.lean) takes an identifier first and echoes it before the finding.  Codes 1 through 6 mean met, failed, pending, unknown, inconsistent, and outside scope.  Zero reports an invalid argument.  For `duty` and `prefer`, each unknown fact admits both Boolean values, and a conflict admits neither.  A one-part duty ignores the value of its second item after checking the encoding.  The [proofs](SpecialDuty.lean) compare the result with all admitted cases.
+
+For a floatplane, the caller identifies a single line-up instruction by aircraft, visit, lane, and instruction number.  The first practical opportunity ends at an explicit matching observation.  A clearance for that instruction must precede the observation to count.  Start with state zero after line-up and carry the last returned state into each `follow` call.  The [series theorem](SpecialDutyExport.lean) relates these calls and `finding` to the ordered record at fixed completeness.  The [file proof](SpecialDutyFile.lean) covers the encoded module.  These checks assume accurate observation order, identities, applicability, and coverage.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

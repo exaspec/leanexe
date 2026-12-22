@@ -968,6 +968,12 @@ The [controller duties](SpecialDutySpec.lean) distinguish an open opportunity to
 
 For a floatplane, the caller identifies a single line-up instruction by aircraft, visit, lane, and instruction number.  The first practical opportunity ends at an explicit matching observation.  A clearance for that instruction must precede the observation to count.  Start with state zero after line-up and carry the last returned state into each `follow` call.  The [series theorem](SpecialDutyExport.lean) relates these calls and `finding` to the ordered record at fixed completeness.  The [file proof](SpecialDutyFile.lean) covers the encoded module.  These checks assume accurate observation order, identities, applicability, and coverage.
 
+## Active runways and line-up staffing
+
+[RunwayUse](RunwayUseSpec.lean) covers selected facility procedures in JO 7210.3EE §§[10-1-7](https://www.faa.gov/documentLibrary/media/Order/7210.3EE_Bsc_w_Chg_1_2_and_3_dtd_7-9-26.pdf#page=269) and [10-3-8](https://www.faa.gov/documentLibrary/media/Order/7210.3EE_Bsc_w_Chg_1_2_and_3_dtd_7-9-26.pdf#page=279) with [Notice 7210.979](https://www.faa.gov/documentLibrary/media/Notice/2026-10-09_NOTICE_7210.979_10-3-8_LUAW_Operations_FINALv2.pdf).  Each [word function](RunwayUse.lean) tests the supplied facts for one operation or record.  The [exactness proofs](RunwayUseProof.lean) distinguish a met provision (1), a failed provision (2), and a malformed argument (0) even when the condition for applying a rule is false.  The [call proofs](RunwayUseExport.lean) and [file proof](RunwayUseFile.lean) cover the exported functions in `atcRunwayUse`.
+
+A caller checks the Local assignment and watch supervision for each proposed line-up.  For multiple aircraft on the same runway in daylight, a staffed assist or monitor means a separate person in this model.  The landing test checks the terms of a permission in the directive.  The caller determines whether the directive addresses landing at all and supplies the applicable operating conditions separately.  The day numbers for a proposed night intersection procedure and its submission use the same calendar.  Neither an accepted directive nor an accepted assignment establishes movement authority.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.RunwayUseCases
 public import Demos.ATC.SpecialDutyCases
 public import Demos.ATC.RadarEvidence
 public import Demos.ATC.RadarHistoryCases
@@ -1276,3 +1277,24 @@ run_cmd do
 #print axioms Demos.ATC.SpecialDuty.monitor_iff
 #print axioms Demos.ATC.SpecialDuty.monitor_met
 #print axioms Demos.ATC.SpecialDuty.stable
+#print axioms Demos.ATC.RunwayUse.combination_exact
+#print axioms Demos.ATC.RunwayUse.supervision_exact
+#print axioms Demos.ATC.RunwayUse.simultaneous_exact
+#print axioms Demos.ATC.RunwayUse.basis_exact
+#print axioms Demos.ATC.RunwayUse.landing_exact
+#print axioms Demos.ATC.RunwayUse.directiveItem_exact
+#print axioms Demos.ATC.RunwayUse.osReview_exact
+#print axioms Demos.ATC.RunwayUse.nightIntersection_exact
+#print axioms Demos.ATC.RunwayUse.dailyEntry_exact
+#print axioms Demos.ATC.RunwayUse.submission_exact
+#print axioms Demos.ATC.RunwayUse.changeNotice_exact
+#print axioms Demos.ATC.RunwayUse.approval_exact
+#print axioms Demos.ATC.RunwayUse.annualReview_exact
+#print axioms Demos.ATC.RunwayUse.runwayDirective_exact
+#print axioms Demos.ATC.RunwayUse.authorization_exact
+#print axioms Demos.ATC.RunwayUse.memoryAid_exact
+#print axioms Demos.ATC.RunwayUse.exception_exact
+#print axioms Demos.ATC.RunwayUse.coordinator_exact
+#print axioms Demos.ATC.RunwayUse.performance_exact
+#print axioms Demos.ATC.RunwayUse.diagrams_exact
+#print axioms Demos.ATC.RunwayUse.exitDirective_exact

@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.RunwayUse
 import Demos.ATC.SpecialDutyWords
 import Demos.ATC.ArrivalDutyWords
 import Demos.ATC.RadarWakeWords
@@ -988,6 +989,27 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "SpecialDuty", "prefer" => Apply.run SpecialDuty.prefer
   | "SpecialDuty", "follow" => Apply.run SpecialDuty.follow
   | "SpecialDuty", "finding" => Apply.run SpecialDuty.finding
+  | "RunwayUse", "combination" => Apply.run RunwayUse.combination
+  | "RunwayUse", "supervision" => Apply.run RunwayUse.supervision
+  | "RunwayUse", "simultaneous" => Apply.run RunwayUse.simultaneous
+  | "RunwayUse", "basis" => Apply.run RunwayUse.basis
+  | "RunwayUse", "landing" => Apply.run RunwayUse.landing
+  | "RunwayUse", "directiveItem" => Apply.run RunwayUse.directiveItem
+  | "RunwayUse", "osReview" => Apply.run RunwayUse.osReview
+  | "RunwayUse", "nightIntersection" => Apply.run RunwayUse.nightIntersection
+  | "RunwayUse", "dailyEntry" => Apply.run RunwayUse.dailyEntry
+  | "RunwayUse", "submission" => Apply.run RunwayUse.submission
+  | "RunwayUse", "changeNotice" => Apply.run RunwayUse.changeNotice
+  | "RunwayUse", "approval" => Apply.run RunwayUse.approval
+  | "RunwayUse", "annualReview" => Apply.run RunwayUse.annualReview
+  | "RunwayUse", "runwayDirective" => Apply.run RunwayUse.runwayDirective
+  | "RunwayUse", "authorization" => Apply.run RunwayUse.authorization
+  | "RunwayUse", "memoryAid" => Apply.run RunwayUse.memoryAid
+  | "RunwayUse", "exception" => Apply.run RunwayUse.exception
+  | "RunwayUse", "coordinator" => Apply.run RunwayUse.coordinator
+  | "RunwayUse", "performance" => Apply.run RunwayUse.performance
+  | "RunwayUse", "diagrams" => Apply.run RunwayUse.diagrams
+  | "RunwayUse", "exitDirective" => Apply.run RunwayUse.exitDirective
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

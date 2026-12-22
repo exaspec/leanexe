@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.OutageScopeCases
 public import Demos.ATC.ReliefCases
 public import Demos.ATC.TerminalCases
 public import Demos.ATC.OutageProof
@@ -1093,3 +1094,21 @@ run_cmd do
 #print axioms Demos.ATC.Relief.irregular_no_step
 #print axioms Demos.ATC.Relief.attempted_iff
 #print axioms Demos.ATC.Relief.Cases.premature_then_late_answer
+#print axioms Demos.ATC.Outage.Scope.run_between
+#print axioms Demos.ATC.Outage.Scope.words_between
+#print axioms Demos.ATC.Outage.Scope.others_equal
+#print axioms Demos.ATC.Outage.Scope.definitive
+#print axioms Demos.ATC.Outage.Scope.definitive_converse
+#print axioms Demos.ATC.Outage.Scope.settled
+#print axioms Demos.ATC.Outage.Scope.exists_attribution
+#print axioms Demos.ATC.Outage.Scope.attribution_outcome
+#print axioms Demos.ATC.Outage.Scope.disagreement
+#print axioms Demos.ATC.Outage.Scope.others_spec
+#print axioms Demos.ATC.Outage.Scope.others_independent
+#print axioms Demos.ATC.Outage.Scope.capability_independent
+#print axioms Demos.ATC.Outage.Scope.scope_joint
+#print axioms Demos.ATC.Outage.Scope.scope_calls
+#print axioms Demos.ATC.Outage.Scope.scope_joint_calls
+#print axioms Demos.ATC.Outage.Scope.Cases.uncertain_at_zero
+#print axioms Demos.ATC.Outage.Scope.Cases.prior_failure
+#print axioms Demos.ATC.Outage.Scope.Cases.interleaved_definitive

@@ -679,6 +679,14 @@ lake -R -K leanThreads=1 build Demos.ATC.FacilitiesExport LeanExe.Pipeline.FileB
 make file-atcFacilities
 ```
 
+## Record retention and requests
+
+The [record terms](RetentionSpec.lean) cover the ten classes in 14 CFR 139.301(b), the separate access and incident rules of 139.329(f), and requests under 139.301(a).  Access can continue after the general training term has ended.  A pedestrian alone can trigger the specific incident rule.  Safety risk documentation can require both the analysis and mitigation periods.
+
+The `retention` export of `atcRetention` accepts a class, fact bits, maintenance and content evidence, two pairs of clock status and count, a request, and an inventory.  [Row encoding](Retention.lean) defines the tags.  Invalid inputs return two zero words.  For each canonical row, [the program proof](RetentionProof.lean) gives the exact findings and a nonzero disposition.  [Field extraction](RetentionFields.lean) recovers the six findings from successive groups of three bits and the five disposition flags from individual bits.
+
+The caller determines the inventory, dates, and complete intervals, and supplies one row for each applicable class.  A partial exception that changes which rules apply within a row falls outside the model.  A request leaves all term findings unchanged.  Expiration records the end of the listed minimum periods and grants no permission to discard a record.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

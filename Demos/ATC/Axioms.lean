@@ -1,6 +1,8 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.RetentionCases
+public import Demos.ATC.RetentionFields
 public import Demos.ATC.FacilitiesProof
 public import Demos.ATC.ConditionsCases
 public import Demos.ATC.ConditionsHost
@@ -690,3 +692,15 @@ run_cmd do
 #print axioms Demos.ATC.Facilities.lights_exact
 #print axioms Demos.ATC.Facilities.upkeep_exact
 #print axioms Demos.ATC.Facilities.interference_exact
+#print axioms Demos.ATC.Retention.retention_words
+#print axioms Demos.ATC.Retention.term_pending_iff
+#print axioms Demos.ATC.Retention.term_failed_iff
+#print axioms Demos.ATC.Retention.term_elapsed_iff
+#print axioms Demos.ATC.Retention.unknown_not_elapsed
+#print axioms Demos.ATC.Retention.termsEnded_iff
+#print axioms Demos.ATC.Retention.request_independent
+#print axioms Demos.ATC.Retention.overlaps
+#print axioms Demos.ATC.Retention.pedestrian_only
+#print axioms Demos.ATC.Retention.risk_elapsed_iff
+#print axioms Demos.ATC.Retention.read_finding
+#print axioms Demos.ATC.Retention.read_disposition

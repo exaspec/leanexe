@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Retention
 import Demos.ATC.Facilities
 import Demos.ATC.ConditionsWords
 import Demos.ATC.Operator
@@ -645,6 +646,7 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Facilities", "lights" => Apply.run Facilities.lights
   | "Facilities", "upkeep" => Apply.run Facilities.upkeep
   | "Facilities", "interference" => Apply.run Facilities.interference
+  | "Retention", "retention" => Apply.run Retention.retention
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

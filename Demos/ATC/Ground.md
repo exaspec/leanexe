@@ -944,6 +944,12 @@ The [exchange history proof](TerminalTrace.lean) assigns each pilot a separate s
 
 A trusted partial recording preserves the events it contains and their order.  An observed qualifying exchange persists under every insertion of missing calls.  When the recorded calls establish no exchange, the pilot and joint verdicts for all possible completions reduce to two tests, one with a qualifying exchange and one without.  A disagreement leaves the verdict incomplete.  The [examples](TerminalTraceCases.lean) distinguish the pilots’ acknowledgments and compare the separate records with a single shared record.
 
+## Endorsement of a wake advisory
+
+The [endorsement proof](ArrivalMessagesEndorse.lean) relates the replies from `trigger` and `advisory` to the ordered transmission history.  For valid inputs the result passes exactly when the advisory applies, matching calls supplied the caution, position, and direction before the first matching closure, and the altitude condition holds.  The altitude condition requires evidence that the controller knew and supplied the altitude or evidence that the controller lacked it.
+
+The examples compare all four knowledge values with and without a spoken altitude.  Unknown or conflicting knowledge leaves endorsement withheld even if the recording contains an altitude.  The result concerns this advisory for one encounter.  The timing of the opportunity, the controller’s knowledge, and the interpretation of the transmissions are inputs.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

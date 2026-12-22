@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ShiftCases
 public import Demos.ATC.ReserveLedger
 public import Demos.ATC.ReserveCases
 public import Demos.ATC.TransferLaneExport
@@ -1019,3 +1020,31 @@ run_cmd do
 #print axioms Demos.ATC.Reserve.reconcile_three
 #print axioms Demos.ATC.Reserve.reserve_iff
 #print axioms Demos.ATC.Reserve.release_iff
+#print axioms Demos.ATC.Shift.requirements_iff
+#print axioms Demos.ATC.Shift.consistent
+#print axioms Demos.ATC.Shift.grant_iff
+#print axioms Demos.ATC.Shift.release_iff
+#print axioms Demos.ATC.Shift.calls
+#print axioms Demos.ATC.Shift.exclusion
+#print axioms Demos.ATC.Shift.continuation
+#print axioms Demos.ATC.Shift.preserve
+#print axioms Demos.ATC.Shift.opening
+#print axioms Demos.ATC.Shift.expired
+#print axioms Demos.ATC.Shift.trace_step
+#print axioms Demos.ATC.Shift.recover_exact
+#print axioms Demos.ATC.Shift.restart
+#print axioms Demos.ATC.Shift.position_meaning
+#print axioms Demos.ATC.Shift.joint_grant
+#print axioms Demos.ATC.Shift.joint_release
+#print axioms Demos.ATC.Shift.position_calls
+#print axioms Demos.ATC.Shift.checked_entry
+#print axioms Demos.ATC.Shift.same_owner
+#print axioms Demos.ATC.Shift.owner_words
+#print axioms Demos.ATC.Shift.Cases.response_iff
+#print axioms Demos.ATC.Shift.Cases.controls
+#print axioms Demos.ATC.Shift.Cases.between_flights
+#print axioms Demos.ATC.Shift.Cases.interruption
+#print axioms Demos.ATC.Shift.Cases.closure
+#print axioms Demos.ATC.Shift.Cases.response_and_late_entry
+#print axioms Demos.ATC.Shift.Cases.reports_required
+#print axioms Demos.ATC.Shift.Cases.same_assignment

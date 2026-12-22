@@ -852,6 +852,14 @@ The [joint decision](ReserveLedger.lean) takes the compiled ledger’s word func
 
 The [file proof](TowerFile.lean) relates the console’s tower calls to the bytes of `atcTower.wasm`.  [Examples](ReserveCases.lean) separate recovery, occupancy, and ownership.  They include a withheld request followed by a grant and two requests on distinct strips.
 
+## Mixed traffic through an interruption
+
+The [shift policy](Shift.lean) assigns each visit to a physical runway and specifies the applicable local rules.  A local monitor sees a selection of the evidence and the recorded ledger decisions.  A new reservation or observed opening advances the affected visit’s period.  An external change can advance one period or all periods.  A release after a change requires reports for the current period.
+
+The [decision proof](ShiftProof.lean) characterizes a grant or release using the local monitors’ specifications, current obligations, named reports, and prior ledger records.  A later conflicting entry preserves the existing grant.  Only a successful reconciliation for the affected visit can close its duty.  The [tower rule](ShiftTower.lean) checks the reply before a grant and recovery and movement duties before release.  Under the [common assignment](ShiftAuthority.lean) the tower grant word and the ledger owner words agree after every event.
+
+The [restart proof](ShiftReplay.lean) relates the compiled journal comparison to the whole sequence of states and replies.  The host supplies independent retention, injective encodings, the same policy for the same configuration, and the remaining events in order.  The [examples](ShiftCases.lean) include an omitted tug, loss of tower service between a clear observation and a report, a closure during inspection, emergency protection, and an entry reported after a departure reservation.  The tug has an issued crossing duty.  The other visits rely on the named positions’ findings for the evidence of completion.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

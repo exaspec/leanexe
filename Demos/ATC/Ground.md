@@ -956,6 +956,12 @@ The [history specification](RadarHistorySpec.lean) selects distance reports for 
 
 The [proof](RadarHistory.lean) relates the sequence of `distance` calls and the final `substitute` reply to independent choices of a rational distance within each current report’s bounds.  On a nonempty table cell, an obsolete reading leaves its distance unknown, a conflicting report prevents endorsement, and an incomplete record can lack a qualifying measurement.  The [cases](RadarHistoryCases.lean) test the cutoff, repeated visits, and ambiguous measurements.  The caller supplies report validity, coverage, and the authority to use the method.  The result concerns establishment by liftoff, with continuing separation a separate duty.
 
+## Confirmation on the ground
+
+The [evidence proof](RadarEvidence.lean) covers two sources of timing evidence for the same follower and visit.  A liftoff marker or a confirmation that the follower remained on the ground through the check permits use of the distance record.  Without either source, the timing facts are unknown.  With both, they conflict.
+
+`RadarHistory.Evidence.series` covers the distance calls for selected observations in all four cases.  It gives the exact two timing words the host supplies at the final call and its reply.  The other findings keep their original values.  An affirmative result requires exactly one timing source and the [history test](RadarHistory.lean) to succeed.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

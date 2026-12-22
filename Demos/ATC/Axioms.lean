@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.OperatorProof
 public import Demos.ATC.JournalCases
 public import Demos.ATC.LedgerCases
 public import Demos.ATC.LedgerCalls
@@ -645,3 +646,13 @@ run_cmd do
 #print axioms Demos.ATC.Journal.differ_persists
 #print axioms Demos.ATC.Journal.replay_continuation
 #print axioms Demos.ATC.Journal.agree_replay
+#print axioms Demos.ATC.Operator.staffing_exact
+#print axioms Demos.ATC.Operator.training_exact
+#print axioms Demos.ATC.Operator.curriculum_exact
+#print axioms Demos.ATC.Operator.communications_exact
+#print axioms Demos.ATC.Operator.specialties_exact
+#print axioms Demos.ATC.Operator.trainingRecord_exact
+#print axioms Demos.ATC.Operator.delegation_exact
+#print axioms Demos.ATC.Operator.mainCone_exact
+#print axioms Demos.ATC.Operator.supplement_exact
+#print axioms Demos.ATC.Operator.patternMarkers_exact

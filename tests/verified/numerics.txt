@@ -281,3 +281,4 @@ atcApproach:Demos.ATC.ApproachVerified:Demos/ATC/ApproachFile.lean
 atcAirspace:Demos.ATC.AirspaceVerified:Demos/ATC/AirspaceFile.lean
 atcLedger:Demos.ATC.LedgerVerified:Demos/ATC/LedgerFile.lean
 atcJournal:Demos.ATC.JournalVerified:Demos/ATC/JournalFile.lean
+atcOperator:Demos.ATC.OperatorVerified:Demos/ATC/OperatorFile.lean

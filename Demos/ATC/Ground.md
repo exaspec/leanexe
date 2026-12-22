@@ -631,6 +631,19 @@ The [file proof](JournalFile.lean) covers the comparison on the emitted module. 
 
 In the [worked example](CompositeCases.lean) each monitor returns a value even before it receives an event.  Two monitors for a key can therefore disagree because one still returns its initial value.  The example checks this interpretation of total monitors.  A source with optional reports needs a separate test for whether it has provided a judgment.
 
+## Airport personnel and wind indicators
+
+For [14 CFR 139.303](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.303), `training` requires initial training before the first covered duty and fewer than twelve consecutive applicable calendar months without qualifying training.  The caller supplies the longest such gap, including past intervals.  For a training completion after June 9, 2004, `trainingRecord` checks the date, description, and uninterrupted custody through the present or for twenty-four consecutive calendar months after completion.  The caller determines the applicable calendar intervals and supplies the duration of continuous retention.  Separate calls test staffing, the curriculum, communications, specialized duties, and delegation.
+
+For [14 CFR 139.323](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.323), `mainCone` checks the airport wind indicator and `supplement` checks one runway available for air carrier use.  A location away from the runway end requires visibility on final and before takeoff at the same location.  Airport availability for air carrier operations at night determines the lighting requirement.  For `patternMarkers`, the caller supplies whether the airport serves any air carrier operation without an operating tower and whether the runway has a right-hand pattern.
+
+The [predicates](OperatorSpec.lean) and [word proofs](OperatorProof.lean) use the argument order in the [call proofs](OperatorExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](OperatorFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.OperatorExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcOperator
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

@@ -14,6 +14,7 @@ public import TestSupport.Slew.Cases
 public import TestSupport.ATC.Cases
 public import TestSupport.ATC.Steps
 public import TestSupport.ATC.Shared
+public import TestSupport.ATC.Operator
 public import TestSupport.ATC.Journal
 public import TestSupport.ATC.Ledger
 public import TestSupport.ATC.Airspace
@@ -859,6 +860,7 @@ def main : IO Unit := do
   TestSupport.ATC.Cases.cases
   TestSupport.ATC.Steps.cases
   TestSupport.ATC.Shared.cases
+  TestSupport.ATC.Operator.cases
   TestSupport.ATC.Journal.cases
   TestSupport.ATC.Ledger.cases
   TestSupport.ATC.Airspace.cases

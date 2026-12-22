@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.ReliefWords
 import Demos.ATC.Terminal
 import Demos.ATC.OutageWords
 import Demos.ATC.RescueWords
@@ -303,6 +304,39 @@ private instance : Apply Tower.SurveyReply where
 private instance : Apply Tower.ReplyWords where
   run s
     | [] => some [s.id, s.code, s.status, s.free, s.unheld, s.granted]
+    | _ => none
+
+private instance [Apply α] : Apply (Relief.Setup → α) where
+  run f := Apply.run (fun a b => f ⟨a, b⟩)
+
+private instance [Apply α] : Apply (Relief.JudgmentsWords → α) where
+  run f := Apply.run (fun a b c d e g h i j k l m n => f ⟨a, b, c, d, e, g, h, i, j, k, l, m, n⟩)
+
+private instance [Apply α] : Apply (Relief.MarksWords → α) where
+  run f := Apply.run (fun a b c d e g h i j k l m n o p q r =>
+    f ⟨a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r⟩)
+
+private instance [Apply α] : Apply (Relief.AfterWords → α) where
+  run f := Apply.run (fun a b c d e g h i j k l m n o p =>
+    f ⟨a, b, c, d, e, g, h, i, j, k, l, m, n, o, p⟩)
+
+private instance [Apply α] : Apply (Relief.EpisodeWords → α) where
+  run f := Apply.run (fun a b c d e => f ⟨a, b, c, d, e⟩)
+
+private instance [Apply α] : Apply (Relief.QuestionWords → α) where
+  run f := Apply.run (fun a b c d e g => f ⟨a, b, c, d, e, g⟩)
+
+private instance [Apply α] : Apply (Relief.ActWords → α) where
+  run f := Apply.run (fun a b c d e g h => f ⟨a, b, c, d, e, g, h⟩)
+
+private instance : Apply (Relief.EpisodeWords × UInt64) where
+  run s
+    | [] => some (s.1.list ++ [s.2])
+    | _ => none
+
+private instance : Apply (Relief.QuestionWords × UInt64) where
+  run s
+    | [] => some (s.1.list ++ [s.2])
     | _ => none
 
 private instance [Apply α] : Apply (Shared.Slot → α) where
@@ -856,6 +890,15 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Terminal", "radar" => Apply.run Terminal.radar
   | "Terminal", "exchange" => Apply.run Terminal.exchange
   | "Terminal", "joint" => Apply.run Terminal.joint
+  | "Relief", "update" => Apply.run Relief.update
+  | "Relief", "track" => Apply.run Relief.track
+  | "Relief", "assess" => Apply.run Relief.assess
+  | "Relief", "questionStanding" => Apply.run Relief.questionStanding
+  | "Relief", "questionProgress" => Apply.run Relief.questionProgress
+  | "Relief", "combine" => Apply.run Relief.combine
+  | "Relief", "answerAssumption" => Apply.run Relief.answerAssumption
+  | "Relief", "answerRelief" => Apply.run Relief.answerRelief
+  | "Relief", "attempt" => Apply.run Relief.attempt
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

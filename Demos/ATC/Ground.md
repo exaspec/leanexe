@@ -876,6 +876,14 @@ The host assigns a separate chronological exchange to the pilot maintaining visu
 
 The [call proofs](TerminalExport.lean) and [file proof](TerminalFile.lean) relate the results to `atcTerminal.wasm`.  The program accepts a word for each numerical argument.  Handling a missing measurement, checking the source of a findings word, and determining whether the exchange record is complete belong to the host.
 
+## Position relief
+
+The [position relief model](ReliefSpec.lean) covers one transfer between two specialists at a staffed tower.  The caller supplies a complete chronological record and a fixed list of necessary questions.  The roles, traffic, local checklist, authority for an alternative briefing, and judgments of coverage, timeliness, and accuracy depend on the supplied evidence.
+
+The host initializes the episode to 47 zero words and each question to its positive identity followed by five zeros.  For each canonical act it calls `update` once and `track` for each question, retaining the returned state only on code zero.  The [argument tables](ReliefWords.lean) distinguish Boolean act values from the four possible states of a recorded judgment.  The host reduces `questionStanding` with `combine` starting at grade zero, then supplies that grade to `answerAssumption` and `answerRelief`.  A nonzero code invalidates the call.
+
+The [history proof](ReliefProof.lean) fixes the first result at the incoming specialist’s indication of assumption.  The outgoing specialist releases the position, notes the time, and uses that time to sign on the incoming specialist after review.  Sign-off or completion follows sign-on.  The [call proofs](ReliefExport.lean) distinguish the observation of assumption from its endorsement and the later progress of each question from its status at acceptance.  The [file proof](ReliefFile.lean) relates these results to `atcRelief.wasm`.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

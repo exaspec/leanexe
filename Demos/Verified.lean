@@ -3,6 +3,7 @@ module
 public import Demos.ATC.Export
 public import Demos.ATC.StepExport
 public import Demos.ATC.SharedExport
+public import Demos.ATC.ReliefExport
 public import Demos.ATC.TerminalExport
 public import Demos.ATC.OutageExport
 public import Demos.ATC.RescueExport

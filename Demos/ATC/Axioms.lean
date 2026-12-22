@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ReliefCases
 public import Demos.ATC.TerminalCases
 public import Demos.ATC.OutageProof
 public import Demos.ATC.OutageCases
@@ -1079,3 +1080,16 @@ run_cmd do
 #print axioms Demos.ATC.Terminal.Cases.multiple2500
 #print axioms Demos.ATC.Terminal.Cases.radar1500
 #print axioms Demos.ATC.Terminal.Cases.exchanges
+#print axioms Demos.ATC.Relief.run_eq
+#print axioms Demos.ATC.Relief.Question.run_eq
+#print axioms Demos.ATC.Relief.assumption_met
+#print axioms Demos.ATC.Relief.relief_met
+#print axioms Demos.ATC.Relief.endorsed_order
+#print axioms Demos.ATC.Relief.completed_order
+#print axioms Demos.ATC.Relief.Completed.outgoing_entry
+#print axioms Demos.ATC.Relief.Cases.outgoing_signs
+#print axioms Demos.ATC.Relief.assumption_kept
+#print axioms Demos.ATC.Relief.stage_other
+#print axioms Demos.ATC.Relief.irregular_no_step
+#print axioms Demos.ATC.Relief.attempted_iff
+#print axioms Demos.ATC.Relief.Cases.premature_then_late_answer

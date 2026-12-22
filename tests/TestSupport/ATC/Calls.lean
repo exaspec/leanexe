@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Chronology
 import Demos.ATC.Icing
 import Demos.ATC.Radio
 import Demos.ATC.Briefing
@@ -475,6 +476,8 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Icing", "ordinary" => Apply.run Icing.ordinary
   | "Icing", "inspection" => Apply.run Icing.inspection
   | "Icing", "maximum" => Apply.run Icing.maximum
+  | "Chronology", "possible" => Apply.run Chronology.possible
+  | "Chronology", "assignable" => Apply.run Chronology.assignable
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

@@ -547,6 +547,19 @@ lake -R -K leanThreads=1 build Demos.ATC.IcingExport LeanExe.Pipeline.FileBytes 
 make file-atcIcing
 ```
 
+## Event orders with bounded times
+
+A record has a closed interval of possible times in nonnegative ticks.  The [order theorem](ChronologyProof.lean) proves that a proposed list admits a nondecreasing assignment of times exactly when every lower endpoint is at most every upper endpoint at or after its position.  The comparison includes each record against its own endpoints.  Checking adjacent pairs alone would accept the intervals [7, 8], [2, 9], [3, 5] in that order.
+
+The host enumerates candidate orders, enforces any separate causal constraints, and applies `possible` with the strict flag clear for these pairs.  A set flag asks for distinct, ordered times for one pair.  The second export, `assignable`, tests whether an interval contains a time at or after a bound, or strictly after it.  The interval model assumes that the clocks have a common origin and that no additional relation restricts the choices within intervals.  Equal readings leave both orders open unless the host has independent sequencing evidence.
+
+The [predicates](ChronologySpec.lean) and [word proofs](ChronologyProof.lean) use the argument order in the [call proofs](ChronologyExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](ChronologyFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.ChronologyExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcChronology
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

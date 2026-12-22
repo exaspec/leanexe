@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ChronologyProof
 public import Demos.ATC.IcingProof
 public import Demos.ATC.RadioProof
 public import Demos.ATC.BriefingProof
@@ -566,3 +567,6 @@ run_cmd do
 #print axioms Demos.ATC.Icing.ordinary_exact
 #print axioms Demos.ATC.Icing.inspection_exact
 #print axioms Demos.ATC.Icing.maximum_exact
+#print axioms Demos.ATC.Chronology.tested_iff
+#print axioms Demos.ATC.Chronology.possible_exact
+#print axioms Demos.ATC.Chronology.assignable_exact

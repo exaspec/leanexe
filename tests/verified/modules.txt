@@ -307,3 +307,4 @@ Demos.ATC.SpecialDutyVerified:Demos.ATC.SpecialDuty.compiled.module:atcSpecialDu
 Demos.ATC.RunwayUseVerified:Demos.ATC.RunwayUse.compiled.module:atcRunwayUse
 Demos.ATC.TakeoffWeatherVerified:Demos.ATC.TakeoffWeather.Words.compiled.module:atcTakeoffWeather
 Demos.ATC.RightOfWayVerified:Demos.ATC.RightOfWay.compiled.module:atcRightOfWay
+Demos.ATC.FacilityPlanVerified:Demos.ATC.FacilityPlan.compiled.module:atcFacilityPlan

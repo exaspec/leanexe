@@ -306,3 +306,4 @@ atcSpecialDuty:Demos.ATC.SpecialDutyVerified:Demos/ATC/SpecialDutyFile.lean
 atcRunwayUse:Demos.ATC.RunwayUseVerified:Demos/ATC/RunwayUseFile.lean
 atcTakeoffWeather:Demos.ATC.TakeoffWeatherVerified:Demos/ATC/TakeoffWeatherFile.lean
 atcRightOfWay:Demos.ATC.RightOfWayVerified:Demos/ATC/RightOfWayFile.lean
+atcFacilityPlan:Demos.ATC.FacilityPlanVerified:Demos/ATC/FacilityPlanFile.lean

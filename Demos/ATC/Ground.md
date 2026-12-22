@@ -990,6 +990,14 @@ For [14 CFR §91.113(d)](https://www.ecfr.gov/current/title-14/section-91.113), 
 
 On water, an overtaking craft may change course either way to pass well clear.  The corresponding rule in flight requires a turn to the right.  The [cases](RightOfWayCases.lean) distinguish these operations and test the separate lighting period in Alaska.  The caller selects the applicable provision, supplies the observations, and decides whether a change of course kept the craft well clear.  The [export proofs](RightOfWayExport.lean) and [file proof](RightOfWayFile.lean) cover the word tests.
 
+## Tower procedures and deicing
+
+`atcFacilityPlan` tests the selected managerial and traffic management duties in FAA JO 7210.3EE Change 3, §§10-1-5, 10-1-6, 10-1-8 through 10-1-10, 10-1-12, and 10-1-13.  [Facility findings on words](FacilityPlanWords.lean) lists the arguments and output order.  Each export returns the caller’s identity word and one to five findings.  A malformed input sets every finding to zero.  Code 1 means the predicate holds and code 2 means it fails.  The predicates of `suggestion` and `deiceAdvice` concern guidance.
+
+The authority and report calls use the party named in the same report.  The caller authenticates the report and supplies the airport, physical runway, change number, and action.  The proof of `ready_iff` requires both an authorized party and an exact match.  Active runway selection has separate findings.  The proof of `factors_iff` covers every factor supplied.  The caller establishes completeness and the facts about local procedures.
+
+The deicing checks under §10-1-12(c) concern participation at the airport operator’s request.  The facility coordinates each time with the center.  The center forwards that time to the command center.  A ground stop applicable to a treated aircraft suspends the duty to release it.  A positive release finding in that case gives no movement authority.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

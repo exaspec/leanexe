@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.FacilityPlanWords
 import Demos.ATC.RightOfWay
 import Demos.ATC.TakeoffWeatherWords
 import Demos.ATC.RunwayUse
@@ -102,6 +103,31 @@ private instance [Apply α] : Apply (SpecialDuty.Luaw → α) where
 private instance [Apply α] : Apply (SpecialDuty.NoteWords → α) where
   run f
     | t :: a :: b :: c :: d :: rest => Apply.run (f ⟨t,⟨a,b,c,d⟩⟩) rest
+    | _ => none
+
+private instance : Apply FacilityPlan.Reply1 where
+  run r
+    | [] => some [r.id, r.a]
+    | _ => none
+
+private instance : Apply FacilityPlan.Reply2 where
+  run r
+    | [] => some [r.id, r.a, r.b]
+    | _ => none
+
+private instance : Apply FacilityPlan.Reply3 where
+  run r
+    | [] => some [r.id, r.a, r.b, r.c]
+    | _ => none
+
+private instance : Apply FacilityPlan.Reply4 where
+  run r
+    | [] => some [r.id, r.a, r.b, r.c, r.d]
+    | _ => none
+
+private instance : Apply FacilityPlan.Reply5 where
+  run r
+    | [] => some [r.id, r.a, r.b, r.c, r.d, r.e]
     | _ => none
 
 private instance : Apply SpecialDuty.Reply where
@@ -1049,6 +1075,24 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "RightOfWay", "anchoring" => Apply.run RightOfWay.anchoring
   | "RightOfWay", "anticollision" => Apply.run RightOfWay.anticollision
   | "RightOfWay", "groundCritical" => Apply.run RightOfWay.groundCritical
+  | "FacilityPlan", "nonvisibility" => Apply.run FacilityPlan.nonvisibility
+  | "FacilityPlan", "selection" => Apply.run FacilityPlan.selection
+  | "FacilityPlan", "factor" => Apply.run FacilityPlan.factor
+  | "FacilityPlan", "authority" => Apply.run FacilityPlan.authority
+  | "FacilityPlan", "opening" => Apply.run FacilityPlan.opening
+  | "FacilityPlan", "suggestion" => Apply.run FacilityPlan.suggestion
+  | "FacilityPlan", "report" => Apply.run FacilityPlan.report
+  | "FacilityPlan", "waiver" => Apply.run FacilityPlan.waiver
+  | "FacilityPlan", "reversion" => Apply.run FacilityPlan.reversion
+  | "FacilityPlan", "smgcs" => Apply.run FacilityPlan.smgcs
+  | "FacilityPlan", "pofz" => Apply.run FacilityPlan.pofz
+  | "FacilityPlan", "deicePlan" => Apply.run FacilityPlan.deicePlan
+  | "FacilityPlan", "deiceContent" => Apply.run FacilityPlan.deiceContent
+  | "FacilityPlan", "deiceTraining" => Apply.run FacilityPlan.deiceTraining
+  | "FacilityPlan", "deiceEvent" => Apply.run FacilityPlan.deiceEvent
+  | "FacilityPlan", "deiceRelease" => Apply.run FacilityPlan.deiceRelease
+  | "FacilityPlan", "deiceCapacity" => Apply.run FacilityPlan.deiceCapacity
+  | "FacilityPlan", "deiceAdvice" => Apply.run FacilityPlan.deiceAdvice
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

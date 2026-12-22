@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.FacilityPlanCases
 public import Demos.ATC.RightOfWayCases
 public import Demos.ATC.TakeoffWeatherCases
 public import Demos.ATC.RunwayUseCases
@@ -1337,3 +1338,23 @@ run_cmd do
 #print axioms Demos.ATC.RightOfWay.anchoring_decides
 #print axioms Demos.ATC.RightOfWay.anticollision_decides
 #print axioms Demos.ATC.RightOfWay.groundCritical_decides
+#print axioms Demos.ATC.FacilityPlan.nonvisibility_spec
+#print axioms Demos.ATC.FacilityPlan.selection_spec
+#print axioms Demos.ATC.FacilityPlan.factor_spec
+#print axioms Demos.ATC.FacilityPlan.authority_spec
+#print axioms Demos.ATC.FacilityPlan.opening_spec
+#print axioms Demos.ATC.FacilityPlan.suggestion_spec
+#print axioms Demos.ATC.FacilityPlan.report_spec
+#print axioms Demos.ATC.FacilityPlan.waiver_spec
+#print axioms Demos.ATC.FacilityPlan.reversion_spec
+#print axioms Demos.ATC.FacilityPlan.smgcs_spec
+#print axioms Demos.ATC.FacilityPlan.pofz_spec
+#print axioms Demos.ATC.FacilityPlan.deicePlan_spec
+#print axioms Demos.ATC.FacilityPlan.deiceContent_spec
+#print axioms Demos.ATC.FacilityPlan.deiceTraining_spec
+#print axioms Demos.ATC.FacilityPlan.deiceEvent_spec
+#print axioms Demos.ATC.FacilityPlan.deiceRelease_spec
+#print axioms Demos.ATC.FacilityPlan.deiceCapacity_spec
+#print axioms Demos.ATC.FacilityPlan.deiceAdvice_spec
+#print axioms Demos.ATC.FacilityPlan.ready_iff
+#print axioms Demos.ATC.FacilityPlan.factors_iff

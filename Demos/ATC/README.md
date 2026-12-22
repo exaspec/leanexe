@@ -15,7 +15,7 @@ see the [development handoff](ATC-HANDOFF.md).
 
 ## Compiled programs
 
-The [ground operations programs](Ground.md) check control transfers and hold readbacks.
+The [ground operations programs](Ground.md) cover control transfers and readbacks, taxi routes, departures, arrivals, and runway use by vehicles.  The [shared ledger](Ground.md#shared-runway-ledger) records grants and releases across movements.  The [native comparison](Ground.md#native-comparison) checks the result words of a recorded call against Lean.
 
 [WebAssembly calls for runway crossings and departures](Interface.md) gives the arguments, results, and build commands.  The export `transition` checks one message and returns the new state and the detailed reply.  The export `shared` checks the local decision and the runway owner in one call.  The exports `crossing` and `wake` answer individual queries from supplied evidence.
 
@@ -117,14 +117,10 @@ the build above. The second checker reads the Lean export so that it does
 not need to decode the compiler's module files.
 
 ```sh
-tests/axioms.sh Demos/ATC/Axioms.lean
-mkdir -p build/atc
-lake env leanexport Demos.ATC.Cases -- \
-  $(awk '$1 == "#print" && $2 == "axioms" {print $3}' Demos/ATC/Axioms.lean) \
-  > build/atc/proofs.jsonl
-lake env leanchecker --from-export build/atc/proofs.jsonl
-lake env lean4lean --import build/atc/proofs.jsonl
+tests/atc/proofs.sh
 ```
+
+The [proof driver](../../tests/atc/proofs.sh) builds `Demos.ATC.Axioms` and exports its named results to a fresh directory under `build/atc/`.  For each requested name the [statement check](../../tests/atc/Export.lean) requires a theorem with the same universe parameters and a definitionally equal type in the source environment.  It assumes the definitions in the export came from that build.  The driver runs `leanchecker` and `lean4lean` on the same export.
 
 The export contains the named results and their transitive dependencies.
 The kernel and the separate checker both check mathematical derivations.

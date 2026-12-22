@@ -88,6 +88,12 @@ By the [trip theorem](Itinerary.lean), `mayCross` accepts a visit exactly when t
 
 The original count below omitted imported theorems.  In a Lean module an imported theorem can appear as an axiom constant even though `Lean.collectAxioms` returns the dependencies of its proof.  The [corrected audit](Axioms.lean) checks every visible ATC declaration and requires `run_sound` to occur in the scan.  It rejected an imported theorem whose forbidden dependency lay outside the namespace.  The separate repository walk checks the compiled modules and their dependencies.  The file checks read the emitted bytes during elaboration.
 
+## Export of the ground operations proofs
+
+The original export command imports the crossing cases.  Later results such as [the representation theorem for reopening observations](ReopeningInput.lean) require other imports.  Under Lean 4.36.0 the old command reported a missing constant, returned status zero, and wrote only a header when I requested that theorem alone.  The [driver](../../tests/atc/proofs.sh) imports the entire audit, sets `LEAN_ABORT_ON_PANIC=1`, and checks each exported statement against the build.  The [statement check](../../tests/atc/Export.lean) rejected both the header and a proof of `True` under the expected name.  Both kernels accepted the latter proof on its own.
+
+The export uncovered a separate [recursion limit](../../VKB/entries/kernel-evaluation-costs/README.md) in `lean4lean` when it checked the generated proof for the [rescue deadline](Rescue.lean).  I replaced the inferred decision procedure with `Nat.decLt _ _` on the same natural numbers.  [The boundary test](RescueCases.lean) accepts restoration at 48 hours and reports a missed deadline one second later.  Both checkers accepted the complete export with the revised proof.
+
 ## Verification of the three WebAssembly files
 
 At [the checked revision](https://github.com/exaspec/leanexe/tree/adba70eb442a98ec012de9d9eaf53646e421f44b/Demos/ATC), I ran `LEAN_NUM_THREADS=1 make verification-record WORKERS=6` with Lean 4.36.0 on AArch64.  The full test suite, the import check, and kernel replay of the built project modules passed.  The [separate export check](README.md#recheck-the-proofs) with `leanchecker` and `lean4lean` passed for the source results named in [the audit](Axioms.lean).

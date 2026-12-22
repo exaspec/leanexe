@@ -1,5 +1,7 @@
 # LeanExe ATC development handoff
 
+**December 22 update.**  The [ground operations programs](Ground.md) include taxi routes, runway reservations, departures, arrivals, airport conditions, and emergency traffic.  The [current proof check](README.md#recheck-the-proofs) uses `Demos.ATC.Axioms` so that it can export results from all these modules.  The command under “Evidence at the checked revision” uses `Demos.ATC.Cases` for the December 19 source.
+
 **December 21 update.**  The [source revision for the three WebAssembly files](https://github.com/exaspec/leanexe/tree/adba70eb442a98ec012de9d9eaf53646e421f44b/Demos/ATC) covers crossing and wake queries, single-plan transitions, and [shared authority over a physical runway](README.md#shared-authority).  The [WebAssembly guide](Interface.md) gives the arguments and reproduction commands.  The [full check and kernel replay](review.md#verification-of-the-three-webassembly-files) passed.  The [route query](README.md#routes-and-crossing-order) and [journal recovery](README.md#recovery-from-a-trusted-journal) run outside the compiled modules.  The December 19 handoff records the starting point.
 
 **December 19, 2026** · [exaspec/leanexe](https://github.com/exaspec/leanexe) · [branch `atc`](https://github.com/exaspec/leanexe/tree/atc/Demos/ATC) · [checked source at `5477999`](https://github.com/exaspec/leanexe/tree/5477999a1d63acc24b28ad59b9acaa0b752d8bac/Demos/ATC)

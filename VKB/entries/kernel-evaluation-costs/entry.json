@@ -3,6 +3,7 @@
   "goals": [
     "(kernel) deterministic timeout",
     "(kernel) deep recursion detected",
+    "lean4lean reports deep recursion in a Decidable proof for x + M < y with a large literal M",
     "a declaration that passes with set_option debug.skipKernelTC true and fails without it",
     "UInt64.decLt (a + M) (b + M) under a projection, with a large literal M",
     "Flat.flat ((fun x => …) a) = Flat.flat (ite …)",
@@ -27,6 +28,8 @@
     "Library.Numerics.Float64.Bessel.BesselYnTheorem"
   ],
   "declarations": [
+    "Nat.decLt",
+    "Bool.Reflects",
     "Verified.Reflect.reflect",
     "Verified.Reflect.meaningAt",
     "Verified.Reflect.LemmaApp.argType",

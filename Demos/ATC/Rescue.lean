@@ -439,7 +439,7 @@ instance (rs : List (Lapse × UInt64)) : Decidable (Broken rs) :=
 instance (rs : List (Lapse × UInt64)) : Decidable (Contradicted rs) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-instance (t0 t : UInt64) : Decidable (Late t0 t) := inferInstanceAs (Decidable (_ < _))
+instance (t0 t : UInt64) : Decidable (Late t0 t) := Nat.decLt _ _
 
 instance (u : List (Lapse × UInt64)) : Decidable (Answered u) :=
   inferInstanceAs (Decidable (_ ∨ _))

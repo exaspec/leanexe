@@ -798,6 +798,14 @@ lake -R -K leanThreads=1 build Demos.ATC.SafeguardsExport LeanExe.Pipeline.FileB
 make file-atcSafeguards
 ```
 
+## Airport inspections and condition reports
+
+[Inspection duties](InspectionSpec.lean) cover scheduled, unusual-condition, and accident or incident inspections under [14 CFR §139.327](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.327).  The manual can replace the daily schedule.  A special trigger creates its own obligation.  The host identifies each inspection, supplies the judgments of timeliness and adequacy, and associates records with completed actions.  A missed obligation survives late completion.
+
+[Snow and ice control](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.313) and [condition reporting](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.339) have distinct findings.  A report starts its collection and distribution duties.  For snow, each carrier has separate evidence of normal access to a portion and insufficient clearance for its aircraft.  The [distribution proof](InspectionAudience.lean) requires a complete roster, an applicable report, and successful assessments of the dissemination, channel, and record for each recipient.  It establishes an action after the trigger, no missed or open distribution duty, and affirmative evidence of channel, contents, and retention without contrary judgments.
+
+The host starts with the key followed by zeroes and calls `update` in time order.  The [word representation](InspectionWords.lean) uses 29 words per key.  The [export proofs](InspectionExport.lean) connect each `assess` reply and the `combine` fold to the [history predicates](InspectionProof.lean).  The [file proof](InspectionFile.lean) concerns `atcInspection.wasm`.  The [examples](InspectionCases.lean) distinguish a late action from its record, two carriers with different access, and a third whose access remains unknown.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

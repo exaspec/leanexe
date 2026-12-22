@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.InspectionAudience
 public import Demos.ATC.SafeguardsProof
 public import Demos.ATC.FuelCases
 public import Demos.ATC.FuelRoster
@@ -808,3 +809,21 @@ run_cmd do
 #print axioms Demos.ATC.Safeguards.lighting_exact
 #print axioms Demos.ATC.Safeguards.utilities_exact
 #print axioms Demos.ATC.Safeguards.restriction_exact
+#print axioms Demos.ATC.Inspection.run_eq
+#print axioms Demos.ATC.Inspection.only_own
+#print axioms Demos.ATC.Inspection.before_raise
+#print axioms Demos.ATC.Inspection.manual_scheduled_only
+#print axioms Demos.ATC.Inspection.failed_persists
+#print axioms Demos.ATC.Inspection.duty_meaning
+#print axioms Demos.ATC.Inspection.late_action
+#print axioms Demos.ATC.Inspection.channel_judged
+#print axioms Demos.ATC.Inspection.fits_report
+#print axioms Demos.ATC.Inspection.inventory_met
+#print axioms Demos.ATC.Inspection.runWords_only
+#print axioms Demos.ATC.Inspection.runWords_spec
+#print axioms Demos.ATC.Inspection.Cases.unusual_after_daily
+#print axioms Demos.ATC.Inspection.Cases.incident_independent
+#print axioms Demos.ATC.Inspection.Cases.omitted_topic
+#print axioms Demos.ATC.Inspection.Cases.missing_notification
+#print axioms Demos.ATC.Inspection.Cases.carrier_access
+#print axioms Demos.ATC.Inspection.distribution

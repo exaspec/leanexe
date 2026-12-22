@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.InspectionWords
 import Demos.ATC.Safeguards
 import Demos.ATC.Fuel
 import Demos.ATC.Emergency
@@ -89,6 +90,27 @@ private instance : Apply Depart.Grades where
 private instance [Apply α] : Apply (Lane.Clock → α) where
   run f
     | a :: b :: rest => Apply.run (f ⟨a,b⟩) rest
+    | _ => none
+
+private instance [Apply α] : Apply (Inspection.KeyWords → α) where
+  run f := Apply.run (fun a b c => f ⟨a, b, c⟩)
+
+private instance [Apply α] : Apply (Inspection.ValuesWords → α) where
+  run f := Apply.run (fun a b c d e g h i j k l m n o p q r s t u v =>
+    f ⟨a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v⟩)
+
+private instance [Apply α] : Apply (Inspection.EvidenceWords → α) where
+  run f := Apply.run (fun k v a b c d e => f ⟨k, v, a, b, c, d, e⟩)
+
+private instance [Apply α] : Apply (Inspection.ActWords → α) where
+  run f := Apply.run (fun t k p v => f ⟨t, k, p, v⟩)
+
+private instance [Apply α] : Apply (Inspection.AirportWords → α) where
+  run f := Apply.run (fun a b c => f ⟨a, b, c⟩)
+
+private instance : Apply (Inspection.EvidenceWords × UInt64) where
+  run s
+    | [] => some (s.1.list ++ [s.2])
     | _ => none
 
 private instance [Apply α] : Apply (Apron.ItemsWords → α) where
@@ -767,6 +789,9 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Safeguards", "lighting" => Apply.run Safeguards.lighting
   | "Safeguards", "utilities" => Apply.run Safeguards.utilities
   | "Safeguards", "restriction" => Apply.run Safeguards.restriction
+  | "Inspection", "update" => Apply.run Inspection.update
+  | "Inspection", "assess" => Apply.run Inspection.assess
+  | "Inspection", "combine" => Apply.run Inspection.combine
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

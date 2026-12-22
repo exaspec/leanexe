@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.MarkingCases
 public import Demos.ATC.ShiftRelief
 public import Demos.ATC.OutageScopeCases
 public import Demos.ATC.ReliefCases
@@ -1123,3 +1124,29 @@ run_cmd do
 #print axioms Demos.ATC.Shift.Changeover.retains
 #print axioms Demos.ATC.Shift.Changeover.late
 #print axioms Demos.ATC.Shift.Changeover.Examples.outcomes
+#print axioms Demos.ATC.Marking.fold_spec
+#print axioms Demos.ATC.Marking.admissible_iff
+#print axioms Demos.ATC.Marking.classify_iff
+#print axioms Demos.ATC.Marking.consistent_witness
+#print axioms Demos.ATC.Marking.unknown_witnesses
+#print axioms Demos.ATC.Marking.inverted_inconsistent
+#print axioms Demos.ATC.Marking.classify_congr
+#print axioms Demos.ATC.Marking.met_kept
+#print axioms Demos.ATC.Marking.history_order
+#print axioms Demos.ATC.Marking.departure_iff
+#print axioms Demos.ATC.Marking.possible_iff
+#print axioms Demos.ATC.Marking.intervals
+#print axioms Demos.ATC.Marking.agree
+#print axioms Demos.ATC.Marking.ordered
+#print axioms Demos.ATC.Marking.tie
+#print axioms Demos.ATC.Marking.no_passage
+#print axioms Demos.ATC.Marking.passage_absent
+#print axioms Demos.ATC.Marking.Cases.identity
+#print axioms Demos.ATC.Marking.Cases.timing
+#print axioms Demos.ATC.Marking.Cases.missing
+#print axioms Demos.ATC.Marking.Cases.reversed
+#print axioms Demos.ATC.Marking.Cases.high_words
+#print axioms Demos.ATC.Marking.Cases.repeated
+#print axioms Demos.ATC.Marking.Cases.exact
+#print axioms Demos.ATC.Marking.Cases.overlap
+#print axioms Demos.ATC.Marking.Cases.turn_only

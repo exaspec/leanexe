@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.MarkingWords
 import Demos.ATC.ReliefWords
 import Demos.ATC.Terminal
 import Demos.ATC.OutageWords
@@ -337,6 +338,25 @@ private instance : Apply (Relief.EpisodeWords × UInt64) where
 private instance : Apply (Relief.QuestionWords × UInt64) where
   run s
     | [] => some (s.1.list ++ [s.2])
+    | _ => none
+
+private instance [Apply α] : Apply (Marking.StateWords → α) where
+  run f := Apply.run (fun a b c => f ⟨a, b, c⟩)
+
+private instance [Apply α] : Apply (Marking.QueryWords → α) where
+  run f := Apply.run (fun a b c d e g => f ⟨a, b, c, d, e, g⟩)
+
+private instance [Apply α] : Apply (Marking.ReportWords → α) where
+  run f := Apply.run (fun a b c d e g h => f ⟨a, b, c, d, e, g, h⟩)
+
+private instance : Apply Marking.ObserveReply where
+  run r
+    | [] => some [r.id, r.code, r.state.inverted, r.state.sure, r.state.possible]
+    | _ => none
+
+private instance : Apply Marking.ConcludeReply where
+  run r
+    | [] => some [r.id, r.code, r.status]
     | _ => none
 
 private instance [Apply α] : Apply (Shared.Slot → α) where
@@ -899,6 +919,8 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Relief", "answerAssumption" => Apply.run Relief.answerAssumption
   | "Relief", "answerRelief" => Apply.run Relief.answerRelief
   | "Relief", "attempt" => Apply.run Relief.attempt
+  | "Marking", "observe" => Apply.run Marking.observe
+  | "Marking", "conclude" => Apply.run Marking.conclude
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

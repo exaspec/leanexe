@@ -892,6 +892,14 @@ The [position relief monitor](ShiftRelief.lean) uses the episode and question wo
 
 Where the policy includes this rule, the shift can accept either a grant or a release after relief starts only with a completed relief.  This project restriction preserves a grant and any open duty through an incomplete review.  Later evidence cannot cure an omission at assumption within the same episode.  The [authority proof](ShiftAuthority.lean) and [restart proof](ShiftReplay.lean) apply to this policy under their stated assumptions.  The caller still establishes that the traffic inventory and the specialist’s briefing reflect the position at the time.
 
+## Crossing the holding position marking
+
+The [physical crossing test](MarkingSpec.lean) compares the entry over the marking with a controller’s visual observation of the designated departure turning or with the departure’s passage of the named intersection.  Operation, airport, and physical strip must match in either case.  The separate [instruction policy](Spec.lean) requires passage before issuance.  The [comparison proofs](Marking.lean) relate definite and possible passages to projected crossing histories and identify the difference when the only earlier observation is a turn.
+
+For one entry, the host initializes three flags to zero and fixes the operation, airport, strip, point, and entry interval.  It calls `observe` once per report and passes each returned state to the next call.  It calls `conclude` with the last state, the same entry limits, and the completeness flag.  The [word format](MarkingWords.lean) specifies the identity, diagnostic, and result fields.  The [series proof](MarkingExport.lean) covers this sequence of calls and the [file proof](MarkingFile.lean) identifies the bytes.
+
+Each closed interval uses a common clock.  The model allows independent choices of times and either order at a tie.  An inverted interval anywhere makes the record inconsistent.  An incomplete inventory permits an earlier unreported observation.  The [cases](MarkingCases.lean) cover identity, uncertainty, and the largest word.  The host establishes observation quality, identity, independence, clock bounds, and completeness.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

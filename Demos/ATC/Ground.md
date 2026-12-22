@@ -826,6 +826,12 @@ The [coverage model](Rescue.lean) checks the [operational requirements](https://
 
 The [word functions](RescueWords.lean) also assess demonstrations from the alarm, the roster of required vehicles, and their arrivals and first applications of the extinguishing agent.  The [proofs](RescueProof.lean) cover the histories and the roster fold.  The [examples](RescueCases.lean) distinguish an unidentified vehicle, an incomplete roster, and observations across different alarms.  The [call proofs](RescueExport.lean) describe each export and the [file proof](RescueFile.lean) gives the bytes of `atcRescue.wasm`.
 
+## Winter runway evidence
+
+The [winter scenario](WinterSpec.lean) ties an operator’s report to one version of the runway plan and the last useful time for an advisory.  A new version requires recovery and fresh evidence for each affected row, its own report, discharge of the applicable notice duties, and a timely issue.  The host binds the affected rows to the plan and opens each advisory on receipt of the operator’s report.
+
+The [joint test](Winter.lean) uses the stored words and calls of [the conditions host](ConditionsHost.lean).  Its equivalence with the history conditions holds for every record.  The query time applies to reports and issues within that record.  A review of an earlier point in the history requires its prefix.  The [examples](WinterCases.lean) distinguish a report for a prior version, a late issue, and delivery at the deadline.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.WinterCases
 public import Demos.ATC.RescueCases
 public import Demos.ATC.WildlifeCases
 public import Demos.ATC.TowerProof
@@ -871,3 +872,33 @@ run_cmd do
 #print axioms Demos.ATC.Rescue.Cases.substitution
 #print axioms Demos.ATC.Rescue.Cases.boundaries
 #print axioms Demos.ATC.Rescue.Cases.late_unidentified
+#print axioms Demos.ATC.Winter.book_evidence_iff
+#print axioms Demos.ATC.Winter.evidence_iff
+#print axioms Demos.ATC.Winter.history_evidence
+#print axioms Demos.ATC.Winter.host_book
+#print axioms Demos.ATC.Winter.record_iff
+#print axioms Demos.ATC.Winter.evidence_requires
+#print axioms Demos.ATC.Winter.evidence_current
+#print axioms Demos.ATC.Winter.unreceived_blocks
+#print axioms Demos.ATC.Winter.relay_blocks
+#print axioms Demos.ATC.Winter.issue_blocks
+#print axioms Demos.ATC.Winter.disorder_blocks
+#print axioms Demos.ATC.Winter.unrecovered_blocks
+#print axioms Demos.ATC.Winter.stale_blocks
+#print axioms Demos.ATC.Winter.superseded
+#print axioms Demos.ATC.Winter.foreign_insert
+#print axioms Demos.ATC.Winter.record_insert
+#print axioms Demos.ATC.Winter.status_kept
+#print axioms Demos.ATC.Winter.other_version
+#print axioms Demos.ATC.Winter.later_actions
+#print axioms Demos.ATC.Winter.Cases.version_one
+#print axioms Demos.ATC.Winter.Cases.prior_insufficient
+#print axioms Demos.ATC.Winter.Cases.deadline_inclusive
+#print axioms Demos.ATC.Winter.Cases.late_stays_late
+#print axioms Demos.ATC.Winter.Cases.blocks
+#print axioms Demos.ATC.Winter.Cases.plan_blocks
+#print axioms Demos.ATC.Winter.Cases.other_keys
+#print axioms Demos.ATC.Winter.Cases.later_other
+#print axioms Demos.ATC.Winter.Cases.stale_rows
+#print axioms Demos.ATC.Winter.Cases.out_of_order
+#print axioms Demos.ATC.Winter.Cases.earlier_overdue

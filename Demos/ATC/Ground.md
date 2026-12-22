@@ -806,6 +806,14 @@ make file-atcSafeguards
 
 The host starts with the key followed by zeroes and calls `update` in time order.  The [word representation](InspectionWords.lean) uses 29 words per key.  The [export proofs](InspectionExport.lean) connect each `assess` reply and the `combine` fold to the [history predicates](InspectionProof.lean).  The [file proof](InspectionFile.lean) concerns `atcInspection.wasm`.  The [examples](InspectionCases.lean) distinguish a late action from its record, two carriers with different access, and a third whose access remains unknown.
 
+## Tower service and control transfers
+
+The [service specification](TowerSpec.lean) tracks runway duties across closures, loss of service, and restoration.  A position report withdraws recovered authority.  Reconciliation requires evidence for each relevant movement in the current service period.  Even a successful reconciliation leaves open duties and grants in force.
+
+The [control proof](TowerControl.lean) takes a nonempty list of valid accounts of one transfer and a common last confirmed station.  The transfer takes effect when the [control decision](Transfer.lean) allows every account.  If every account rules it out, control stays with the last effective holder.  Missing or conflicting evidence withholds recovery.  The host must bind subsequent evidence to the same exchange before it can resolve an uncertainty.
+
+The [word host](TowerHost.lean) keeps a list of bindings without duplicates.  Its calls to [the compiled functions](TowerExport.lean) cover all finite command sequences starting with empty storage.  The host must establish the traffic inventory and record grants at the corresponding requests to use the stronger exclusion results.  The [examples](TowerCases.lean) include contradictory reports, repeated closures, stale evidence, and independent runways.  The [file proof](TowerFile.lean) covers `atcTower.wasm`.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

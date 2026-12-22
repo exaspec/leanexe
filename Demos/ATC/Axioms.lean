@@ -1,6 +1,9 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.TowerProof
+public import Demos.ATC.TowerCases
+public import Demos.ATC.TowerControl
 public import Demos.ATC.InspectionAudience
 public import Demos.ATC.SafeguardsProof
 public import Demos.ATC.FuelCases
@@ -827,3 +830,23 @@ run_cmd do
 #print axioms Demos.ATC.Inspection.Cases.missing_notification
 #print axioms Demos.ATC.Inspection.Cases.carrier_access
 #print axioms Demos.ATC.Inspection.distribution
+#print axioms Demos.ATC.Tower.authority_spec
+#print axioms Demos.ATC.Tower.obligation_spec
+#print axioms Demos.ATC.Tower.occupancy_spec
+#print axioms Demos.ATC.Tower.grant_spec
+#print axioms Demos.ATC.Tower.passing_exclusive
+#print axioms Demos.ATC.Tower.traffic_accounted
+#print axioms Demos.ATC.Tower.conflict_persists
+#print axioms Demos.ATC.Tower.resolution_settles
+#print axioms Demos.ATC.Tower.transfer_control
+#print axioms Demos.ATC.Tower.handover_needs_transfer
+#print axioms Demos.ATC.Tower.return_in_period
+#print axioms Demos.ATC.Tower.Cases.restoration
+#print axioms Demos.ATC.Tower.Cases.second_closure
+#print axioms Demos.ATC.Tower.Cases.control_transfer
+#print axioms Demos.ATC.Tower.Cases.conflict
+#print axioms Demos.ATC.Tower.Cases.ledger
+#print axioms Demos.ATC.Tower.Handover.outcomes
+#print axioms Demos.ATC.Tower.Handover.transfer
+#print axioms Demos.ATC.Tower.Handover.refusal
+#print axioms Demos.ATC.Tower.Handover.examples

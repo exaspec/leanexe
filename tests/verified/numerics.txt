@@ -292,3 +292,4 @@ atcEmergency:Demos.ATC.EmergencyVerified:Demos/ATC/EmergencyFile.lean
 atcFuel:Demos.ATC.FuelVerified:Demos/ATC/FuelFile.lean
 atcSafeguards:Demos.ATC.SafeguardsVerified:Demos/ATC/SafeguardsFile.lean
 atcInspection:Demos.ATC.InspectionVerified:Demos/ATC/InspectionFile.lean
+atcTower:Demos.ATC.TowerVerified:Demos/ATC/TowerFile.lean

@@ -293,3 +293,4 @@ Demos.ATC.EmergencyVerified:Demos.ATC.Emergency.compiled.module:atcEmergency
 Demos.ATC.FuelVerified:Demos.ATC.Fuel.compiled.module:atcFuel
 Demos.ATC.SafeguardsVerified:Demos.ATC.Safeguards.compiled.module:atcSafeguards
 Demos.ATC.InspectionVerified:Demos.ATC.Inspection.compiled.module:atcInspection
+Demos.ATC.TowerVerified:Demos.ATC.Tower.compiled.module:atcTower

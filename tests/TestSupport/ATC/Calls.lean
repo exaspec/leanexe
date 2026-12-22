@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.TowerWords
 import Demos.ATC.InspectionWords
 import Demos.ATC.Safeguards
 import Demos.ATC.Fuel
@@ -266,6 +267,38 @@ private instance : Apply Conditions.PilotReply where
   run s
     | [] => some [s.id, s.code, s.words.stage, s.words.requested, s.words.improper, s.words.ownRisk,
         s.inform, s.deny, s.may, s.improper, s.ownRisk]
+    | _ => none
+
+private instance [Apply α] : Apply (Tower.SlotWords → α) where
+  run f
+    | a :: b :: c :: d :: e :: g :: h :: i :: j :: k :: l :: m :: n :: o :: p :: q :: r ::
+        s :: t :: u :: v :: rest =>
+      Apply.run (f ⟨a,b,c,d,e,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v⟩) rest
+    | _ => none
+
+private instance : Apply Tower.SlotReply where
+  run s
+    | [] =>
+      let w := s.words
+      some [s.id, s.code, w.opened, w.entered, w.clear, w.completed, w.cancelled,
+        w.acknowledged, w.stopped, w.reported, w.occupying, w.seen, w.located, w.responsible,
+        w.transferred, w.controller, w.uncertain, w.contested, w.judged, w.freshLocated,
+        w.freshResponsible, w.known, w.granted]
+    | _ => none
+
+private instance : Apply Tower.PeriodReply where
+  run s
+    | [] => some [s.id, s.code, s.mode, s.recovered]
+    | _ => none
+
+private instance : Apply Tower.SurveyReply where
+  run s
+    | [] => some [s.id, s.code, s.disputed, s.occupied, s.held]
+    | _ => none
+
+private instance : Apply Tower.ReplyWords where
+  run s
+    | [] => some [s.id, s.code, s.status, s.free, s.unheld, s.granted]
     | _ => none
 
 private instance [Apply α] : Apply (Shared.Slot → α) where
@@ -792,6 +825,11 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Inspection", "update" => Apply.run Inspection.update
   | "Inspection", "assess" => Apply.run Inspection.assess
   | "Inspection", "combine" => Apply.run Inspection.combine
+  | "Tower", "slot" => Apply.run Tower.slot
+  | "Tower", "period" => Apply.run Tower.period
+  | "Tower", "account" => Apply.run Tower.account
+  | "Tower", "survey" => Apply.run Tower.survey
+  | "Tower", "reply" => Apply.run Tower.reply
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

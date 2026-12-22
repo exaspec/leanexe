@@ -364,6 +364,8 @@ run_cmd do
 #print axioms Demos.ATC.Protection.glide_exact
 #print axioms Demos.ATC.Protection.localizer_exact
 #print axioms Demos.ATC.Protection.inner_exact
+#print axioms Demos.ATC.Protection.civil_localizer
+#print axioms Demos.ATC.Protection.civil_examples
 #print axioms Demos.ATC.Protection.advisory_exact
 #print axioms Demos.ATC.Protection.axis_exact
 #print axioms Demos.ATC.Protection.pofz_exact

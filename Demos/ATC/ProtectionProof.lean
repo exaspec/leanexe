@@ -130,4 +130,29 @@ theorem missed_exact (verticalApproach ceiling vis zoneBlocked ocsBlocked issued
   simp only [UInt64.le_iff_toNat_le, ← UInt64.toNat_inj] at hv ⊢
   simp at hv ⊢ <;> omega
 
+/-- Civil localizer access under 3-7-5(a)(1) with the exception list and strict
+visual range threshold in AIM 1-1-9(k)(2).  The host supplies the official
+observation, marker locations, and class of the proposed movement. -/
+theorem civil_localizer (ceiling vis rvr outer preceding controlled marker inside distance : UInt64) :
+    (integrity ceiling vis controlled = 1 ∧
+      localizer ceiling vis outer preceding 0 = 1 ∧
+      inner ceiling rvr 0 marker inside distance = 1) ↔
+    (controlled ≤ 1 ∧ ((ceiling.toNat < 800 ∨ vis.toNat < 2000) → controlled = 1)) ∧
+    ((outer ≤ 1 ∧ preceding ≤ 3) ∧
+      (outer = 1 ∧ (ceiling.toNat < 800 ∨ vis.toNat < 2000) →
+        preceding.toNat = 1 ∨ preceding.toNat = 2 ∨ preceding.toNat = 3)) ∧
+    ((marker ≤ 1 ∧ inside ≤ 1) ∧
+      ((ceiling.toNat < 200 ∨ rvr.toNat < 2000) →
+        ¬ ((marker = 1 ∧ inside = 1) ∨ (marker ≠ 1 ∧ distance.toNat < 500)))) := by
+  rw [(integrity_exact ceiling vis controlled).2.1,
+    (localizer_exact ceiling vis outer preceding 0).2.1,
+    (inner_exact ceiling rvr 0 marker inside distance).2.1]
+  simp [Integrity, Localizer, Inner, show (0 : UInt64) ≠ 1 by decide, show (0 : UInt64) ≤ 1 by decide]
+
+theorem civil_examples :
+    localizer 720 2000 1 0 0 = 2 ∧ localizer 720 2000 1 1 0 = 1 ∧
+    inner 200 2000 0 1 1 410 = 1 ∧ inner 200 1999 0 1 1 410 = 2 ∧
+    inner 199 2000 0 1 1 410 = 2 ∧ glide 720 2000 1 1 0 = 1 ∧ glide 720 2000 1 0 1 = 1 := by
+  decide
+
 end Demos.ATC.Protection

@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.WildlifeCases
 public import Demos.ATC.TowerProof
 public import Demos.ATC.TowerCases
 public import Demos.ATC.TowerControl
@@ -850,3 +851,13 @@ run_cmd do
 #print axioms Demos.ATC.Tower.Handover.transfer
 #print axioms Demos.ATC.Tower.Handover.refusal
 #print axioms Demos.ATC.Tower.Handover.examples
+#print axioms Demos.ATC.Wildlife.occurrence_row
+#print axioms Demos.ATC.Wildlife.plan_row
+#print axioms Demos.ATC.Wildlife.periodic_row
+#print axioms Demos.ATC.Wildlife.event_row
+#print axioms Demos.ATC.Wildlife.tally_row
+#print axioms Demos.ATC.Wildlife.missing_plan_row
+#print axioms Demos.ATC.Wildlife.event_row_mismatch
+#print axioms Demos.ATC.Wildlife.Cases.host_summary
+#print axioms Demos.ATC.Wildlife.Cases.ingestion_episode
+#print axioms Demos.ATC.Wildlife.Cases.links

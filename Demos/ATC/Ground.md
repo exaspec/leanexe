@@ -814,6 +814,12 @@ The [control proof](TowerControl.lean) takes a nonempty list of valid accounts o
 
 The [word host](TowerHost.lean) keeps a list of bindings without duplicates.  Its calls to [the compiled functions](TowerExport.lean) cover all finite command sequences starting with empty storage.  The host must establish the traffic inventory and record grants at the corresponding requests to use the stronger exclusion results.  The [examples](TowerCases.lean) include contradictory reports, repeated closures, stale evidence, and independent runways.  The [file proof](TowerFile.lean) covers `atcTower.wasm`.
 
+## Wildlife hazard records
+
+The [specification](WildlifeSpec.lean) for [14 CFR §139.337](https://www.ecfr.gov/current/title-14/section-139.337) distinguishes immediate action on detecting a hazard from the assessment required after a qualifying occurrence.  The [finding proofs](WildlifeMeaning.lean) cover the evidence for the assessment, its submission, the Administrator’s decision, plan approval and implementation, and reviews.  The caller supplies the records, calendar deadlines, and judgments about the facts.  A missed review remains in the summary when a later review counts.
+
+The [word functions](Wildlife.lean) and [row proofs](WildlifeProof.lean) cover each occurrence, plan, periodic review, event review, and summary step.  The [host procedure](WildlifeCases.lean) joins related records and tests the chronology of the reviews.  The [call proofs](WildlifeExport.lean) cover the rows and the folds.  In this module the host evaluates the links between rows as Lean functions.  The [file proof](WildlifeFile.lean) covers the five exports of `atcWildlife.wasm`.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

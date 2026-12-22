@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ArrivalMessagesCases
 public import Demos.ATC.MarkingReceiptCalls
 public import Demos.ATC.MarkingReceiptCases
 public import Demos.ATC.ArrivalDutyCases
@@ -1211,3 +1212,10 @@ run_cmd do
 #print axioms Demos.ATC.Marking.Receipt.favorable_met
 #print axioms Demos.ATC.Marking.Receipt.stream_calls
 #print axioms Demos.ATC.Marking.Receipt.physical_calls
+#print axioms Demos.ATC.ArrivalMessages.host_spec
+#print axioms Demos.ATC.ArrivalMessages.mem_addressed_split
+#print axioms Demos.ATC.ArrivalMessages.item_meaning
+#print axioms Demos.ATC.ArrivalMessages.required_delivered
+#print axioms Demos.ATC.ArrivalMessages.after_closure
+#print axioms Demos.ATC.ArrivalMessages.message_calls
+#print axioms Demos.ATC.ArrivalMessages.host_words

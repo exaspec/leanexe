@@ -932,6 +932,12 @@ The [call proof](MarkingReceiptCalls.lean) uses two runs of the marking program 
 
 Later reports can change the finding about physical entry.  The finding at transmission stays fixed.  The [examples](MarkingReceiptCases.lean) include an earlier turn, a report that arrives late, and observations with equal clock readings.
 
+## Advisory messages for one encounter
+
+The [message history](ArrivalMessages.lean) fixes the recipient and the traffic by aircraft and visit, together with the encounter.  Only transmissions with those identities before the first matching closure can supply any part of the advisory.  The caller establishes that the parts belong to one advisory and still apply.  The caller also supplies the situation, the controller’s knowledge of altitude, and the completeness of the record.
+
+The [history proof](ArrivalMessagesProof.lean) characterizes each item by the transmissions in that prefix.  An affirmative transmission supplies the item even if another transmission omitted it.  The theorem about delivery requires altitude when the controller knew it.  The altitude result for unknown or conflicting knowledge still enters the four-item result.  The [cases](ArrivalMessagesCases.lean) include a split message, different visits, and a late transmission that leaves the result unchanged.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

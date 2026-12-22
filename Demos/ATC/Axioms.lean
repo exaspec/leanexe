@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.RadarHistoryCases
 public import Demos.ATC.ArrivalMessagesEndorse
 public import Demos.ATC.TerminalTraceCases
 public import Demos.ATC.ArrivalMessagesCases
@@ -1241,3 +1242,18 @@ run_cmd do
 #print axioms Demos.ATC.ArrivalMessages.Cases.knowledge_values
 #print axioms Demos.ATC.ArrivalMessages.Cases.conditional_not_enough
 #print axioms Demos.ATC.ArrivalMessages.Cases.policy_examples
+#print axioms Demos.ATC.RadarHistory.samples_iff
+#print axioms Demos.ATC.RadarHistory.establishment_eq
+#print axioms Demos.ATC.RadarHistory.establishment_rule
+#print axioms Demos.ATC.RadarHistory.established_yes
+#print axioms Demos.ATC.RadarHistory.established_no
+#print axioms Demos.ATC.RadarHistory.established_conflict
+#print axioms Demos.ATC.RadarHistory.realizable
+#print axioms Demos.ATC.RadarHistory.unknown_witnesses
+#print axioms Demos.ATC.RadarHistory.timing_history
+#print axioms Demos.ATC.RadarHistory.assess_append
+#print axioms Demos.ATC.RadarHistory.positive_iff
+#print axioms Demos.ATC.RadarHistory.series
+#print axioms Demos.ATC.RadarHistory.host_eq
+#print axioms Demos.ATC.RadarHistory.Cases.report_at_other_liftoff
+#print axioms Demos.ATC.RadarHistory.Cases.host_words

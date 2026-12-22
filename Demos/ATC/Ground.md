@@ -950,6 +950,12 @@ The [endorsement proof](ArrivalMessagesEndorse.lean) relates the replies from `t
 
 The examples compare all four knowledge values with and without a spoken altitude.  Unknown or conflicting knowledge leaves endorsement withheld even if the recording contains an altitude.  The result concerns this advisory for one encounter.  The timing of the opportunity, the controller’s knowledge, and the interpretation of the transmissions are inputs.
 
+## Radar evidence through liftoff
+
+The [history specification](RadarHistorySpec.lean) selects distance reports for an ordered pair of aircraft and visits through the first liftoff of the follower on that visit.  A report at that instant counts.  A liftoff marker for another aircraft can carry a simultaneous report for the selected pair without closing the interval.  Until a matching marker appears, the caller must confirm that the follower is still on the ground.
+
+The [proof](RadarHistory.lean) relates the sequence of `distance` calls and the final `substitute` reply to independent choices of a rational distance within each current report’s bounds.  On a nonempty table cell, an obsolete reading leaves its distance unknown, a conflicting report prevents endorsement, and an incomplete record can lack a qualifying measurement.  The [cases](RadarHistoryCases.lean) test the cutoff, repeated visits, and ambiguous measurements.  The caller supplies report validity, coverage, and the authority to use the method.  The result concerns establishment by liftoff, with continuing separation a separate duty.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

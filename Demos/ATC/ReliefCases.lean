@@ -115,6 +115,17 @@ theorem ready_to_assume :
     (run crew (after (setting ++ preview ++ briefing))).after.attempted = false := by
   decide +kernel
 
+def withdrawn := setting ++ preview ++ briefing ++ [incV .assessIncoming false]
+
+theorem current_assessment :
+    answers withdrawn = (.pending, .unknown) ∧
+    answers (withdrawn ++ transfer ++ [incV .assessIncoming true] ++ review) = (.failed, .failed) ∧
+    answers (withdrawn ++ [incV .assessIncoming true] ++ transfer ++ review) = (.met, .met) ∧
+    answers (setting ++ preview ++ briefing ++ [outV .assessOutgoing false] ++ transfer ++ review) =
+      (.failed, .failed) ∧
+    answers (full ++ [outV .assessOutgoing false]) = (.met, .met) := by
+  decide +kernel
+
 /-! ## Questions -/
 
 /-- Question 1 is answered and resolved; question 2 has only an incomplete answer, and the

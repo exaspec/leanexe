@@ -182,6 +182,36 @@ theorem judgments_cons (s : Setup) (a : Act) (h : List Act) :
   simp only [Episode.of, advanceJudgments, judgment_cons, Point.pre, Bool.true_and,
     Bool.false_and, Bool.not_false]
 
+theorem currentAssessment_nil (s : Setup) (t : Tag) : ¬ CurrentAssessment s t [] := by
+  rintro ⟨n, a, o, e, _⟩
+  cases n <;> cases e
+
+theorem currentAssessment_cons (s : Setup) (t : Tag) (a : Act) (h : List Act) :
+    CurrentAssessment s t (a :: h) ↔
+    ((Step s t a ∧ Briefing s h) ∧ a.value = true) ∨
+    (¬ (Step s t a ∧ Briefing s h) ∧ CurrentAssessment s t h) := by
+  constructor
+  · rintro ⟨n, b, o, e, byRole, phase, yes, latest⟩
+    cases n with
+    | nil =>
+      obtain ⟨rfl, rfl⟩ := List.cons.inj e
+      exact .inl ⟨⟨byRole, phase⟩, yes⟩
+    | cons c n =>
+      obtain ⟨rfl, rfl⟩ := List.cons.inj e
+      exact .inr ⟨latest [] a n rfl, n, b, o, rfl, byRole, phase, yes,
+        fun p x q eq => latest (a :: p) x q (congrArg (List.cons a) eq)⟩
+  · rintro (⟨⟨byRole, phase⟩, yes⟩ | ⟨skip, n, b, o, rfl, byRole, phase, yes, latest⟩)
+    · refine ⟨[], a, h, rfl, byRole, phase, yes, ?_⟩
+      intro p x q eq
+      cases p <;> cases eq
+    · refine ⟨a :: n, b, o, rfl, byRole, phase, yes, ?_⟩
+      intro p x q eq
+      cases p with
+      | nil =>
+        obtain ⟨rfl, rfl⟩ := List.cons.inj eq
+        exact skip
+      | cons c p => exact latest p x q (List.cons.inj eq).2
+
 section Cons
 
 variable (s : Setup) (a : Act) (h : List Act)
@@ -215,12 +245,6 @@ theorem displayed_cons : Displayed s (a :: h) ↔ Displayed s h ∨
   occurs_cons' _ a h
 theorem relayed_cons : Relayed s (a :: h) ↔ Relayed s h ∨
     (Step s .relay a ∧ a.value = true ∧ ¬ Attempted s h) :=
-  occurs_cons' _ a h
-theorem assessedIncoming_cons : AssessedIncoming s (a :: h) ↔ AssessedIncoming s h ∨
-    (Step s .assessIncoming a ∧ a.value = true ∧ Briefing s h) :=
-  occurs_cons' _ a h
-theorem assessedOutgoing_cons : AssessedOutgoing s (a :: h) ↔ AssessedOutgoing s h ∨
-    (Step s .assessOutgoing a ∧ a.value = true ∧ Briefing s h) :=
   occurs_cons' _ a h
 theorem asdeBriefed_cons : AsdeBriefed s (a :: h) ↔ AsdeBriefed s h ∨
     (Step s .asde a ∧ Briefing s h) :=
@@ -269,14 +293,18 @@ theorem done_verify (s : Setup) (h : List Act) : Done s .verify h ↔ ReviewAct 
 theorem done_advise (s : Setup) (h : List Act) : Done s .advise h ↔ ReviewAct s .advise h := by
   simp [Done, Prerequisite, ReviewAct]
 
+theorem update_true (test v m : Bool) :
+    (if test then v else m) = true ↔ (test = true ∧ v = true) ∨ (¬ test = true ∧ m = true) := by
+  cases test <;> simp
+
 /-- The simp set that turns a field equation into a statement about the history. -/
 macro "field_tac" : tactic =>
   `(tactic| (rw [Bool.eq_iff_iff]
-             simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true',
+             simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', update_true,
                decide_eq_true_eq, decide_eq_false_iff_not, step_iff, beq_iff_eq, Previewing,
                Briefing, attempted_cons, readied_cons, released_cons, reviewed_cons,
                observed_cons, listened_cons, correlated_cons, covered_cons, conveyed_cons,
-               displayed_cons, relayed_cons, assessedIncoming_cons, assessedOutgoing_cons,
+               displayed_cons, relayed_cons, AssessedIncoming, AssessedOutgoing, currentAssessment_cons,
                asdeBriefed_cons, asdeTimely_cons, asdeLate_cons, asdeAfter_iff, signedOn_cons,
                signedAtRelease_cons, ended_cons, done_cons, checked_cons, early_cons, late_cons,
                Reviewing, Prerequisite, done_verify, done_advise,
@@ -321,7 +349,7 @@ theorem run_eq (s : Setup) : ∀ h : List Act, run s h = Episode.of s h
       Judged, Reviewed, Observed, Listened, Correlated, Readied, Covered, Conveyed, Displayed,
       Relayed, AssessedIncoming, AssessedOutgoing, AsdeBriefed, Attempted, Released, Noted,
       NotedAt, SignedOn, SignedAtRelease, Ended, Done, Checked, AsdeTimely, AsdeLate, Early, Late,
-      occurs_nil, decide_false, exists_false, releaseTime, dite_false, Value.of, and_self,
+      occurs_nil, currentAssessment_nil, decide_false, exists_false, releaseTime, dite_false, Value.of, and_self,
       ite_false]
   | a :: h => by rw [run, run_eq s h, advance_of]
 
@@ -743,7 +771,7 @@ theorem advance_attempt (s : Setup) (e : Episode) (a : Act) (k : e.after.attempt
   cases j
   cases m
   simp [advance, advanceMarks, advanceJudgments, advanceAfter, noteAt, Judgments.pre,
-    irregularAct, step, t, ac, briefs]
+    irregularAct, step, t, ac, briefs, beq_iff_eq]
 
 theorem run_append (s : Setup) (h : List Act) :
     ∀ newer : List Act, (run s h).after.attempted = true →

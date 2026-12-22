@@ -1090,6 +1090,8 @@ run_cmd do
 #print axioms Demos.ATC.Relief.endorsed_order
 #print axioms Demos.ATC.Relief.completed_order
 #print axioms Demos.ATC.Relief.Completed.outgoing_entry
+#print axioms Demos.ATC.Relief.currentAssessment_cons
+#print axioms Demos.ATC.Relief.Cases.current_assessment
 #print axioms Demos.ATC.Relief.Cases.outgoing_signs
 #print axioms Demos.ATC.Relief.assumption_kept
 #print axioms Demos.ATC.Relief.stage_other

@@ -55,8 +55,8 @@ def advanceMarks (s : Setup) (m : Marks) (a : Act) (attempted : Bool) : Marks :=
     m.conveyed || step s .convey a && a.value && briefing,
     m.displayed || step s .display a && a.value && !attempted,
     m.relayed || step s .relay a && a.value && !attempted,
-    m.assessedIncoming || step s .assessIncoming a && a.value && briefing,
-    m.assessedOutgoing || step s .assessOutgoing a && a.value && briefing,
+    if step s .assessIncoming a && briefing then a.value else m.assessedIncoming,
+    if step s .assessOutgoing a && briefing then a.value else m.assessedOutgoing,
     m.asdeBriefed || step s .asde a && briefing⟩
 
 def advanceAfter (s : Setup) (f : After) (a : Act) : After :=

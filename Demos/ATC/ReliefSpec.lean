@@ -31,8 +31,9 @@ specialist after the attempt is the transfer, which opens the review.
   each topic (abnormal items not posted, special interests, weather, aircraft traffic, vehicle
   traffic, and the communication status of all known aircraft) with the host's judgment of full
   coverage, conveys the pertinent status information, and both specialists assess the briefing as
-  complete and accurate.  Before the attempt, the outgoing specialist ensures the accurate display
-  of the status items for which it is responsible or relays them to the position responsible.
+  complete and accurate.  Each specialist's latest assessment during the briefing must be
+  affirmative.  Before the attempt, the outgoing specialist ensures accurate display of the
+  assigned status items or relays them to the position responsible.
 * Questions: each question of the host's roster must be asked, answered completely, and resolved
   before the attempt.  The stage of a question follows its latest ask: a new ask, also of an open
   question, starts a new attempt at it, so an earlier answer or resolution cannot settle a later
@@ -595,11 +596,13 @@ def Displayed (s : Setup) (h : List Act) : Prop :=
 def Relayed (s : Setup) (h : List Act) : Prop :=
   Occurs (fun o a => Step s .relay a ∧ a.value = true ∧ ¬ Attempted s o) h
 
-def AssessedIncoming (s : Setup) (h : List Act) : Prop :=
-  Occurs (fun o a => Step s .assessIncoming a ∧ a.value = true ∧ Briefing s o) h
+def CurrentAssessment (s : Setup) (t : Tag) (h : List Act) : Prop :=
+  ∃ newer a older, h = newer ++ a :: older ∧ Step s t a ∧ Briefing s older ∧ a.value = true ∧
+    ∀ p b q, newer = p ++ b :: q → ¬ (Step s t b ∧ Briefing s (q ++ a :: older))
 
-def AssessedOutgoing (s : Setup) (h : List Act) : Prop :=
-  Occurs (fun o a => Step s .assessOutgoing a ∧ a.value = true ∧ Briefing s o) h
+def AssessedIncoming (s : Setup) : List Act → Prop := CurrentAssessment s .assessIncoming
+
+def AssessedOutgoing (s : Setup) : List Act → Prop := CurrentAssessment s .assessOutgoing
 
 def AsdeBriefed (s : Setup) (h : List Act) : Prop :=
   Occurs (fun o a => Step s .asde a ∧ Briefing s o) h

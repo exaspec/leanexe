@@ -806,7 +806,7 @@ units of 2⁻¹⁴⁹ and 2⁻¹⁰⁷⁴.  Promotion multiplies the integer mag
 by 2⁹²⁵.  Demotion rounds once with 925 fractional bits.  Cancelling
 the common factor preserves both the quotient and the comparison with
 the rounding midpoint.  The proof identifies the canonicalized
-Rattle result with the [Talos conversions](https://github.com/jsmorph/talos/blob/6c1b4b9c8dc8218dd2b264bcd5e44edada74ff48/interpreter/Interpreter/Wasm/Float.lean#L133-L143)
+Rattle result with the [Talos conversions](https://github.com/jsmorph/talos/blob/2425580bde9971fd45c7c1a19edfdcc7f22bc701/interpreter/Interpreter/Wasm/Float.lean#L133-L143)
 for every input bit pattern, including NaNs, signed zeros, and
 infinities.
 

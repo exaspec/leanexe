@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.FleetProof
 public import Demos.ATC.RetentionCases
 public import Demos.ATC.RetentionFields
 public import Demos.ATC.FacilitiesProof
@@ -705,3 +706,25 @@ run_cmd do
 #print axioms Demos.ATC.Retention.risk_elapsed_iff
 #print axioms Demos.ATC.Retention.read_finding
 #print axioms Demos.ATC.Retention.read_disposition
+#print axioms Demos.ATC.Fleet.schedule
+#print axioms Demos.ATC.Fleet.smaller_departures
+#print axioms Demos.ATC.Fleet.carrierPeriod_exact
+#print axioms Demos.ATC.Fleet.lengthGroup_exact
+#print axioms Demos.ATC.Fleet.average_exact
+#print axioms Demos.ATC.Fleet.ordinary_exact
+#print axioms Demos.ATC.Fleet.classThree_exact
+#print axioms Demos.ATC.Fleet.groupA_exact
+#print axioms Demos.ATC.Fleet.groupB_exact
+#print axioms Demos.ATC.Fleet.complement_exact
+#print axioms Demos.ATC.Fleet.turret_exact
+#print axioms Demos.ATC.Fleet.agentRate_exact
+#print axioms Demos.ATC.Fleet.substitution_exact
+#print axioms Demos.ATC.Fleet.foam_exact
+#print axioms Demos.ATC.Fleet.communications_exact
+#print axioms Demos.ATC.Fleet.identification_exact
+#print axioms Demos.ATC.Fleet.readiness_exact
+#print axioms Demos.ATC.Fleet.transition_exact
+#print axioms Demos.ATC.Fleet.outputTest_exact
+#print axioms Demos.ATC.Fleet.agentChange_exact
+#print axioms Demos.ATC.Fleet.guidance_exact
+#print axioms Demos.ATC.Fleet.roads_exact

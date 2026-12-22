@@ -687,6 +687,19 @@ The `retention` export of `atcRetention` accepts a class, fact bits, maintenance
 
 The caller determines the inventory, dates, and complete intervals, and supplies one row for each applicable class.  A partial exception that changes which rules apply within a row falls outside the model.  A request leaves all term findings unchanged.  Expiration records the end of the listed minimum periods and grants no permission to discard a record.
 
+## Aircraft rescue and firefighting capability
+
+The checks in `atcFleet` cover the operation period and ordinary rescue index under [14 CFR 139.5](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-A/section-139.5) and [139.315](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.315).  The caller establishes the longest group serving the airport and the busiest three-month period.  Groups A through E have codes 1 through 5.  Under [FAA Order 5280.5D, 4.16.1](https://www.faa.gov/sites/faa.gov/files/2021-08/order-5280-5D-airport-certification.pdf#page=51), the `schedule` theorem connects the frequency and index calls to the departures in the longest group.  A shorter group leaves the count unchanged for a fixed period.  An authorized Class III alternative has its own test.
+
+The equipment checks apply to a specified set of distinct vehicles under [139.317](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.317).  The caller identifies each qualifying vehicle and the quantities it carries.  Other checks concern radio capability, identification, readiness, response guidance, and access roads under [139.319](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.319).  The separate transition checks use [FAA CertAlert 24-11](https://www.faa.gov/airports/airport_safety/certalerts/part_139_certalert_24_11) for a change to fluorine-free foam.  Their inputs include evidence of test order, equipment configuration, and the applicable authorization.
+
+The [predicates](FleetSpec.lean) and [word proofs](FleetProof.lean) use the argument order in the [call proofs](FleetExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](FleetFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.FleetExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcFleet
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

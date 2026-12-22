@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Fleet
 import Demos.ATC.Retention
 import Demos.ATC.Facilities
 import Demos.ATC.ConditionsWords
@@ -647,6 +648,26 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Facilities", "upkeep" => Apply.run Facilities.upkeep
   | "Facilities", "interference" => Apply.run Facilities.interference
   | "Retention", "retention" => Apply.run Retention.retention
+  | "Fleet", "carrierPeriod" => Apply.run Fleet.carrierPeriod
+  | "Fleet", "lengthGroup" => Apply.run Fleet.lengthGroup
+  | "Fleet", "average" => Apply.run Fleet.average
+  | "Fleet", "ordinary" => Apply.run Fleet.ordinary
+  | "Fleet", "classThree" => Apply.run Fleet.classThree
+  | "Fleet", "groupA" => Apply.run Fleet.groupA
+  | "Fleet", "groupB" => Apply.run Fleet.groupB
+  | "Fleet", "complement" => Apply.run Fleet.complement
+  | "Fleet", "turret" => Apply.run Fleet.turret
+  | "Fleet", "agentRate" => Apply.run Fleet.agentRate
+  | "Fleet", "substitution" => Apply.run Fleet.substitution
+  | "Fleet", "foam" => Apply.run Fleet.foam
+  | "Fleet", "communications" => Apply.run Fleet.communications
+  | "Fleet", "identification" => Apply.run Fleet.identification
+  | "Fleet", "readiness" => Apply.run Fleet.readiness
+  | "Fleet", "transition" => Apply.run Fleet.transition
+  | "Fleet", "outputTest" => Apply.run Fleet.outputTest
+  | "Fleet", "agentChange" => Apply.run Fleet.agentChange
+  | "Fleet", "guidance" => Apply.run Fleet.guidance
+  | "Fleet", "roads" => Apply.run Fleet.roads
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

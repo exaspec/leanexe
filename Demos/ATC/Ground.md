@@ -832,6 +832,12 @@ The [winter scenario](WinterSpec.lean) ties an operator’s report to one versio
 
 The [joint test](Winter.lean) uses the stored words and calls of [the conditions host](ConditionsHost.lean).  Its equivalence with the history conditions holds for every record.  The query time applies to reports and issues within that record.  A review of an earlier point in the history requires its prefix.  The [examples](WinterCases.lean) distinguish a report for a prior version, a late issue, and delivery at the deadline.
 
+## Required and optional reports
+
+[Reports and keys](Sources.lean) separate an obligation’s aggregate result from the result for each required source.  A silent source contributes no observation.  Its absence leaves its own required finding unknown.  If the policy names no required source for a listed obligation, the aggregate still needs a report.  [Agreement and exclusion](SourcesProof.lean) proves when the compiled ledger grants or releases a visit and which later observations can open a duty on a reserved runway.
+
+[Scoped requests](ScopedSources.lean) check every listed key against the operation, the target visit or a named group member, and that visit’s current period.  The theorem applies after any interleaving of reports, requests, and observations.  The host supplies source identities, attribution, group membership, periods, and evidence of inventory completeness.  The [worked sequence](SourcesCases.lean) includes an observed issue after refusal and a release that requires new evidence.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

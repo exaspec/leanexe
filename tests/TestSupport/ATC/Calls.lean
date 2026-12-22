@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.ArrivalDutyWords
 import Demos.ATC.RadarWakeWords
 import Demos.ATC.Habitat
 import Demos.ATC.MarkingWords
@@ -946,6 +947,12 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "RadarWake", "parallelIE" => Apply.run RadarWake.parallelIE
   | "RadarWake", "matchNotice" => Apply.run RadarWake.matchNotice
   | "RadarWake", "notice" => Apply.run RadarWake.notice
+  | "ArrivalDuty", "trigger" => Apply.run ArrivalDuty.Words.trigger
+  | "ArrivalDuty", "advisory" => Apply.run ArrivalDuty.Words.advisory
+  | "ArrivalDuty", "separation" => Apply.run ArrivalDuty.Words.separation
+  | "ArrivalDuty", "visual" => Apply.run ArrivalDuty.Words.visual
+  | "ArrivalDuty", "wind" => Apply.run ArrivalDuty.Words.wind
+  | "ArrivalDuty", "assist" => Apply.run ArrivalDuty.Words.assist
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

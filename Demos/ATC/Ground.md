@@ -916,6 +916,14 @@ The [word interface](RadarWakeWords.lean) takes distances in thousandths of a na
 
 For a proposed substitution under §3-9-6(f)–(h), the host supplies the clause, method, authorization, and evidence of separation by the time the follower becomes airborne.  The [program](RadarWake.lean) also distinguishes the parallel departure procedure for category I following category E and the notification due when a hold is necessary.  For the latter the host supplies the need, opportunity, and completeness, and calls `matchNotice` for each recorded message with a fixed aircraft and visit.  The [call proofs](RadarWakeExport.lean) relate the fold of these replies and the final `notice` call to the same recorded observations.  The [file proof](RadarWakeFile.lean) identifies the module bytes.
 
+## Arrival communications and separation
+
+The [arrival specification](ArrivalDuty.lean) distinguishes wake advisories, crossing separation, visual protection for a possible go-around, runway and wind information, and assistance while withholding clearance.  Each finding concerns one encounter or visit at a stated time.  The host supplies the geometry, the aircraft categories, whether the record is complete, and when the opportunity to act ends.  A finding can be met, failed, pending, unknown, inconsistent, or outside the scope of the selected duty.
+
+The [word interface](ArrivalDutyWords.lean) uses categories A through I as 1 through 9.  The [trigger result](ArrivalDutyProof.lean) passes to the advisory call for the same encounter.  Caution, position, altitude if known, and direction have distinct findings.  The [call proofs](ArrivalDutyExport.lean) include malformed words.  The [file proof](ArrivalDutyFile.lean) identifies the bytes.
+
+Under [§3-10-4(c)](https://www.faa.gov/documentLibrary/media/Order/7110.65BB_Bsc_w_Chg_1_2_and_3_dtd_7-9-26_Final.pdf#page=204) the separation test keeps radar, interval, and their alternative separate.  Interval bounds in whole seconds include both ends.  The host supplies the relevant observations and an outward bound on elapsed time, or marks it unknown.  Where the host establishes applicability for a pair with no listed interval, this interpretation requires appropriate radar separation.  A table lookup alone cannot supply that fact.  The [cases](ArrivalDutyCases.lean) test the boundaries and distinguish timing evidence from duties to communicate.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

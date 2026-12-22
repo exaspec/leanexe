@@ -3,6 +3,7 @@ module
 public import Demos.ATC.Export
 public import Demos.ATC.StepExport
 public import Demos.ATC.SharedExport
+public import Demos.ATC.ArrivalDutyExport
 public import Demos.ATC.RadarWakeExport
 public import Demos.ATC.HabitatExport
 public import Demos.ATC.MarkingExport

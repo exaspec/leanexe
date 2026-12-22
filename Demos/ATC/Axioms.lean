@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.ArrivalDutyCases
 public import Demos.ATC.RadarWakeWords
 public import Demos.ATC.HabitatCases
 public import Demos.ATC.MarkingCases
@@ -1192,3 +1193,12 @@ run_cmd do
 #print axioms Demos.ATC.RadarWake.parallel_met
 #print axioms Demos.ATC.RadarWake.notice_met
 #print axioms Demos.ATC.RadarWake.foldNotes_spec
+#print axioms Demos.ATC.ArrivalDuty.trigger_answers
+#print axioms Demos.ATC.ArrivalDuty.advisory_after_trigger
+#print axioms Demos.ATC.ArrivalDuty.iv_spec
+#print axioms Demos.ATC.ArrivalDuty.separation_spec
+#print axioms Demos.ATC.ArrivalDuty.visual_spec
+#print axioms Demos.ATC.ArrivalDuty.wind_spec
+#print axioms Demos.ATC.ArrivalDuty.assist_spec
+#print axioms Demos.ATC.ArrivalDuty.violation_ignored
+#print axioms Demos.ATC.ArrivalDuty.judged_exists

@@ -301,3 +301,4 @@ atcRelief:Demos.ATC.ReliefVerified:Demos/ATC/ReliefFile.lean
 atcMarking:Demos.ATC.MarkingVerified:Demos/ATC/MarkingFile.lean
 atcHabitat:Demos.ATC.HabitatVerified:Demos/ATC/HabitatFile.lean
 atcRadarWake:Demos.ATC.RadarWakeVerified:Demos/ATC/RadarWakeFile.lean
+atcArrivalDuty:Demos.ATC.ArrivalDutyVerified:Demos/ATC/ArrivalDutyFile.lean

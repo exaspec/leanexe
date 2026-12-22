@@ -820,6 +820,12 @@ The [specification](WildlifeSpec.lean) for [14 CFR §139.337](https://www.ecfr.g
 
 The [word functions](Wildlife.lean) and [row proofs](WildlifeProof.lean) cover each occurrence, plan, periodic review, event review, and summary step.  The [host procedure](WildlifeCases.lean) joins related records and tests the chronology of the reviews.  The [call proofs](WildlifeExport.lean) cover the rows and the folds.  In this module the host evaluates the links between rows as Lean functions.  The [file proof](WildlifeFile.lean) covers the five exports of `atcWildlife.wasm`.
 
+## Rescue and firefighting coverage
+
+The [coverage model](Rescue.lean) checks the [operational requirements](https://www.ecfr.gov/current/title-14/section-139.319) of §139.319(a–d), (g)(3), and (h)(1–2) for one airport.  A loss of a required vehicle starts a separate record for the response, restoration, and restrictions after 48 hours.  The host supplies the Index required and provided, applicability of exceptions, evidence for the conditions of any reduction, the immediacy boundary, and each operation’s compatibility with the available equipment.  The separate coverage test applies throughout the loss.
+
+The [word functions](RescueWords.lean) also assess demonstrations from the alarm, the roster of required vehicles, and their arrivals and first applications of the extinguishing agent.  The [proofs](RescueProof.lean) cover the histories and the roster fold.  The [examples](RescueCases.lean) distinguish an unidentified vehicle, an incomplete roster, and observations across different alarms.  The [call proofs](RescueExport.lean) describe each export and the [file proof](RescueFile.lean) gives the bytes of `atcRescue.wasm`.
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

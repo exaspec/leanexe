@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.RescueCases
 public import Demos.ATC.WildlifeCases
 public import Demos.ATC.TowerProof
 public import Demos.ATC.TowerCases
@@ -861,3 +862,12 @@ run_cmd do
 #print axioms Demos.ATC.Wildlife.Cases.host_summary
 #print axioms Demos.ATC.Wildlife.Cases.ingestion_episode
 #print axioms Demos.ATC.Wildlife.Cases.links
+#print axioms Demos.ATC.Rescue.capability_reply
+#print axioms Demos.ATC.Rescue.loss_words_findings
+#print axioms Demos.ATC.Rescue.demo_verdict
+#print axioms Demos.ATC.Rescue.verdict_words
+#print axioms Demos.ATC.Rescue.Cases.window_inclusive
+#print axioms Demos.ATC.Rescue.Cases.response_bounded
+#print axioms Demos.ATC.Rescue.Cases.substitution
+#print axioms Demos.ATC.Rescue.Cases.boundaries
+#print axioms Demos.ATC.Rescue.Cases.late_unidentified

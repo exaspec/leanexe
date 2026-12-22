@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.FuelProof
 public import Demos.ATC.EmergencyProof
 public import Demos.ATC.VehicleStopRefine
 public import Demos.ATC.ApronWords
@@ -773,3 +774,16 @@ run_cmd do
 #print axioms Demos.ATC.Emergency.participants_exact
 #print axioms Demos.ATC.Emergency.reviewCycle_exact
 #print axioms Demos.ATC.Emergency.exercise_exact
+#print axioms Demos.ATC.Fuel.program_summary
+#print axioms Demos.ATC.Fuel.due_met_iff
+#print axioms Demos.ATC.Fuel.due_pending_iff
+#print axioms Demos.ATC.Fuel.due_failed_iff
+#print axioms Demos.ATC.Fuel.breach_persists
+#print axioms Demos.ATC.Fuel.record_meaning
+#print axioms Demos.ATC.Fuel.provision_met_iff
+#print axioms Demos.ATC.Fuel.provision_failed_iff
+#print axioms Demos.ATC.Fuel.completion_met_iff
+#print axioms Demos.ATC.Fuel.completion_enrolled_iff
+#print axioms Demos.ATC.Fuel.completion_failed_iff
+#print axioms Demos.ATC.Fuel.incident_separate
+#print axioms Demos.ATC.Fuel.notice_meaning

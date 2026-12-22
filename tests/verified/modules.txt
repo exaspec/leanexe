@@ -290,3 +290,4 @@ Demos.ATC.FleetVerified:Demos.ATC.Fleet.compiled.module:atcFleet
 Demos.ATC.ApronVerified:Demos.ATC.Apron.compiled.module:atcApron
 Demos.ATC.VehicleStopVerified:Demos.ATC.VehicleStop.Words.compiled.module:atcVehicleStop
 Demos.ATC.EmergencyVerified:Demos.ATC.Emergency.compiled.module:atcEmergency
+Demos.ATC.FuelVerified:Demos.ATC.Fuel.compiled.module:atcFuel

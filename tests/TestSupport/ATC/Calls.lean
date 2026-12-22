@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Fuel
 import Demos.ATC.Emergency
 import Demos.ATC.VehicleStopWords
 import Demos.ATC.ApronWords
@@ -747,6 +748,11 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Emergency", "participants" => Apply.run Emergency.participants
   | "Emergency", "reviewCycle" => Apply.run Emergency.reviewCycle
   | "Emergency", "exercise" => Apply.run Emergency.exercise
+  | "Fuel", "program" => Apply.run Fuel.program
+  | "Fuel", "interval" => Apply.run Fuel.interval
+  | "Fuel", "record" => Apply.run Fuel.record
+  | "Fuel", "supervisor" => Apply.run Fuel.supervisor
+  | "Fuel", "incident" => Apply.run Fuel.incident
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

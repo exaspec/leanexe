@@ -764,6 +764,21 @@ lake -R -K leanThreads=1 build Demos.ATC.EmergencyExport LeanExe.Pipeline.FileBy
 make file-atcEmergency
 ```
 
+## Fueling agents and cargo duties
+
+The [program checks](FuelSpec.lean) cover the current duties in [14 CFR 139.321(a–g)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.321).  The caller identifies the holder’s roles, the tenant agents, their personnel, the applicable items, and all qualifying records.  Inspection and written confirmation require separate histories per tenant.  Both types of records have retention checks.  The [retention model](RetentionSpec.lean) covers the separate requirements of §139.301.
+
+The [word program](Fuel.lean) takes inclusive deadlines on one caller-supplied time scale.  The host calculates each period using the applicable calendar.  An action starts the next interval even when the action was late.  The earlier failure persists.  A change of evaluation time requires replay of each history and the supervisor roster at the new time.  The host includes the current interval for an ongoing duty.
+
+The individual supervisor provision and the agent’s completion finding answer different questions.  [FAA Order 5280.5D, §§4.19.2.7–9](https://www.faa.gov/sites/faa.gov/files/2021-08/order-5280-5D-airport-certification.pdf#page=61) addresses initial training, enrollment at the start of duties, and recurrence.  The host supplies enrollment and completion separately.  Enrollment alone leaves completion unproved.  The roster check concerns completion as of the stated time.  The host checks recurrence and the qualifications of each trainer at the time of instruction.  Under paragraph (g) the model applies another authorization to the corrective requirement and evaluates the notice separately.
+
+The [proofs of the calls](FuelExport.lean) cover malformed input, successive intervals, and a list of supervisors.  The [checked examples](FuelCases.lean) include late instruction and a notice due under a corrective exception.  The [file proof](FuelFile.lean) identifies the bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.FuelExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcFuel
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

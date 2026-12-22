@@ -3,6 +3,7 @@ import Demos.ATC.Findings
 import Demos.ATC.Readback
 import Demos.ATC.SampleAge
 import Demos.ATC.Shared
+import Demos.ATC.Safeguards
 import Demos.ATC.Fuel
 import Demos.ATC.Emergency
 import Demos.ATC.VehicleStopWords
@@ -753,6 +754,19 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Fuel", "record" => Apply.run Fuel.record
   | "Fuel", "supervisor" => Apply.run Fuel.supervisor
   | "Fuel", "incident" => Apply.run Fuel.incident
+  | "Safeguards", "obstruction" => Apply.run Safeguards.obstruction
+  | "Safeguards", "aidConstruction" => Apply.run Safeguards.aidConstruction
+  | "Safeguards", "aidSecurity" => Apply.run Safeguards.aidSecurity
+  | "Safeguards", "signals" => Apply.run Safeguards.signals
+  | "Safeguards", "publicEntry" => Apply.run Safeguards.publicEntry
+  | "Safeguards", "blast" => Apply.run Safeguards.blast
+  | "Safeguards", "workArea" => Apply.run Safeguards.workArea
+  | "Safeguards", "workAccess" => Apply.run Safeguards.workAccess
+  | "Safeguards", "aidArea" => Apply.run Safeguards.aidArea
+  | "Safeguards", "marking" => Apply.run Safeguards.marking
+  | "Safeguards", "lighting" => Apply.run Safeguards.lighting
+  | "Safeguards", "utilities" => Apply.run Safeguards.utilities
+  | "Safeguards", "restriction" => Apply.run Safeguards.restriction
   | _, _ => fun _ => none
 
 private def parseWords (s : String) : IO (List UInt64) :=

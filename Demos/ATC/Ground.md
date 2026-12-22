@@ -779,6 +779,21 @@ lake -R -K leanThreads=1 build Demos.ATC.FuelExport LeanExe.Pipeline.FileBytes L
 make file-atcFuel
 ```
 
+## Operator safeguards and unsafe areas
+
+For one proposed air carrier use, [§139.343](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.343) restricts the portions made unsafe by an uncorrected condition when the holder cannot meet subpart D.  The caller supplies those findings and any authorization from the Administrator for the specified use.  Results concern the named portion under this rule.  The caller must check any closure or conflicting movement separately.
+
+The obstruction test under [§139.331](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.331) accepts any authorized treatment or an FAA study dispensing with treatment.  The [§139.333](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.333) checks distinguish ownership of navigation aids, help to another owner, harmful construction, and signal protection.  Compliant fencing in a covered area satisfies the entry duty in [§139.335](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.335).  The blast test requires evidence for persons and property.
+
+For [§139.341](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-139/subpart-D/section-139.341), `workArea`, `workAccess`, and `aidArea` return 1 when the specified clause applies.  When any clause covers the item, the input to `marking` and `lighting` is 1 in the first position.  The caller establishes the site facts, the appropriateness of lighting, and the procedures to prevent damage to underground facilities.
+
+The [predicates](SafeguardsSpec.lean) and [word proofs](SafeguardsProof.lean) use the argument order in the [call proofs](SafeguardsExport.lean).  Each Boolean input uses 0 or 1.  Each call returns 0 for malformed input, 1 for a met condition, and 2 for a failed condition.  The [file proof](SafeguardsFile.lean) identifies the executable bytes.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.SafeguardsExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcSafeguards
+```
+
 ## Native comparison
 
 The [native driver](../../tests/TestSupport/ATC/Calls.lean) reads one record per call.  Each record consists of four fields separated by `|`.  The fields give the program name without `atc`, the export name, the argument words, and the expected result words.  A space separates unsigned decimal words in calling order.

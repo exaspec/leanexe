@@ -1,6 +1,7 @@
 module
 
 public import Demos.ATC.Cases
+public import Demos.ATC.SafeguardsProof
 public import Demos.ATC.FuelCases
 public import Demos.ATC.EmergencyProof
 public import Demos.ATC.VehicleStopRefine
@@ -789,3 +790,16 @@ run_cmd do
 #print axioms Demos.ATC.Fuel.notice_meaning
 #print axioms Demos.ATC.Fuel.Cases.ninety_days
 #print axioms Demos.ATC.Fuel.Cases.incidents
+#print axioms Demos.ATC.Safeguards.obstruction_exact
+#print axioms Demos.ATC.Safeguards.aidConstruction_exact
+#print axioms Demos.ATC.Safeguards.aidSecurity_exact
+#print axioms Demos.ATC.Safeguards.signals_exact
+#print axioms Demos.ATC.Safeguards.publicEntry_exact
+#print axioms Demos.ATC.Safeguards.blast_exact
+#print axioms Demos.ATC.Safeguards.workArea_exact
+#print axioms Demos.ATC.Safeguards.workAccess_exact
+#print axioms Demos.ATC.Safeguards.aidArea_exact
+#print axioms Demos.ATC.Safeguards.marking_exact
+#print axioms Demos.ATC.Safeguards.lighting_exact
+#print axioms Demos.ATC.Safeguards.utilities_exact
+#print axioms Demos.ATC.Safeguards.restriction_exact

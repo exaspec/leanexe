@@ -102,6 +102,14 @@ At [LeanExe revision `058ed4c3f`](https://github.com/exaspec/leanexe/tree/058ed4
 
 This run used a local correction to CompCert’s AArch64 stack allocation.  Wasmtime and the native executables passed the [registered tests](../../tests/verified/cases.py) and their allocation checks.  These cases exercise every ATC export except `alloc` and `release`.  The [translation that omits alignment tests](../../tests/native/aligned-modules.txt) on 64-bit WebAssembly loads and stores requires additional proofs.  The ATC modules lack those proofs, and the translator returned the expected status 4 for each.
 
+`leanchecker` and `lean4lean` accepted all three [proof exports](README.md#recheck-the-proofs) at this revision.  The driver compared each requested statement with its declaration in the checked build.  The file list includes one result for each registered program and two more for the [tower console](TowerFile.lean#L42) and [joint outage and rescue calls](OutageFile.lean#L33).
+
+| Selection for `tests/atc/proofs.sh` | Requested statements | SHA-256 of `proofs.jsonl` |
+|---|---:|---|
+| Principal results, no arguments | 1,319 | `8dfe9664693b267ee8117382d3ca59cddad7259bd98d30191f025aee192ca3d9` |
+| `atcLedger atcOutage` | 3 | `8eba62516ab41d577718b1dfcac847a6781e665d5cea775efbcd7b720192a22b` |
+| `--all-files` | 69 | `09c861b229d3957ffd79c0796df09dfed8db00ea339857a701d74ef069d80f16` |
+
 ### AArch64 stack alignment
 
 CompCert at [tag `v3.18`](https://github.com/AbsInt/CompCert/releases/tag/v3.18) produced a native executable that failed on the [position relief program](ReliefVerified.lean).  The [version file at that tag](https://github.com/AbsInt/CompCert/blob/v3.18/VERSION) reports 3.17.  I observed `SIGBUS` in registered calls to `assess`, `answerAssumption`, and `answerRelief` and stopped the run.

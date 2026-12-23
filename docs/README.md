@@ -8,7 +8,7 @@ These documents describe leanexe's design, its verified compiler and back ends, 
 |---|---|
 | [Design](design.md) | The package's layout (`Verified`, `LeanExe`, `Library`, `Demos`, `Examples`), the components, what is proved and what is tested, the design decisions, floating point, GPU kernels, the scope of the theorems, open work, and the commands |
 | [Development plan](review2.md) | Work on test coverage, floating-point behavior and budgeted certificates |
-| [Trusted base](trusted-base.md) | For each kind of artifact (WebAssembly modules, emitted files, WASI modules, C, bare-metal images, AArch64 Images and Linux executables, Cortex-M7 images, WGSL and PTX kernels), what its theorem depends on without proof, how each item is checked, and where it is stated |
+| [Trusted base](trusted-base.md) | For each kind of artifact (WebAssembly modules, emitted files, WASI modules, C, direct x86-64 objects and executables, bare-metal images, AArch64 Images and Linux executables, Cortex-M7 images, WGSL and PTX kernels), what its theorem depends on without proof, how each item is checked, and where it is stated |
 
 ## Compiler
 
@@ -23,6 +23,7 @@ These documents describe leanexe's design, its verified compiler and back ends, 
 | Document | Content |
 |---|---|
 | [LeanExe Wasm-to-C translator: design and plan](native-translator.md) | The translation of a verified module to a subset of CompCert's C, with a proof that the C program computes what the module computes, so that CompCert compiles it to x86-64 or AArch64 |
+| [Direct x86-64 code from LeanExe](direct-x86.md) | Building Linux commands and calling exports, the Talos-to-Rattle compiler proof, and the scope of the linked file proofs.  The [recovery record](direct-x86-handoff.md) tracks the original gaps and their resolution. |
 | [LeanExe native code on bare metal: design and plan](native-bare-metal.md) | The translated C program run without an operating system: a startup routine, a generated `main`, outputs through the UART, and the program-level theorem |
 | [The AArch64 bare-metal path](a64-bare-metal.md) | Lean functions compiled to AArch64 machine code that runs on QEMU's `virt` machine under emulation and KVM, with theorems from the boot machine's model to the bytes written to the UART, and the Linux target |
 | [The Cortex-M7 back end](m7-bare-metal.md) | Step functions compiled to Thumb-2 for the STM32F767ZI on a NUCLEO-F767ZI board, with no C compiler, assembler, or linker, and theorems from reset through the reactive loop |

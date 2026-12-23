@@ -4,6 +4,8 @@
 
 The translator converts the Talos module that `verified_compile` produces to a program in a small subset of CompCert's C, with a Lean proof that the C program computes what the module computes.  Composed with the existing `p.f.implements` theorems, every reflected Lean function gets a theorem about a C function, and CompCert compiles that C to x86-64 or AArch64.
 
+The [direct x86-64 compiler](direct-x86.md) takes Wasm to machine code without translating the guest to C.  Its proofs use Rattle's execution semantics.
+
 The pipeline, with the status of each step:
 
 1. Lean definition → typed source program: the reflector, with kernel-checked meaning equations (exists).

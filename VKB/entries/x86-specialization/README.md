@@ -1,4 +1,15 @@
-# Specializing a word expression to a Linux executable
+# Direct x86-64 compilation and execution
+
+The [compiler guide](../../../docs/direct-x86.md#which-call-proofs-come-with-an-object) distinguishes the four object compilers.  The available execution rule depends on the compilation equality in the goal.
+
+| Starting point | Proof |
+| --- | --- |
+| A valid decoded module and successful `compileObject` | [`LeanExe.X86.Execution.Sim.compiler_correct`](../../../x86/DirectX86/Compiler.lean) gives an execution rule for every function.  [`LeanExe.X86.Execution.Sim.linked`](../../../x86/DirectX86/LinkedBodies.lean) applies that rule to the image recovered from the files. |
+| Successful `compilePure` or `compileVerified` | The [word call proofs](#word-calls-from-compileverified) give a result for each definition.  `LeanExe.X86.Native.Object.verified_of_pure` transfers expression-only success to `compileVerified`. |
+| Successful `compileChecked` | The [control-flow rules](#control-flow-and-call-depth) take a successful source call with one result and unchanged store. |
+| The linked `sum-static` ELF | The [launch proof](#from-a-fixed-address-elf-to-the-guest-abi) establishes the ABI at guest entry.  [`LeanExe.X86.StaticSum.linux_stdio` and `LeanExe.X86.StaticSum.linux_failures`](../../../x86/DirectX86/StaticProgram.lean) specify the process's output and status. |
+
+## Specializing a word expression to a Linux executable
 
 Use this pattern to prove a property for all inputs when each executable has its arguments fixed at generation time. Reduce the Wasm body to one expression in parameter indices before substituting any values. A single kernel check then establishes the shape of the expression for every input.
 
@@ -26,7 +37,7 @@ Use `LeanExe.X86.Runtime.emitted_of_isSome` in `x86/DirectX86/RuntimeCorrect.lea
 
 `LeanExe.X86.Runtime.nearReturn` in `x86/DirectX86/NearReturn.lean` uses the ordinary user-mode premise to rule out an active shadow stack. Supply the aligned readable slot and low target, load the slot, advance RSP and use the jump rule. The final stack adjustment by zero is an update of a register table. Use table extensionality to remove it. `LeanExe.X86.Runtime.returnTo` takes the read permission from the nonempty stack invariant and the low address from the file size bound. The continuation needs its own code suffix and the caller's stack below the saved address.
 
-For whole modules, `LeanExe.X86.Native.selected_correct` in that file gives the Talos simulation and body theorem for any successful register selection. The standalone function ends with the proved near return. The module compiler puts its own epilogue after the same body. Check selection at the source module first and compare the actual object bytes separately.
+For whole modules, [`LeanExe.X86.Native.selected_correct`](../../../x86/DirectX86/Return.lean) gives the Talos simulation and body theorem for any successful register selection. The standalone function ends with the proved near return. The module compiler puts its own epilogue after the same body. Check selection at the source module first and compare the actual object bytes separately.
 
 ## Decoding the complete text section
 
@@ -272,9 +283,9 @@ For composition across control constructs, use `LeanExe.X86.Native.sequence_bala
 
 Use `LeanExe.X86.Native.checked_region` to pair a successful balanced compilation with the linked slice and continuation. `LeanExe.X86.Native.Stage.flow` lifts local and arithmetic sequences. `LeanExe.X86.Native.Stage.append` joins the intermediate builder, source and target predicates. For a structured example see `LeanExe.X86.Loop.CountedCertificate.staged` and `LeanExe.X86.SumFile.recordStage`. In the enclosing source proof, first abstract over the instruction under the block as in `LeanExe.X86.Loop.block_break`. Simplifying the interpreter directly on the concrete loop exceeded the simplifier step limit.
 
-## From an ordinary compilation to all the calls
+## Word calls from `compileVerified`
 
-For the compiler's returned byte array before linking, apply `LeanExe.X86.Native.Object.verified_object_calls`. If you already have an object file as a disk, use `LeanExe.X86.Native.Object.verified_disk_calls` directly, as in `LeanExe.X86.MutableSum.object_call`. The length proof `LeanExe.X86.Native.Object.elf_text_fits` uses the full ELF decomposition so it also works for an empty text section. The round trip `LeanExe.X86.Link.Disk.contents_ofBytes` retains trailing zero bytes via the stored size.
+Both [object call lemmas](../../../x86/DirectX86/ObjectCalls.lean) require `compileVerified` to succeed.  For a byte array, use `LeanExe.X86.Native.Object.verified_object_calls`.  For an object on disk, use `LeanExe.X86.Native.Object.verified_disk_calls` as in `LeanExe.X86.MutableSum.object_call`.  The length proof `LeanExe.X86.Native.Object.elf_text_fits` uses the full ELF decomposition, so it also covers an empty text section.  The round trip `LeanExe.X86.Link.Disk.contents_ofBytes` retains trailing zero bytes via the stored size.
 
 When specializing the existential image to a file, use injectivity of the two successful compiler results, substitute the image, then run `dsimp only` on the bound and call rule. This reduces the image projections before unification can start evaluating the actual ELF bytes. Without this step the mutable sum example reached the default recursion limit.
 
@@ -334,11 +345,10 @@ sections. Use a successful source invocation to get a machine path,
 then `LeanExe.X86.Loop.Path.bind` to continue after return. This avoids guessing a common
 instruction count for different arguments.
 
-For an automated decomposition use
-`LeanExe.X86.Native.Object.compileChecked_correct`. A successful compilation
-provides the same object as the ordinary driver, with an execution rule
-for every definition. The driver includes every success of the total
-driver by `LeanExe.X86.Native.Object.checked_of_verified`. The two branches
+`LeanExe.X86.Native.Object.compileChecked_correct` gives the ordinary
+object and a call rule for every definition when `compileChecked`
+succeeds.  `LeanExe.X86.Native.Object.checked_of_verified` carries
+`compileVerified` success to `compileChecked`.  The two branches
 of `LeanExe.X86.Native.Control.choice_ok` may have different step counts.
 On a linked executable use `LeanExe.X86.Link.Artifacts.checked_executions`
 and a successful source result. For an unselected stack function,

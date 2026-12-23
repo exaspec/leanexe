@@ -1,80 +1,44 @@
-# Direct x86 backend handoff
+# Direct x86-64 recovery record
 
-Branch `exaspec/leanexe:direct-x86` · 20 December 2026 · **Incomplete**
+The [original handoff of 20 December 2026](https://github.com/exaspec/leanexe/blob/793f5c304e7a77b3392f85fdc7c3e56391121d47/docs/direct-x86-handoff.md)
+described the work recovered after the loss of a web session.  The
+[back end guide](direct-x86.md) gives the current build commands, theorem
+statements, and assumptions.
 
-## The only goal
+## Scope at recovery
 
-Deliver a complete, verified direct-to-x86 backend for LeanExe. Prove in Lean
-that the compiler stage preserves the semantics of the supported input
-language through the actual emitted x86 bytes. Make the theorem compositional
-so source proofs, compilation, linking, and the runtime contract give
-correctness proofs for concrete executables, including programs that read
-stdin and write stdout. The user explicitly prioritized this over tests.
-
-## What another developer can rely on
-
-The last integrated revision I checked before losing the workspace was
+The last build reported before the loss was
 [`a9e7b8c`](https://github.com/exaspec/leanexe/commit/a9e7b8c62201a4400c69a4d8ecbd3dc41559895b).
-The checked cases, x86 proof target, layout and documentation checks passed
-in that environment. The focused axiom walk reported 8,313 repository
-declarations and only propext, Classical.choice and Quot.sound. That count
-says nothing about the fraction of the backend proved. I did not run the
-entire repository check on that revision.
+The execution proof required `Object.compileChecked`, which can reject
+ordinary compiler output and requires an import-free module.  Its
+[call rule](../x86/DirectX86/ControlStorage.lean) assumed a successful
+source run with one result and an unchanged store.  The weighted and
+resettable sums started with parsed rows.  The full repository check
+and the rebuilt nested transfers were still pending at the handoff.
 
-* [Object.compileChecked_correct](../x86/DirectX86/ControlCompiler.lean)
-  and [Object.compileChecked_implements](../x86/DirectX86/ControlSimulation.lean)
-  start from **successful checked compilation**. They connect the decoded
-  module, ordinary object output, ELF contents and installed machine code to
-  per-function contracts, including private callees.
-* [The execution checker](../x86/DirectX86/ControlChecked.lean) can reject a
-  module accepted by the ordinary compiler. It requires empty imports.
-  There is no general semantic preservation theorem here for every success
-  of the ordinary compiler. Decoding every emitted instruction proves a
-  much weaker property.
-* [The uniform call contract](../x86/DirectX86/ControlStorage.lean) takes a
-  successful source run with one result and unchanged store, an installed
-  entry, the prescribed machine state, memory, budget and stack assumptions.
-  It gives a machine path returning the result and restoring caller state
-  under those assumptions. There is a separate entry budget rejection rule.
-  The rule does not prove general termination, matching traps or arbitrary
-  effects. [Typed.recursiveCheck_ok](../x86/DirectX86/TypedCycle.lean)
-  handles checked mixed self-calls and mutual calls by induction on fuel.
-  Reserving stack down to that depth can overestimate actual use.
-* [Weighted.running_sum](../x86/DirectX86/WeightedFile.lean) and
-  [ResetSum.running_sum](../x86/DirectX86/ResetSumFile.lean) concern prefixes
-  of **already parsed rows** with linked guest calls. Native stdin/stdout
-  runs exercised the drivers. The proofs do not cover the entire C parser,
-  formatter, operating system or system call trace. Earlier artifact
-  builds and runs belong to the revisions on which they ran.
-* The [backend documentation](direct-x86.md) describes the emitter, example
-  targets, assumptions and separate proof paths. Do not infer proof coverage
-  from the feature list for the emitter.
+## Subsequent checks
 
-## What remains
+The checked revision [`a50b33d0a`](https://github.com/exaspec/leanexe/commit/a50b33d0a15885cda8e7a5dcce905896223a0fa5)
+uses [Talos `2425580bd`](https://github.com/jsmorph/talos/commit/2425580bde9971fd45c7c1a19edfdcc7f22bc701).
+The following results address the questions left open in the handoff.
 
-1. Rebuild the recovered nested transfer work from a clean checkout. Check
-   block and loop labels, if arms, early returns, skipped tails, carried
-   results, nested calls and recursion together. Confirm that corrupted
-   slot moves and jump displacements fail. Review the theorem statements,
-   diagnostics and axiom reports again.
-2. Account for every input accepted by the promised backend. Close gaps
-   between ordinary and checked compilation, including routing and resource
-   restrictions. Establish which compiler successes can still lack an
-   execution proof. Do not silently narrow the supported language.
-3. Extend the compositional semantics beyond single-result, unchanged-store
-   successes. Cover multi-result calls, mutable globals, memory and growth,
-   initialization, host imports and reentrancy, remaining numeric and
-   floating-point operations, traps, unwinding and effects before traps.
-   State and prove the relevant termination or divergence guarantees.
-4. Compose input parsing, output formatting, I/O and process behavior
-   with the guest proof for an actual command-line program. Specify any
-   trusted loader, host and OS interfaces. Show the precise boundary between
-   linked bytes proved correct and external runtime assumptions.
-5. Recheck affected proof targets and exact file theorems, including both
-   determinants, multiply loop, mixed sum, max-plus, recursive add, score,
-   loop call and both streaming sums. Run the repository checks in
-   [AGENTS.md](../AGENTS.md), review axioms, and rerun native x86-64 or
-   QEMU tests as independent checks. Publish the exact revision and results.
+| Question | Result |
+| --- | --- |
+| How do nested exits reach their targets? | [The typed checker](../x86/DirectX86/TypedPass.lean) tracks the types and destinations of enclosing labels.  [Outward.returned](../x86/DirectX86/Outward.lean) covers a branch after a mixed-signature call.  [The tests](../x86/CheckedCases.lean) include changed operand moves and displacements. |
+| What follows from ordinary compilation? | [Sim.compiler_correct](../x86/DirectX86/Compiler.lean) derives [Execution.Implements](../x86/DirectX86/ExecutionGoal.lean) for every entry of a valid decoded module when `Object.compileObject` succeeds.  [The call theorem](../x86/DirectX86/TotalCall.lean) accounts for results, traps, effects, stack exhaustion, and divergence with sufficient stack. |
+| How do calls share state? | [The linked state example](../x86/DirectX86/StateRun.lean) proves that a second call observes a write before a trap.  [The reentry proof](../x86/DirectX86/StateReentry.lean) covers a callback that invokes the same instance. |
+| Which proof starts from stdin? | [StaticSum.linux_stdio and StaticSum.linux_failures](../x86/DirectX86/StaticProgram.lean) cover the linked guest and C host instructions from Rattle's Linux loader through exit.  The [other command proofs](direct-x86.md#what-the-command-file-proofs-establish) assume host behavior. |
+
+On 22–23 December, `make check` and [`make x86-check`](direct-x86.md#checks)
+passed on that revision and on its merge tree with
+[`d58e225ae`](https://github.com/exaspec/leanexe/commit/d58e225aec4e29000af75064c46ace304a5afea4).
+Kernel replay checked all 959 modules in the `DirectX86` library on
+each tree.  The 37 axiom walks reported only `propext`,
+`Classical.choice`, and `Quot.sound`.  The 27 native tests passed on
+Linux x86-64.  The [trusted base](trusted-base.md#x86-direct-x86-64)
+lists the assumptions for each result.
+
+The following account is from the original handoff.
 
 ## Failures in my work and reporting
 
@@ -113,20 +77,14 @@ record. I do not have a verbatim record of every earlier status message.
    responsible for policing my reports. I cannot quantify the cost from
    the available record.
 
-## Recovery status
+## Reconstructed sources
 
-Commits after `a9e7b8c` reconstruct pending work from the recorded edits.
-Treat the recovered Lean sources as **pending a fresh checked build**.
-The previous workspace's individual diagnostic successes do not certify
-the reconstructed checkout. No claim of full verification is made.
-
-The recovered files start at [TypedEscape.lean](../x86/DirectX86/TypedEscape.lean).
-[TypedPass.lean](../x86/DirectX86/TypedPass.lean) reconstructs the label
-stack and checks destinations. [TypedLoopCheck.lean](../x86/DirectX86/TypedLoopCheck.lean)
-uses that route in place of the previous loop pattern matcher.
-[TypedExit.lean](../x86/DirectX86/TypedExit.lean) and
-[TypedComplete.lean](../x86/DirectX86/TypedComplete.lean) connect normal
-completion, an outermost break and an explicit return to the function
-contract. The interrupted tests are in [CheckedCases.lean](../x86/CheckedCases.lean).
-The older specialized loop proof modules remain on the branch. Review their
-imports and the verification knowledge base when rechecking this change.
+The recovery began with [branch exits](../x86/DirectX86/TypedEscape.lean)
+and [label tracking](../x86/DirectX86/TypedPass.lean).
+[The loop checker](../x86/DirectX86/TypedLoopCheck.lean) uses that label
+stack.  [The exit rules](../x86/DirectX86/TypedExit.lean) and
+[the completion proof](../x86/DirectX86/TypedComplete.lean) relate
+fallthrough, an outermost break, and an explicit return to the function
+result.  The earlier [pre-test](../x86/DirectX86/TypedWhile.lean) and
+[post-test](../x86/DirectX86/TypedRepeat.lean) loop proofs remain as
+worked examples.

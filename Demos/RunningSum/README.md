@@ -120,3 +120,22 @@ output and status, checks interactive output before EOF, and checks the exit sta
 error from a directory and, where `/dev/full` exists, a write error from `/dev/full`.  The other
 commands run the native executable and the Wasm module on the example of [Input and
 output](#input-and-output).
+
+### Direct x86-64
+
+```sh
+make x86-sum-proof
+printf '12\n-5\n20\n' | ./build/x86/commands/sum-static
+```
+
+The command prints `12`, `7`, and `27` on separate lines.  The target checks two
+[Linux executables](../../docs/direct-x86.md#linux-commands) built from the same guest object.
+[`SumFile.guest_stdout`](../../x86/DirectX86/SumFile.lean) proves the guest's output and exit
+request in `sum` under the general WASI host assumptions.
+
+For [`sum-static`](../../docs/direct-x86.md#static-integer-sum), the
+[Linux execution proofs](../../x86/DirectX86/StaticProgram.lean) cover the guest and its
+freestanding C host from load through exit.  For inputs shorter than 10²⁰ bytes with at most
+9,758,825 bytes per line, `linux_stdio` gives the output and status for every fair run under
+the stated launch and stream conditions.  `linux_failures` also specifies the output prefix
+and status on a read or write error.

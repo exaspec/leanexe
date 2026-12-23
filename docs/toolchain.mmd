@@ -24,7 +24,7 @@ flowchart TB
   EXPR -. "operands" .-> CMD
   EXPR -- "build bodies<br/>Verified/Kernel/Lower.lean" --> KSRC
 
-  subgraph CB["C backend"]
+  subgraph CB["C back end"]
     TR["LeanExe/Native translate<br/>simulation theorem translate_correct"]
     CL["Clight program, Lean copy of CompCert 3.18<br/>C: p.f.native, CALIGN: p.f.nativeAligned"]
     BARE["Whole program with a generated main<br/>METAL: p.f.program, by bare_program,<br/>or LoopReacts of a step run forever"]
@@ -33,7 +33,7 @@ flowchart TB
     ROCQ["Rocq composition rocq/Clight2Asm.v<br/>CompCert's simulations from Clight to Asm"]
   end
 
-  subgraph WASMB["WebAssembly backend"]
+  subgraph WASMB["WebAssembly back end"]
     CW["compileWith<br/>universal theorem Prog.correctStaticWith"]
     CWW["WASI compiler<br/>EffectProg.correctWith"]
     MOD["Wasm.Module in Talos's semantics<br/>WASM: p.f.implements, p.f.bound, p.f.trapFree"]
@@ -42,21 +42,27 @@ flowchart TB
     WASMF[".wasm file<br/>WASMF: NAME_file, NAME_file_decode<br/>for the modules of the registry"]
   end
 
-  subgraph A64B["AArch64 backend"]
+  subgraph A64B["AArch64 back end"]
     GEN["LeanExe/A64 genProgram<br/>simulation theorem program_sim<br/>in a Lean model of the machine"]
     IMG["genImage: startup, program, translation table<br/>A64: image_run_at, from boot_startupOff,<br/>the run from boot to SYSTEM_OFF"]
     IMGF["arm64 Image file<br/>a64-programs emit writes it,<br/>and the kernel compares its bytes"]
     ISLA["Isla traces of Arm's Sail model<br/>Lean proofs compare the model's<br/>instruction forms with them"]
   end
 
-  subgraph M7B["Cortex-M7 backend"]
+  subgraph M7B["Cortex-M7 back end"]
     M7GEN["LeanExe/M7 genProgram<br/>the step of a program with requests<br/>simulation theorem step_call<br/>in a Lean model of the<br/>Cortex-M7 microcontroller"]
     M7IMG["Vector table, the area's setup,<br/>initialization, main, step, udivmod64<br/>M7: board_run and areaBoard_run,<br/>every window of the run from reset"]
     M7F["Flash image file<br/>m7-windows writes it,<br/>and the kernel compares its bytes"]
     M7ISLA["Isla traces of Arm's A-profile Sail model<br/>in AArch32 Thumb state: Lean proofs<br/>compare the Thumb forms with them"]
   end
 
-  subgraph GPU["GPU backends"]
+  subgraph X86B[" "]
+    XO["Direct x86-64 (X86)<br/>Object.compileObject<br/>ELF64 code and descriptor<br/>Sim.compiler_correct in Rattle"]
+    XL["Sim.linked<br/>Talos calls and execution of<br/>the linked guest instructions"]
+    XS["Static integer sum (sum-static)<br/>Loader, guest, C host, and Linux calls<br/>StaticSum.linux_stdio and linux_failures"]
+  end
+
+  subgraph GPU["GPU back ends"]
     WG["Verified.WGSL.compile<br/>WGSL: dispatch theorems, Dispatch.executions<br/>under the Vulkan memory model"]
     WGM["LeanExe.WGSL.Module<br/>tools/EmitWgsl.lean prints the .wgsl text,<br/>and the proved parser reads it back"]
     HOST["Host programs: generate_host composes<br/>the GPT-2 kernels' theorems on either device"]
@@ -83,6 +89,9 @@ flowchart TB
   M7ISLA -. "checks" .-> M7GEN
   MOD --> M7GEN --> M7IMG --> M7F
 
+  ENC -- "scalar modules" --> XO --> XL
+  XL --> XS
+
   KSRC --> WG --> WGM
   WG -.-> HOST
   PT -.-> HOST
@@ -93,6 +102,7 @@ flowchart TB
     LNX["Linux on AArch64 and x86-64<br/>executable linked with<br/>hosts/native-host.c"]
     QEMU["QEMU virt, AArch64,<br/>TCG and KVM<br/>ELF image with startup code,<br/>or arm64 Image"]
     NUC["STM32F767ZI microcontroller,<br/>an Arm Cortex-M7, on ST's<br/>NUCLEO-F767ZI development board,<br/>and QEMU mps2-an500:<br/>images of the C programs,<br/>or the back end's images from reset"]
+    LX86["Linux on x86-64<br/>Callable modules and commands"]
     WT["Wasmtime<br/>leanexe-wasmtime-host,<br/>WASI Preview 1"]
     JS["Browsers and Node.js<br/>GPT-2 pages,<br/>tests/gpt32/wasm-host.mjs"]
     VK["wgpu-native on Vulkan<br/>SwiftShader, llvmpipe<br/>leanexe-webgpu-host"]
@@ -105,6 +115,8 @@ flowchart TB
   CC --> NUC
   IMGF --> QEMU
   M7F --> NUC
+  XL --> LX86
+  XS --> LX86
   WASMF --> WT
   WASMF --> JS
   WGM ---> VK
@@ -117,5 +129,5 @@ flowchart TB
   classDef run fill:#e9f7ec,stroke:#2e7d3c,color:#111
   class LEAN,ACT,VC,VCW src
   class EXPR,CMD,KSRC ir
-  class CW,CWW,MOD,MODW,ENC,WASMF,TR,CL,BARE,CTXT,CC,ROCQ,GEN,IMG,IMGF,ISLA,M7GEN,M7IMG,M7F,M7ISLA,WG,WGM,PT,PTM,PTXAS,HOST back
-  class WT,JS,LNX,QEMU,NUC,VK,WEBGPU,NV run
+  class CW,CWW,MOD,MODW,ENC,WASMF,XO,XL,XS,TR,CL,BARE,CTXT,CC,ROCQ,GEN,IMG,IMGF,ISLA,M7GEN,M7IMG,M7F,M7ISLA,WG,WGM,PT,PTM,PTXAS,HOST back
+  class WT,JS,LX86,LNX,QEMU,NUC,VK,WEBGPU,NV run

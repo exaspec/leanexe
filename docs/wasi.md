@@ -291,6 +291,18 @@ build/tools/leanexe-wasmtime-host --wasi --stdin-file input.bin \
 
 Exit always passes the low 32 bits of the source status.  [Wasmtime 44 accepts statuses below 126](https://github.com/bytecodealliance/wasmtime/blob/v44.0.0/crates/wasi/src/p1.rs#L2614-L2625) and rejects larger narrowed statuses as engine errors.  For example, `2^32 + 7` requests accepted status 7, and `2^32 + 126` requests rejected status 126.  An accepted exit produces a `wasi-exit STATUS` record when control records are enabled, and the host process uses the low eight bits as its status.  Rejection produces an error diagnostic and process status 1.  Both outcomes preserve previously written guest output.  The native stream adapter accepts every narrowed status.
 
+### Direct x86-64 commands
+
+On Linux x86-64 the [general WASI host](direct-x86.md#general-wasi-host) links with a compiled module and calls `_start`.  The following commands build the binary copy example and link its Wasm module under a second name.
+
+```sh
+make x86-copy
+make x86-wasi WASM=build/x86/commands/copy.wasm X86_OUT=build/x86/copy
+printf 'hello\n' | ./build/x86/copy
+```
+
+The host accepts `proc_exit` statuses through 125.  It exits with 1 for a larger status and 126 for a host failure or trap.  The [file proofs for `copy`, `sum`, and `sumfp`](direct-x86.md#what-the-command-file-proofs-establish) depend on the host implementing the specified replies and exit handling.  [`sum-static`](direct-x86.md#static-integer-sum) uses the same integer guest object as `sum`.  Its proof includes the instructions of its freestanding C host, from startup through the Linux calls that read, write, and exit.
+
 ### The Linux shim's specification
 
 [The shim's environment](../Verified/Shim/Satisfies.lean) `linuxEnv F L I replies calls` implements the stream imports and the flat calls of `shimCalls` with requests of [the Linux call layer](a64-bare-metal.md#the-linux-call-layer), independently of an instruction set.  Its parameters are the open flags `F`, the layout `L`, the launch `I`, and the reply sequence `replies`.  `F` holds the open flags whose values differ between architectures, such as `arm64Flags`, and `L` the addresses of the guest's byte 0 and of the shim's scratch.  `I` holds the process's arguments, its environment, and whether descriptor 3 is a directory that the launcher grants, and `replies` gives the reply to the call made after that many layer events.  Each function makes its layer calls through the layer's rule `Linux.step`.

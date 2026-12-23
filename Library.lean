@@ -291,6 +291,10 @@ public import Library.Arrays.MaxSegmentSum.Compiled
 public import Library.Lists.Word.Compiled
 public import Library.Numerics.Reductions.Word.Compiled
 public import Library.Numerics.Filters.Cic.Compiled
+public import Library.Numerics.Filters.Kalman.Compiled
+public import Library.Numerics.Filters.Kalman.Proof
+public import Library.Numerics.Filters.Kalman.Uart
+public import Library.Numerics.Filters.Kalman.UartProof
 public import Library.Numerics.Reductions.Float64.Compiled
 public import Library.Numerics.ErrorFree.Master
 public import Library.Numerics.LinearAlgebra.Float64.Compiled

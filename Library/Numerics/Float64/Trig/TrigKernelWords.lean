@@ -1,6 +1,6 @@
 module
 
-public import Library.Numerics.Float64.Trig.Compiled
+public import Library.Numerics.Float64.Trig.Program
 public import Library.Numerics.Float64.Trig.TrigApprox
 public import LeanExe.ProofKit.F64Bits
 public import LeanExe.ProofKit.PolyBound

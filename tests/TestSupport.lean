@@ -42,6 +42,7 @@ public import TestSupport.A64.Floor
 public import TestSupport.A64.Convert
 public import TestSupport.A64.ProcMachine
 public import TestSupport.M7.Step
+public import TestSupport.M7.KalmanStep
 public import TestSupport.M7.GwStep
 public import TestSupport.M7.CrcStep
 public import TestSupport.M7.CrcBitwise

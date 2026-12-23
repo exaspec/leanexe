@@ -1,0 +1,26 @@
+{
+  "id": "schur-order",
+  "goals": [
+    "Below (schur A C S) (schur B D T)",
+    "Below (update A H R Z) (update B H R Z)"
+  ],
+  "modules": [
+    "Demos.Navigation.Block",
+    "Demos.Navigation.Padding"
+  ],
+  "declarations": [
+    "Library.Numerics.LinearAlgebra.Symmetric.Below",
+    "Library.Numerics.LinearAlgebra.Symmetric.risk_gap",
+    "Library.Numerics.LinearAlgebra.Symmetric.risk_mono",
+    "Library.Numerics.LinearAlgebra.Symmetric.schur_monotone"
+  ],
+  "examples": [
+    "Demos.Navigation.Model.update_mono",
+    "Demos.Navigation.Model.pad_bound",
+    "Demos.Navigation.Model.bracket_run",
+    "Demos.Navigation.Model.residual_fixed",
+    "Demos.Navigation.Model.corrected_schur",
+    "Demos.Navigation.Model.pivot_positive",
+    "Demos.Navigation.pad_sound"
+  ]
+}

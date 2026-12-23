@@ -1,6 +1,7 @@
 module
 
 public import Demos.Gate.GateSoundness
+public import Demos.Gate.Soundness
 public import Demos.Gate.Gaussian
 
 @[expose] public section

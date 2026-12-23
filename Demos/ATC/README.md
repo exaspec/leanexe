@@ -126,7 +126,7 @@ make file-atcLedger file-atcOutage
 tests/atc/proofs.sh atcLedger atcOutage
 ```
 
-The `--all-files` option selects each ATC program in the [module registry](../../tests/verified/modules.txt).  It requires the emitted files from `make check`.  Both kernels check all the selected statements and their dependencies in one export.
+The `--all-files` option selects each ATC program in the [module registry](../../tests/verified/modules.txt).  It requires the emitted files from `make check`.  For AArch64 Linux, the [compiler comparison](review.md#aarch64-stack-alignment) gives the CompCert revision and settings that passed the full check.  Both kernels check all the selected statements and their dependencies in one export.
 
 ```sh
 tests/atc/proofs.sh --all-files

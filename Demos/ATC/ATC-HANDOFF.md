@@ -1,6 +1,6 @@
 # LeanExe ATC development handoff
 
-**December 23 update.**  The [full check of the ground operations programs](review.md#verification-of-the-ground-operations-programs) passed with a correction to CompCert’s AArch64 stack allocation.  Both kernels accepted the [principal and file proofs](README.md#recheck-the-proofs).  The compiler at tag `v3.18` produced a position relief executable that failed with `SIGBUS`.  The [compiler comparison](review.md#aarch64-stack-alignment) identifies the upstream revision that passed the registered ATC cases.
+**December 23 update.**  The [full check](review.md#verification-of-the-ground-operations-programs) passed on AArch64 Linux with [CompCert `494c597`](review.md#aarch64-stack-alignment).  The compiler at tag `v3.18` produced a position relief executable that failed with `SIGBUS`.  Both kernels accepted the [principal and file proofs](README.md#recheck-the-proofs).  The [second replay](review.md#aarch64-stack-alignment) checked all 538 Lean modules in `Demos/ATC`.
 
 **December 22 update.**  The [ground operations programs](Ground.md) include taxi routes, runway reservations, departures, arrivals, airport conditions, and emergency traffic.  The [current proof check](README.md#recheck-the-proofs) uses `Demos.ATC.Axioms` so that it can export results from all these modules.  The command under “Evidence at the checked revision” uses `Demos.ATC.Cases` for the December 19 source.
 

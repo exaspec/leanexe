@@ -118,11 +118,33 @@ In the core dump, `lxf_18` had subtracted 568 from the stack pointer before the 
 
 I built [CompCert revision `494c597`](https://github.com/AbsInt/CompCert/tree/494c59743d5ed88a9f4841d5b2d022f9e09dedfd) with `./configure -clightgen aarch64-linux` and `make -j4 all`.  With this compiler, the [native build](../../tests/native/verified.sh) passed the Clight comparison for each ATC program.  All 241,668 registered ATC cases and their allocation checks passed.  The two corrected builds used identical generated C sources and produced different machine code.
 
+I repeated the full check at `058ed4c3f` with the upstream correction.  These assignments use the root of the uninstalled CompCert build as the current directory.  With those settings and the [other build prerequisites](../../README.md#commands), the command from the LeanExe root was `LEAN_NUM_THREADS=1 make verification-record WORKERS=10`.
+
+```sh
+export COMPCERT_TREE="$PWD"
+export CCOMP="$COMPCERT_TREE/ccomp" CLIGHTGEN="$COMPCERT_TREE/clightgen"
+export CCOMP_STDLIB="$COMPCERT_TREE/runtime"
+export PATH="$COMPCERT_TREE:$PATH"
+```
+
+Both runs passed the bare-metal tests under QEMU for AArch64.  For each ATC program, the [test script](../../tests/baremetal/verified.sh) selected the registered cases by module and export.  I checked the inputs against the Wasmtime and native Linux reports.  The [QEMU driver](../../tests/baremetal/verified.py) checked the results, allocation limits, and stack use.
+
+Both runs [checked each file proof](../../Makefile#L95-L100) against the emitted WebAssembly bytes.  The [kernel replay](../../tests/verified/replay.py) also checks the compiled modules present in the build directory.  The first replay included one compiled ATC file proof module, `TowerFile`.  Between runs the [proof exports](README.md#recheck-the-proofs) built the other 66.  The second replay retained every previous module in order and added exactly those 66, covering all 538 Lean modules under `Demos/ATC`.
+
+The two [verification records](../../tests/verified/record.py) agree on the WebAssembly digests, case inputs, and allocation counts for each ATC procedure.  The native executable digests differ for all 67 programs.  Each record includes timings, so the digests below identify the saved reports.
+
+| CompCert build | Modules replayed | SHA-256 of `build/verified/verification.json` |
+|---|---:|---|
+| Local stack correction | 4,703 | `e8bfd8380e66041834c10335f7b68058e55f4fe0b8d24a973706d328d4a179d3` |
+| Upstream `494c597` | 4,769 | `14c4bb998aba8c5a69f10e34a10a10c7a78a2d07f0919b0bcef662969facdf45` |
+
 ### Repeated native builds
 
 All ATC WebAssembly digests matched those from [LeanExe revision `70307bf7d`](https://github.com/exaspec/leanexe/tree/70307bf7d29910c4d9f6f275eb1dd6510f2c1665/Demos/ATC).  The native digests differed, so I repeated the [link command](../../tests/native/verified.sh#L47-L48) at `058ed4c3f` with the same locally corrected compiler.  For every ATC executable the loadable ELF segments matched, and only the temporary object names in the symbol string table `.strtab` changed.
 
 In two further builds I compiled the generated C wrapper and [native host](../../hosts/native-host.c) to object files with fixed names before linking.  Both builds produced identical executable bytes for each program.  I retained the native digests from `70307bf7d` but lack the corresponding executables for a byte comparison between revisions.
+
+I compared two builds with CompCert `494c597`, one for ATC alone and one for the full check.  For each program, the C sources, Clight programs, wrappers, and module object files matched byte for byte.  The lists of exports and functions taking a call depth also matched.  All loadable ELF segments were identical.  Only the temporary object names in `.strtab` differed.
 
 ## Verification of the three WebAssembly files
 

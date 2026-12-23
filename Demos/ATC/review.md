@@ -96,6 +96,26 @@ The export uncovered a separate [recursion limit](../../VKB/entries/kernel-evalu
 
 For the [terminal separation file](TerminalFile.lean), Lean’s kernel accepted the export and `lean4lean` reported `(kernel) deterministic timeout` at `Demos.ATC.Terminal.compiled.radar.denote_eq`.  I exported that theorem alone from [the compiled program](TerminalVerified.lean).  The statement matched the build.  On the same export, `lean4lean` failed at `lazyDelta=1071` and passed at `lazyDelta=1072`.  The [version bundled with Lean 4.36.0](https://github.com/leanprover/lean4/blob/v4.36.0/src/CMakeLists.txt#L1047-L1054) uses [1,000 by default](https://github.com/Kha/lean4lean/blob/lean4-bundle-4.35/Lean4Lean/FuelConfig.lean).  The [driver](../../tests/atc/proofs.sh) sets this bound to 2,000 for [comparisons that unfold definitions](https://github.com/Kha/lean4lean/blob/lean4-bundle-4.35/Lean4Lean/TypeChecker.lean#L756-L798).
 
+## Verification of the ground operations programs
+
+At [LeanExe revision `058ed4c3f`](https://github.com/exaspec/leanexe/tree/058ed4c3f1fc168c2430d0898632b6e3c069da18/Demos/ATC), I ran `LEAN_NUM_THREADS=1 make verification-record WORKERS=10` with Lean 4.36.0 on AArch64 Linux.  The [full check](../../docs/verified-manual.md#the-full-check), import check, and kernel replay of the built modules passed.  A separate check elaborated the [file proofs](../../tests/verified/numerics.txt) against the emitted bytes of all 67 ATC programs in the [registry](../../tests/verified/modules.txt).
+
+This run used a local correction to CompCert’s AArch64 stack allocation.  Wasmtime and the native executables passed the [registered tests](../../tests/verified/cases.py) and their allocation checks.  These cases exercise every ATC export except `alloc` and `release`.  The [translation that omits alignment tests](../../tests/native/aligned-modules.txt) on 64-bit WebAssembly loads and stores requires additional proofs.  The ATC modules lack those proofs, and the translator returned the expected status 4 for each.
+
+### AArch64 stack alignment
+
+CompCert at [tag `v3.18`](https://github.com/AbsInt/CompCert/releases/tag/v3.18) produced a native executable that failed on the [position relief program](ReliefVerified.lean).  The [version file at that tag](https://github.com/AbsInt/CompCert/blob/v3.18/VERSION) reports 3.17.  I observed `SIGBUS` in registered calls to `assess`, `answerAssumption`, and `answerRelief` and stopped the run.
+
+In the core dump, `lxf_18` had subtracted 568 from the stack pointer before the store `stp x15, x30, [sp]`.  At that instruction, `sp mod 16` was 8.  The [Arm procedure call standard](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst#universal-stack-constraints) requires 16-byte alignment for memory accesses through the stack pointer.  The local correction subtracted 576 and stored at offset 8.  [CompCert change 617](https://github.com/AbsInt/CompCert/pull/617) aligns the area for outgoing arguments.  Its code subtracted 560 and stored at offset zero.
+
+I built [CompCert revision `494c597`](https://github.com/AbsInt/CompCert/tree/494c59743d5ed88a9f4841d5b2d022f9e09dedfd) with `./configure -clightgen aarch64-linux` and `make -j4 all`.  With this compiler, the [native build](../../tests/native/verified.sh) passed the Clight comparison for each ATC program.  All 241,668 registered ATC cases and their allocation checks passed.  The two corrected builds used identical generated C sources and produced different machine code.
+
+### Repeated native builds
+
+All ATC WebAssembly digests matched those from [LeanExe revision `70307bf7d`](https://github.com/exaspec/leanexe/tree/70307bf7d29910c4d9f6f275eb1dd6510f2c1665/Demos/ATC).  The native digests differed, so I repeated the [link command](../../tests/native/verified.sh#L47-L48) at `058ed4c3f` with the same locally corrected compiler.  For every ATC executable the loadable ELF segments matched, and only the temporary object names in the symbol string table `.strtab` changed.
+
+In two further builds I compiled the generated C wrapper and [native host](../../hosts/native-host.c) to object files with fixed names before linking.  Both builds produced identical executable bytes for each program.  I retained the native digests from `70307bf7d` but lack the corresponding executables for a byte comparison between revisions.
+
 ## Verification of the three WebAssembly files
 
 At [the checked revision](https://github.com/exaspec/leanexe/tree/adba70eb442a98ec012de9d9eaf53646e421f44b/Demos/ATC), I ran `LEAN_NUM_THREADS=1 make verification-record WORKERS=6` with Lean 4.36.0 on AArch64.  The full test suite, the import check, and kernel replay of the built project modules passed.  The [separate export check](README.md#recheck-the-proofs) with `leanchecker` and `lean4lean` passed for the source results named in [the audit](Axioms.lean).

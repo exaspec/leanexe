@@ -1417,3 +1417,690 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   rocq clightn references $(SHA3:%=sha3-vectors-%) m7-board-dwt m7-board-diag m7-board-cosim-image \
   m7-board-cosim-check m7-board-compare m7-board-replay esp32-images esp32-board \
   $(ESP32BOARD:%=esp32-board-%)
+
+# Optional direct x86-64 Linux backend. Run the checked build in its own
+# workspace so other targets do not need a checkout of Rattle.
+X86_LEAN := lake -d x86 env tests/verified/checked-env.sh lean -j1
+# A whole seven-instruction body using the ordinary stack lowering.
+.PHONY: x86-det x86-det-proof
+X86_DET := build/x86/det
+x86-det:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Det DirectX86.Object LeanExe.Encoding
+	mkdir -p $(X86_DET)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.Det LeanExe.X86.Det.source $(X86_DET)/det.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_DET)/det.wasm $(X86_DET)/det.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_DET)/det.o -o $(X86_DET)/det
+
+x86-det-proof: x86-det
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.ImageProof DirectX86.CompiledFrame LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetFile.olean x86/DirectX86/DetFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DetFile
+	test "$$($(X86_DET)/det det 5 2 3 4)" = 14
+	test "$$($(X86_DET)/det det 1 2 3 4)" = 18446744073709551614
+
+# A real out-of-line call with a live operand below four arguments.
+.PHONY: x86-det-plus x86-det-plus-object x86-det-plus-proof
+X86_PLUS := build/x86/det-plus
+x86-det-plus:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DetPlus DirectX86.Object LeanExe.Encoding
+	mkdir -p $(X86_PLUS)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.DetPlus LeanExe.X86.DetPlus.source $(X86_PLUS)/plus.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_PLUS)/plus.wasm $(X86_PLUS)/plus.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_PLUS)/plus.o -o $(X86_PLUS)/plus
+
+x86-det-plus-object: x86-det-plus
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DetBody DirectX86.DetPlusInvoke DirectX86.CompiledFrame \
+	  DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusObject.olean x86/DirectX86/DetPlusObject.lean
+
+x86-det-plus-proof: x86-det-plus-object
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusChecked.olean x86/DirectX86/DetPlusChecked.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DetPlusFile.olean x86/DirectX86/DetPlusFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DetPlusObject DirectX86.DetPlusChecked DirectX86.DetPlusFile
+	$(X86_LEAN) --run x86/Checked.lean $(X86_PLUS)/plus.wasm $(X86_PLUS)/checked.o
+	cmp $(X86_PLUS)/plus.o $(X86_PLUS)/checked.o
+	test "$$($(X86_PLUS)/plus detPlusOne 5 2 3 4)" = 15
+	test "$$($(X86_PLUS)/plus detPlusOne 1 2 3 4)" = 18446744073709551615
+	$(X86_CC) x86/native.c x86/nested.c $(X86_PLUS)/plus.o -o $(X86_PLUS)/budgets
+	$(X86_PLUS)/budgets
+
+# A complete general compiler equality over a small module, followed by
+# linked body location and all-input register semantics.
+.PHONY: x86-madd x86-madd-proof
+X86_MADD := build/x86/madd
+x86-madd:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Madd DirectX86.Object LeanExe.Encoding
+	mkdir -p $(X86_MADD)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.Madd LeanExe.X86.Madd.source $(X86_MADD)/madd.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MADD)/madd.wasm $(X86_MADD)/madd.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_MADD)/madd.o -o $(X86_MADD)/madd
+
+x86-madd-proof: x86-madd
+	lake -d x86 -R -K leanThreads=1 build DirectX86.SelectedProof DirectX86.CompiledRegister LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MaddFile.olean x86/DirectX86/MaddFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MaddFile
+	test "$$($(X86_MADD)/madd madd 6 7 5)" = 47
+	test "$$($(X86_MADD)/madd madd 18446744073709551615 2 3)" = 1
+	status=0; $(X86_MADD)/madd madd 6 7 5 >/dev/full || status=$$?; test $$status = 7
+
+.PHONY: x86-lower x86-rattle x86-poly
+x86-lower:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Check
+
+X86_AUDIT := DirectX86 DirectX86.Check DirectX86.BranchCheck DirectX86.InlineCheck \
+  DirectX86.RuntimeCheck DirectX86.AssemblerCheck DirectX86.ScalarCheck DirectX86.NativeCheck
+
+x86-rattle:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build $(X86_AUDIT)
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only $(X86_AUDIT)
+
+# Requires Linux on x86-64 with permission to execute files in build/x86.
+# Always re-elaborate the file theorem, even when only the ELF changed.
+x86-poly:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86 DirectX86.Check DirectX86.NativeCheck \
+	  DirectX86.PolyProof Verified.Examples.WordCases LeanExe.Encoding LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) --run x86/Run.lean build/x86
+	$(X86_LEAN) --run x86/Emit.lean build/x86/poly.wasm poly build/x86/decoded.elf 0 0 0
+	cmp build/x86/poly.elf build/x86/decoded.elf
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/PolyFile.olean x86/DirectX86/PolyFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86 DirectX86.PolyFile
+
+# Check straight-line calls and nested comparisons.
+.PHONY: x86-choices x86-examples
+x86-choices:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Square DirectX86.SumSq DirectX86.Clamp \
+	  DirectX86.InlineCheck DirectX86.BranchCheck DirectX86.NativeCheck Verified.Examples.WordCases LeanExe.Encoding LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) --run x86/Examples.lean build/x86
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ChoiceFiles.olean x86/DirectX86/ChoiceFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ChoiceFiles
+
+x86-examples: x86-poly
+	$(MAKE) x86-choices
+
+# Reuse the same machine code across every input in each export's corpus.
+.PHONY: x86-functions
+x86-functions:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeExamples DirectX86.RuntimeCheck DirectX86.LinkProof LeanExe.Encoding LeanExe.Pipeline.FileBytes \
+	  Verified.Examples.Poly Verified.Examples.Calls Verified.Examples.Select Verified.Examples.WordCases
+	$(X86_LEAN) --run x86/RuntimeCases.lean build/x86
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror x86/functions.c x86/functions.S -o build/x86/functions
+	build/x86/functions < build/x86/functions.txt
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/FunctionFiles.olean x86/DirectX86/FunctionFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.FunctionFiles
+
+# Compile one complete LeanExe Wasm module into a System V ELF64 object.
+.PHONY: x86-object x86-compile x86-invoke
+X86_CC = $(CC) -std=c11 -O2 -Wall -Wextra -Werror
+X86_OUT ?= build/x86/module
+x86-object:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Artifact DirectX86.AssemblerCheck DirectX86.ScalarCheck
+
+x86-compile: x86-object
+	test -n "$(WASM)"
+	mkdir -p "$(dir $(X86_OUT))"
+	$(X86_LEAN) --run x86/Compile.lean "$(WASM)" "$(X86_OUT).o"
+
+x86-invoke: x86-compile
+	$(X86_CC) x86/native.c x86/invoke.c "$(X86_OUT).o" -o "$(X86_OUT)"
+
+# One call to a certified word transition per input line.
+.PHONY: x86-word-sum x86-word-sum-proof
+X86_WORD_SUM := build/x86/word-sum
+x86-word-sum:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.WordSum DirectX86.Execution LeanExe.Encoding
+	mkdir -p $(X86_WORD_SUM)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.WordSum LeanExe.X86.WordSum.source $(X86_WORD_SUM)/step.wasm
+	$(X86_LEAN) --run x86/Pure.lean $(X86_WORD_SUM)/step.wasm $(X86_WORD_SUM)/step.o
+	$(X86_CC) x86/native.c x86/word-sum.c $(X86_WORD_SUM)/step.o -o $(X86_WORD_SUM)/sum
+
+x86-word-sum-proof: x86-word-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.WordStream DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WordSumObject.olean x86/DirectX86/WordSumObject.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WordSumFile.olean x86/DirectX86/WordSumFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.WordSumFile
+	node x86/word-sum.mjs $(X86_WORD_SUM)/sum
+
+# Use the ordinary stack compiler with a mutable accumulator.
+.PHONY: x86-mutable-sum x86-mutable-sum-proof
+X86_MUTABLE_SUM := build/x86/mutable-sum
+x86-mutable-sum:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MutableSum DirectX86.FlowCall LeanExe.Encoding
+	mkdir -p $(X86_MUTABLE_SUM)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.MutableSum LeanExe.X86.MutableSum.source $(X86_MUTABLE_SUM)/step.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MUTABLE_SUM)/step.wasm $(X86_MUTABLE_SUM)/step.o
+	$(X86_CC) x86/native.c x86/word-sum.c $(X86_MUTABLE_SUM)/step.o -o $(X86_MUTABLE_SUM)/sum
+
+x86-mutable-sum-proof: x86-mutable-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MutableFlow DirectX86.VerifiedProof DirectX86.WordStream DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MutableSumObject.olean x86/DirectX86/MutableSumObject.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MutableSumFile.olean x86/DirectX86/MutableSumFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MutableSumFile
+	$(X86_LEAN) --run x86/Verified.lean $(X86_MUTABLE_SUM)/step.wasm $(X86_MUTABLE_SUM)/verified.o
+	cmp $(X86_MUTABLE_SUM)/step.o $(X86_MUTABLE_SUM)/verified.o
+	node x86/word-sum.mjs $(X86_MUTABLE_SUM)/sum
+
+# Two real calls share the same lower stack space.
+.PHONY: x86-double-det x86-double-det-object x86-double-det-proof
+X86_DOUBLE := build/x86/double-det
+x86-double-det:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.DoubleDet DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_DOUBLE)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.DoubleDet LeanExe.X86.DoubleDet.source $(X86_DOUBLE)/double.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_DOUBLE)/double.wasm $(X86_DOUBLE)/double.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_DOUBLE)/double.wasm $(X86_DOUBLE)/checked.o
+	cmp $(X86_DOUBLE)/double.o $(X86_DOUBLE)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_DOUBLE)/double.o -o $(X86_DOUBLE)/double
+
+x86-double-det-object: x86-double-det
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScanSlices DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DoubleDetObject.olean x86/DirectX86/DoubleDetObject.lean
+
+x86-double-det-proof: x86-double-det-object
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
+	$(OBJCOPY) -O binary -j .text $(X86_DOUBLE)/double.o $(X86_DOUBLE)/text.bin
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/DoubleDetFile.olean x86/DirectX86/DoubleDetFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.DoubleDetFile
+	test "$$($(X86_DOUBLE)/double doubleDet 5 2 3 4)" = 29
+	test "$$($(X86_DOUBLE)/double doubleDet 1 2 3 4)" = 18446744073709551613
+
+# Prove nested source calls and an unrolled loop through a linked export.
+.PHONY: x86-score x86-score-scan x86-score-links x86-score-image x86-score-proof
+X86_SCORE := build/x86/score
+x86-score:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Score DirectX86.Object LeanExe.Encoding
+	mkdir -p $(X86_SCORE)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.Score LeanExe.X86.Score.source $(X86_SCORE)/score.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_SCORE)/score.wasm $(X86_SCORE)/score.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_SCORE)/score.o -o $(X86_SCORE)/score
+
+x86-score-scan: x86-score
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScanParts DirectX86.CompileStages DirectX86.ExportRule DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreBase.olean x86/DirectX86/ScoreBase.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreDraft.olean x86/DirectX86/ScoreDraft.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreScan.olean x86/DirectX86/ScoreScan.lean
+
+x86-score-links: x86-score-scan
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreLinks.olean x86/DirectX86/ScoreLinks.lean
+
+x86-score-image: x86-score-links
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreImage.olean x86/DirectX86/ScoreImage.lean
+
+x86-score-proof: x86-score-image
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScoreFile.olean x86/DirectX86/ScoreFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ScoreFile
+	$(X86_LEAN) --run x86/Verified.lean $(X86_SCORE)/score.wasm $(X86_SCORE)/verified.o
+	cmp $(X86_SCORE)/score.o $(X86_SCORE)/verified.o
+	test "$$($(X86_SCORE)/score score 3 8)" = 18
+	test "$$($(X86_SCORE)/score score 8 3)" = 18
+	test "$$($(X86_SCORE)/score score 0 18446744073709551615)" = 0
+
+# Exercise the ordinary stack compiler and an input-dependent back edge.
+.PHONY: x86-mul-loop x86-mul-loop-proof
+X86_MUL_LOOP := build/x86/mul-loop
+x86-mul-loop:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MulLoop LeanExe.Encoding
+	mkdir -p $(X86_MUL_LOOP)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.MulLoop LeanExe.X86.MulLoop.source $(X86_MUL_LOOP)/mul.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MUL_LOOP)/mul.wasm $(X86_MUL_LOOP)/mul.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_MUL_LOOP)/mul.o -o $(X86_MUL_LOOP)/mul
+
+x86-mul-loop-proof: x86-mul-loop
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MulLoopFile.olean x86/DirectX86/MulLoopFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MulLoopFile
+	$(X86_LEAN) --run x86/Checked.lean $(X86_MUL_LOOP)/mul.wasm $(X86_MUL_LOOP)/checked.o
+	cmp $(X86_MUL_LOOP)/mul.o $(X86_MUL_LOOP)/checked.o
+	test "$$($(X86_MUL_LOOP)/mul mulLoop 0 2 7)" = 7
+	test "$$($(X86_MUL_LOOP)/mul mulLoop 1000000 7 9)" = 7000009
+	test "$$($(X86_MUL_LOOP)/mul mulLoop 3 18446744073709551615 4)" = 1
+
+.PHONY: x86-mixed-sum x86-mixed-sum-proof
+X86_MIXED_SUM := build/x86/mixed-sum
+x86-mixed-sum:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MixedSum DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_MIXED_SUM)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.MixedSum LeanExe.X86.MixedSum.source $(X86_MIXED_SUM)/step.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MIXED_SUM)/step.wasm $(X86_MIXED_SUM)/step.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_MIXED_SUM)/step.wasm $(X86_MIXED_SUM)/checked.o
+	cmp $(X86_MIXED_SUM)/step.o $(X86_MIXED_SUM)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_MIXED_SUM)/step.o -o $(X86_MIXED_SUM)/sum
+	test "$$($(X86_MIXED_SUM)/sum sum32 4294967295 1)" = 0
+	test "$$($(X86_MIXED_SUM)/sum sum32 18446744073709551615 18446744073709551615)" = 4294967294
+	test "$$($(X86_MIXED_SUM)/sum sum32 4294967296 18446744069414584362)" = 42
+	test "$$($(X86_MIXED_SUM)/sum sum32 9 10)" = 19
+
+x86-mixed-sum-proof: x86-mixed-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.TypedArtifact DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MixedSumFile.olean x86/DirectX86/MixedSumFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MixedSumFile
+
+.PHONY: x86-max-plus x86-max-plus-proof
+X86_MAX_PLUS := build/x86/max-plus
+x86-max-plus:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.MaxPlus DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_MAX_PLUS)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.MaxPlus LeanExe.X86.MaxPlus.source $(X86_MAX_PLUS)/step.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_MAX_PLUS)/step.wasm $(X86_MAX_PLUS)/step.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_MAX_PLUS)/step.wasm $(X86_MAX_PLUS)/checked.o
+	cmp $(X86_MAX_PLUS)/step.o $(X86_MAX_PLUS)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_MAX_PLUS)/step.o -o $(X86_MAX_PLUS)/sum
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 1 7 2)" = 8
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 3 2 9)" = 12
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 3 5 5)" = 8
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 1 4294967295 12)" = 0
+	test "$$($(X86_MAX_PLUS)/sum maxPlus 18446744073709551615 4294967296 1)" = 0
+
+x86-max-plus-proof: x86-max-plus
+	lake -d x86 -R -K leanThreads=1 build DirectX86.TypedArtifact DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/MaxPlusFile.olean x86/DirectX86/MaxPlusFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.MaxPlusFile
+
+.PHONY: x86-loop-call x86-loop-call-object x86-loop-call-proof
+X86_LOOP_CALL := build/x86/loop-call
+x86-loop-call:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LoopCall DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_LOOP_CALL)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.LoopCall LeanExe.X86.LoopCall.source $(X86_LOOP_CALL)/loop.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_LOOP_CALL)/loop.wasm $(X86_LOOP_CALL)/loop.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_LOOP_CALL)/loop.wasm $(X86_LOOP_CALL)/checked.o
+	cmp $(X86_LOOP_CALL)/loop.o $(X86_LOOP_CALL)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_LOOP_CALL)/loop.o -o $(X86_LOOP_CALL)/loop
+	test "$$($(X86_LOOP_CALL)/loop loopCall 0 2 7)" = 7
+	test "$$($(X86_LOOP_CALL)/loop loopCall 1000000 7 9)" = 7000009
+	test "$$($(X86_LOOP_CALL)/loop loopCall 3 18446744073709551615 4)" = 1
+
+x86-loop-call-object: x86-loop-call
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScanSlices DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallObject.olean x86/DirectX86/LoopCallObject.lean
+
+x86-loop-call-proof: x86-loop-call-object
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation
+	$(OBJCOPY) -O binary -j .text $(X86_LOOP_CALL)/loop.o $(X86_LOOP_CALL)/text.bin
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallRoute.olean x86/DirectX86/LoopCallRoute.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopCallFile.olean x86/DirectX86/LoopCallFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoopCallFile
+
+.PHONY: x86-weighted-sum x86-weighted-sum-proof
+x86-weighted-sum: x86-loop-call
+	$(X86_CC) x86/native.c x86/weighted-sum.c $(X86_LOOP_CALL)/loop.o -o $(X86_LOOP_CALL)/weighted
+	node x86/word-sum.mjs $(X86_LOOP_CALL)/weighted --weighted
+
+x86-weighted-sum-proof: x86-loop-call-proof x86-weighted-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlStream
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WeightedFile.olean x86/DirectX86/WeightedFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.WeightedFile
+
+.PHONY: x86-reset-sum x86-reset-sum-proof
+X86_RESET_SUM := build/x86/reset-sum
+x86-reset-sum:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ResetSum DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_RESET_SUM)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.ResetSum LeanExe.X86.ResetSum.source $(X86_RESET_SUM)/step.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_RESET_SUM)/step.wasm $(X86_RESET_SUM)/step.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_RESET_SUM)/step.wasm $(X86_RESET_SUM)/checked.o
+	cmp $(X86_RESET_SUM)/step.o $(X86_RESET_SUM)/checked.o
+	$(X86_CC) x86/native.c x86/reset-sum.c $(X86_RESET_SUM)/step.o -o $(X86_RESET_SUM)/reset
+	node x86/word-sum.mjs $(X86_RESET_SUM)/reset --reset
+
+x86-reset-sum-proof: x86-reset-sum
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlStream DirectX86.ScanSlices DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	$(OBJCOPY) -O binary -j .text $(X86_RESET_SUM)/step.o $(X86_RESET_SUM)/text.bin
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ResetSumObject.olean x86/DirectX86/ResetSumObject.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ResetSumFile.olean x86/DirectX86/ResetSumFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ResetSumFile
+
+.PHONY: x86-rec-add x86-rec-add-object x86-rec-add-proof
+X86_REC_ADD := build/x86/rec-add
+x86-rec-add:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RecAdd DirectX86.ControlCompiler LeanExe.Encoding
+	mkdir -p $(X86_REC_ADD)
+	$(X86_LEAN) --run tools/Emit.lean DirectX86.RecAdd LeanExe.X86.RecAdd.source $(X86_REC_ADD)/rec.wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_REC_ADD)/rec.wasm $(X86_REC_ADD)/rec.o
+	$(X86_LEAN) --run x86/Checked.lean $(X86_REC_ADD)/rec.wasm $(X86_REC_ADD)/checked.o
+	cmp $(X86_REC_ADD)/rec.o $(X86_REC_ADD)/checked.o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_REC_ADD)/rec.o -o $(X86_REC_ADD)/rec
+	test "$$($(X86_REC_ADD)/rec recAdd 0 2 7)" = 7
+	test "$$($(X86_REC_ADD)/rec recAdd 100 7 9)" = 709
+	test "$$($(X86_REC_ADD)/rec recAdd 3 18446744073709551615 4)" = 1
+
+x86-rec-add-object: x86-rec-add
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScanSlices DirectX86.ImageProof DirectX86.CompileStages DirectX86.CompiledCall LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecAddObject.olean x86/DirectX86/RecAddObject.lean
+
+x86-rec-add-proof: x86-rec-add-object
+	$(OBJCOPY) -O binary -j .text $(X86_REC_ADD)/rec.o $(X86_REC_ADD)/text.bin
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlSimulation DirectX86.RecAddProof DirectX86.RecAddValidity DirectX86.LinkedBodies DirectX86.ImageProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecAddFile.olean x86/DirectX86/RecAddFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RecAddFile
+
+# Validate native control and call windows and reject damaged displacements.
+.PHONY: x86-checked-cases
+x86-checked-cases:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler DirectX86.Outward DirectX86.DoubleDet DirectX86.LoopCall DirectX86.RecAdd LeanExe.Encoding
+	$(X86_LEAN) --run x86/CheckedCases.lean
+
+# Require execution on every terminating word invocation, including native loops.
+.PHONY: x86-compile-checked
+x86-compile-checked:
+	test -n "$(WASM)"
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ControlCompiler
+	mkdir -p "$(dir $(X86_OUT))"
+	$(X86_LEAN) --run x86/Checked.lean "$(WASM)" "$(X86_OUT).o"
+
+# Require execution proofs for all definitions, including mutable word programs.
+.PHONY: x86-compile-verified
+x86-compile-verified:
+	test -n "$(WASM)"
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ObjectCalls
+	mkdir -p "$(dir $(X86_OUT))"
+	$(X86_LEAN) --run x86/Verified.lean "$(WASM)" "$(X86_OUT).o"
+
+# Accept only import-free modules with a complete generic call proof per function.
+.PHONY: x86-compile-pure x86-pure-check
+x86-compile-pure:
+	test -n "$(WASM)"
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Backend
+	mkdir -p "$(dir $(X86_OUT))"
+	$(X86_LEAN) --run x86/Pure.lean "$(WASM)" "$(X86_OUT).o"
+
+x86-pure-check: x86-det-proof x86-madd-proof x86-det-plus-proof
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Backend
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/PureFiles.olean x86/DirectX86/PureFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.PureFiles
+	$(X86_LEAN) --run x86/Pure.lean $(X86_DET)/det.wasm $(X86_DET)/pure.o
+	cmp $(X86_DET)/det.o $(X86_DET)/pure.o
+	$(X86_LEAN) --run x86/Pure.lean $(X86_MADD)/madd.wasm $(X86_MADD)/pure.o
+	cmp $(X86_MADD)/madd.o $(X86_MADD)/pure.o
+
+.PHONY: x86-installed-proofs
+x86-installed-proofs: x86-pure-check
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ExecutionWindow
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/InstalledFiles.olean x86/DirectX86/InstalledFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.InstalledFiles
+
+.PHONY: x86-gcd x86-gcd-proof
+X86_GCD := build/x86/gcd/gcd
+x86-gcd:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding Library.Numerics.Arithmetic.Gcd.Compiled
+	mkdir -p $(dir $(X86_GCD))
+	$(X86_LEAN) --run tools/Emit.lean Library.Numerics.Arithmetic.Gcd.Compiled \
+	  Library.Numerics.Arithmetic.Gcd.compiled.module $(X86_GCD).wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_GCD).wasm $(X86_GCD).o
+	$(X86_CC) x86/native.c x86/invoke.c $(X86_GCD).o -o $(X86_GCD)
+
+x86-gcd-proof: x86-gcd
+	lake -d x86 -R -K leanThreads=1 build DirectX86.GcdModule DirectX86.ObjectProgram DirectX86.PackedImage LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/GcdFile.olean x86/DirectX86/GcdFile.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.GcdFile
+	result=$$($(X86_GCD) gcd 18446744073709551615 12297829382473034410) && test "$$result" = 6148914691236517205
+
+.PHONY: x86-verified-check
+x86-verified-check: x86-pure-check x86-mutable-sum-proof x86-gcd-proof
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LinearPass DirectX86.VerifiedCoverage DirectX86.ExportRule DirectX86.ObjectCalls
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/VerifiedFiles.olean x86/DirectX86/VerifiedFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.VerifiedFiles
+	$(X86_LEAN) --run x86/VerifiedCases.lean
+	$(X86_LEAN) --run x86/Verified.lean $(X86_DET)/det.wasm $(X86_DET)/verified.o
+	cmp $(X86_DET)/det.o $(X86_DET)/verified.o
+	$(X86_LEAN) --run x86/Verified.lean $(X86_MADD)/madd.wasm $(X86_MADD)/verified.o
+	cmp $(X86_MADD)/madd.o $(X86_MADD)/verified.o
+
+.PHONY: x86-scalars
+x86-scalars:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object DirectX86.ScalarCheck LeanExe.Encoding Interpreter.Wasm.Semantics
+	$(X86_LEAN) --run x86/ScalarCases.lean build/x86
+	$(X86_CC) x86/native.c x86/scalar.c build/x86/scalar.o -o build/x86/scalar
+	build/x86/scalar < build/x86/scalar.txt
+	node x86/scalar-differential.mjs build/x86
+
+.PHONY: x86-state
+x86-state:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object DirectX86.StateModule
+	$(X86_LEAN) --run x86/StateCases.lean build/x86
+	$(X86_CC) x86/native.c x86/state.c build/x86/state.o -o build/x86/state
+	build/x86/state
+
+.PHONY: x86-state-proof
+x86-state-proof: x86-state
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ImageProof DirectX86.PackedImage \
+		DirectX86.LinkedImage DirectX86.StateRepeat DirectX86.StateSimulation LeanExe.Pipeline.FileBytes \
+		DirectX86.StateValidity DirectX86.StateReentry DirectX86.InfoResult
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateObject.olean x86/DirectX86/StateObject.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateImage.olean x86/DirectX86/StateImage.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateRun.olean x86/DirectX86/StateRun.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StateExports.olean x86/DirectX86/StateExports.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.StateRun DirectX86.StateExports
+
+.PHONY: x86-modules
+X86_GENERAL := build/x86/general
+x86-modules:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding Verified.Examples.WordCases \
+	  $(addprefix Verified.Examples.,Poly Calls Select Mix Lets Loops Arrays Floats Floats32)
+	$(X86_LEAN) --run x86/ModuleCases.lean $(X86_GENERAL)
+	set -e; for module in poly calls select mix lets loops floats floats32; do \
+	  file="$(X86_GENERAL)/$$module"; \
+	  $(X86_CC) x86/native.c x86/modules.c "$$file.o" -o "$$file"; \
+	  "$$file" < "$$file.txt"; \
+	done
+	$(X86_CC) x86/native.c x86/arrays.c $(X86_GENERAL)/arrays.o -o $(X86_GENERAL)/arrays
+	$(X86_GENERAL)/arrays
+	node x86/differential.mjs $(X86_GENERAL)
+
+.PHONY: x86-module-proofs
+x86-module-proofs: x86-modules
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RuntimeExamples DirectX86.ObjectFile DirectX86.SelectedProof LeanExe.Pipeline.FileBytes
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ModuleFiles.olean x86/DirectX86/ModuleFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ModuleFiles
+
+.PHONY: x86-wasi
+x86-wasi: x86-compile
+	$(X86_CC) x86/native.c x86/wasi.c "$(X86_OUT).o" -o "$(X86_OUT)"
+
+# Emit the existing demos, then use the same compiler entry point as x86-wasi.
+X86_COMMANDS := build/x86/commands
+X86_PROGRAM = $(X86_COMMANDS)/$(patsubst x86-%,%,$@)
+.PHONY: x86-sum x86-sumfp x86-copy x86-commands x86-commands-check
+x86-sum: X86_SOURCE := Demos.RunningSum.Module
+x86-sum: X86_VALUE := Demos.RunningSum.module
+x86-sumfp: X86_SOURCE := Demos.RunningSumFp.Module
+x86-sumfp: X86_VALUE := Demos.RunningSumFp.module
+x86-copy: X86_SOURCE := Verified.Examples.WasiReadAll
+x86-copy: X86_VALUE := Verified.Examples.WasiReadAll.command.module
+x86-sum x86-sumfp x86-copy:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding $(X86_SOURCE)
+	mkdir -p $(X86_COMMANDS)
+	$(X86_LEAN) --run tools/Emit.lean $(X86_SOURCE) $(X86_VALUE) $(X86_PROGRAM).wasm
+	$(X86_LEAN) --run x86/Compile.lean $(X86_PROGRAM).wasm $(X86_PROGRAM).o
+	$(X86_CC) x86/native.c x86/wasi.c $(X86_PROGRAM).o -o $(X86_PROGRAM)
+
+.PHONY: x86-sum-static
+x86-sum-static: x86-sum
+	$(X86_CC) -Os -fno-if-conversion -fno-if-conversion2 -ffreestanding \
+	  -fno-pie -no-pie -static -nostdlib \
+	  -fno-stack-protector -fno-asynchronous-unwind-tables -fcf-protection=none \
+	  -Wl,--build-id=none,-z,noexecstack x86/sum-static.c \
+	  $(X86_COMMANDS)/sum.o -o $(X86_COMMANDS)/sum-static
+
+x86-commands:
+	$(MAKE) x86-sum-static x86-sumfp x86-copy -j1
+
+# These modules read the artifact files at elaboration, so always recheck.
+.PHONY: x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs
+X86_SUM_DEPS := DirectX86.StaticRun DirectX86.StaticErrors DirectX86.StaticBounds DirectX86.FairRun DirectX86.StaticLaunch Demos.RunningSum.Correct
+X86_SUM_FILES := SumObject SumImage SumFile StaticFile StaticLoader StaticProgram
+X86_FP_FILES := SumFpObject SumFpImage SumFpFile
+X86_COPY_FILES := CopyImage CopyFile
+
+x86-sum-proof: x86-sum-static
+x86-sum-proof: X86_PROOF_DEPS := $(X86_SUM_DEPS)
+x86-sum-proof: X86_FILE_PROOFS := $(X86_SUM_FILES)
+x86-copy-proof: x86-copy
+x86-copy-proof: X86_PROOF_DEPS := Verified.Examples.WasiReadAllSteady
+x86-copy-proof: X86_FILE_PROOFS := $(X86_COPY_FILES)
+x86-sumfp-proof: x86-sumfp
+x86-sumfp-proof: X86_PROOF_DEPS := Demos.RunningSumFp.Correct
+x86-sumfp-proof: X86_FILE_PROOFS := $(X86_FP_FILES)
+x86-command-proofs: x86-commands
+x86-command-proofs: X86_PROOF_DEPS := $(X86_SUM_DEPS) Demos.RunningSumFp.Correct Verified.Examples.WasiReadAllSteady
+x86-command-proofs: X86_FILE_PROOFS := $(X86_SUM_FILES) $(X86_FP_FILES) $(X86_COPY_FILES)
+x86-sum-proof x86-copy-proof x86-sumfp-proof x86-command-proofs:
+	lake -d x86 -R -K leanThreads=1 build DirectX86.CommandStart DirectX86.PackedImage DirectX86.ImportProof LeanExe.Pipeline.FileBytes $(X86_PROOF_DEPS)
+	set -e; for mod in $(X86_FILE_PROOFS); do \
+	  $(X86_LEAN) -R x86 -o "x86/.lake/build/lib/lean/DirectX86/$$mod.olean" "x86/DirectX86/$$mod.lean"; \
+	done
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only $(addprefix DirectX86.,$(X86_FILE_PROOFS))
+
+x86-commands-check: x86-command-proofs
+	$(X86_LEAN) --run tests/running-sum/Cases.lean $(X86_COMMANDS)/sum-cases
+	$(X86_LEAN) --run tests/running-sumfp/Cases.lean $(X86_COMMANDS)/sumfp-cases
+	set -e; for name in sum sumfp copy; do \
+	  file="$(X86_COMMANDS)/$$name"; \
+	  $(X86_CC) x86/native.c x86/wasi.c x86/short-io.c "$$file.o" \
+	    -Wl,--wrap=readv,--wrap=writev -o "$$file-short"; \
+	done
+	node x86/commands.mjs $(X86_COMMANDS)
+
+.PHONY: x86-wasi-check
+X86_WASI := build/x86/wasi
+x86-wasi-check:
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object LeanExe.Encoding \
+	  $(addprefix Verified.Examples.Wasi,ReadAll ClockRandom Files Prestat Sys SysEnviron)
+	$(X86_LEAN) --run x86/WasiCases.lean $(X86_WASI)
+	$(X86_CC) -c x86/native.c -o $(X86_WASI)/native.o
+	$(X86_CC) -c x86/wasi.c -o $(X86_WASI)/host.o
+	set -e; for module in readall clockrandom files prestat args environ fault signature stat \
+	  close twice escape invalid utf8 sync badflags; do \
+	  file="$(X86_WASI)/$$module"; \
+	  $(X86_CC) $(X86_WASI)/native.o $(X86_WASI)/host.o "$$file.o" -o "$$file"; \
+	done
+	node x86/wasi.mjs $(X86_WASI)
+
+# The scanner supplies candidates. Check each one independently in Lean.
+.PHONY: x86-slot-proofs
+x86-slot-proofs: x86-commands
+	lake -d x86 -R -K leanThreads=1 build DirectX86.SlotPairFile
+	node x86/slots.mjs $(X86_COMMANDS)
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/SlotFiles.olean x86/DirectX86/SlotFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.SlotFiles
+
+# The candidate list does not supply any of the executable bytes.
+.PHONY: x86-window-proofs
+x86-window-proofs: x86-commands
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LinkedWindow
+	node x86/calls.mjs $(X86_COMMANDS) sum sumfp copy
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/WindowFiles.olean x86/DirectX86/WindowFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.WindowFiles
+
+# Compose source decoding, stack arithmetic and the linked operand loads.
+.PHONY: x86-record-proofs
+x86-record-proofs: x86-slot-proofs x86-command-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RecordSegment
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RecordFiles.olean x86/DirectX86/RecordFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RecordFiles
+
+# Follow the release loop through narrowing, mutable locals and its increment.
+.PHONY: x86-local-proofs
+x86-local-proofs: x86-record-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RecordAddress
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LocalFiles.olean x86/DirectX86/LocalFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LocalFiles
+
+# Check the linear memory access between the two adjacent segments.
+.PHONY: x86-load-proofs
+x86-load-proofs: x86-local-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LoopCertificate
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoadFiles.olean x86/DirectX86/LoadFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoadFiles
+
+# Discharge the loop body for scalar fields in each of the three executables.
+.PHONY: x86-scalar-loop-proofs
+x86-scalar-loop-proofs: x86-load-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.ScalarCertificate
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/ScalarFiles.olean x86/DirectX86/ScalarFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.ScalarFiles
+
+# Recompile the full loop with its external targets in the linked files.
+.PHONY: x86-loop-compiler-proofs
+x86-loop-compiler-proofs: x86-scalar-loop-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.LoopCompile
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/LoopFiles.olean x86/DirectX86/LoopFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.LoopFiles
+
+# Compose the two body paths for any mask with null child pointers.
+.PHONY: x86-null-loop-proofs
+x86-null-loop-proofs: x86-loop-compiler-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.NullCertificate
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/NullFiles.olean x86/DirectX86/NullFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.NullFiles
+
+# Connect the guarded heap update to the release helper.
+.PHONY: x86-store-proofs
+x86-store-proofs: x86-null-loop-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.StoreCertificate
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/StoreFiles.olean x86/DirectX86/StoreFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.StoreFiles
+
+# Execute the recompiled scan, including live-child heap writes.
+.PHONY: x86-ref-proofs
+x86-ref-proofs: x86-store-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.RefCertificate
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/RefFiles.olean x86/DirectX86/RefFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.RefFiles
+
+# Tie the initialized scan to an arbitrary continuation.
+.PHONY: x86-counted-proofs
+x86-counted-proofs: x86-ref-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.StageCounted
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/CountedFiles.olean x86/DirectX86/CountedFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.CountedFiles
+
+# Read the file theorem modules only after refreshing their artifacts.
+.PHONY: x86-budget-proofs
+x86-budget-proofs: x86-madd-proof x86-module-proofs x86-command-proofs
+	lake -d x86 -R -K leanThreads=1 build DirectX86.BudgetFile DirectX86.CommandSites
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/CallFiles.olean x86/DirectX86/CallFiles.lean
+	$(X86_LEAN) -R x86 -o x86/.lake/build/lib/lean/DirectX86/BudgetFiles.olean x86/DirectX86/BudgetFiles.lean
+	$(X86_LEAN) --run tests/verified/AllAxioms.lean --only DirectX86.BudgetFiles DirectX86.CallFiles
+
+# Keep the proof audits sequential. The fixed-input file checks and the
+# module and register hosts share build/x86.
+.PHONY: x86-check
+x86-check:
+	$(MAKE) x86-rattle
+	$(MAKE) x86-object x86-scalars x86-state-proof x86-wasi-check -j1
+	$(MAKE) x86-det-proof x86-det-plus-proof x86-budget-proofs x86-window-proofs x86-counted-proofs x86-commands-check x86-installed-proofs x86-word-sum-proof x86-verified-check -j1
+	$(MAKE) x86-checked-cases x86-rec-add-proof x86-weighted-sum-proof x86-reset-sum-proof x86-mixed-sum-proof x86-max-plus-proof x86-mul-loop-proof x86-double-det-proof x86-score-proof -j1
+	$(MAKE) x86-functions
+	node x86/check-bodies.mjs build/x86
+	$(MAKE) x86-examples

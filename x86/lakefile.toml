@@ -1,0 +1,16 @@
+name = "leanexe-x86"
+packagesDir = "../.lake/packages"
+defaultTargets = ["DirectX86"]
+
+[[require]]
+name = "leanexe"
+path = ".."
+
+[[require]]
+name = "x86-demo"
+git = "https://github.com/jsmorph/rattle"
+rev = "5d183d901ed6d3ff197fd88c2165311472d484e1"
+subDir = "x86-model/x86-demo"
+
+[[lean_lib]]
+name = "DirectX86"

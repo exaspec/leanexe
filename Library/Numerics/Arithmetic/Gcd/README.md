@@ -59,6 +59,18 @@ translation to C, compiled with CompCert.  `make file-gcd` checks the file modul
 that it writes, and it fails unless `gcd_file` and `gcd_file_decode` report only `propext`,
 `Classical.choice`, and `Quot.sound`.
 
+### Direct x86-64
+
+```sh
+make x86-gcd-proof
+./build/x86/gcd/gcd gcd 48 18
+```
+
+The call prints `6`.  [`Gcd.execution`](../../../../x86/DirectX86/GcdFile.lean) applies
+`gcd_call` to the [linked export](../../../../docs/direct-x86.md#from-a-source-theorem-to-a-linked-call)
+for every pair of unsigned 64-bit arguments.  The call needs 224 bytes of guest stack
+plus the return address.  The C driver parses and prints the words outside the proof.
+
 ## Related examples
 
 [`PrimeFactors`](../PrimeFactors/README.md) is tail recursion with a measure of two values instead

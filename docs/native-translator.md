@@ -4,6 +4,8 @@
 
 The translator converts the Talos module that `verified_compile` produces to a program in a small subset of CompCert's C, with a Lean proof that the C program computes what the module computes.  Composed with the existing `p.f.implements` theorems, every reflected Lean function gets a theorem about a C function, and CompCert compiles that C to x86-64 or AArch64.
 
+The [direct x86-64 compiler](direct-x86.md) takes Wasm to machine code without translating the guest to C.  Its proofs use Rattle's execution semantics.
+
 The pipeline, with the status of each step:
 
 1. Lean definition → typed source program: the reflector, with kernel-checked meaning equations (exists).
@@ -102,7 +104,7 @@ The proofs target CompCert's Clight in the form `clightgen` produces: after `Sim
 These rules keep the copy faithful to CompCert:
 
 - **Undefined stays undefined.**  Where CompCert returns `None` or `Vundef`, so does the copy: a shift by the type's width or more, division or remainder by zero, a float-to-integer conversion out of range, a misaligned or out-of-bounds access, and a read of `Undef`.  A stuck program has no outcome, so no theorem can depend on it.
-- **NaN is a parameter.**  CompCert chooses NaN results per architecture: the default NaN is negative on x86-64 and positive on AArch64, and operand payloads may propagate.  The copy leaves the choice abstract, so every theorem holds under the NaN rules of each `Archi` instance.  A result that is a number or an infinity is the result of Talos's `Wasm.IEEE64` or `Wasm.IEEE32`, the functions that the translation simulates, which LeanExe's `F64*` and `F32*` lemmas relate to Lean's `Float` and `Float32`.  Talos computes the conversions between the two formats with Lean's native floats, so the copy defines `of_single` and `to_single` from Talos's exact rounding helpers.
+- **NaN is a parameter.**  CompCert chooses NaN results per architecture: the default NaN is negative on x86-64 and positive on AArch64, and operand payloads may propagate.  The copy leaves the choice abstract, so every theorem holds under the NaN rules of each `Archi` instance.  A result that is a number or an infinity is the result of Talos's `Wasm.IEEE64` or `Wasm.IEEE32`, the functions that the translation simulates, which LeanExe's `F64*` and `F32*` lemmas relate to Lean's `Float` and `Float32`.  For numbers and infinities, `of_single` and `to_single` use the same integer operations as Talos.  For NaNs the copy uses CompCert's rules for sign and payload, while Talos returns a canonical NaN.
 - **Pointer width is a parameter.**  `Archi.ptr64` selects 64-bit pointers, as on x86-64 and AArch64, or 32-bit pointers, as on ARM, and the copy keeps CompCert's branches on it.  The translation's proofs hold at both widths, since every offset into `lx_mem` lies below 2^32: a memory has at most 65,535 pages.
 - **No rule, no outcome.**  The AST type covers all of Clight, so the `clightgen` output always parses.  Constructs outside the subset have no evaluation rule.
 
@@ -321,7 +323,7 @@ M0 and M1 can run in parallel.  From M2 on, each milestone adds instruction form
 | M3 · Memory and runtime | `load64`, `store64`, `memory.size` and `grow`, `lx_init`, the `alloc` and `release` runtime | array, list, hashing and sorting examples native with theorems |
 | M4 · Generated theorems | `verified_compile` emits `p.f.native` for every function; host compiled with `ccomp` | integer cases of the `tests/verified` corpus pass natively |
 | M5 · binary64 | Arithmetic with NaN canonicalization, comparisons, conversions, `sqrt`, `trunc_sat` | Euler solvers native with theorems |
-| M6 · binary32 | `nearest` by integer code, `sqrt` through binary64, `trunc_sat`, conversions; `f64PromoteF32` and `f32DemoteF64` stay outside the subset, with the subset check's warning, since no corpus module uses them and Talos computes them with Lean's native floats | binary32 GPT-2 native with theorems |
+| M6 · binary32 | `nearest` by integer code, `sqrt` through binary64, `trunc_sat`, conversions except `f64PromoteF32` and `f32DemoteF64`, which the corpus does not use | binary32 GPT-2 native with theorems |
 | M7 · Hardening | Benchmarks against Wasmtime, optional alignment proof, the per-build comparison in the native build, every check in CI | release with its trusted base written down |
 
 M2 has the most design risk, because it proves the `brk` control-flow encoding, and nothing after it changes that encoding.  M5 and M6 have the most schedule risk, because of the float lemmas.

@@ -127,9 +127,30 @@ sequential addition, cancellation, subnormals, overflow, signed zero, NaNs, and 
 | Interactive native and Wasmtime | Output before the next read and before EOF. |
 | I/O errors in native and Wasmtime | Directory as stdin and, where it exists, `/dev/full` as stdout.  Wasmtime exits with WASI errno 31 or 51, and the native executable exits with status 1. |
 
-[Talos's memory model](https://github.com/jsmorph/talos/blob/87e3aa5e8f6e6f3b3eb5e7e4c5aba43071002d47/interpreter/Interpreter/Wasm/Mem.lean)
+[Talos's memory model](https://github.com/jsmorph/talos/blob/2425580bde9971fd45c7c1a19edfdcc7f22bc701/interpreter/Interpreter/Wasm/Mem.lean)
 represents bytes with a lookup function.  Each write wraps the previous function, so reads can
 traverse the accumulated write history.  Printing a finite nonzero value performs repeated
 multiprecision divisions and array writes.  The Talos group uses the shorter numeric paths to
 test the stream protocol within its time limit.  The corpus of native and Wasmtime runs and the
 binary64 proofs, which hold for every input, cover the finite arithmetic and printing paths.
+
+### Direct x86-64
+
+```sh
+make x86-sumfp-proof
+printf '0.1\n0.2\n-0.3\n' | ./build/x86/commands/sumfp
+```
+
+The last line shows the residual after sequential binary64 addition.
+
+```text
+1e-1
+3.0000000000000004e-1
+5.551115123125783e-17
+```
+
+[`SumFpFile.guest_stdout`](../../x86/DirectX86/SumFpFile.lean) gives the output and exit
+request of the linked guest under the input, memory, and
+[host assumptions](../../docs/direct-x86.md#linked-guest-calls).  The
+[general WASI host](../../docs/direct-x86.md#general-wasi-host) supplies the stream operations
+and translates the exit request to the process status.

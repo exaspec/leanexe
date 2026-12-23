@@ -1,0 +1,65 @@
+module
+
+public import DirectX86.CompileStages
+public import DirectX86.ObjectFile
+public import DirectX86.InstructionRows
+public import Lean
+public meta import DirectX86.DecodeNative
+
+@[expose] public section
+
+namespace LeanExe.X86.Native
+
+def Row.code (rows : List Row) : ByteArray := ⟨⟨rows.flatMap Row.bytes⟩⟩
+
+theorem text_eq {obj : Link.Disk} {code : ByteArray}
+    (eq : obj.agrees 64 (obj.length 1) code = true) : obj.text = code := by
+  apply ByteArray.ext
+  apply Array.toList_inj.mp
+  rw [Link.Disk.text, List.toList_data_toByteArray, Link.Disk.agrees_bytes eq]
+
+open Lean Elab Command
+
+/-- The kernel checks the parse of each distinct instruction and the combined walk. -/
+meta def checkDecoder (name obj : Ident) (code : ByteArray) (table : Array Nat) : CommandElabM Unit := do
+  let .ok marks := boundaries code | throwError "cannot decode object text"
+  let starts := (Array.range marks.size).filter fun i => marks[i]!
+  if starts.isEmpty then throwError "expected a nonempty decoder walk"
+  let ident := fun suffix => mkIdent (name.getId.appendAfter suffix)
+  let bits := starts.foldl (fun (x : Nat) i => x ||| (1 <<< i)) 0
+  let entries := ident "_entries"
+  let tableEq := ident "_entries_eq"
+  let es : Array (TSyntax `term) := table.map fun n => quote n
+  elabCommand (← `(def $entries : Array Nat := #[$[$es],*]))
+  elabCommand (← `(theorem $tableEq : Link.Disk.entries $obj = some $entries := by decide +kernel))
+  let mask := ident "_marks"
+  let text := ident "_text"
+  elabCommand (← `(def $mask : Array Bool :=
+    bitsOf $(quote code.size) $(quote bits)))
+  let mut pool : Std.HashMap (List UInt8) Ident := {}
+  let mut rows : Array (TSyntax `term) := #[]
+  for h : i in [:starts.size] do
+    let pos := starts[i]
+    let stop := (starts[i+1]?).getD code.size
+    let bs := (code.extract pos stop).data.toList
+    if let some row := pool[bs]? then
+      rows := rows.push row
+    else
+      let row := ident s!"_insn_{pos}"
+      let ns : Array (TSyntax `term) := bs.toArray.map fun v => quote v.toNat
+      elabCommand (← `(private def $row : Row :=
+        ⟨[$[$ns],*], by decide +kernel, by decide +kernel⟩))
+      pool := pool.insert bs row
+      rows := rows.push row
+  let seq := ident "_rows"
+  elabCommand (← `(private def $seq : List Row := [$[$rows],*]))
+  elabCommand (← `(def $text := Row.code $seq))
+  let same := ident "_text_eq"
+  elabCommand (← `(theorem $same : Link.Disk.text $obj = $text :=
+    text_eq (by decide +kernel)))
+  let scan := ident "_scan"
+  elabCommand (← `(theorem $scan :
+      (boundaries $text).toOption.map Array.toList = some (Array.toList $mask) :=
+    Row.boundaries_eq (rows := $seq) rfl (by decide +kernel) (by decide +kernel)))
+
+end LeanExe.X86.Native

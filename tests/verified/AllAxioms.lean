@@ -20,8 +20,9 @@ def roots : Array Name := #[`LeanExe, `Examples, `Demos, `Verified, `Library, `T
 
 def permitted : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
 
-/-- Whether the module `m` belongs to the repository. -/
-def ours (m : Name) : Bool := roots.any (·.isPrefixOf m)
+/-- The optional x86 workspace participates in focused audits without
+making its dependencies mandatory for the default workspace. -/
+def ours (m : Name) : Bool := roots.any (·.isPrefixOf m) || (`DirectX86).isPrefixOf m
 
 def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)

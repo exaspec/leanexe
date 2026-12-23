@@ -1,15 +1,12 @@
 module
 
+public import Verified.Examples.WordCases
 public import Verified.Examples.Floats
 public import Verified.Examples.Floats32
 
 @[expose] public section
 
 namespace Verified.Examples
-
-def words : List UInt64 :=
-  [0, 1, 2, 7, 8, 255, 4294967295, 4294967296, 9223372036854775807, 9223372036854775808,
-    18446744073709551614, 18446744073709551615]
 
 /-- The host's argument for an array. -/
 def arrayArg (xs : Array UInt64) : String :=

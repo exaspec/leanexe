@@ -15,11 +15,6 @@ namespace LeanExe.Pipeline
 
 open Wasm LeanExe.Runtime LeanExe.ProofKit
 
-/- As in `RuntimeSpec.lean`: CodeLib's `Mem.read64_write64_same` is proved with
-`bv_decide`, and the kernel-checked `Memory.read64_write64` replaces it. -/
-attribute [-simp] Wasm.Mem.read64_write64_same
-attribute [local simp] Memory.read64_write64
-
 /-- A loop rule whose measure is a ghost index in the invariant: each iteration that
 branches back establishes the invariant again at a smaller index. -/
 theorem wp_loop_ghost {α : Type} {m : Module} {env : HostEnv α} {ps rs : Nat}

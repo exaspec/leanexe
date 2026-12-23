@@ -1,6 +1,9 @@
 {
   "id": "word-bit-identities",
   "goals": [
+    "x ^^^ (18446744073709551615 : UInt64) = ~~~x",
+    "(m.write64 a v).read64 a = v by reassembling little-endian bytes",
+    "BitVec.getLsbD v (k + (i - k)) = BitVec.getLsbD v i for k ≤ i",
     "UInt64.toBitVec x = UInt64.toBitVec y for words built from shifts, masks, ors, and xors",
     "(x <<< k) ||| (x >>> (64 - k)) = UInt64.ofBitVec (x.toBitVec.rotateLeft k)",
     "(Library.Hashing.Sha256.rot (Library.Hashing.Sha256.low32 x) r).toUInt32",
@@ -31,6 +34,14 @@
     "LeanExe.Native.ClightN.Laws"
   ],
   "declarations": [
+    "UInt64.xor_neg_one",
+    "Wasm.Mem.read64_write64_same",
+    "Wasm.Mem.read32_write32_same",
+    "UInt64.toUInt8_and",
+    "UInt8.and_neg_one",
+    "BitVec.eq_of_getLsbD_eq",
+    "BitVec.shiftLeft_eq'",
+    "BitVec.ushiftRight_eq'",
     "Library.Hashing.Words.rotr",
     "Library.Hashing.Words.bswap_eq",
     "Library.Hashing.Words.byteOf_bswap",

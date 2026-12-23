@@ -23,9 +23,6 @@ namespace LeanExe.Pipeline
 
 open Wasm LeanExe.Runtime LeanExe.ProofKit
 
-attribute [-simp] Wasm.Mem.read64_write64_same
-attribute [local simp] Memory.read64_write64
-
 theorem wpA_loop_ghost {α : Type} {m : Module} {env : HostEnv α} {ps rs : Nat}
     {body rest : Program} {Q : Assertion α} {st : Store α} {s : Locals}
     (Inv : Nat → AssertionF α) (n : Nat) (hInit : Inv n st s)

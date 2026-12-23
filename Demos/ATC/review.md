@@ -131,7 +131,7 @@ Both runs passed the bare-metal tests under QEMU for AArch64.  For each ATC prog
 
 Both runs [checked each file proof](../../Makefile#L95-L100) against the emitted WebAssembly bytes.  The [kernel replay](../../tests/verified/replay.py) also checks the compiled modules present in the build directory.  The first replay included one compiled ATC file proof module, `TowerFile`.  Between runs the [proof exports](README.md#recheck-the-proofs) built the other 66.  The second replay retained every previous module in order and added exactly those 66, covering all 538 Lean modules under `Demos/ATC`.
 
-The two [verification records](../../tests/verified/record.py) agree on the WebAssembly digests, case inputs, and allocation counts for each ATC procedure.  The native executable digests differ for all 67 programs.  Each record includes timings, so the digests below identify the saved reports.
+The two [verification records](../../tests/verified/record.py) agree on the WebAssembly digests and the case lines for each ATC procedure.  The field `allocations` [counts the cases with an allocation check](../../tests/verified/cases.py#L89-L120).  Each registered ATC case required both module counters, `allocCount` and `freeCount`, to be zero on return.  The native executable digests differ for all 67 programs.  Each record includes timings, so the digests below identify the saved reports.
 
 | CompCert build | Modules replayed | SHA-256 of `build/verified/verification.json` |
 |---|---:|---|

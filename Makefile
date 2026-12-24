@@ -67,7 +67,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Demos.PassiveSafety.Call Demos.Screening.Call Demos.Sgp4.Verified Demos.Sgp4.BoxVerified \
   Demos.Sgp4.BoxMaster Demos.Sgp4.OmmVerified Demos.Sgp4.OmmMaster Verified.Examples.WasiSysNested \
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
-  Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Memory.Transfer
+  Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Lines.Optimize
 verification-record:
 	uv run tests/verified/record.py
 
@@ -1122,8 +1122,8 @@ mem-closed: mem-standalone
 # The same mem-opt recipe is shared by make check and the focused build.
 .PHONY: opt-verify mem-opt
 opt-verify:
-	lake -R -K leanThreads=1 build $(MEM_MODULES) $(MEM_LINES) Verified.Memory.Transfer
-	$(MAKE) axioms-modules AUDIT_MODULES=Verified.Memory.Transfer
+	lake -R -K leanThreads=1 build $(MEM_MODULES) Verified.Examples.Lines.Optimize
+	$(MAKE) axioms-modules AUDIT_MODULES=Verified.Examples.Lines.Optimize
 	$(MAKE) mem-opt
 
 OPT_FILES := choice histogram drone ceilSqrt gcd fib loop
@@ -1137,6 +1137,7 @@ mem-opt: mem-lines mem-closed
 	  build/mem-closed/ceilSqrt-source.wasm build/mem-opt/drone.wasm \
 	  $(foreach name,ceilSqrt gcd fib loop,build/mem-closed/$(name).wasm build/mem-opt/$(name).wasm)
 	for name in $(OPT_FILES); do wasm-tools validate build/mem-opt/$$name.wasm; done
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/OptimizeInputs.lean
 	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt
 	node tests/memory/lines.mjs build/mem-lines build/mem-opt
 	tests/axioms.sh tests/memory/OptimizedDrone.lean

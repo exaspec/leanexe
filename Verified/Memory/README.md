@@ -101,4 +101,4 @@ The pass refuses imports, altered runtime functions, modified lookup bodies and 
 
 ## Proof notes
 
-The [development journal](journal.md) records the proof strategy and verification runs. The VKB entries on [reading a static literal](../../VKB/entries/static-literal-read/README.md) and [moving a Wasm entry](../../VKB/entries/wasm-entry-dependencies/README.md) cover the relevant memory and control-flow lemmas.
+The [development journal](journal.md) records the proof strategy and verification runs. The VKB entries on [packing short literals](../../VKB/entries/short-literal-word/README.md), [reading a static literal](../../VKB/entries/static-literal-read/README.md), and [moving a Wasm entry](../../VKB/entries/wasm-entry-dependencies/README.md) cover the relevant memory and control-flow lemmas.

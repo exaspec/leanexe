@@ -63,5 +63,7 @@ private def once : Bool :=
 #print axioms Verified.Memory.Plan.other
 #print axioms Verified.Memory.Plan.outputRuntime
 #print axioms Verified.Memory.Plan.runs
+#print axioms Verified.Memory.Plan.implementsStatic
+#print axioms Verified.Memory.Plan.encodedRuns
 
 end LiteralTests

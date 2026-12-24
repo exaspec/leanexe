@@ -38,7 +38,7 @@ CHECK = kalman runner-check float-bits burgers-benchmark clightn references bign
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
-  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed $(LINUX:%=linux-%) linux-a64-wasi-clocks \
+  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed mem-arm $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
   gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
@@ -1070,6 +1070,19 @@ mem-closed: mem-standalone
 	for name in ceilSqrt gcd fib loop; do wasm-tools validate build/mem-closed/$$name.wasm; done
 	node tests/memory/closed.mjs build/mem-closed
 	tests/axioms.sh tests/memory/Closed.lean
+
+# In-memory Arm lowering, then an optional x86-64 Linux compile/link/run.
+# The x86 target needs the separate Rattle workspace and a native C compiler.
+.PHONY: mem-arm mem-x86
+mem-arm:
+	$(LEAN) --run tests/memory/Backends.lean
+
+mem-x86: mem-closed
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object
+	$(X86_LEAN) --run x86/Compile.lean build/mem-closed/loop.wasm build/mem-closed/loop.o
+	$(X86_CC) x86/native.c x86/invoke.c build/mem-closed/loop.o -o build/mem-closed/loop-x86
+	result=$$(build/mem-closed/loop-x86 loop 4096) && test "$$result" = 436865
 
 # The byte examples' modules, validated by wasm-tools, in Wasmtime on the byte cases.  Need
 # wasm-tools and the Wasmtime host.

@@ -51,24 +51,40 @@ variable {m : Module} {index : Nat} (p : Leaf m index) (name : String)
 
 def output : Module := singleton name p.fn
 
-/-- Equality at every fuel. No assumption about the original allocator,
-memory size, host, argument values or store validity is needed. -/
-theorem run_eq (fuel : Nat) (host : HostEnv Unit) (st : Store Unit) (args : List Value) :
-    run fuel m index st args host = run fuel (p.output name) 0 st args host := by
-  have hi : (p.output name).imports = [] := rfl
-  have hf : (p.output name).funcs[0]? = some { p.fn with typeIdx := some 0 } := rfl
+/-- Any target with the same entry at zero suffices, since the inspected
+code cannot access other module declarations. -/
+theorem run_at_zero (target : Module) (hi : target.imports = [])
+    (hf : target.funcs[0]? = some { p.fn with typeIdx := some 0 })
+    (fuel : Nat) (host : HostEnv Unit) (st : Store Unit) (args : List Value) :
+    run fuel m index st args host = run fuel target 0 st args host := by
   simp only [run, p.imports, hi, List.getElem?_nil, List.length_nil, Nat.sub_zero,
     p.atIndex, hf, Wasm.Function.toLocals, Wasm.Function.numParams]
-  rw [p.portable.same m (p.output name) fuel host st]
+  rw [p.portable.same m target fuel host st]
   let s := p.fn.toLocals (args.take p.fn.numParams).reverse
-  have hSafe := p.portable.safe (p.output name) fuel host st s
-  cases h : exec fuel (p.output name) st
+  have hSafe := p.portable.safe target fuel host st s
+  cases h : exec fuel target st
       { params := (args.take p.fn.params.length).reverse, locals := p.fn.locals.map ValueType.zero }
       p.fn.body host with
   | Break label state after => cases label <;> rfl
   | ReturnCall entry state values =>
     simp only [s, Wasm.Function.toLocals, Wasm.Function.numParams, h, Continuation.noReturnCall, Bool.false_eq_true] at hSafe
   | _ => rfl
+
+/-- Equality at every fuel. No assumption about the original allocator,
+memory size, host, argument values or store validity is needed. -/
+theorem run_eq (fuel : Nat) (host : HostEnv Unit) (st : Store Unit) (args : List Value) :
+    run fuel m index st args host = run fuel (p.output name) 0 st args host :=
+  p.run_at_zero (p.output name) rfl rfl fuel host st args
+
+/-- The current AArch64 generator requires an area, even for scalar
+instructions. Give it one fixed, unexported page only at the handoff.
+The portable Wasm file and the M7 input stay memory-free. -/
+def areaOutput : Module :=
+  { p.output name with memory := some { pagesMin := 1, pagesMax := some 1 } }
+
+theorem run_area_eq (fuel : Nat) (host : HostEnv Unit) (st : Store Unit) (args : List Value) :
+    run fuel m index st args host = run fuel (p.areaOutput name) 0 st args host :=
+  p.run_at_zero (p.areaOutput name) rfl rfl fuel host st args
 
 theorem runs {host : HostEnv Unit} {st : Store Unit} {args : List Value}
     {aborts : Bool} {post : Store Unit → List Value → Prop}

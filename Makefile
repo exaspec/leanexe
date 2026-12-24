@@ -38,7 +38,7 @@ CHECK = kalman runner-check float-bits burgers-benchmark clightn references bign
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
-  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks \
+  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
   gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
@@ -1035,6 +1035,17 @@ wasi-checks:
 	$(LEAN) tests/wasi/Literals.lean
 	tests/axioms.sh tests/decoder/TableProfile.lean
 	for f in tests/wasi/*Axioms.lean tests/wasi/SysInputs.lean tests/wasi/SysEnviron.lean; do $(LEAN) $$f; done
+
+# Literal allocation elimination on a compiler-produced file. Needs Node and wasm-tools.
+.PHONY: mem-literals
+mem-literals:
+	mkdir -p build/mem
+	tests/axioms.sh tests/memory/Literals.lean
+	$(LEAN) --run tools/Emit.lean Verified.Examples.Literals Verified.Examples.Literals.compiled.module build/mem/input.wasm
+	rm -f build/mem/optimized.wasm
+	$(LEAN) --run tools/Mem.lean --leanexe-values lookup build/mem/input.wasm build/mem/optimized.wasm
+	wasm-tools validate build/mem/optimized.wasm
+	node tests/memory/lookup.mjs build/mem/input.wasm build/mem/optimized.wasm
 
 # The byte examples' modules, validated by wasm-tools, in Wasmtime on the byte cases.  Need
 # wasm-tools and the Wasmtime host.

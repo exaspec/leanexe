@@ -61,12 +61,18 @@ private def requireFunction (m : Module) (i : Nat) (expected : Wasm.Function) :
     Except String (PLift (m.funcs[i]? = some expected)) :=
   match h : m.funcs[i]? with
   | none => .error s!"missing function {i}"
-  | some actual =>
+  | some actual => do
+    let signature : FuncType := { params := expected.params, results := expected.results }
+    unless m.types[i]? == some signature do
+      throw s!"unexpected signature at type index {i}"
     match matchFunction actual expected with
     | none => .error s!"function {i} does not match the expected compiler output"
     | some same => .ok ⟨h.trans (congrArg some same.down)⟩
 
 private def checkRuntime (m : Module) : Except String (PLift (Runtime m)) := do
+  unless m.importedGlobals.isEmpty && m.importedTables.isEmpty && m.importedMemories.isEmpty &&
+      m.importedTags.isEmpty && m.extraMemories.isEmpty && m.startFunc.isNone do
+    throw "expected the pure compiler profile"
   if h : m.imports = [] ∧ m.memIs64 = false then
     let alloc ← requireFunction m 0 (LeanExe.Runtime.allocFunction 0)
     let release ← requireFunction m 1 (LeanExe.Runtime.releaseFunction 1)

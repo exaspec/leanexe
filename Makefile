@@ -38,7 +38,7 @@ CHECK = kalman runner-check float-bits burgers-benchmark clightn references bign
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
-  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals $(LINUX:%=linux-%) linux-a64-wasi-clocks \
+  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
   gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
@@ -1046,6 +1046,29 @@ mem-literals:
 	$(LEAN) --run tools/Mem.lean --leanexe-values lookup build/mem/input.wasm build/mem/optimized.wasm
 	wasm-tools validate build/mem/optimized.wasm
 	node tests/memory/lookup.mjs build/mem/input.wasm build/mem/optimized.wasm
+
+# Closed scalar entries. Standalone fixtures need Node only. The file checks
+# use a checked Lean build, Node and wasm-tools.
+.PHONY: mem-standalone mem-closed
+mem-standalone:
+	node tests/memory/fixtures.mjs
+
+mem-closed: mem-standalone
+	mkdir -p build/mem-closed
+	$(LEAN) --run tools/Emit.lean Demos.Drone.Verified Demos.Drone.Verified.compiled.module build/mem-closed/ceilSqrt-source.wasm
+	$(LEAN) --run tools/Emit.lean Library.Numerics.Arithmetic.Gcd.Compiled Library.Numerics.Arithmetic.Gcd.compiled.module build/mem-closed/gcd-source.wasm
+	$(LEAN) --run tools/Emit.lean Verified.Examples.Loops Verified.Examples.Loops.compiled.module build/mem-closed/fib-source.wasm
+	$(LEAN) --run tools/Emit.lean Verified.Examples.Literals Verified.Examples.Literals.compiled.module build/mem-closed/literals.wasm
+	$(LEAN) --run tools/Emit.lean Verified.Examples.MemoryLoop Verified.Examples.MemoryLoop.compiled.module build/mem-closed/loop-source.wasm
+	rm -f build/mem-closed/ceilSqrt.wasm build/mem-closed/gcd.wasm build/mem-closed/fib.wasm build/mem-closed/loop.wasm
+	for name in ceilSqrt gcd fib; do \
+	  $(LEAN) --run tools/Mem.lean --close $$name build/mem-closed/$$name-source.wasm build/mem-closed/$$name.wasm; \
+	done
+	$(LEAN) --run tools/Mem.lean --pack-loop loop build/mem-closed/literals.wasm build/mem-closed/loop.wasm
+	$(LEAN) --run tools/CloseLiteralLoop.lean build/mem-closed/loop.wasm
+	for name in ceilSqrt gcd fib loop; do wasm-tools validate build/mem-closed/$$name.wasm; done
+	node tests/memory/closed.mjs build/mem-closed
+	tests/axioms.sh tests/memory/Closed.lean
 
 # The byte examples' modules, validated by wasm-tools, in Wasmtime on the byte cases.  Need
 # wasm-tools and the Wasmtime host.

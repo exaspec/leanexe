@@ -38,7 +38,7 @@ CHECK = kalman runner-check float-bits burgers-benchmark clightn references bign
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
-  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed mem-arm mem-lines mem-lengths $(LINUX:%=linux-%) linux-a64-wasi-clocks \
+  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed mem-arm mem-lines mem-lengths mem-opt $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
   gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
@@ -67,7 +67,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Demos.PassiveSafety.Call Demos.Screening.Call Demos.Sgp4.Verified Demos.Sgp4.BoxVerified \
   Demos.Sgp4.BoxMaster Demos.Sgp4.OmmVerified Demos.Sgp4.OmmMaster Verified.Examples.WasiSysNested \
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
-  Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct
+  Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Memory.Transfer
 verification-record:
 	uv run tests/verified/record.py
 
@@ -1117,6 +1117,31 @@ mem-closed: mem-standalone
 	for name in ceilSqrt gcd fib loop; do wasm-tools validate build/mem-closed/$$name.wasm; done
 	node tests/memory/closed.mjs build/mem-closed
 	tests/axioms.sh tests/memory/Closed.lean
+
+# First check the input artifacts, then certify the optimizer's actual output.
+# The same mem-opt recipe is shared by make check and the focused build.
+.PHONY: opt-verify mem-opt
+opt-verify:
+	lake -R -K leanThreads=1 build $(MEM_MODULES) $(MEM_LINES) Verified.Memory.Transfer
+	$(MAKE) axioms-modules AUDIT_MODULES=Verified.Memory.Transfer
+	$(MAKE) mem-opt
+
+OPT_FILES := choice histogram drone ceilSqrt gcd fib loop
+mem-opt: mem-lines mem-closed
+	tests/axioms.sh tests/memory/Peepholes.lean
+	mkdir -p build/mem-opt
+	rm -f $(OPT_FILES:%=build/mem-opt/%.wasm)
+	lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean \
+	  build/mem-lines/choice.wasm build/mem-opt/choice.wasm \
+	  build/mem-lines/histogram.wasm build/mem-opt/histogram.wasm \
+	  build/mem-closed/ceilSqrt-source.wasm build/mem-opt/drone.wasm \
+	  $(foreach name,ceilSqrt gcd fib loop,build/mem-closed/$(name).wasm build/mem-opt/$(name).wasm)
+	for name in $(OPT_FILES); do wasm-tools validate build/mem-opt/$$name.wasm; done
+	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt
+	node tests/memory/lines.mjs build/mem-lines build/mem-opt
+	tests/axioms.sh tests/memory/OptimizedDrone.lean
+	tests/axioms.sh tests/memory/OptimizedLines.lean
+	tests/axioms.sh tests/memory/OptimizedScalar.lean
 
 # In-memory Arm lowering, then an optional x86-64 Linux compile/link/run.
 # The x86 target needs the separate Rattle workspace and a native C compiler.

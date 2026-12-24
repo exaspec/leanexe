@@ -63,3 +63,11 @@ The complete mem-verify target passed. The emitted files for the Drone square-ro
 The real Literals module was 5,615 bytes. Packing it in place gave 5,498 bytes with all the exports intact, then extraction gave 160 bytes. The in-memory and file transformations agreed byte for byte. Over the ten original-module test counts, the allocation and release counters went from 69,792 each to zero. The separate scalar witness started at 1,475 bytes, so the test log labels it separately from the allocating input.
 
 I reused the freshly verified mem-closed files for the mem-x86 recipe. The Linux x86-64 object compiled, linked and returned 436865 at count 4096. Its Wasm input matched the typed three-byte test output byte for byte. Neither this execution nor Arm generation establishes a native image theorem.
+
+## Crossing the line writer call
+
+RandomChoice.render passes a word array into putLine and finally truncates every word to a byte. RandomHistogram.render grows an array with appendLine before making the same copy. Both return a buffer that the caller must eventually free. I chose to remove the intermediate array, retain the returned buffer and keep the public word-array helpers usable.
+
+The VKB entries on in-place byte writes and array folds suggested two separate checks. A moved argument must reach its last use for the compiler to update it in place. The value proof can use a map over a list fold with an arbitrary starting state. The low-byte map commutes with set even outside the array, where both updates leave the input alone. Splitting an unfolded dependent byte update initially failed because the size projection hid the array bound. Splitting on the mapped array's bound and rewriting through that projection resolved it.
+
+The checked Lake builds of Narrow and DirectLines completed. The latter contains the witnesses for the proposed Wasm changes, with the original helper at the end and a private byte writer at index eight. The proofs of the two render specifications and the checks of the actual Wasm files are separate obligations.

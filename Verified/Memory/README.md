@@ -79,11 +79,24 @@ In memory, import `Verified.Examples.Lines.Histogram` or `Verified.Examples.Line
 
 ### What is verified
 
-The [validator](../../LeanExe/Optimization/Validate.lean) checks the whole input module and the proposed output against a separately [compiled pair of reference renderers](../Examples/Lines/DirectLines.lean). The verified encoder round trip turns equal encodings into module equalities. The guards cover runtime code, all callees and exports. An extra no-op, a mismatched profile or a second application is rejected. Supporting another core requires a certificate for that core. The instruction builder alone carries no such guarantee.
+The [validator](../../LeanExe/Optimization/Validate.lean) checks the whole input against the original compiled core and the proposed output against a [separately compiled reference](../Examples/Lines/DirectLines.lean). The verified encoder round trip turns equal encodings into module equalities. The guards cover runtime code, all callees and exports. An extra no-op, a mismatched profile or a second application is rejected. Supporting another core requires a certificate for that core. The instruction builder alone carries no such guarantee.
 
 [Projection through the writer and fold](../Examples/Lines/LinesProof.lean) relates the two representations even for out-of-range writes. The [call contract](LinePass.lean) connects both Wasm entries to the same existing demo specification under the usual ready-store, argument and space conditions. Each gets its own fuel and heap allowance. The result address, counters, scratch memory and future addresses can differ. The [Choice certificate](../Examples/Lines/Choice.lean) also covers the other user of the shared writer, with its moved output argument and zero heap-growth allowance.
 
 For both cores the new allowance is just the [cost of the returned bytes](../Bytes/Cost.lean). For Choice, the old allowance exceeds this by exactly `8 * textSize + 56` bytes. For [Histogram](../Examples/Lines/Histogram.lean), the difference is at least 72 bytes per input and the new uniform upper bound is 264 bytes, down from 17,136. These numbers bound growth of the heap top. Reuse of free blocks can make actual growth smaller.
+
+The file theorems `RenderFiles.histogram_sites` and `RenderFiles.choice_sites` also enumerate the direct call sites and their enclosing loop depths on the decoded outputs. From each renderer there is one site calling `alloc`, at depth zero. No writer, sizing helper or digit function reached from that path calls the allocator or `release`. The site may be skipped for empty output. Other public operations still have access to the runtime.
+
+### Measurements on the emitted cores
+
+These are cumulative `allocCount` deltas inside `render` in `make mem-lines` with Node 24.24.0 and wasm-tools 1.251.0. The test allocates inputs outside the measured calls and releases the outputs afterwards. It checks every byte against an independent decimal representation, checks that inputs are unchanged and balances all releases.
+
+| Core | Renders | Allocations before | Allocations after | Wasm bytes before | Wasm bytes after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RandomHistogram | 70 | 678 | 70 | 3,925 | 4,306 |
+| RandomChoice | 71 | 140 | 69 | 4,184 | 4,079 |
+
+Two Choice cases are empty. The largest has 8,192 words. After the whole Choice workload, including a 4,096-draw pipeline, linear memory occupied 25 pages before and 16 after, at 64 KiB per page. This is the final memory size, independent of the proved allowance for any single call. Histogram pays for an additional sizing scan and a private writer while retaining its public word helper. The tests do not measure elapsed time.
 
 ## In-memory and native consumers
 

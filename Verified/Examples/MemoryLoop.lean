@@ -23,7 +23,9 @@ theorem read_mod (i : UInt64) :
   have h : (i % 3).toNat < 3 := by
     rw [UInt64.toNat_mod]
     exact Nat.mod_lt _ (by decide)
-  have cases3 : i % 3 = 0 ∨ i % 3 = 1 ∨ i % 3 = 2 := by omega
+  have cases3 : i % 3 = 0 ∨ i % 3 = 1 ∨ i % 3 = 2 := by
+    simp only [← UInt64.toNat_inj, UInt64.reduceToNat]
+    omega
   rcases cases3 with h0 | h1 | h2
   · rw [h0]; decide +kernel
   · rw [h1]; decide +kernel

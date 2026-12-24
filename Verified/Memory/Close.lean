@@ -35,6 +35,16 @@ def leaf (m : Module) (index : Nat) : Except String (Leaf m index) :=
       | some h => .ok ⟨f, hi, hf, h.down⟩
   else .error "expected a pure module before relocation"
 
+/-- Contract for the actual output file. The decoded module has no
+linear memory, imports, runtime tables or global variables. -/
+def ClosedFile {α β : Type} [Scalar α] [Scalar β] (bytes : ByteArray) (name : String)
+    (aborts : Bool) (f : α → β) : Prop :=
+  ∃ target, Wasm.Encoding.decode bytes = .ok target ∧
+    target.exports = [{ name, funcIdx := 0 }] ∧ target.funcs.length = 1 ∧
+    target.imports = [] ∧ target.globals = [] ∧ target.memory = none ∧
+    target.extraMemories = [] ∧ target.tables = [] ∧
+    ImplementsPureA aborts target 0 f
+
 namespace Leaf
 
 variable {m : Module} {index : Nat} (p : Leaf m index) (name : String)
@@ -79,11 +89,9 @@ theorem encoded {α β : Type} [Scalar α] [Scalar β] {aborts : Bool} {f : α �
     (source : ImplementsPureA aborts m index f)
     (limit : p.fn.locals.length ≤ Wasm.Encoding.Decoder.maxLocals)
     {bytes : ByteArray} (ok : Wasm.Encoding.encode (p.output name) = .ok bytes) :
-    ∃ target, Wasm.Encoding.decode bytes = .ok target ∧
-      target.exports = [{ name, funcIdx := 0 }] ∧ target.memory = none ∧
-      target.funcs.length = 1 ∧ ImplementsPureA aborts target 0 f := by
-  refine ⟨p.output name, Wasm.Encoding.decode_encode _ _ ?_ ok, rfl, rfl, rfl,
-    p.implements name source⟩
+    ClosedFile bytes name aborts f := by
+  refine ⟨p.output name, Wasm.Encoding.decode_encode _ _ ?_ ok,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, p.implements name source⟩
   simpa [output, singleton] using limit
 
 end Leaf

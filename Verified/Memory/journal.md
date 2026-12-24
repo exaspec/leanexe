@@ -55,3 +55,11 @@ The focused checked Lake build completed for the memory modules, the compiler ex
 The lookup test exercised both the selected function and its existing caller in the emitted Literals module. The 530 calls used 530 allocation and release pairs in the original and zero in the rewritten module. Its memory buffer and contents stayed unchanged. The file size changed from 5,615 to 5,489 bytes. This path retains all the exports and the runtime.
 
 I sent the packed result from the original Literals module directly to the Arm generators. The M7 path generated 315 instructions with no memory area. AArch64 generated 155 with the private area at handoff. These are smoke tests of generation. I also compiled the three-byte output from the typed test, linked it on x86-64 Linux and ran it at count 4096. It returned 436865.
+
+## Verifying the emitted files
+
+The complete mem-verify target passed. The emitted files for the Drone square-root entry, GCD, Fibonacci and the packed loop checked against their all-input specifications. The original Literals input also decoded to the compiler's module. All file theorem axiom reports used only propext, Classical.choice and Quot.sound. The independent execution tests agreed with the source and arithmetic oracles. No diagnostics were emitted for the new Lean modules or tests.
+
+The real Literals module was 5,615 bytes. Packing it in place gave 5,498 bytes with all the exports intact, then extraction gave 160 bytes. The in-memory and file transformations agreed byte for byte. Over the ten original-module test counts, the allocation and release counters went from 69,792 each to zero. The separate scalar witness started at 1,475 bytes, so the test log labels it separately from the allocating input.
+
+I reused the freshly verified mem-closed files for the mem-x86 recipe. The Linux x86-64 object compiled, linked and returned 436865 at count 4096. Its Wasm input matched the typed three-byte test output byte for byte. Neither this execution nor Arm generation establishes a native image theorem.

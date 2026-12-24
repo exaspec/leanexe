@@ -36,6 +36,17 @@ The [Node extractor](../../tools/close-wasm.mjs) also works on its own for the s
 | [Loops](../Examples/Loops.lean), `fib` | `fib.wasm` | Pair state and word overflow. |
 | [Literals](../Examples/Literals.lean), `loop` | `loop.wasm` | One temporary per iteration disappears. Check the original counters and compare the results with the sum of repeating 65, 0, 255. |
 
+The following sizes are for the files checked by `make mem-verify`. Each final file keeps one export. Only the loop removed an allocation from the selected entry.
+
+| Entry | Input module | After packing, all exports | Single export |
+| --- | ---: | ---: | ---: |
+| Drone `ceilSqrt` | 5,696 B | — | 260 B |
+| `gcd` | 1,461 B | — | 146 B |
+| `fib` | 2,271 B | — | 148 B |
+| Literals `loop` | 5,615 B | 5,498 B | 160 B |
+
+Across the ten counts in the [loop regression](../../tests/memory/closed.mjs), the original made 69,792 allocation and release pairs. The packed module made zero during those calls and left memory unchanged. The separate 1,475-byte `loop-source.wasm` is the scalar proof witness. The optimizer reads `literals.wasm`.
+
 The first three entries already perform scalar computation. [Inspection](Inspect.lean) walks the whole function, including cold branches and nested loops. It rejects ordinary and tail calls, global accesses and memory operations. [Portability](Portable.lean) compares executions across modules with the same fuel, store and locals. [Extraction](Close.lean) lifts that result to the entry and the encoded file. An entry theorem that varies the store in a single module could still depend on functions removed during extraction.
 
 For the fourth entry, [the rewrite](Pack.lean) matches the complete function, both runtime declarations, the static byte range and the initial allocator globals. It reads the bytes from the module and packs them little-endian into a word. The original residue bounds the shift. The outer loop still performs one 64-bit addition per iteration. [The proof witness](../Examples/MemoryLoop.lean) is separate from the transformation. It relates the packed calculation to the original Lean definition for all inputs and checks the concrete input and output patterns against the compiler. The file checks compare the decoded result with that witness. The theorems `Pack.read_mod` and `Pack.loop_eq` prove the arithmetic for all accepted byte strings and all word inputs. The link to exact Wasm instructions and emitted bytes is specific to the three-byte example.

@@ -1,0 +1,19 @@
+{
+  "id": "narrow-array-writer",
+  "goals": [
+    "(project a).set i v = project (a.set! i.toNat v)",
+    "LeanExe.loop n (project init) step' = project (LeanExe.loop n init step)",
+    "xs.foldl writeBytes (project s) = project (xs.foldl writeWords s)"
+  ],
+  "modules": ["Verified.Reflect.Lemmas", "Verified.Call", "LeanExe.Encoding.RoundTrip"],
+  "declarations": [
+    "Array.set!_eq_setIfInBounds",
+    "Array.map_setIfInBounds",
+    "Array.setIfInBounds_def",
+    "Array.foldl_toList",
+    "Verified.Reflect.loop_map",
+    "Verified.CallSpec",
+    "Wasm.Encoding.decode_encode"
+  ],
+  "examples": ["Verified.Reflect.set_map_eq", "Verified.Call.spec"]
+}

@@ -1,0 +1,75 @@
+module
+
+public import TestSupport.ATC.Ground
+public import Demos.ATC.FieldProof
+
+@[expose] public section
+
+namespace TestSupport.ATC.Field
+
+open Demos.ATC.Field
+
+def cases : IO Unit := do
+  verifyWords "atcField" "codes" [5,3,1,5,3,1,0,0,1,1] [1] [codes 5 3 1 5 3 1 0 0 1 1]
+  verifyWords "atcField" "codes" [5,3,1,1,3,5,1,1,1,0] [1] [codes 5 3 1 1 3 5 1 1 1 0]
+  verifyWords "atcField" "codes" [5,3,1,1,3,5,1,1,1,1] [2] [codes 5 3 1 1 3 5 1 1 1 1]
+  verifyWords "atcField" "codes" [5,3,1,1,3,5,1,0,1,0] [2] [codes 5 3 1 1 3 5 1 0 1 0]
+  verifyWords "atcField" "codes" [5,3,1,1,3,5,1,1,0,0] [2] [codes 5 3 1 1 3 5 1 1 0 0]
+  verifyWords "atcField" "codes" [5,3,1,5,4,1,0,0,1,1] [2] [codes 5 3 1 5 4 1 0 0 1 1]
+  verifyWords "atcField" "codes" [6,6,6,6,6,6,0,0,0,1] [2] [codes 6 6 6 6 6 6 0 0 0 1]
+  verifyWords "atcField" "codes" [6,5,6,6,5,6,1,1,1,1] [2] [codes 6 5 6 6 5 6 1 1 1 1]
+  verifyWords "atcField" "codes" [0,2,1,1,2,1,0,0,0,1] [0] [codes 0 2 1 1 2 1 0 0 0 1]
+  verifyWords "atcField" "broadcast" [1,1,1] [1] [broadcast 1 1 1]
+  verifyWords "atcField" "broadcast" [1,1,0] [2] [broadcast 1 1 0]
+  verifyWords "atcField" "broadcast" [1,0,1] [2] [broadcast 1 0 1]
+  verifyWords "atcField" "broadcast" [0,1,1] [2] [broadcast 0 1 1]
+  verifyWords "atcField" "update" [0,0] [2] [update 0 0]
+  verifyWords "atcField" "update" [0,1] [1] [update 0 1]
+  verifyWords "atcField" "update" [1,0] [1] [update 1 0]
+  verifyWords "atcField" "ficon" [1,1,0] [2] [ficon 1 1 0]
+  verifyWords "atcField" "ficon" [1,1,1] [1] [ficon 1 1 1]
+  verifyWords "atcField" "ficon" [1,0,0] [1] [ficon 1 0 0]
+  verifyWords "atcField" "accumulation" [1,0,1,1] [1] [accumulation 1 0 1 1]
+  verifyWords "atcField" "accumulation" [0,1,1,1] [1] [accumulation 0 1 1 1]
+  verifyWords "atcField" "accumulation" [0,0,1,1] [2] [accumulation 0 0 1 1]
+  verifyWords "atcField" "accumulation" [1,0,0,1] [2] [accumulation 1 0 0 1]
+  verifyWords "atcField" "accumulation" [1,0,1,0] [2] [accumulation 1 0 1 0]
+  verifyWords "atcField" "closedIls" [1,0,0] [2] [closedIls 1 0 0]
+  verifyWords "atcField" "closedIls" [1,1,0] [1] [closedIls 1 1 0]
+  verifyWords "atcField" "closedIls" [1,0,1] [1] [closedIls 1 0 1]
+  verifyWords "atcField" "classify" [0,0] [2] [classify 0 0]
+  verifyWords "atcField" "classify" [0,1] [1] [classify 0 1]
+  verifyWords "atcField" "classify" [1,0] [1] [classify 1 0]
+  verifyWords "atcField" "classify" [7,1] [0] [classify 7 1]
+  verifyWords "atcField" "braking" [3,3,1,1,1] [1] [braking 3 3 1 1 1]
+  verifyWords "atcField" "braking" [2,3,1,1,1] [2] [braking 2 3 1 1 1]
+  verifyWords "atcField" "braking" [5,5,0,0,0] [2] [braking 5 5 0 0 0]
+  verifyWords "atcField" "braking" [6,6,1,1,0] [2] [braking 6 6 1 1 0]
+  verifyWords "atcField" "braking" [3,0,1,0,0] [2] [braking 3 0 1 0 0]
+  verifyWords "atcField" "reading" [1,0,0] [2] [reading 1 0 0]
+  verifyWords "atcField" "reading" [0,1,0] [2] [reading 0 1 0]
+  verifyWords "atcField" "reading" [0,0,0] [1] [reading 0 0 0]
+  verifyWords "atcField" "reading" [1,1,1] [1] [reading 1 1 1]
+  verifyWords "atcField" "brakeAtis" [0,0,0,0] [1] [brakeAtis 0 0 0 0]
+  verifyWords "atcField" "brakeAtis" [0,0,1,0] [2] [brakeAtis 0 0 1 0]
+  verifyWords "atcField" "brakeAtis" [1,0,0,0] [1] [brakeAtis 1 0 0 0]
+  verifyWords "atcField" "brakeAtis" [2,0,0,0] [1] [brakeAtis 2 0 0 0]
+  verifyWords "atcField" "brakeAtis" [2,1,0,0] [2] [brakeAtis 2 1 0 0]
+  verifyWords "atcField" "brakeAtis" [3,0,0,0] [2] [brakeAtis 3 0 0 0]
+  verifyWords "atcField" "brakeAtis" [4,1,0,1] [1] [brakeAtis 4 1 0 1]
+  verifyWords "atcField" "brakeAtis" [5,1,0,0] [2] [brakeAtis 5 1 0 0]
+  verifyWords "atcField" "brakeAtis" [6,1,0,0] [2] [brakeAtis 6 1 0 0]
+  verifyWords "atcField" "latest" [0,0,0,0] [2] [latest 0 0 0 0]
+  verifyWords "atcField" "latest" [0,0,0,1] [1] [latest 0 0 0 1]
+  verifyWords "atcField" "latest" [1,1,0,1] [2] [latest 1 1 0 1]
+  verifyWords "atcField" "latest" [1,0,1,0] [2] [latest 1 0 1 0]
+  verifyWords "atcField" "latest" [1,1,1,0] [1] [latest 1 1 1 0]
+  verifyWords "atcField" "weight" [1,1,0] [2] [weight 1 1 0]
+  verifyWords "atcField" "weight" [1,0,0] [1] [weight 1 0 0]
+  verifyWords "atcField" "weight" [1,1,1] [1] [weight 1 1 1]
+  verifyWords "atcField" "operatorNotice" [1,0] [1] [operatorNotice 1 0]
+  verifyWords "atcField" "operatorNotice" [2,0] [2] [operatorNotice 2 0]
+  verifyWords "atcField" "operatorNotice" [4,0] [2] [operatorNotice 4 0]
+  verifyWords "atcField" "operatorNotice" [6,1] [1] [operatorNotice 6 1]
+
+end TestSupport.ATC.Field

@@ -7,12 +7,15 @@
     "resetAcceptance x t = true ↔ (stateAt x t).mode = .resetRequired ∨ ... ∧ (stateAt x (t + 1)).mode = .standby",
     "a safety theorem of a record machine stated over the records and answers before an answer",
     "the last segment up to n at which a property holds",
-    "delimAnswers machine maxLen init bs = (List.range N).flatMap fun t => cobsEncode (answer t) ++ [0]"
+    "delimAnswers machine maxLen init bs = (List.range N).flatMap fun t => cobsEncode (answer t) ++ [0]",
+    "Between two accepted grants for one resource there is a release of the first owner",
+    "s.slots r = some u ↔ Active c h r u"
   ],
   "modules": [
     "Demos.Bms.Spec",
     "Demos.Bms.Theorems",
-    "Demos.Bms.Stream"
+    "Demos.Bms.Stream",
+    "Demos.ATC.AuthorityProof"
   ],
   "declarations": [
     "Demos.Bms.Spec.stateFrom",
@@ -52,7 +55,12 @@
     "Demos.Bms.Spec.split_flatMap",
     "Demos.Bms.Spec.answer_stream",
     "LeanExe.Requests.delimAnswers",
-    "LeanExe.Requests.answerRun_append"
+    "LeanExe.Requests.answerRun_append",
+    "Demos.ATC.Authority.Active",
+    "Demos.ATC.Authority.active_cons",
+    "Demos.ATC.Authority.Represents",
+    "Demos.ATC.Authority.commit_represents",
+    "Demos.ATC.Authority.execute_sound"
   ],
   "examples": [
     "Demos.Bms.Spec.m1",
@@ -60,6 +68,9 @@
     "Demos.Bms.Spec.m10",
     "Demos.Bms.Spec.codes",
     "Demos.Bms.Spec.m1_stream",
-    "Demos.Bms.Spec.m12_stream"
+    "Demos.Bms.Spec.m12_stream",
+    "Demos.ATC.Authority.exclusive",
+    "Demos.ATC.Authority.intervening_release",
+    "Demos.ATC.Authority.outstanding_blocks_grant"
   ]
 }

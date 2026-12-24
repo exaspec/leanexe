@@ -1,0 +1,31 @@
+{
+  "id": "wasm-local-rewrites",
+  "goals": [
+    "LeanExe.Optimization.SameCode (i :: tail) code",
+    "LeanExe.Optimization.Equivalent m (LeanExe.Optimization.rewriteBodies opt m)",
+    "Wasm.exec fuel m store locals old host = Wasm.exec fuel m store locals new host",
+    "Peephole optimization in a WASM loop with recursive calls"
+  ],
+  "modules": ["LeanExe.Optimization.Peephole"],
+  "declarations": [
+    "LeanExe.Optimization.Rule",
+    "LeanExe.Optimization.SameCode",
+    "LeanExe.Optimization.Equivalent",
+    "LeanExe.Optimization.Sim.loop",
+    "LeanExe.Optimization.walk",
+    "LeanExe.Optimization.bodyPass",
+    "LeanExe.Optimization.leastCost",
+    "LeanExe.Optimization.leastCost_sound",
+    "Wasm.Encoding.checkProgramForm_sound",
+    "Wasm.execOne_loop_succ",
+    "LeanExe.ProofKit.Locals.get_append",
+    "LeanExe.ProofKit.Locals.set?_append"
+  ],
+  "examples": [
+    "LeanExe.Optimization.Shorten.forward",
+    "LeanExe.Optimization.Shorten.branch_false",
+    "LeanExe.Optimization.Rewrite.correct",
+    "LeanExe.Optimization.byCost",
+    "LeanExe.Optimization.peepholes_file"
+  ]
+}

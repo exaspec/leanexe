@@ -321,6 +321,7 @@ USART3 holds one received byte, so each window that runs while bytes may arrive 
 | [WASI manual](docs/wasi.md) | Native action and byte APIs, flat calls, handles, nested calls, `verified_compile_wasi`, callable and command exports, execution proofs, host policies, process theorems, the Linux shim's specification and its differences from Wasmtime, and tests. |
 | [WASI design](docs/verified-wasi-design.md) | Reviewed architecture, pinned sources, host assumptions, proof boundaries, acceptance work, and design decisions. |
 | [Removing allocation after Wasm generation](Verified/Memory/README.md) | Verified Wasm rewrites for scalar exports, temporary literals and the RandomHistogram and RandomChoice renderers. |
+| [Verified Wasm instruction optimization](LeanExe/Optimization/README.md) | Local rewrites, composition with allocation elimination, target costs, measured code sizes and proof scope. |
 | [Wasm-to-C translator design](docs/native-translator.md) | C subset and its Lean semantics, translation, `p.f.native`, translation without the alignment test, trusted base of the native path, and milestones. |
 | [Direct x86-64 code from LeanExe](docs/direct-x86.md) | Compiler, C interface, Linux commands, execution proofs in Rattle, and tests. |
 | [Bare-metal design](docs/native-bare-metal.md) | Generated `main`, whole-program theorem, Rocq step to Asm, startup code, inputs, stack bound, trusted base, and tests. |

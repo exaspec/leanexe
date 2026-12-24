@@ -45,6 +45,28 @@ example : (walk Shorten.locals 0 [.block 0 0 [.localSet 0, .localGet 0]]).val =
 -- Even unreachable unsupported instructions must fail the input check.
 #guard !(peepholes.run { funcs := [{ body := [.const 1, .br_if 0, .callIndirect 0 0] }] }).isOk
 
+private def exampleModule : Module :=
+  { funcs := [{body := [.constI64 1, .eqzI64, .br_if 0, .nop]}] }
+
+private def length (m : Module) := m.funcs.head!.body.length
+
+private def chosen (cost : Cost) :=
+  ((byCost cost).run exampleModule).toOption.map length
+
+-- Measured improvement, tie, regression, missing candidate and missing baseline.
+#guard chosen (fun m => .ok (length m)) == some 1
+#guard chosen (fun _ => .ok 0) == some 4
+#guard chosen (fun m => .ok (4 - length m)) == some 4
+#guard chosen (fun m => if length m = 4 then .ok 4 else .error "unsupported") == some 4
+#guard chosen (fun _ => .error "unmeasurable") == none
+
+private def reject : Pass Equivalent where
+  apply _ := .error "unsupported"
+
+#guard (((leastCost (fun m => .ok (length m)) [reject, peepholes]).run exampleModule).toOption.map
+  length) == some 1
+
+#print axioms leastCost_sound
 #print axioms Rewrite.correct
 #print axioms peepholes_sound
 #print axioms peepholes_file

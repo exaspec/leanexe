@@ -1138,6 +1138,7 @@ mem-opt: mem-lines mem-closed
 	  $(foreach name,ceilSqrt gcd fib loop,build/mem-closed/$(name).wasm build/mem-opt/$(name).wasm)
 	for name in $(OPT_FILES); do wasm-tools validate build/mem-opt/$$name.wasm; done
 	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/OptimizeInputs.lean
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/OptimizedBackends.lean
 	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt
 	node tests/memory/lines.mjs build/mem-lines build/mem-opt
 	tests/axioms.sh tests/memory/OptimizedDrone.lean

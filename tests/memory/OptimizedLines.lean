@@ -21,12 +21,29 @@ theorem histogramFile : OptimizedFile Histogram.compiled.module counts := by
   exact optimizedFile (by decide +kernel) Histogram.compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
-theorem histogram : Files Demos.RandomHistogram.renderSpec Histogram.length
-    Demos.RandomHistogram.compiled.render.bound countsIn counts := by
-  obtain ⟨m, decode, eq⟩ := histogramFile
+def countsAdvanced := binary_file% "../../build/mem-advanced/histogram.wasm"
+
+set_option maxHeartbeats 1000000 in
+theorem fastHistogramFile : OptimizedFile Histogram.compiled.module countsAdvanced := by
+  exact advancedFile (by decide +kernel) Histogram.compiled.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
+
+private theorem relateHistogram {output : ByteArray}
+    (file : OptimizedFile Histogram.compiled.module output) :
+    Files Demos.RandomHistogram.renderSpec Histogram.length
+    Demos.RandomHistogram.compiled.render.bound countsIn output := by
+  obtain ⟨m, decode, eq⟩ := file
   refine ⟨_, m, ?_, decode, Histogram.certificate.transfer eq⟩
   obtain ⟨bytes, locals⟩ := Demos.RandomHistogram.compiled.encoded
   exact Wasm.Encoding.decode_encode _ _ locals (encode_eq_of_encoding bytes (by decide +kernel))
+
+theorem histogram : Files Demos.RandomHistogram.renderSpec Histogram.length
+    Demos.RandomHistogram.compiled.render.bound countsIn counts :=
+  relateHistogram histogramFile
+
+theorem advancedHistogram : Files Demos.RandomHistogram.renderSpec Histogram.length
+    Demos.RandomHistogram.compiled.render.bound countsIn countsAdvanced :=
+  relateHistogram fastHistogramFile
 
 def picksIn := binary_file% "../../build/mem-lines/choice-source.wasm"
 def picks := binary_file% "../../build/mem-opt/choice.wasm"
@@ -35,12 +52,29 @@ theorem choiceFile : OptimizedFile Choice.compiled.module picks := by
   exact optimizedFile (by decide +kernel) Choice.compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
-theorem choice : Encoded Choice.Shared picksIn picks := by
-  obtain ⟨m, decode, eq⟩ := choiceFile
+def picksAdvanced := binary_file% "../../build/mem-advanced/choice.wasm"
+
+set_option maxHeartbeats 1000000 in
+theorem fastChoiceFile : OptimizedFile Choice.compiled.module picksAdvanced := by
+  exact advancedFile (by decide +kernel) Choice.compiled.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
+
+private theorem relateChoice {output : ByteArray}
+    (file : OptimizedFile Choice.compiled.module output) :
+    Encoded Choice.Shared picksIn output := by
+  obtain ⟨m, decode, eq⟩ := file
   refine ⟨_, m, ?_, decode, Choice.certificate.transfer eq⟩
   obtain ⟨bytes, locals⟩ := Demos.RandomChoice.compiled.encoded
   exact Wasm.Encoding.decode_encode _ _ locals (encode_eq_of_encoding bytes (by decide +kernel))
 
+theorem choice : Encoded Choice.Shared picksIn picks :=
+  relateChoice choiceFile
+
+theorem advancedChoice : Encoded Choice.Shared picksIn picksAdvanced :=
+  relateChoice fastChoiceFile
+
+#print axioms advancedHistogram
+#print axioms advancedChoice
 #print axioms histogram
 #print axioms choice
 

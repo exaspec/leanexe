@@ -1120,7 +1120,7 @@ mem-closed: mem-standalone
 
 # First check the input artifacts, then certify the optimizer's actual output.
 # The same mem-opt recipe is shared by make check and the focused build.
-.PHONY: opt-verify mem-opt
+.PHONY: opt-verify mem-opt opt-stages
 opt-verify:
 	lake -R -K leanThreads=1 build $(MEM_MODULES) Verified.Examples.Lines.Optimize
 	$(MAKE) axioms-modules AUDIT_MODULES=Verified.Examples.Lines.Optimize
@@ -1137,6 +1137,7 @@ mem-opt: mem-lines mem-closed
 	  build/mem-closed/ceilSqrt-source.wasm build/mem-opt/drone.wasm \
 	  $(foreach name,ceilSqrt gcd fib loop,build/mem-closed/$(name).wasm build/mem-opt/$(name).wasm)
 	for name in $(OPT_FILES); do wasm-tools validate build/mem-opt/$$name.wasm; done
+	$(MAKE) opt-stages
 	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/OptimizeInputs.lean
 	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/OptimizedBackends.lean
 	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt
@@ -1144,6 +1145,22 @@ mem-opt: mem-lines mem-closed
 	tests/axioms.sh tests/memory/OptimizedDrone.lean
 	tests/axioms.sh tests/memory/OptimizedLines.lean
 	tests/axioms.sh tests/memory/OptimizedScalar.lean
+
+# Compare cumulative passes with the local rewrites emitted by mem-opt.
+opt-stages:
+	set -e; for stage in bounds loops advanced smallest; do \
+	  d=build/mem-$$stage; mkdir -p $$d; \
+	  rm -f $$d/choice.wasm $$d/histogram.wasm $$d/drone.wasm; \
+	  lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --$$stage \
+	    build/mem-lines/choice.wasm $$d/choice.wasm \
+	    build/mem-lines/histogram.wasm $$d/histogram.wasm \
+	    build/mem-closed/ceilSqrt-source.wasm $$d/drone.wasm; \
+	  for name in choice histogram drone; do wasm-tools validate $$d/$$name.wasm; done; \
+	done
+	node tests/memory/advanced.mjs build
+	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-advanced
+	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-smallest
+	node tests/memory/lines.mjs build/mem-lines build/mem-advanced
 
 # In-memory Arm lowering, then an optional x86-64 Linux compile/link/run.
 # The x86 target needs the separate Rattle workspace and a native C compiler.

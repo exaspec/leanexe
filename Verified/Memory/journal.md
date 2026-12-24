@@ -29,3 +29,9 @@ I fetched each dependency at its manifest revision and installed the repository'
 A focused compile of the instruction matcher and packing code exposed an extra equality in requireFunction. In the successful match branch, the expected type already contains the actual function. Lifting the equality returned by matchFunction through some suffices. After a combined diagnostic timed out I isolated this definition with the real instruction matcher, and the corrected version compiled.
 
 The first build of the pinned Talos SmallStep dependency exited with code 137 under memory pressure. I retried the dependency alone with one worker and sequential elaboration. These scheduling options leave kernel checking enabled.
+
+The sequential Talos build completed in about fourteen minutes. The original scheduling configuration is back in place for the remaining modules.
+
+## Packing arbitrary short literals
+
+The packed-bytes entry pointed to a comparison of individual bits. For an arbitrary literal, the needed direction starts at the list of bytes and reasons about the word built by a fold. Induction on that list leaves a small shift and a disjoint low byte. The position bound keeps the bit within the word even in the eighth byte. I checked the resulting read and loop equations with the pinned dialect in isolation, then used the loop equation in the artifact proof in place of the split on three residues. This generalizes the arithmetic without assuming that the machine instructions implement it for every possible literal.

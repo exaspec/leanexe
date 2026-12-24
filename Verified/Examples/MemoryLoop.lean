@@ -17,23 +17,8 @@ def loop (count : UInt64) : UInt64 :=
   LeanExe.loop count 0 fun index acc =>
     acc + (((0xff0041 : UInt64) >>> ((index % 3) * 8)) &&& 255)
 
-theorem read_mod (i : UInt64) :
-    (bytes![65, 0, 255]).get (i % 3) =
-      (((0xff0041 : UInt64) >>> ((i % 3) * 8)) &&& 255) := by
-  have h : (i % 3).toNat < 3 := by
-    rw [UInt64.toNat_mod]
-    exact Nat.mod_lt _ (by decide)
-  have cases3 : i % 3 = 0 ∨ i % 3 = 1 ∨ i % 3 = 2 := by
-    simp only [← UInt64.toNat_inj, UInt64.reduceToNat]
-    omega
-  rcases cases3 with h0 | h1 | h2
-  · rw [h0]; decide +kernel
-  · rw [h1]; decide +kernel
-  · rw [h2]; decide +kernel
-
-theorem loop_eq : loop = Literals.loop := by
-  funext count
-  simp only [loop, Literals.loop, read_mod]
+theorem loop_eq : loop = Literals.loop :=
+  Memory.Pack.loop_eq [65, 0, 255] (by decide) (by decide)
 
 verified_compile compiled := [loop]
 

@@ -4,14 +4,22 @@
     "LeanExe.Optimization.SameCode (i :: tail) code",
     "LeanExe.Optimization.Equivalent m (LeanExe.Optimization.rewriteBodies opt m)",
     "Wasm.exec fuel m store locals old host = Wasm.exec fuel m store locals new host",
-    "Peephole optimization in a WASM loop with recursive calls"
+    "Peephole optimization in a WASM loop with recursive calls",
+    "LeanExe.Optimization.Under invariant body replacement",
+    "Eliminate a bounds check or hoist an invariant assignment in a counted WASM loop",
+    "Specialize a direct call using the original callee body"
   ],
-  "modules": ["LeanExe.Optimization.Peephole"],
+  "modules": ["LeanExe.Optimization.Advanced"],
   "declarations": [
     "LeanExe.Optimization.Rule",
     "LeanExe.Optimization.SameCode",
     "LeanExe.Optimization.Equivalent",
     "LeanExe.Optimization.Sim.loop",
+    "LeanExe.Optimization.Under.atLoop",
+    "LeanExe.Optimization.Stable.Code",
+    "LeanExe.Optimization.Stable.check",
+    "LeanExe.Optimization.Change.correct",
+    "LeanExe.Optimization.Context.correct",
     "LeanExe.Optimization.walk",
     "LeanExe.Optimization.bodyPass",
     "LeanExe.Optimization.leastCost",
@@ -25,6 +33,9 @@
     "LeanExe.Optimization.Shorten.forward",
     "LeanExe.Optimization.Shorten.branch_false",
     "LeanExe.Optimization.Rewrite.correct",
+    "LeanExe.Optimization.Bounds.remove",
+    "LeanExe.Optimization.Motion.move",
+    "LeanExe.Optimization.Specialize.specializeResidue",
     "LeanExe.Optimization.byCost",
     "LeanExe.Optimization.peepholes_file"
   ]

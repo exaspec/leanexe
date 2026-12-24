@@ -1,4 +1,4 @@
-import LeanExe.Optimization.Peephole
+import LeanExe.Optimization.Advanced
 import Verified.Memory.Close
 import LeanExe.A64.Gen
 import LeanExe.M7.Gen
@@ -41,4 +41,12 @@ def main : IO Unit := do
     compareCosts ("M7 " ++ name) m7 m
     compareCosts ("AArch64 " ++ name) (a64 name 0 1) m
   let drone ← readInput "ceilSqrt-source"
-  compareCosts "AArch64 Drone.compute" (a64 "compute" 18 64) drone
+  let cost := a64 "compute" 18 64
+  compareCosts "AArch64 Drone.compute" cost drone
+  let stages := [bodyPass compact, peepholes, bodyPass checkedBounds, bodyPass prepare, advanced]
+  let counts ← stages.mapM fun p => IO.ofExcept ((p.run drone).bind cost)
+  let best ← IO.ofExcept (((chooseStage cost).run drone).bind cost)
+  let baseline ← IO.ofExcept (cost drone)
+  unless best == counts.foldl min baseline do
+    throw (IO.userError "unexpected AArch64 stage selection")
+  IO.println s!"AArch64 Drone compact/local/bounds/loops/specialized {counts}, selected {best}"

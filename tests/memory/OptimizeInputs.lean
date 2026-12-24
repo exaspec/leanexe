@@ -7,8 +7,9 @@ meta import Verified.Examples.Lines.Optimize
 
 open Wasm LeanExe.Optimization Verified.Memory.Lines
 
-private def compareFiles {R : Contract} (name : String) (pass : Pass R) (m : Module) : IO Unit := do
-  let expected ← IO.FS.readBinFile ("build/mem-opt/" ++ name ++ ".wasm")
+private def compareFiles {R : Contract} (name : String) (pass : Pass R) (m : Module)
+    (stage := "opt") : IO Unit := do
+  let expected ← IO.FS.readBinFile ("build/mem-" ++ stage ++ "/" ++ name ++ ".wasm")
   let target ← IO.ofExcept (pass.run m)
   let encoded ← IO.ofExcept (Encoding.encode target)
   unless encoded == expected do throw (IO.userError (name ++ " in-memory output differs"))
@@ -19,3 +20,7 @@ private def compareFiles {R : Contract} (name : String) (pass : Pass R) (m : Mod
 public def main : IO Unit := do
   compareFiles "histogram" Histogram.optimized Demos.RandomHistogram.compiled.module
   compareFiles "choice" Choice.optimized Demos.RandomChoice.compiled.module
+  compareFiles "histogram" (Histogram.pass.compose advanced Direct.transfer)
+    Demos.RandomHistogram.compiled.module "advanced"
+  compareFiles "choice" (Choice.pass.compose advanced Choice.Shared.transfer)
+    Demos.RandomChoice.compiled.module "advanced"

@@ -1078,7 +1078,9 @@ mem-closed: mem-standalone
 	  $(LEAN) --run tools/Mem.lean --close $$name build/mem-closed/$$name-source.wasm build/mem-closed/$$name.wasm; \
 	done
 	$(LEAN) --run tools/Mem.lean --pack-loop loop build/mem-closed/literals.wasm build/mem-closed/loop.wasm
-	$(LEAN) --run tools/CloseLiteralLoop.lean build/mem-closed/loop.wasm
+	rm -f build/mem-closed/packed.wasm
+	$(LEAN) --run tools/CloseLiteralLoop.lean build/mem-closed/loop.wasm build/mem-closed/packed.wasm
+	wasm-tools validate build/mem-closed/packed.wasm
 	for name in ceilSqrt gcd fib loop; do wasm-tools validate build/mem-closed/$$name.wasm; done
 	node tests/memory/closed.mjs build/mem-closed
 	tests/axioms.sh tests/memory/Closed.lean

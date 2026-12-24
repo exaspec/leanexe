@@ -65,18 +65,45 @@ private def hints (body : Program) : Except String (Nat × Nat) := do
 
 end Pack
 
-/-- Specialize a named export in a pure, unrelocated LeanExe module. This
-changes allocator observations. Require LeanExe's protected static data
-and value interface, just as in `plan`. No example module is linked here. -/
-def packLoop (m : Module) (name : String) : Except String Module := do
-  let index ← exportIndex m name
-  unless 2 ≤ index do throw "expected a user function"
-  let _ ← checkRuntime m
-  let some f := m.funcs[index]? | throw "missing function"
-  let (base, length) ← Pack.hints f.body
-  let bytes ← staticBytes m base length
-  let _ ← requireFunction m index (Pack.before index base bytes)
-  let out := { m with funcs := m.funcs.set index (Pack.after index bytes) }
-  closeExport out name
+/-- Structural contract of the first pass. Retain the source match, the
+checked pool slice and the exact edit. This makes no claim of equal fuel,
+allocator counters or final stores. A value theorem for the edited body is
+separate, as in the proof for the Literals example. -/
+def PackedEntry (name : String) (m target : Module) : Prop :=
+  ∃ (index base : Nat) (bytes : Bytes.Literal), exportIndex m name = .ok index ∧ 2 ≤ index ∧ Runtime m ∧
+    1 ≤ bytes.length ∧ bytes.length ≤ 8 ∧ staticBytes m base bytes.length = .ok bytes ∧
+    m.funcs[index]? = some (Pack.before index base bytes) ∧
+    target = { m with funcs := m.funcs.set index (Pack.after index bytes) }
+
+/-- Leave all exports and indices in place. A later pass can choose which
+functions to keep. Require LeanExe's protected data and value interface. -/
+def packBody (name : String) : LeanExe.Optimization.Pass (PackedEntry name) where
+  apply m := do
+    match resolved : exportIndex m name with
+    | .error message => throw message
+    | .ok index =>
+      if user : 2 ≤ index then
+        let rt ← checkRuntime m
+        let some f := m.funcs[index]? | throw "missing function"
+        let (base, length) ← Pack.hints f.body
+        match stored : staticBytes m base length with
+        | .error message => throw message
+        | .ok bytes =>
+          if size : 1 ≤ bytes.length ∧ bytes.length ≤ 8 ∧ bytes.length = length then
+            let same ← requireFunction m index (Pack.before index base bytes)
+            let out := { m with funcs := m.funcs.set index (Pack.after index bytes) }
+            return ⟨out, index, base, bytes, resolved, user, rt.down, size.1, size.2.1,
+              by rw [size.2.2]; exact stored, same.down, rfl⟩
+          else throw "invalid packed literal size"
+      else throw "expected a user function"
+
+/-- The default file command packs the body and extracts just this entry. -/
+def packLoop (m : Module) (name : String) : Except String Module :=
+  ((packBody name).followedBy (closePass name)).run m
+
+theorem packLoop_stages {m target : Module} {name : String}
+    (ok : packLoop m name = .ok target) :
+    ∃ mid, PackedEntry name m mid ∧ ClosedEntry name mid target :=
+  ((packBody name).followedBy (closePass name)).sound ok
 
 end Verified.Memory

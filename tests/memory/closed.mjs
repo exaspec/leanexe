@@ -101,14 +101,25 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const original = file('literals');
   assert.throws(() => closeWasm(original, 'loop'), /unsupported opcode/);
   assert.deepEqual(file('loop'), packedOracle(original, 3), 'unexpected packed output');
-  const old = instantiate(original), now = instantiate(file('loop'));
+  const intermediate = file('packed');
+  assert.deepEqual(closeWasm(intermediate, 'loop'), file('loop'));
+  const old = instantiate(original), packed = instantiate(intermediate), now = instantiate(file('loop'));
+  assert.deepEqual(Object.keys(packed), Object.keys(old));
+  const initial = Buffer.from(new Uint8Array(packed.memory.buffer));
   let total = 0n;
   for (const n of [0n, 1n, 2n, 3n, 4n, 5n, 17n, 128n, 4096n, 65536n]) {
     assert.equal(old.loop(n), literalSum(n));
+    assert.equal(packed.loop(n), literalSum(n));
     assert.equal(now.loop(n), literalSum(n));
     total += n;
     assert.equal(old.allocCount.value, total);
     assert.equal(old.freeCount.value, total);
+    assert.equal(packed.allocCount.value, 0n);
+    assert.equal(packed.freeCount.value, 0n);
   }
+  assert.deepEqual(Buffer.from(packed.memory.buffer), initial);
+  assert.equal(packed.helper(2n), 255n);
+  assert.equal(packed.allocCount.value, 1n);
+  assert.equal(packed.freeCount.value, 1n);
   console.log('Original literal loop used', total, 'allocation/release pairs. Closed loop has no memory.');
 }

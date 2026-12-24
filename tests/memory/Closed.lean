@@ -121,6 +121,7 @@ theorem correct : ClosedFile file "loop" false
 end Literal
 
 #print axioms Verified.Memory.closeExport_correct
+#print axioms Verified.Memory.packLoop_stages
 #print axioms Verified.Memory.Leaf.run_area_eq
 #print axioms Verified.Memory.Leaf.run_eq
 #print axioms Verified.Memory.Leaf.encoded

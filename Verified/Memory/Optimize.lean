@@ -59,7 +59,7 @@ theorem Plan.wp_body {m : Module} {entry : Nat} (p : Plan m entry)
 
 def requireFunction (m : Module) (i : Nat) (expected : Wasm.Function) :
     Except String (PLift (m.funcs[i]? = some expected)) :=
-  match h : m.funcs[i]? with
+  match m.funcs[i]? with
   | none => .error s!"missing function {i}"
   | some actual => do
     let signature : FuncType := { params := expected.params, results := expected.results }
@@ -67,7 +67,7 @@ def requireFunction (m : Module) (i : Nat) (expected : Wasm.Function) :
       throw s!"unexpected signature at type index {i}"
     match matchFunction actual expected with
     | none => .error s!"function {i} does not match the expected compiler output"
-    | some same => .ok ⟨h.trans (congrArg some same.down)⟩
+    | some same => .ok ⟨congrArg some same.down⟩
 
 def checkRuntime (m : Module) : Except String (PLift (Runtime m)) := do
   unless m.importedGlobals.isEmpty && m.importedTables.isEmpty && m.importedMemories.isEmpty &&

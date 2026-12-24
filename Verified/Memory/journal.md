@@ -23,3 +23,9 @@ With the pinned Lean 4.36.0 toolchain installed, I built the dialect modules and
 ## Reproducing the focused checks
 
 I fetched each dependency at its manifest revision and installed the repository's wasm-tools 1.251.0. The instruction matcher compiled in the checked build. The focused axiom walk for Verified.Memory.Match reached 6,632 constants from 1,133 repository declarations and found only permitted axioms. The new `make mem-verify` target applies the same check to all the modules used by the examples before testing the generated files.
+
+## Separating checks at the Wasm boundary
+
+A focused compile of the instruction matcher and packing code exposed an extra equality in requireFunction. In the successful match branch, the expected type already contains the actual function. Lifting the equality returned by matchFunction through some suffices. After a combined diagnostic timed out I isolated this definition with the real instruction matcher, and the corrected version compiled.
+
+The first build of the pinned Talos SmallStep dependency exited with code 137 under memory pressure. I retried the dependency alone with one worker and sequential elaboration. These scheduling options leave kernel checking enabled.

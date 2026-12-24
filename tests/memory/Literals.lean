@@ -17,6 +17,8 @@ private def accepted (m : Module) (name : String) : Bool :=
   | none => false
 
 #guard accepted source "lookup"
+#guard ((lookupPass entry).run source).isOk
+#guard !((lookupPass 0).run source).isOk
 #guard !accepted source "constant"
 #guard !accepted source "repeated"
 #guard !accepted source "helper"
@@ -65,5 +67,6 @@ private def once : Bool :=
 #print axioms Verified.Memory.Plan.runs
 #print axioms Verified.Memory.Plan.implementsStatic
 #print axioms Verified.Memory.Plan.encodedRuns
+#print axioms Verified.Memory.optimize_runs
 
 end LiteralTests

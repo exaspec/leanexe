@@ -78,3 +78,21 @@ theorem encodedRuns {file : ByteArray}
   ⟨p.output, Wasm.Encoding.decode_encode p.output file hLocals hEncode, p.runs host store index hAt⟩
 
 end Verified.Memory.Plan
+
+namespace Verified.Memory
+
+open Wasm
+
+/-- A caller with only the successful module result can still recover the
+matched literal and apply the static-read theorem. -/
+theorem optimize_runs {m target : Module} {entry : Nat}
+    (ok : optimize m entry = .ok target) :
+    ∃ p : Plan m entry, target = p.output ∧
+      ∀ (host : HostEnv Unit) (store : Store Unit) (index : UInt64),
+        Bytes.At store.mem (UInt64.ofNat p.base) p.bytes.value →
+        Runs false host target entry store [.i64 index] fun final values =>
+          final = store ∧ values = [.i64 (p.bytes.value.get index)] := by
+  obtain ⟨p, rfl⟩ := (lookupPass entry).sound ok
+  exact ⟨p, rfl, p.runs⟩
+
+end Verified.Memory

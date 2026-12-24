@@ -87,7 +87,7 @@ The [file command](../../tools/Mem.lean) requires a canonical encoding and a uni
 
 ### Interface and limits
 
-The [module pass](Optimize.lean) takes a `Wasm.Module` and a function index. Use `Verified.Memory.optimize` for the module alone or `Verified.Memory.plan` for a witness with an `output` field. The first two constants suggest an address and length. The pass checks the static range and initial globals, extracts the literal, and regenerates the function with `bodyFunction`. The [matcher](Match.lean) compares declarations and successful program encodings. The decoder supplies the equality argument. The plan records equality to the complete generated function and the runtime layout.
+The [module pass](Optimize.lean) takes a `Wasm.Module` and a function index. Use `Verified.Memory.lookupPass` for composition, `Verified.Memory.optimize` for the module alone, or `Verified.Memory.plan` for a witness with an `output` field. From a successful module result, `optimize_runs` recovers the witness and the static-read guarantee. Its `Plan.stored` field ties the literal to the source data segment. The first two constants suggest an address and length. The pass checks the static range and initial globals, extracts the literal, and regenerates the function with `bodyFunction`. The [matcher](Match.lean) compares declarations and successful program encodings. The decoder supplies the equality argument. The plan records equality to the complete generated function and the runtime layout.
 
 The [load rule](LiteralGet.lean) and [entry statements](Correct.lean) distinguish three obligations.
 

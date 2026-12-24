@@ -1,5 +1,6 @@
 module
 
+public import LeanExe.Optimization.Pass
 public import Verified.Compile
 public import Verified.RuntimeFacts
 public import Verified.Memory.LiteralGet
@@ -28,6 +29,32 @@ def replacement (entry base : Nat) (bytes : Bytes.Literal) : Wasm.Function :=
   { params := [.i64], results := [.i64], typeIdx := some entry
     body := directGet (UInt64.ofNat base) (UInt64.ofNat bytes.length) 0 }
 
+/-- Check the contiguous active segments emitted by compileWith. The final
+segment must contain the complete read range. Do all interval arithmetic in Nat
+and check the length before constructing a slice. -/
+def staticBytes (m : Module) (base count : Nat) : Except String Bytes.Literal := do
+  let some mem := m.memory | throw "missing memory"
+  let some pool := mem.data.getLast? | throw "missing static segment"
+  let mut next := 4096
+  for seg in mem.data do
+    unless seg.memIdx == 0 && seg.offset.map UInt32.toNat == some next &&
+        seg.offsetType.isNone && !seg.offsetExprPresent && seg.offsetExpr.isEmpty do
+      throw "expected contiguous active data starting at 4096"
+    next := next + seg.bytes.length
+  let some start := pool.offset | throw "missing literal offset"
+  unless 0 < count ∧ start.toNat ≤ base ∧ base + count ≤ next do
+    throw "literal outside the final static segment"
+  let top := 8 * ((next + 7) / 8)
+  unless top ≤ mem.pagesMin.toNat * 65536 ∧ top < 2 ^ 32 do
+    throw "static data does not fit initial memory32"
+  let init := m.globals.map fun g =>
+    match g.init with
+    | .i64 value => if g.isMut then some value.toNat else none
+    | _ => none
+  unless init == [some top, some 0, some 0, some 0] do
+    throw "unexpected initial allocator globals"
+  return (pool.bytes.drop (base - start.toNat)).take count
+
 /-- Evidence about the specific module being changed. Static memory contents
 at a call are a separate premise, just as for the compiler's literal pool. -/
 structure Plan (m : Module) (entry : Nat) where
@@ -35,6 +62,7 @@ structure Plan (m : Module) (entry : Nat) where
   bytes : Bytes.Literal
   user : 2 ≤ entry
   runtime : Runtime m
+  stored : staticBytes m base bytes.length = .ok bytes
   source : m.funcs[entry]? = some (original entry base bytes)
 
 def Plan.output {m : Module} {entry : Nat} (p : Plan m entry) : Module :=
@@ -79,32 +107,6 @@ def checkRuntime (m : Module) : Except String (PLift (Runtime m)) := do
     return ⟨⟨h.1, h.2, alloc.down, release.down⟩⟩
   else throw "expected a pure LeanExe memory32 module before relocation"
 
-/-- Check the contiguous active segments emitted by compileWith. The final
-segment must contain the complete read range. Do all interval arithmetic in Nat
-and check the length before constructing a slice. -/
-def staticBytes (m : Module) (base count : Nat) : Except String Bytes.Literal := do
-  let some mem := m.memory | throw "missing memory"
-  let some pool := mem.data.getLast? | throw "missing static segment"
-  let mut next := 4096
-  for seg in mem.data do
-    unless seg.memIdx == 0 && seg.offset.map UInt32.toNat == some next &&
-        seg.offsetType.isNone && !seg.offsetExprPresent && seg.offsetExpr.isEmpty do
-      throw "expected contiguous active data starting at 4096"
-    next := next + seg.bytes.length
-  let some start := pool.offset | throw "missing literal offset"
-  unless 0 < count ∧ start.toNat ≤ base ∧ base + count ≤ next do
-    throw "literal outside the final static segment"
-  let top := 8 * ((next + 7) / 8)
-  unless top ≤ mem.pagesMin.toNat * 65536 ∧ top < 2 ^ 32 do
-    throw "static data does not fit initial memory32"
-  let init := m.globals.map fun g =>
-    match g.init with
-    | .i64 value => if g.isMut then some value.toNat else none
-    | _ => none
-  unless init == [some top, some 0, some 0, some 0] do
-    throw "unexpected initial allocator globals"
-  return (pool.bytes.drop (base - start.toNat)).take count
-
 /-- Only the first constants are hints. No change is made without the match of
 the complete regenerated function and both runtime functions. -/
 def plan (m : Module) (entry : Nat) : Except String (Plan m entry) := do
@@ -113,12 +115,25 @@ def plan (m : Module) (entry : Nat) : Except String (Plan m entry) := do
     let some f := m.funcs[entry]? | throw s!"missing function {entry}"
     let .constI64 root :: .localSet _ :: .constI64 length :: _ := f.body
       | throw "expected a materialized literal at function entry"
-    let bytes ← staticBytes m root.toNat length.toNat
-    let same ← requireFunction m entry (original entry root.toNat bytes)
-    return ⟨root.toNat, bytes, h, rt.down, same.down⟩
+    match stored : staticBytes m root.toNat length.toNat with
+    | .error message => throw message
+    | .ok bytes =>
+      if size : bytes.length = length.toNat then
+        let same ← requireFunction m entry (original entry root.toNat bytes)
+        return ⟨root.toNat, bytes, h, rt.down, by rw [size]; exact stored, same.down⟩
+      else throw "truncated literal"
   else throw "cannot rewrite a runtime function"
 
+/-- Keep the matched function and pool slice available to subsequent proofs. -/
+def LookupEntry (entry : Nat) (m target : Module) : Prop :=
+  ∃ p : Plan m entry, target = p.output
+
+def lookupPass (entry : Nat) : LeanExe.Optimization.Pass (LookupEntry entry) where
+  apply m := do
+    let p ← plan m entry
+    return ⟨p.output, p, rfl⟩
+
 def optimize (m : Module) (entry : Nat) : Except String Module :=
-  (plan m entry).map fun p => p.output
+  (lookupPass entry).run m
 
 end Verified.Memory

@@ -75,8 +75,8 @@ theorem Plan.wp_body {m : Module} {entry : Nat} (p : Plan m entry)
     {rest : Program} {Q : Assertion Unit}
     (hAt : Bytes.At store.mem (UInt64.ofNat p.base) p.bytes.value)
     (hIndex : s.get 0 = some (.i64 index))
-    (hNext : wp p.output rest Q store { s with values :=
-      .i64 ((lookupExpr p.bytes).denote .nil (.cons index .nil)) :: s.values } host) :
+    (hNext : wp p.output rest Q store { s with
+      values := .i64 ((lookupExpr p.bytes).denote .nil (.cons index .nil)) :: s.values } host) :
     wp p.output ((replacement entry p.base p.bytes).body ++ rest) Q store s host := by
   have hSize : p.bytes.value.data.size = p.bytes.length := by
     simp [Bytes.Literal.value, ByteArray.size]

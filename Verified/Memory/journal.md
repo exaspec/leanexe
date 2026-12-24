@@ -35,3 +35,7 @@ The sequential Talos build completed in about fourteen minutes. The original sch
 ## Packing arbitrary short literals
 
 The packed-bytes entry pointed to a comparison of individual bits. For an arbitrary literal, the needed direction starts at the list of bytes and reasons about the word built by a fold. Induction on that list leaves a small shift and a disjoint low byte. The position bound keeps the bit within the word even in the eighth byte. I checked the resulting read and loop equations with the pinned dialect in isolation, then used the loop equation in the artifact proof in place of the split on three residues. This generalizes the arithmetic without assuming that the machine instructions implement it for every possible literal.
+
+## Checking the lookup pass
+
+The checked build accepted LiteralGet. The continuation in Plan.wp_body then failed to parse because the stack value started on the next line at a lower indentation than the field name. Moving the field onto the continuation line let Lean parse the update. The separate checked Lake build of Verified.Memory.Optimize completed, including the static-slice witness and lookupPass. The downstream entry and file tests still need the complete target.

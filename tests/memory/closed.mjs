@@ -40,8 +40,12 @@ export function checkArtifact(name, source, closed) {
   const module = new WebAssembly.Module(closed);
   assert.deepEqual(WebAssembly.Module.imports(module), []);
   assert.deepEqual(WebAssembly.Module.exports(module), [{ name, kind: 'function' }]);
+  checkValues(name, source, closed);
+}
+
+export function checkValues(name, source, closed) {
   const old = instantiate(source);
-  const now = new WebAssembly.Instance(module).exports[name];
+  const now = instantiate(closed)[name];
   let calls = 0;
   function check(expected, ...args) {
     assert.equal(u64(old[name](...args)), expected);

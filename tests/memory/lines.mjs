@@ -3,27 +3,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { array, checkArray, word } from './array.mjs';
 
 const dir = process.argv[2];
 const max = (1n << 64n) - 1n;
-const load = name => {
-  const bytes = readFileSync(join(dir, name + '.wasm'));
+const load = (name, root = dir) => {
+  const bytes = readFileSync(join(root, name + '.wasm'));
   const module = new WebAssembly.Module(bytes);
   assert.deepEqual(WebAssembly.Module.imports(module), []);
   return { bytes, x: new WebAssembly.Instance(module).exports };
 };
-const word = (x, ptr, i) => new DataView(x.memory.buffer).getBigUint64(Number(ptr) + 8 * i, true);
-function array(x, values) {
-  const ptr = x.alloc(8n * BigInt(1 + values.length));
-  const view = new DataView(x.memory.buffer);
-  [BigInt(values.length), ...values].forEach((v, i) =>
-    view.setBigUint64(Number(ptr) + 8 * i, v, true));
-  return ptr;
-}
-function checkArray(x, ptr, values) {
-  assert.equal(word(x, ptr, 0), BigInt(values.length));
-  values.forEach((v, i) => assert.equal(word(x, ptr, i + 1), v));
-}
 function render(x, values, expected, direct, ptr = array(x, values)) {
   const a = x.allocCount.value, f = x.freeCount.value;
   const [root, size] = x.render(ptr);
@@ -100,7 +89,7 @@ function checkPicks(x) {
 
 for (const profile of ['histogram', 'choice']) {
   const histogram = profile === 'histogram';
-  const old = load(profile + '-source'), fast = load(profile);
+  const old = load(profile + '-source'), fast = load(profile, process.argv[3]);
   assert.deepEqual(Object.keys(old.x).sort(), Object.keys(fast.x).sort());
   for (const name of Object.keys(old.x))
     if (typeof old.x[name] === 'function') assert.equal(old.x[name].length, fast.x[name].length);

@@ -32,6 +32,22 @@ theorem pureEntry {α β : Type} [Scalar α] [Scalar β] {entry : Nat} {f : α �
     ImplementsPureA aborts n entry f :=
   fun env st x => eq.transfer (source env st x)
 
+theorem within (heap : Heap) (store : Store Unit) (bytes : Nat) :
+    heap.Within store m bytes = heap.Within store n bytes := by
+  rw [← eq.metadata]
+  rfl
+
+theorem heapEntry {α β : Type} [Represent α] [Represent β] {entry : Nat}
+    {f : α → β} {aborts : Bool} {pre : α → Heap → Store Unit → Prop}
+    {post : α → Heap → Store Unit → Heap → Store Unit → Prop}
+    (source : ImplementsA aborts m entry f pre post) :
+    ImplementsA aborts n entry f pre post := by
+  intro env store heap params x atHeap before args separate cap
+  apply eq.transfer
+  apply source env store heap params x atHeap before args separate
+  rw [← eq.metadata]
+  exact cap
+
 theorem callSpec {α β : Type} [Represent α] [Represent β] {entry : Nat}
     {tables : List (Array UInt64)} {f : α → β} {bound : α → Nat}
     (source : CallSpec m tables entry f bound) : CallSpec n tables entry f bound := by
@@ -41,10 +57,8 @@ theorem callSpec {α β : Type} [Represent α] [Represent β] {entry : Nat}
     rfl
   intro env heap store args x hr hb moves space
   rw [← ready] at hr
-  have within : heap.Within store m (bound x) := by
-    rw [← eq.metadata]
-    exact space
-  have h := eq.transfer (source env heap store args x hr hb moves within)
+  have available := (eq.within heap store (bound x)).mpr space
+  have h := eq.transfer (source env heap store args x hr hb moves available)
   simp only [ready] at h
   exact h
 

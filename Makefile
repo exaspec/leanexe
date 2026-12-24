@@ -1038,7 +1038,7 @@ wasi-checks:
 
 # Focused checked build for the memory pass and the examples used below.
 # Like make build, reset any previous fast configuration before importing proofs.
-MEM_MODULES := Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
+MEM_MODULES := LeanExe.Optimization.Pass Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
   Demos.Drone.Verified Library.Numerics.Arithmetic.Gcd.Compiled LeanExe.Pipeline.FileBytes \
   LeanExe.M7.Gen LeanExe.M7.Div LeanExe.A64.Gen LeanExe.Encoding
 .PHONY: mem-verify
@@ -1066,6 +1066,7 @@ mem-standalone:
 	node tests/memory/packed.mjs
 
 mem-closed: mem-standalone
+	tests/axioms.sh tests/memory/Pass.lean
 	mkdir -p build/mem-closed
 	$(LEAN) --run tools/Emit.lean Demos.Drone.Verified Demos.Drone.Verified.compiled.module build/mem-closed/ceilSqrt-source.wasm
 	$(LEAN) --run tools/Emit.lean Library.Numerics.Arithmetic.Gcd.Compiled Library.Numerics.Arithmetic.Gcd.compiled.module build/mem-closed/gcd-source.wasm

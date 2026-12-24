@@ -80,6 +80,12 @@ theorem branch {yes no : Program} (a : Code i yes) (b : Code i no)
       case Break k _ _ => cases k <;> exact h
     next => trivial
 
+theorem block {body : Program} (a : Code i body) (p r : Nat) (pt rt : List ValueType) :
+    Op i (.block p r body pt rt) := by
+  intro f m σ st s env
+  have h := branch a a p r pt rt f m st { s with values := .i32 0 :: s.values } env
+  cases f <;> simp only [execOne.eq_def, ite_self] at h ⊢ <;> exact h
+
 macro "stable_plain" : tactic => `(tactic|
   (intro f m σ st s env
    cases f <;> simp only [execOne.eq_def] <;> (repeat' split) <;> first | rfl | trivial))
@@ -99,6 +105,9 @@ def scan (i : Nat) (one : (op : Instruction) → Option (PLift (Op i op))) :
 
 def checkOp (i : Nat) : Nat → (op : Instruction) → Option (PLift (Op i op))
   | 0, _ => none
+  | n+1, .block p r body pt rt => do
+    let a ← scan i (checkOp i n) body
+    return ⟨block a.down p r pt rt⟩
   | n+1, .iff p r yes no pt rt => do
     let a ← scan i (checkOp i n) yes
     let b ← scan i (checkOp i n) no

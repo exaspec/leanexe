@@ -1052,6 +1052,7 @@ mem-literals:
 .PHONY: mem-standalone mem-closed
 mem-standalone:
 	node tests/memory/fixtures.mjs
+	node tests/memory/packed.mjs
 
 mem-closed: mem-standalone
 	mkdir -p build/mem-closed

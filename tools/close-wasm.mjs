@@ -85,7 +85,7 @@ function checkBody(body) {
   }
 }
 
-export function closeWasm(input, name) {
+export function readExport(input, name) {
   check(WebAssembly.validate(input), 'invalid Wasm');
   const r = new Reader(input);
   check(r.take(8).equals(header), 'expected Wasm v1');
@@ -126,6 +126,11 @@ export function closeWasm(input, name) {
     if (i === entry) body = b;
   });
   check(type && body, 'missing function declaration');
+  return { type, body, label };
+}
+
+export function closeWasm(input, name) {
+  const { type, body, label } = readExport(input, name);
   checkBody(body);
   // Exactly the empty sections and ordering used by Wasm.Encoding.encode.
   const output = cat(header, section(1, cat([1], type)), section(2, [0]),

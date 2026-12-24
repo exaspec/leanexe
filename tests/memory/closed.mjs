@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { closeWasm } from '../../tools/close-wasm.mjs';
+import { packedOracle } from './packed.mjs';
 
 const u64 = n => BigInt.asUintN(64, n);
 const instantiate = bytes => new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
@@ -74,6 +75,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // against the original, allocating program and count actual allocator calls.
   const original = file('literals');
   assert.throws(() => closeWasm(original, 'loop'), /unsupported opcode/);
+  assert.deepEqual(file('loop'), packedOracle(original, 3), 'unexpected packed output');
   const old = instantiate(original), now = instantiate(file('loop'));
   let total = 0n;
   for (const n of [0n, 1n, 2n, 3n, 4n, 5n, 17n, 128n, 4096n, 65536n]) {

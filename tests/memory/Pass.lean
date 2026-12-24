@@ -1,4 +1,4 @@
-import LeanExe.Optimization.Pass
+import LeanExe.Optimization.Validate
 
 open LeanExe.Optimization Wasm
 
@@ -27,5 +27,21 @@ theorem same {a b : Module}
 
 #print axioms same
 #print axioms LeanExe.Optimization.Pass.sound
+
+-- Even a rewrite that returns the right function bodies must respect the
+-- entire contract. Changing the memory declaration suffices for rejection.
+def altered : Module := { start with memory := some { pagesMin := 1 } }
+
+def validated (edit : Module → Except String Module) : Pass Eq :=
+  validate start start (R := Eq) rfl edit
+
+#guard ((validated pure).run start).isOk
+#guard !((validated pure).run altered).isOk
+#guard !((validated (fun _ => .ok altered)).run start).isOk
+#guard failure (validated (fun _ => .error "no rule")) == some "no rule"
+#guard !(sameModule { start with startFunc := some 10 } { start with startFunc := some 10 }).isOk
+
+#print axioms LeanExe.Optimization.sameModule
+#print axioms LeanExe.Optimization.validate
 
 end PassTests

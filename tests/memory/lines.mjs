@@ -63,7 +63,7 @@ function pipeline(x, histogram, direct) {
 }
 
 // The old exported word helper must still accept an array, even though
-// the private specialization at its previous index takes a byte buffer.
+// the writer at its previous index now takes a byte buffer.
 function checkWriter(x, histogram) {
   const digits = [...String(max), '\n'].map(c => BigInt(c.charCodeAt(0)));
   const prefix = [17n, 99n];
@@ -71,6 +71,30 @@ function checkWriter(x, histogram) {
   const result = histogram ? x.appendLine(ptr, max) : x.putLine(ptr, 2n, max);
   checkArray(x, result, [...prefix, ...digits]);
   x.release(result);
+  assert.equal(x.allocCount.value, x.freeCount.value);
+}
+
+// The other caller of Choice's shared writer takes a moved output,
+// borrowed little-endian draws and a limit on the number of accepted words.
+function checkPicks(x) {
+  const draws = [0n, 6n, 9n, max, 10n];
+  const input = x.alloc(40n);
+  for (const size of [4n, 24n]) {
+    const out = x.alloc(size);
+    const view = new DataView(x.memory.buffer);
+    draws.forEach((v, i) => view.setBigUint64(Number(input) + 8 * i, v, true));
+    const bytes = Buffer.from(x.memory.buffer, Number(out), Number(size));
+    bytes.fill(46);
+    const a = x.allocCount.value, f = x.freeCount.value;
+    const result = x.putPicks(out, size, 10n, input, 40n, 3n);
+    assert.deepEqual(result, [out, size, 7n, 3n]);
+    assert.equal(bytes.toString('latin1'), '7\n10\n6\n'.padEnd(Number(size), '.').slice(0, Number(size)));
+    draws.forEach((v, i) => assert.equal(word(x, input, i), v));
+    assert.equal(x.allocCount.value, a);
+    assert.equal(x.freeCount.value, f);
+    x.release(out);
+  }
+  x.release(input);
   assert.equal(x.allocCount.value, x.freeCount.value);
 }
 
@@ -82,6 +106,10 @@ for (const profile of ['histogram', 'choice']) {
     if (typeof old.x[name] === 'function') assert.equal(old.x[name].length, fast.x[name].length);
   checkWriter(old.x, histogram);
   checkWriter(fast.x, histogram);
+  if (!histogram) {
+    checkPicks(old.x);
+    checkPicks(fast.x);
+  }
   pipeline(old.x, histogram, false);
   pipeline(fast.x, histogram, true);
   const cases = [[], [0n], [max], [0n, 9n, 10n, 99n, 100n, 1n << 32n, 1n << 63n, max],

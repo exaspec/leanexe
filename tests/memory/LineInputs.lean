@@ -10,7 +10,8 @@ private def exercise {R : Contract} (name : String) (p : Pass R) (m : Module) : 
   IO.FS.writeBinFile (stem ++ "-memory.wasm") (← IO.ofExcept (Encoding.encode out))
   -- Mutate the helper, caller, allocator and a transitive callee separately.
   -- Each variant still validates as Wasm. No one of them is the proved input.
-  for index in [0, 6, 8, 9] do
+  let indices := if name == "choice" then [0, 6, 8, 9, 11, 12] else [0, 6, 8, 9]
+  for index in indices do
     let some f := m.funcs[index]? | throw <| IO.userError "test index missing"
     let other := { m with funcs := m.funcs.set index { f with body := .nop :: f.body } }
     if (p.run other).isOk then throw <| IO.userError s!"accepted changed function {index}"

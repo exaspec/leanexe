@@ -1,6 +1,7 @@
 module
 
 public import Verified.Bytes.BuildCode
+public import LeanExe.Optimization.DirectCalls
 
 @[expose] public section
 
@@ -99,22 +100,48 @@ def find (m : Module) (name : String) : Except String Nat :=
   | [e] => .ok e.funcIdx
   | _ => .error s!"expected one export named {name}"
 
-/-- Keep the original public helper with its original ABI at the end.
-Only the renderer calls the private specialization in the old slot.
-The validator checks the whole module, including this call-graph premise. -/
+/-- Choice already has a byte writer for putPicks. Exchange the two
+writer slots, preserving both public signatures. Retarget the old user
+of the byte writer as well as installing the new one. -/
+def share (m : Module) (helper entry : Nat) (caller : Wasm.Function) : Except String Module := do
+  let bytes ← find m "putLineBytes"
+  let picks ← find m "putPicks"
+  let some old := m.funcs[helper]? | throw "missing word writer"
+  let some byteWriter := m.funcs[bytes]? | throw "missing byte writer"
+  let some user := m.funcs[picks]? | throw "missing putPicks"
+  let some wordsTy := m.types[helper]? | throw "missing word writer type"
+  let some bytesTy := m.types[bytes]? | throw "missing byte writer type"
+  let body := LeanExe.Optimization.mapDirectCalls (fun k => if k == bytes then helper else k) user.body
+  let funcs := (m.funcs.set bytes { old with typeIdx := some bytes }).set helper
+    { byteWriter with typeIdx := some helper }
+  let types := (m.types.set helper bytesTy).set bytes wordsTy
+  let exports := m.exports.map fun e =>
+    if e.funcIdx == helper then { e with name := "putLineBytes" }
+    else if e.funcIdx == bytes then { e with name := "putLine" }
+    else e
+  return { m with
+    funcs := (funcs.set entry caller).set picks { user with body }
+    types
+    gcTypes := types.map fun t => { comp := .func t }
+    exports }
+
+/-- Reuse the byte writer if present. In Histogram the new writer
+is private and the original public helper moves to the end. -/
 def candidate (kind : Kind) (m : Module) : Except String Module := do
   let name := match kind with | .choice => "putLine" | .histogram => "appendLine"
   let helper ← find m name
   let entry ← find m "render"
   let count ← find m "digitCount"
   let digit ← find m "digitByte"
-  let size ← match kind with | .choice => find m "textSize" | .histogram => pure 0
+  if let .choice := kind then
+    let size ← find m "textSize"
+    return ← share m helper entry (renderer kind entry helper count size)
   let some old := m.funcs[helper]? | throw "missing public writer"
   let some oldType := m.types[helper]? | throw "missing writer type"
   let next := m.funcs.length
   let callee := writer helper count digit
   let ty : FuncType := { params := callee.params, results := callee.results }
-  let caller := renderer kind entry helper count size
+  let caller := renderer kind entry helper count 0
   let funcs := (m.funcs.set helper callee).set entry caller
   let types := m.types.set helper ty ++ [oldType]
   return { m with

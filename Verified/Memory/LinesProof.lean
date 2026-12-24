@@ -12,8 +12,8 @@ namespace Verified.Memory.Lines
 open LeanExe Library.Numerics.Decimal.Int64Text Demos.RandomChoice
 
 theorem writeLine_eq (a : Array UInt64) (pos v : UInt64) :
-    writeLine (lowBytes a) pos v = lowBytes (putLine a pos v) := by
-  simp only [writeLine, putLine]
+    putLineBytes (lowBytes a) pos v = lowBytes (putLine a pos v) := by
+  simp only [putLineBytes, putLine]
   rw [Verified.Reflect.loop_map lowBytes _ a
     (fun k t => t.set! (pos + k).toNat (digitByte v (digitCount v - 1 - k)))
     _ (fun _ _ => lowBytes_set _ _ _), lowBytes_set]
@@ -24,7 +24,7 @@ private def fill (s : Array UInt64 × UInt64) (v : UInt64) :=
   (putLine s.1 s.2 v, s.2 + digitCount v + 1)
 
 private def direct (s : LeanExe.Bytes × UInt64) (v : UInt64) :=
-  (writeLine s.1 s.2 v, s.2 + digitCount v + 1)
+  (putLineBytes s.1 s.2 v, s.2 + digitCount v + 1)
 
 private theorem fill_size (xs : Array UInt64) (s : Array UInt64 × UInt64) :
     (xs.foldl fill s).1.size = s.1.size := by

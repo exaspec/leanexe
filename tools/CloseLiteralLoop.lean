@@ -1,18 +1,16 @@
-import Verified.Examples.MemoryLoop
+import Verified.Examples.Literals
+import Verified.Memory.Pack
 
-/-! An example of a specialization selected by exact file identity. This
-driver selects the scalar implementation only for the module it refines.
-Keep this application-specific dependency out of the general extractor. -/
-
-open Verified.Examples
+/-! In-memory regression driver. Compare the result before serialization
+with the standalone tool's transformation of the serialized input. -/
 
 def main : List String → IO Unit
-  | [input, output] => do
-    let supplied ← IO.FS.readBinFile input
-    let expected ← IO.ofExcept (Wasm.Encoding.encode Literals.compiled.module)
-    unless supplied == expected do
-      throw (IO.userError "expected the unchanged Literals example")
-    let p ← IO.ofExcept (Verified.Memory.leaf MemoryLoop.compiled.module 2)
-    let bytes ← IO.ofExcept (Wasm.Encoding.encode (p.output "loop"))
-    IO.FS.withFile output .writeNew fun h => h.write bytes
-  | _ => throw (IO.userError "usage: CloseLiteralLoop.lean INPUT.wasm NEW-OUTPUT.wasm")
+  | [output] => do
+    let m := Verified.Examples.Literals.compiled.module
+    let target ← IO.ofExcept (Verified.Memory.packLoop m "loop")
+    let bytes ← IO.ofExcept (Wasm.Encoding.encode target)
+    let disk ← IO.FS.readBinFile output
+    unless disk == bytes do
+      throw (IO.userError "in-memory and file transformations differ")
+    IO.println "In-memory and file transformations agree."
+  | _ => throw (IO.userError "usage: CloseLiteralLoop.lean PACKED-OUTPUT.wasm")

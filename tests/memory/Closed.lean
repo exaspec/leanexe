@@ -29,6 +29,17 @@ private def exampleModule := Verified.Examples.Loops.compiled.module
   "fib").isOk
 #guard !(closeExport Verified.Examples.Literals.compiled.module "loop").isOk
 
+private def literalSource := Verified.Examples.Literals.compiled.module
+
+#guard (packLoop literalSource "loop").isOk
+#guard !(packLoop literalSource "lookup").isOk
+#guard !(packLoop { literalSource with memory := none } "loop").isOk
+#guard !(packLoop { literalSource with globals := [] } "loop").isOk
+#guard !(packLoop { literalSource with funcs := literalSource.funcs.set 1 (LeanExe.Runtime.allocFunction 0) }
+  "loop").isOk
+#guard Pack.word [65, 0, 255] == 0xff0041
+#guard Pack.word [1, 2, 3, 4, 5, 6, 7, 255] == 0xff07060504030201
+
 namespace Drone
 
 open Demos.Drone.Verified

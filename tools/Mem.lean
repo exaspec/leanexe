@@ -1,5 +1,4 @@
-import Verified.Memory.Optimize
-import Verified.Memory.Close
+import Verified.Memory.Pack
 import LeanExe.Encoding.Modules
 import LeanExe.Encoding.Decode
 
@@ -15,28 +14,32 @@ private def canonical (bytes : ByteArray) : Except String Wasm.Module := do
     throw "expected the original LeanExe encoding without extra sections"
   return m
 
-private def rewrite (closed : Bool) (name : String) (bytes : ByteArray) :
-    Except String (ByteArray × String) := do
-  let m ← canonical bytes
-  let (target, message) ← if closed then do
-      let out ← Verified.Memory.closeExport m name
-      pure (out, s!"Extracted {name} as the only export, without runtime or memory.")
-    else do
-      let index ← Verified.Memory.exportIndex m name
-      let p ← Verified.Memory.plan m index
-      pure (p.output, s!"{name} now indexes a {p.bytes.length}-byte literal directly. Allocator effects change.")
-  let result ← Wasm.Encoding.encode target
-  let _ ← canonical result
-  return (result, message)
+private inductive Mode where
+  | lookup | close | pack
 
-private def process (closed : Bool) (name input output : String) : IO Unit := do
-  let bytes ← IO.FS.readBinFile input
-  let (result, message) ← IO.ofExcept (rewrite closed name bytes)
-  IO.FS.withFile output .writeNew fun handle => handle.write result
-  IO.println message
+private def rewrite (mode : Mode) (name : String) (m : Wasm.Module) :
+    Except String Wasm.Module := do
+  match mode with
+  | .lookup =>
+    let index ← Verified.Memory.exportIndex m name
+    Verified.Memory.optimize m index
+  | .close => Verified.Memory.closeExport m name
+  | .pack => Verified.Memory.packLoop m name
+
+private def process (mode : Mode) (name input output : String) : IO Unit := do
+  let m ← IO.ofExcept (canonical (← IO.FS.readBinFile input))
+  let target ← IO.ofExcept (rewrite mode name m)
+  let bytes ← IO.ofExcept (Wasm.Encoding.encode target)
+  let _ ← IO.ofExcept (canonical bytes)
+  IO.FS.withFile output .writeNew fun handle => handle.write bytes
+  match mode with
+  | .lookup => IO.println s!"{name} indexes static bytes directly. Allocator effects change."
+  | .close => IO.println s!"Extracted {name} without runtime or memory."
+  | .pack => IO.println s!"Packed the literal in {name} and removed the runtime and memory."
 
 def main : List String → IO Unit
-  | ["--leanexe-values", name, input, output] => process false name input output
-  | ["--close", name, input, output] => process true name input output
+  | ["--leanexe-values", name, input, output] => process .lookup name input output
+  | ["--close", name, input, output] => process .close name input output
+  | ["--pack-loop", name, input, output] => process .pack name input output
   | _ => throw (IO.userError
-      "usage: Mem.lean (--leanexe-values | --close) EXPORT INPUT.wasm NEW-OUTPUT.wasm")
+      "usage: Mem.lean (--leanexe-values | --close | --pack-loop) EXPORT INPUT.wasm NEW-OUTPUT.wasm")

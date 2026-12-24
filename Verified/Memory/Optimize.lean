@@ -57,7 +57,7 @@ theorem Plan.wp_body {m : Module} {entry : Nat} (p : Plan m entry)
     rw [hSize, UInt64.toNat_ofNat_of_lt' (by change p.bytes.length < 2 ^ 64; omega)]
   exact wp_directGet hAt hLength hIndex hNext
 
-private def requireFunction (m : Module) (i : Nat) (expected : Wasm.Function) :
+def requireFunction (m : Module) (i : Nat) (expected : Wasm.Function) :
     Except String (PLift (m.funcs[i]? = some expected)) :=
   match h : m.funcs[i]? with
   | none => .error s!"missing function {i}"
@@ -69,7 +69,7 @@ private def requireFunction (m : Module) (i : Nat) (expected : Wasm.Function) :
     | none => .error s!"function {i} does not match the expected compiler output"
     | some same => .ok ⟨h.trans (congrArg some same.down)⟩
 
-private def checkRuntime (m : Module) : Except String (PLift (Runtime m)) := do
+def checkRuntime (m : Module) : Except String (PLift (Runtime m)) := do
   unless m.importedGlobals.isEmpty && m.importedTables.isEmpty && m.importedMemories.isEmpty &&
       m.importedTags.isEmpty && m.extraMemories.isEmpty && m.startFunc.isNone do
     throw "expected the pure compiler profile"
@@ -82,7 +82,7 @@ private def checkRuntime (m : Module) : Except String (PLift (Runtime m)) := do
 /-- Check the contiguous active segments emitted by compileWith. The final
 segment must contain the complete read range. Do all interval arithmetic in Nat
 and check the length before constructing a slice. -/
-private def staticBytes (m : Module) (base count : Nat) : Except String Bytes.Literal := do
+def staticBytes (m : Module) (base count : Nat) : Except String Bytes.Literal := do
   let some mem := m.memory | throw "missing memory"
   let some pool := mem.data.getLast? | throw "missing static segment"
   let mut next := 4096

@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { array, checkArray } from './array.mjs';
 import { checkLayout, checkValues } from './closed.mjs';
 
-const [closed, lines, optimized] = process.argv.slice(2);
-function pair(name, dir, input = name) {
-  const paths = [join(dir, input + '.wasm'), join(optimized, name + '.wasm')];
+const [closed, lines, optimized, demos = optimized] = process.argv.slice(2);
+function pair(name, dir, input = name, output = optimized) {
+  const paths = [join(dir, input + '.wasm'), join(output, name + '.wasm')];
   const bytes = paths.map(path => readFileSync(path));
   const [a, b] = bytes.map(x => new WebAssembly.Module(x));
   assert.deepEqual(WebAssembly.Module.imports(b), WebAssembly.Module.imports(a));
@@ -40,8 +40,8 @@ function inspect(name, pair) {
   assert.deepEqual(after, [0, 0, 0, 0]);
   console.log(name, 'removed guards, reloads, wide tests, multiplies by 8:', before);
 }
-for (const name of ['histogram', 'choice']) inspect(name, pair(name, lines));
-const drone = pair('drone', closed, 'ceilSqrt-source');
+for (const name of ['histogram', 'choice']) inspect(name, pair(name, lines, name, demos));
+const drone = pair('drone', closed, 'ceilSqrt-source', demos);
 inspect('drone', drone);
 checkValues('ceilSqrt', ...drone.bytes);
 

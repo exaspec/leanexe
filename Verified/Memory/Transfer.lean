@@ -1,6 +1,6 @@
 module
 
-public import LeanExe.Optimization.Peephole
+public import LeanExe.Optimization.Advanced
 public import Verified.Call
 
 @[expose] public section
@@ -74,15 +74,70 @@ of the optimized bodies. The decoder is handled by the round trip. -/
 def OptimizedFile (source : Module) (output : ByteArray) : Prop :=
   ∃ target, Encoding.decode output = .ok target ∧ Equivalent source target
 
+theorem fileOfEquivalent {source target : Module} {output : ByteArray}
+    (eq : Equivalent source target)
+    (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
+    (bytes : Encoding.encode target = .ok output) : OptimizedFile source output := by
+  refine ⟨target, Encoding.decode_encode _ _ ?_ bytes, eq⟩
+  intro f hf
+  have mem := List.mem_map_of_mem (f := fun g : Wasm.Function => { g with body := [] }) hf
+  rw [eq.frames] at mem
+  obtain ⟨old, ho, same⟩ := List.mem_map.mp mem
+  have layout := congrArg Wasm.Function.locals same
+  change old.locals = f.locals at layout
+  rw [← layout]
+  exact limit old ho
+
+theorem rewrittenFile (edit : Rewrite) {source : Module} {output : ByteArray}
+    (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)
+    (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
+    (bytes : Encoding.encode (rewriteBodies edit source) = .ok output) :
+    OptimizedFile source output :=
+  fileOfEquivalent (Rewrite.correct edit source
+    (fun f hf => Encoding.checkProgramForm_sound (forms f hf))) limit bytes
+
 theorem optimizedFile {source : Module} {output : ByteArray}
     (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)
     (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
     (bytes : Encoding.encode (rewriteBodies simplify source) = .ok output) :
-    OptimizedFile source output := by
-  refine ⟨_, Encoding.decode_encode _ _ ?_ bytes, Rewrite.correct simplify source
-    (fun f hf => Encoding.checkProgramForm_sound (forms f hf))⟩
-  intro f hf
-  obtain ⟨old, ho, rfl⟩ := List.mem_map.mp hf
-  exact limit old ho
+    OptimizedFile source output := rewrittenFile simplify forms limit bytes
+
+open Wasm.Encoding in
+private theorem codeForms {data : Spec.Bytes} {fs : List Wasm.Function}
+    (items : Spec.Items (Spec.Sized Spec.CodeBody) data fs) :
+    ∀ f ∈ fs, checkProgramForm f.body = true := by
+  induction items with
+  | nil => simp
+  | cons _ _ f fs sized _ ih =>
+    intro g hg
+    rcases List.mem_cons.mp hg with rfl | member
+    · cases sized with
+      | intro _ _ _ _ payload =>
+        cases payload with
+        | intro _ _ _ _ instructions =>
+          exact checkProgramForm_complete (ProgramForm.of_spec instructions)
+    · exact ih g member
+
+/-- A successful encoding already certifies the form of every output
+body. Recover that evidence instead of computing the rewrite a second time. -/
+theorem formsOfEncoding {m : Module} {bytes : ByteArray}
+    (ok : Encoding.encode m = .ok bytes) :
+    ∀ f ∈ m.funcs, Encoding.checkProgramForm f.body = true := by
+  have h := Encoding.encode_correct m bytes ok
+  unfold Encoding.Encodes at h
+  generalize bytes.data.toList = bs at h
+  cases h with
+  | intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ codes _ =>
+    cases codes with
+    | intro _ _ _ _ vec =>
+      cases vec with
+      | intro _ _ _ _ items => exact codeForms items
+
+theorem advancedFile {source : Module} {output : ByteArray}
+    (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)
+    (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
+    (bytes : Encoding.encode (optimized source) = .ok output) :
+    OptimizedFile source output :=
+  fileOfEquivalent (optimized_correct source forms (formsOfEncoding bytes)) limit bytes
 
 end Verified.Memory

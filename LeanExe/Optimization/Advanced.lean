@@ -23,7 +23,8 @@ theorem Equivalent.trans {a b c : Module} (ab : Equivalent a b) (bc : Equivalent
 
 /-- Start with the normal local rules. Range proofs use their normalized
 guards. Direct calls specialize against the resulting arithmetic helpers. -/
-def checkedBounds := Rewrite.thenDo simplify Bounds.eliminate
+def checkedBounds :=
+  Rewrite.thenDo simplify (Rewrite.thenDo Bounds.eliminate (walk Shorten.locals))
 
 def prepare := Rewrite.thenDo checkedBounds Motion.liftInvariants
 

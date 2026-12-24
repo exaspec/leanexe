@@ -42,6 +42,22 @@ The file statements require the exact emitted bytes. A passing execution test al
 
 ## In-memory and native consumers
 
+The [Wasm pass interface](../../LeanExe/Optimization/Pass.lean) takes a contract, a proposition relating two Wasm modules. A successful `Pass.apply` returns the output together with evidence for that contract. `Pass.run` exposes the module alone, and `Pass.sound` recovers the contract from the success equation. The runtime does not carry the proof.
+
+```lean
+open Verified.Memory
+
+def pipeline (name : String) := (packBody name).followedBy (closePass name)
+
+example {m out : Wasm.Module} (h : (pipeline "loop").run m = .ok out) :
+    ∃ mid, PackedEntry "loop" m mid ∧ ClosedEntry "loop" mid out :=
+  (pipeline "loop").sound h
+```
+
+`PackedEntry` records the exact instruction pattern and static slice that were replaced. It leaves the entry indices, memory, and other functions in place. `ClosedEntry` compares the intermediate module's named function with the final module's entry zero on the same store at every fuel. The return-value argument for the original allocating program still needs the proof witness above. A pipeline that wants a single end-to-end relation can use `Pass.compose` with a proof that the two contracts imply that relation. This prevents silently extending equal-fuel or unchanged-store claims across an allocation rewrite.
+
+The file test saves the intermediate module as `packed.wasm`. It checks that calls leave its whole memory and allocation counters unchanged and that the untouched `helper` still uses the allocator. The runtime disappears only after extraction.
+
 Import `Verified.Memory.Pack` and call `Verified.Memory.packLoop m "loop"` or `Verified.Memory.closeExport m "fib"`. Both return `Except String Wasm.Module`. For an existing scalar function, `selectExport` also retains the old index and a `Leaf` witness. Use `entry.run_eq` for execution at equal fuel or `entry.implements` to transfer a scalar contract. The new index is always zero.
 
 - `make mem-arm` passes the packed in-memory module to [two code generators](../../tests/memory/Backends.lean). The [M7 generator](../../LeanExe/M7/Gen.lean) can omit its area when the reachable functions use no globals or memory. A unary word function fits the step interface with an empty state.

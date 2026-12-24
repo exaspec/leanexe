@@ -38,7 +38,7 @@ CHECK = kalman runner-check float-bits burgers-benchmark clightn references bign
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
-  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed mem-arm $(LINUX:%=linux-%) linux-a64-wasi-clocks \
+  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed mem-arm mem-lines mem-lengths $(LINUX:%=linux-%) linux-a64-wasi-clocks \
   $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
   gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
@@ -1038,14 +1038,32 @@ wasi-checks:
 
 # Focused checked build for the memory pass and the examples used below.
 # Like make build, reset any previous fast configuration before importing proofs.
-MEM_MODULES := LeanExe.Optimization.Pass Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
+MEM_MODULES := LeanExe.Optimization.Validate Verified.Memory.Choice Verified.Memory.Histogram \
+  Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
   Demos.Drone.Verified Library.Numerics.Arithmetic.Gcd.Compiled LeanExe.Pipeline.FileBytes \
   LeanExe.M7.Gen LeanExe.M7.Div LeanExe.A64.Gen LeanExe.Encoding
 .PHONY: mem-verify
 mem-verify:
 	lake -R -K leanThreads=1 build $(MEM_MODULES)
 	$(MAKE) axioms-modules AUDIT_MODULES="$(MEM_MODULES)"
-	$(MAKE) mem-lengths mem-literals mem-closed mem-arm
+	$(MAKE) mem-lines mem-lengths mem-literals mem-closed mem-arm
+
+# A caller and its writer change together. Run the pass on the pure core
+# in memory, then on a file, and verify both calls against the existing specs.
+.PHONY: mem-lines
+mem-lines:
+	mkdir -p build/mem-lines
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/LineInputs.lean
+	for name in histogram choice; do \
+	  stem=build/mem-lines/$$name; \
+	  wasm-tools validate $$stem-source.wasm; \
+	  rm -f $$stem.wasm; \
+	  lake env tests/verified/checked-env.sh lean -j1 --run tools/MemLines.lean $$name $$stem-source.wasm $$stem.wasm; \
+	  wasm-tools validate $$stem.wasm; \
+	  cmp $$stem-memory.wasm $$stem.wasm; \
+	done
+	node tests/memory/lines.mjs build/mem-lines
+	tests/axioms.sh tests/memory/Lines.lean
 
 # Compile all supported lengths through the Wasm generator and check the resulting bytes.
 .PHONY: mem-lengths

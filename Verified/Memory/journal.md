@@ -47,3 +47,11 @@ The focused axiom walk for LeanExe.Optimization.Pass, Verified.Memory.Pack and V
 ## Checking every supported length
 
 I used the typed expression constructors to send all eight lengths through the Wasm generator while the source reflection proofs were still building. The first run produced all the files but expanded a shell variable in make before running wasm-tools. Naming the eight inputs in the recipe fixed the check. The rerun of mem-lengths and mem-standalone passed. The sixteen compiler-generated files validated and the eight transformed files agreed byte for byte with the independent oracle. Each source and output ran at 257 counts, including the case of a set high bit in the last byte. The three-byte test dropped from 1,604 bytes to 160 and removed 32,896 allocation and release pairs across those counts. These are tests of actual Wasm generation and rewriting. The source reflection and file theorems are separate checks.
+
+## Checking the compiler examples
+
+The focused checked Lake build completed for the memory modules, the compiler examples and the backend dependencies. The build checked the proof witness against both instruction shapes. The transitive audit of this target started at 37,496 repository declarations and reached 72,705 constants, finding only the three permitted axioms. The focused check of the three new verification knowledge base entries, make runner-check, layout and doc-links passed.
+
+The lookup test exercised both the selected function and its existing caller in the emitted Literals module. The 530 calls used 530 allocation and release pairs in the original and zero in the rewritten module. Its memory buffer and contents stayed unchanged. The file size changed from 5,615 to 5,489 bytes. This path retains all the exports and the runtime.
+
+I sent the packed result from the original Literals module directly to the Arm generators. The M7 path generated 315 instructions with no memory area. AArch64 generated 155 with the private area at handoff. These are smoke tests of generation. I also compiled the three-byte output from the typed test, linked it on x86-64 Linux and ran it at count 4096. It returned 436865.

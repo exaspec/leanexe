@@ -1,10 +1,60 @@
-# Removing the allocation for a literal lookup
+# Removing allocation after Wasm generation
 
-This experimental pass rewrites one pure LeanExe function at a time, before WASI relocation. The source language and default compiler output stay unchanged. The accepted function takes a word index and returns the byte at that index in a nonempty literal, or zero outside the literal. Its entire body must match the compiler's lowering of that expression.
+These experimental passes take a pure LeanExe `Wasm.Module` before relocation. They leave the source language, compiler and default output unchanged. The runtime in [the input](../../LeanExe/Runtime/Defs.lean) counts references, traverses children on release and reuses free blocks. The optimizations here remove specific temporary objects and discard unreachable runtime code. General heap programs still need the runtime.
+
+| Operation | Accepted export | Result |
+| --- | --- | --- |
+| `--close` | A scalar function with only the supported integer and control operations | One function at index zero, with no imports, globals, table, linear memory, data or allocator |
+| `--pack-loop` | A counted sum of a nonempty cyclic literal of up to eight bytes | The same single-export interface after replacing allocation, copying, load and release with arithmetic |
+| `--leanexe-values` | A single literal lookup | All original exports and indices, with the selected body reading static memory |
+
+The first two operations change the module interface. Use them when the selected export is the entire public computation. The last two change allocator observations. Use them only with the LeanExe value contract, which protects static data and permits the elimination of private temporaries. Outputs use fresh paths.
+
+## Running the passes
+
+`make mem-standalone` needs only Node. It uses [hand-assembled scalar fixtures](../../tests/memory/fixtures.mjs) and [allocating loops](../../tests/memory/packed.mjs) with a test allocator. It checks the independent byte-level implementations. This test cannot certify the Lean pass or any compiler-produced artifact.
+
+From a checked `make build`, use `make mem-closed` with Node and wasm-tools. It emits the sources, rewrites them, compares the packed result with the in-memory transformation, validates the outputs, runs [the binary and arithmetic tests](../../tests/memory/closed.mjs) and audits [the file theorems](../../tests/memory/Closed.lean). The files are under `build/mem-closed/`. For example, with new destinations one can run the transformations separately.
+
+```sh
+lake env lean -j1 --run tools/Mem.lean --close ceilSqrt build/mem-closed/ceilSqrt-source.wasm sqrt-only.wasm
+lake env lean -j1 --run tools/Mem.lean --pack-loop loop build/mem-closed/literals.wasm sum-only.wasm
+```
+
+The [Node extractor](../../tools/close-wasm.mjs) also works on its own for the scalar case. For example, run `node tools/close-wasm.mjs gcd input.wasm gcd-only.wasm`. It validates the input without instantiating it. Its restricted binary profile requires a module with no imports, start, tables or custom sections. It preserves the exact selected body and checks the resulting module. It does not pack loops.
+
+## Verification scope
+
+| Source | Output | What the checks cover |
+| --- | --- | --- |
+| [Drone planner](../../Demos/Drone/Verified.lean), `ceilSqrt` | `ceilSqrt.wasm` | Only the integer square-root entry. The arithmetic oracle tests the boundaries of every step through 2^32. |
+| [Euclid](../../Library/Numerics/Arithmetic/Gcd/Compiled.lean), `gcd` | `gcd.wasm` | Tail recursion compiled to a loop, including unsigned high-bit inputs. |
+| [Loops](../Examples/Loops.lean), `fib` | `fib.wasm` | Pair state and word overflow. |
+| [Literals](../Examples/Literals.lean), `loop` | `loop.wasm` | One temporary per iteration disappears. Check the original counters and compare the results with the sum of repeating 65, 0, 255. |
+
+The first three entries already perform scalar computation. [Inspection](Inspect.lean) walks the whole function, including cold branches and nested loops. It rejects ordinary and tail calls, global accesses and memory operations. [Portability](Portable.lean) compares executions across modules with the same fuel, store and locals. [Extraction](Close.lean) lifts that result to the entry and the encoded file. An entry theorem that varies the store in a single module could still depend on functions removed during extraction.
+
+For the fourth entry, [the rewrite](Pack.lean) matches the complete function, both runtime declarations, the static byte range and the initial allocator globals. It reads the bytes from the module and packs them little-endian into a word. The original residue bounds the shift. The outer loop still performs one 64-bit addition per iteration. [The proof witness](../Examples/MemoryLoop.lean) is separate from the transformation. It relates the packed calculation to the original Lean definition for all inputs and checks the concrete input and output patterns against the compiler. The file checks compare the decoded result with that witness. The artifact-specific argument covers the three-byte example. Correctness for every accepted literal length remains a separate proof obligation.
+
+The file statements require the exact emitted bytes. A passing execution test alone does not check them. The unchanged source result, including word overflow, is the observation for the packed loop. The transformation may avoid an out-of-memory trap and changes allocation counters, contents of scratch memory and future allocation addresses.
+
+## In-memory and native consumers
+
+Import `Verified.Memory.Pack` and call `Verified.Memory.packLoop m "loop"` or `Verified.Memory.closeExport m "fib"`. Both return `Except String Wasm.Module`. For an existing scalar function, `selectExport` also retains the old index and a `Leaf` witness. Use `entry.run_eq` for execution at equal fuel or `entry.implements` to transfer a scalar contract. The new index is always zero.
+
+- `make mem-arm` passes the packed in-memory module to [two code generators](../../tests/memory/Backends.lean). The [M7 generator](../../LeanExe/M7/Gen.lean) can omit its area when the reachable functions use no globals or memory. A unary word function fits the step interface with an empty state.
+- [AArch64](../../LeanExe/A64/Gen.lean) checks [areaOk](../../LeanExe/Area.lean) even for a scalar entry. `Leaf.areaOutput` supplies a single fixed, unexported page at that handoff. The file remains memory-free. Both Arm generators already follow calls from the entry, so dropping unreachable allocator functions alone may save no native instructions.
+- `make mem-x86` is an optional Linux compile, link and execution check using the separate x86 workspace. The [object writer](../../x86/DirectX86/Object.lean) accepts zero memory pages. Existing proofs for the old entry indices and image layout still need retargeting.
+
+These native checks exercise integration. They supply no native image theorem. For mixed modules with live calls, the next step is to retain the reachable functions, remap call indices and carry the callee contracts through the remapping.
+
+## Removing the allocation for a literal lookup
+
+The accepted function takes a word index and returns the byte at that index in a nonempty literal, or zero outside the literal. Its entire body must match the compiler's lowering of that expression.
 
 The new body compares the full unsigned index, reads the byte directly from static memory when in range, and returns a word. It has no calls, stores, scratch locals, growth or dynamic allocation. It keeps the original function index and signature. Callers such as `helper` still call that index. The module retains its allocator, destructor and public memory.
 
-## Run the regression
+### Run the regression
 
 From a checked build, run `make mem-literals`. The target uses Lean, Node and wasm-tools. It runs the [recognizer tests and axiom reports](../../tests/memory/Literals.lean), emits the [literal example](../Examples/Literals.lean), rewrites `lookup`, validates the result and [compares repeated calls](../../tests/memory/lookup.mjs) through both `lookup` and `helper`. The expected values are independent of the old implementation. Each original call allocates and releases once. The optimized calls must leave the counters and the entire memory unchanged.
 
@@ -17,7 +67,7 @@ wasm-tools validate output.wasm
 
 The [file command](../../tools/Mem.lean) requires a canonical encoding and a unique named function export. Re-encoding the input must reproduce the original bytes because the decoder skips custom sections. The command refuses to overwrite a file. Only use it on compiler-generated modules with a known client contract. It does not establish that an arbitrary input is valid Wasm or that every caller respects the contract.
 
-## Interface and limits
+### Interface and limits
 
 The [module pass](Optimize.lean) takes a `Wasm.Module` and a function index. Use `Verified.Memory.optimize` for the module alone or `Verified.Memory.plan` for a witness with an `output` field. The first two constants suggest an address and length. The pass checks the static range and initial globals, extracts the literal, and regenerates the function with `bodyFunction`. The [matcher](Match.lean) compares declarations and successful program encodings. The decoder supplies the equality argument. The plan records equality to the complete generated function and the runtime layout.
 

@@ -1,0 +1,17 @@
+# Memory pass journal
+
+## Moving a scalar entry
+
+The first lookup rule preserved the whole module and changed a caller-visible body. To remove the runtime entirely I tried a narrower interface, one exported scalar result. Searching for `EntryUniform` and `ImplementsPureA` found the transfer pattern in [ScalarTransport](../ScalarTransport.lean). The fixed-module assumption matters. Even an ordinary call can satisfy both store uniformity and the exclusion of tail calls. The portable instruction check therefore excludes every call, including ones in untaken branches. The loop proof follows [ScalarControl](../ScalarControl.lean) with induction on fuel.
+
+## Rewriting a live allocation
+
+The first experiment selected a separately compiled replacement by comparing the original file with the complete Literals example. That approach tied the tool to an example. The production path now reads Wasm instructions and literal data from its argument. The separately compiled calculation survives only as a proof witness for one output. The intended check compares both concrete function shapes and the actual output bytes, so changes to slot assignment or encoding can fail a regression even when both implementations still compute the same result.
+
+The hand-assembled test uses one checked scratch slot and a counter for each of allocation and release. The drop-in replacement for the read reduces to shifting and masking a word. The oracle tests cover the high bit of the eighth byte. The changed release, hidden memory, changed arithmetic, excluded branch bodies and truncated input serve as negative controls.
+
+## Build status
+
+`make mem-standalone` passed under Node 24. The first compiler step of `make mem-closed` failed with `lake: command not found`. The same missing executable blocked `make mem-arm`. The checked build, the file theorems, axiom audits, compiler-produced artifacts, native runs and VKB check remain outstanding. There is no accepted proof or target speed measurement from this environment. A checked build should first test the slot assumptions in `original_shape` and `packed_shape`, then run the file and native checks in [the pass notes](README.md).
+
+The backend review found different memory requirements. The Arm generators already follow the reachable call graph. For those generators the allocating loop is a better test of the rewrite than a pre-existing leaf. A useful next generalization would calculate and prove a renaming for an acyclic graph of scalar helpers before tackling edits inside ownership-bearing callers.

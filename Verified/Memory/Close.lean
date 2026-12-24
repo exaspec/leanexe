@@ -95,4 +95,43 @@ theorem encoded {α β : Type} [Scalar α] [Scalar β] {aborts : Bool} {f : α �
   simpa [output, singleton] using limit
 
 end Leaf
+
+/-- Resolve once against the input module. The output entry is always zero. -/
+def exportIndex (m : Module) (name : String) : Except String Nat :=
+  match m.exports.filter (fun e => e.name == name) with
+  | [e] => .ok e.funcIdx
+  | _ => .error s!"expected one function export named {name}"
+
+/-- Retain the old index and the evidence needed to transfer a backend's
+entry theorem. This interface never serializes the module. -/
+structure Selection (m : Module) (name : String) where
+  index : Nat
+  resolved : exportIndex m name = .ok index
+  entry : Leaf m index
+
+def selectExport (m : Module) (name : String) : Except String (Selection m name) :=
+  match h : exportIndex m name with
+  | .error msg => .error msg
+  | .ok index => do
+    let entry ← leaf m index
+    return ⟨index, h, entry⟩
+
+/-- Use directly between Wasm generation and target lowering. -/
+def closeExport (m : Module) (name : String) : Except String Module :=
+  (selectExport m name).map fun p => p.entry.output name
+
+theorem closeExport_correct {m target : Module} {name : String}
+    (success : closeExport m name = .ok target) :
+    ∃ index, exportIndex m name = .ok index ∧ target.memory = none ∧
+      target.funcs.length = 1 ∧ target.exports = [{ name, funcIdx := 0 }] ∧
+      ∀ fuel (host : HostEnv Unit) st args,
+        run fuel m index st args host = run fuel target 0 st args host := by
+  unfold closeExport at success
+  cases h : selectExport m name with
+  | error msg => simp [h, Except.map] at success
+  | ok p =>
+    simp only [h, Except.map, Except.ok.injEq] at success
+    subst target
+    exact ⟨p.index, p.resolved, rfl, rfl, rfl, p.entry.run_eq name⟩
+
 end Verified.Memory

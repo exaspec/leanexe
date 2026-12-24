@@ -20,6 +20,15 @@ set_option maxRecDepth 16384
 #guard (inspect [.iff 0 0 [.load8U 0] []]).isNone
 #guard (inspect [.loop 0 0 [.br_if 1, .call 2]]).isNone
 
+private def exampleModule := Verified.Examples.Loops.compiled.module
+
+#guard (closeExport exampleModule "fib").isOk
+#guard !(closeExport exampleModule "missing").isOk
+#guard !(closeExport exampleModule "sumPowers").isOk
+#guard !(closeExport { exampleModule with exports := exampleModule.exports ++ exampleModule.exports }
+  "fib").isOk
+#guard !(closeExport Verified.Examples.Literals.compiled.module "loop").isOk
+
 namespace Drone
 
 open Demos.Drone.Verified
@@ -90,6 +99,7 @@ theorem correct : ClosedFile file "loop" false
 
 end Literal
 
+#print axioms Verified.Memory.closeExport_correct
 #print axioms Verified.Memory.Leaf.run_eq
 #print axioms Verified.Memory.Leaf.encoded
 #print axioms Verified.Examples.MemoryLoop.loop_eq

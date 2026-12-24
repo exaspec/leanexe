@@ -18,13 +18,12 @@ private def canonical (bytes : ByteArray) : Except String Wasm.Module := do
 private def rewrite (closed : Bool) (name : String) (bytes : ByteArray) :
     Except String (ByteArray × String) := do
   let m ← canonical bytes
-  let [decl] := m.exports.filter (fun e => e.name == name)
-    | throw s!"expected one function export named {name}"
   let (target, message) ← if closed then do
-      let p ← Verified.Memory.leaf m decl.funcIdx
-      pure (p.output name, s!"Extracted {name} as the only export, without runtime or memory.")
+      let out ← Verified.Memory.closeExport m name
+      pure (out, s!"Extracted {name} as the only export, without runtime or memory.")
     else do
-      let p ← Verified.Memory.plan m decl.funcIdx
+      let index ← Verified.Memory.exportIndex m name
+      let p ← Verified.Memory.plan m index
       pure (p.output, s!"{name} now indexes a {p.bytes.length}-byte literal directly. Allocator effects change.")
   let result ← Wasm.Encoding.encode target
   let _ ← canonical result

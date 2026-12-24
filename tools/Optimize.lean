@@ -1,25 +1,36 @@
 module
 
-import LeanExe.Optimization.Peephole
-meta import LeanExe.Optimization.Peephole
+import LeanExe.Optimization.Advanced
+meta import LeanExe.Optimization.Advanced
 
 /-! Optimize one or more canonical LeanExe binaries. Inputs and outputs are
 paired so a checked build can process its corpus in one Lean invocation. -/
 
-private def process (source output : String) : IO Unit := do
-  let before ← IO.FS.readBinFile source
-  let after ← IO.ofExcept (LeanExe.Optimization.peepholes.runFile before)
-  IO.FS.withFile output .writeNew fun h => h.write after
-  IO.println s!"{source}  {before.size} -> {after.size} bytes"
+open LeanExe.Optimization
 
-private def pairs : List String → IO Unit
+private abbrev Run := ByteArray → Except String ByteArray
+
+private def pairs (run : Run) : List String → IO Unit
   | [] => pure ()
-  | src :: dst :: rest => do
-    process src dst
-    pairs rest
+  | source :: output :: rest => do
+    let before ← IO.FS.readBinFile source
+    let after ← IO.ofExcept (run before)
+    IO.FS.withFile output .writeNew fun h => h.write after
+    IO.println s!"{source}  {before.size} -> {after.size} bytes"
+    pairs run rest
   | [_] => throw (IO.userError "missing output path")
 
 public def main (args : List String) : IO Unit := do
-  if args.isEmpty || args.length % 2 != 0 then
-    throw (IO.userError "usage: Optimize.lean INPUT.wasm NEW-OUTPUT.wasm [INPUT OUTPUT ...]")
-  pairs args
+  let (run, files) : Run × List String ← match args with
+    | "--bounds" :: rest => pure ((bodyPass checkedBounds).runFile, rest)
+    | "--loops" :: rest => pure ((bodyPass prepare).runFile, rest)
+    | "--advanced" :: rest => pure (advanced.runFile, rest)
+    | "--smallest" :: rest => pure (smallest.runFile, rest)
+    | flag :: _ => do
+      if flag.startsWith "--" then throw (IO.userError ("unknown option " ++ flag))
+      pure (peepholes.runFile, args)
+    | [] => pure (peepholes.runFile, [])
+  if files.isEmpty || files.length % 2 != 0 then
+    throw (IO.userError ("usage: Optimize.lean [--bounds|--loops|--advanced|--smallest] " ++
+      "INPUT.wasm NEW-OUTPUT.wasm [INPUT OUTPUT ...]"))
+  pairs run files

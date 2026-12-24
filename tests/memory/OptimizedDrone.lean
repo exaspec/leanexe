@@ -21,6 +21,15 @@ theorem file : OptimizedFile compiled.module outputBytes := by
   exact optimizedFile (by decide +kernel) compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
+def inputBytes := binary_file% "../../build/mem-closed/ceilSqrt-source.wasm"
+
+theorem equivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalent
+    inputBytes outputBytes := by
+  obtain ⟨m, decode, eq⟩ := file
+  refine ⟨_, m, ?_, decode, eq⟩
+  obtain ⟨bytes, locals⟩ := compiled.encoded
+  exact Wasm.Encoding.decode_encode _ _ locals (encode_eq_of_encoding bytes (by decide +kernel))
+
 theorem compute_trapFree :
     ∃ m, Wasm.Encoding.decode outputBytes = .ok m ∧
       ({name := "compute", funcIdx := 18} : Wasm.Export) ∈ m.exports ∧
@@ -36,6 +45,7 @@ theorem compute_trapFree :
   · simp only [← eq.within]
     exact eq.heapEntry drone_trapFree
 
+#print axioms equivalent
 #print axioms compute_trapFree
 
 end OptimizedDrone

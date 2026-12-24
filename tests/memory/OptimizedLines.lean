@@ -1,56 +1,45 @@
 module
 
-public import Verified.Memory.Transfer
-public import Verified.Examples.Lines.Histogram
-public import Verified.Examples.Lines.Choice
+public import Verified.Examples.Lines.Optimize
 public import LeanExe.Pipeline.FileBytes
 
 @[expose] public section
 
-/-! Check the final bytes after the allocation pass followed by local
-instruction optimization. Both renderers retain the smaller heap bounds. -/
+/-! Read the original compiler output and final optimized bytes. Retain the
+two-ended allocation contract without assuming the intermediate file. -/
 
 namespace OptimizedLines
 
-open LeanExe.Pipeline Verified Verified.Memory Verified.Memory.Lines
+open LeanExe.Pipeline LeanExe.Optimization Verified.Memory Verified.Memory.Lines
 
 set_option maxRecDepth 100000
 
+def countsIn := binary_file% "../../build/mem-lines/histogram-source.wasm"
 def counts := binary_file% "../../build/mem-opt/histogram.wasm"
 
 theorem histogramFile : OptimizedFile Histogram.compiled.module counts := by
   exact optimizedFile (by decide +kernel) Histogram.compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
-theorem histogram :
-    ∃ m, Wasm.Encoding.decode counts = .ok m ∧
-      ({name := "render", funcIdx := 9} : Wasm.Export) ∈ m.exports ∧
-      CallSpec m [] 9 Demos.RandomHistogram.renderSpec
-        (fun xs => Verified.Bytes.allocationCost (Histogram.length xs).toNat) := by
+theorem histogram : Files Demos.RandomHistogram.renderSpec Histogram.length
+    Demos.RandomHistogram.compiled.render.bound countsIn counts := by
   obtain ⟨m, decode, eq⟩ := histogramFile
-  refine ⟨m, decode, ?_, eq.callSpec Histogram.callSpec⟩
-  have exports := congrArg Wasm.Module.exports eq.metadata
-  change m.exports = Histogram.compiled.module.exports at exports
-  rw [exports]
-  decide +kernel
+  refine ⟨_, m, ?_, decode, Histogram.certificate.transfer eq⟩
+  obtain ⟨bytes, locals⟩ := Demos.RandomHistogram.compiled.encoded
+  exact Wasm.Encoding.decode_encode _ _ locals (encode_eq_of_encoding bytes (by decide +kernel))
 
+def picksIn := binary_file% "../../build/mem-lines/choice-source.wasm"
 def picks := binary_file% "../../build/mem-opt/choice.wasm"
 
 theorem choiceFile : OptimizedFile Choice.compiled.module picks := by
   exact optimizedFile (by decide +kernel) Choice.compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
-theorem choice :
-    ∃ m, Wasm.Encoding.decode picks = .ok m ∧
-      ({name := "render", funcIdx := 9} : Wasm.Export) ∈ m.exports ∧
-      CallSpec m [] 9 Demos.RandomChoice.renderSpec
-        (fun xs => Verified.Bytes.allocationCost (Demos.RandomChoice.textSize xs).toNat) := by
+theorem choice : Encoded Choice.Shared picksIn picks := by
   obtain ⟨m, decode, eq⟩ := choiceFile
-  refine ⟨m, decode, ?_, eq.callSpec Choice.callSpec⟩
-  have exports := congrArg Wasm.Module.exports eq.metadata
-  change m.exports = Choice.compiled.module.exports at exports
-  rw [exports]
-  decide +kernel
+  refine ⟨_, m, ?_, decode, Choice.certificate.transfer eq⟩
+  obtain ⟨bytes, locals⟩ := Demos.RandomChoice.compiled.encoded
+  exact Wasm.Encoding.decode_encode _ _ locals (encode_eq_of_encoding bytes (by decide +kernel))
 
 #print axioms histogram
 #print axioms choice

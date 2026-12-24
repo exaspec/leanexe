@@ -7,14 +7,13 @@ These experimental passes take a pure LeanExe `Wasm.Module` before relocation. T
 | `--close` | A scalar function with only the supported integer and control operations | One function at index zero, with no imports, globals, table, linear memory, data or allocator |
 | `--pack-loop` | A counted sum of a nonempty cyclic literal of up to eight bytes | The same single-export interface after replacing allocation, copying, load and release with arithmetic |
 | `--leanexe-values` | A single literal lookup | All original exports and indices, with the selected body reading static memory |
+| [`MemLines`](#writing-directly-into-the-result-across-calls) | `render` in the RandomHistogram or RandomChoice pure core | Write bytes into the result across calls, preserving public names and signatures |
 
-For the cross-function passes, see [Writing directly into the result across calls](#writing-directly-into-the-result-across-calls).
-
-The first two operations change the module interface. Use them when the selected export is the entire public computation. The last two change allocator observations. Use them only with the LeanExe value contract, which protects static data and permits the elimination of private temporaries. Outputs use fresh paths.
+Use `--close` and `--pack-loop` when one scalar export is the entire public computation. The allocation rewrites change allocator observations. Use them when clients preserve the static data and treat temporary storage and allocator counters as private. Outputs use fresh paths.
 
 ## Running the passes
 
-Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, walks the axioms of their declarations, then runs the cross-function, length, literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.
+Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, checks the two renderers, audits both groups of modules with their imports, then runs the length, literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.
 
 `make mem-standalone` needs only Node. It uses [hand-assembled scalar fixtures](../../tests/memory/fixtures.mjs) and [allocating loops](../../tests/memory/packed.mjs) with a test allocator. It checks the independent byte-level implementations. This test cannot certify the Lean pass or any compiler-produced artifact.
 

@@ -1,5 +1,6 @@
 module
 
+public import LeanExe.Optimization.Pass
 public import Verified.Memory.Inspect
 public import LeanExe.Encoding.RoundTrip
 
@@ -132,22 +133,25 @@ def selectExport (m : Module) (name : String) : Except String (Selection m name)
     let entry ← leaf m index
     return ⟨index, h, entry⟩
 
+/-- Only the named entry is retained. Compare execution with exactly the
+same fuel, host, store and arguments, including exceptional results. -/
+def ClosedEntry (name : String) (m target : Module) : Prop :=
+  ∃ index, exportIndex m name = .ok index ∧ target.memory = none ∧
+    target.funcs.length = 1 ∧ target.exports = [{ name, funcIdx := 0 }] ∧
+    ∀ fuel (host : HostEnv Unit) st args,
+      run fuel m index st args host = run fuel target 0 st args host
+
+def closePass (name : String) : LeanExe.Optimization.Pass (ClosedEntry name) where
+  apply m := do
+    let p ← selectExport m name
+    return ⟨p.entry.output name, p.index, p.resolved, rfl, rfl, rfl, p.entry.run_eq name⟩
+
 /-- Use directly between Wasm generation and target lowering. -/
 def closeExport (m : Module) (name : String) : Except String Module :=
-  (selectExport m name).map fun p => p.entry.output name
+  (closePass name).run m
 
 theorem closeExport_correct {m target : Module} {name : String}
-    (success : closeExport m name = .ok target) :
-    ∃ index, exportIndex m name = .ok index ∧ target.memory = none ∧
-      target.funcs.length = 1 ∧ target.exports = [{ name, funcIdx := 0 }] ∧
-      ∀ fuel (host : HostEnv Unit) st args,
-        run fuel m index st args host = run fuel target 0 st args host := by
-  unfold closeExport at success
-  cases h : selectExport m name with
-  | error msg => simp [h, Except.map] at success
-  | ok p =>
-    simp only [h, Except.map, Except.ok.injEq] at success
-    subst target
-    exact ⟨p.index, p.resolved, rfl, rfl, rfl, p.entry.run_eq name⟩
+    (success : closeExport m name = .ok target) : ClosedEntry name m target :=
+  (closePass name).sound success
 
 end Verified.Memory

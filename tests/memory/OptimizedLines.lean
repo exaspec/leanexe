@@ -21,7 +21,13 @@ theorem histogramFile : OptimizedFile Histogram.compiled.module counts := by
   exact optimizedFile (by decide +kernel) Histogram.compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
+def countsBounds := binary_file% "../../build/mem-bounds/histogram.wasm"
 def countsAdvanced := binary_file% "../../build/mem-advanced/histogram.wasm"
+
+-- No further arithmetic call site matches in either renderer.
+theorem sameHistogram :
+    (binary_file% "../../build/mem-loops/histogram.wasm") = countsAdvanced ∧
+    (binary_file% "../../build/mem-smallest/histogram.wasm") = countsAdvanced := ⟨rfl, rfl⟩
 
 set_option maxHeartbeats 1000000 in
 theorem fastHistogramFile : OptimizedFile Histogram.compiled.module countsAdvanced := by
@@ -45,6 +51,13 @@ theorem advancedHistogram : Files Demos.RandomHistogram.renderSpec Histogram.len
     Demos.RandomHistogram.compiled.render.bound countsIn countsAdvanced :=
   relateHistogram fastHistogramFile
 
+set_option maxHeartbeats 1000000 in
+theorem boundsHistogram : Files Demos.RandomHistogram.renderSpec Histogram.length
+    Demos.RandomHistogram.compiled.render.bound countsIn countsBounds := by
+  apply relateHistogram
+  exact rewrittenFile checkedBounds (by decide +kernel) Histogram.compiled.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
+
 def picksIn := binary_file% "../../build/mem-lines/choice-source.wasm"
 def picks := binary_file% "../../build/mem-opt/choice.wasm"
 
@@ -52,7 +65,12 @@ theorem choiceFile : OptimizedFile Choice.compiled.module picks := by
   exact optimizedFile (by decide +kernel) Choice.compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
+def picksBounds := binary_file% "../../build/mem-bounds/choice.wasm"
 def picksAdvanced := binary_file% "../../build/mem-advanced/choice.wasm"
+
+theorem sameChoice :
+    (binary_file% "../../build/mem-loops/choice.wasm") = picksAdvanced ∧
+    (binary_file% "../../build/mem-smallest/choice.wasm") = picksAdvanced := ⟨rfl, rfl⟩
 
 set_option maxHeartbeats 1000000 in
 theorem fastChoiceFile : OptimizedFile Choice.compiled.module picksAdvanced := by
@@ -73,6 +91,16 @@ theorem choice : Encoded Choice.Shared picksIn picks :=
 theorem advancedChoice : Encoded Choice.Shared picksIn picksAdvanced :=
   relateChoice fastChoiceFile
 
+set_option maxHeartbeats 1000000 in
+theorem boundsChoice : Encoded Choice.Shared picksIn picksBounds := by
+  apply relateChoice
+  exact rewrittenFile checkedBounds (by decide +kernel) Choice.compiled.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
+
+#print axioms sameHistogram
+#print axioms sameChoice
+#print axioms boundsHistogram
+#print axioms boundsChoice
 #print axioms advancedHistogram
 #print axioms advancedChoice
 #print axioms histogram

@@ -89,6 +89,17 @@ theorem Histogram.render_eq (xs : Array UInt64) :
   simp [Demos.RandomChoice.renderSpec, bins, List.flatMap_map,
     Demos.RandomHistogram.renderSpec]
 
+theorem Histogram.length_eq (xs : Array UInt64) :
+    (Histogram.length xs).toNat =
+      (LeanExe.loop 10 (#[] : Array UInt64) fun m t =>
+        Demos.RandomHistogram.appendLine t xs[m.toNat]!).size := by
+  have e : Histogram.length xs = textSize (bins xs) := by
+    unfold textSize
+    rw [bins_fold]
+    rfl
+  rw [e, textSize_eq _ (by simp [bins]), ← Array.length_toList, Demos.RandomHistogram.render_text]
+  simp [bins, textWords, lineWords, List.flatMap_map]
+
 /-- Both bounds charge just the returned buffer. In particular the
 number of invocations of the moved line writer adds no allocation. -/
 theorem Choice.callSpec :

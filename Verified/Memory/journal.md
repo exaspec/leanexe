@@ -39,3 +39,5 @@ The packed-bytes entry pointed to a comparison of individual bits. For an arbitr
 ## Checking the lookup pass
 
 The checked build accepted LiteralGet. The continuation in Plan.wp_body then failed to parse because the stack value started on the next line at a lower indentation than the field name. Moving the field onto the continuation line let Lean parse the update. The separate checked Lake build of Verified.Memory.Optimize completed, including the static-slice witness and lookupPass. The downstream entry and file tests still need the complete target.
+
+The next focused run built the portability and extraction proofs. The first check of Correct exposed a missing hypothesis for the upper address bound when showing preservation of the caller's region. Pack also needed a public definition of the hint reader because the executable pass exposes its body. Supplying both address bounds and exposing the reader fixed these failures. The Lake build of Correct and Pack then completed together, including the generic packed-byte and loop equations.

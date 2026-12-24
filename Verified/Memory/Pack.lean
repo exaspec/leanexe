@@ -115,7 +115,7 @@ def after (index : Nat) (bytes : Bytes.Literal) : Wasm.Function :=
      [.constI64 8, .mulI64, .shrUI64, .constI64 255, .andI64])
 
 /-- Extract hints only. The full comparison below checks every byte. -/
-private def hints (body : Program) : Except String (Nat × Nat) := do
+def hints (body : Program) : Except String (Nat × Nat) := do
   let [.block _ _ [.loop _ _ inner _ _] _ _, .localGet _] := body.drop 6
     | throw "expected counted loop"
   let .constI64 root :: .localSet _ :: .constI64 length :: _ := inner.drop 8

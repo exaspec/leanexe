@@ -61,7 +61,7 @@ theorem implementsStatic {pool : Bytes.LiteralPool} {offset : Nat}
   obtain ⟨rfl, rfl⟩ := hResult
   refine ⟨heap, hHeap, rfl, rfl, ?_, rfl, rfl⟩
   intro region hRegion _ _
-  refine ⟨fun _ _ => rfl, hRegion, ?_⟩
+  refine ⟨fun _ _ _ => rfl, hRegion, ?_⟩
   intro block hBlock
   change block ∈ ([] : List (Nat × Nat)) at hBlock
   simp at hBlock

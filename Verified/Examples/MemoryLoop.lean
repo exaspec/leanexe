@@ -35,9 +35,27 @@ theorem loop_eq : loop = Literals.loop := by
 
 verified_compile compiled := [loop]
 
-set_option maxRecDepth 8192 in
-noncomputable def selected : Memory.Leaf compiled.module 2 :=
-  ⟨compiled.code_2, rfl, compiled.code_eq_2, Memory.of_inspect (by decide +kernel)⟩
+set_option maxRecDepth 16384
+
+private theorem checked {a b : Wasm.Function}
+    (h : (Memory.matchFunction a b).isSome = true) : a = b :=
+  ((Memory.matchFunction a b).get h).down
+
+/-- Tie the rewrite pattern to the original program, including the call
+indices, temporary slots, literal address and final release. -/
+theorem original_shape :
+    Literals.compiled.module.funcs[11]? = some (Memory.Pack.before 11 4096 [65, 0, 255]) := by
+  rw [Literals.compiled.code_eq_11]
+  exact congrArg some (checked (by decide +kernel))
+
+/-- The proof witness must produce the same packed code as the rewrite. -/
+theorem packed_shape :
+    compiled.module.funcs[2]? = some (Memory.Pack.after 2 [65, 0, 255]) := by
+  rw [compiled.code_eq_2]
+  exact congrArg some (checked (by decide +kernel))
+
+def selected : Memory.Leaf compiled.module 2 :=
+  ⟨Memory.Pack.after 2 [65, 0, 255], rfl, packed_shape, Memory.of_inspect (by decide +kernel)⟩
 
 theorem implements :
     ImplementsPureA false (selected.output "loop") 0 Literals.loop := by

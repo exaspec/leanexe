@@ -98,7 +98,17 @@ namespace Literal
 
 open Verified.Examples.MemoryLoop
 
+def input := binary_file% "../../build/mem-closed/literals.wasm"
 def file := binary_file% "../../build/mem-closed/loop.wasm"
+
+set_option maxRecDepth 100000 in
+theorem source_file :
+    Wasm.Encoding.decode input = .ok Verified.Examples.Literals.compiled.module := by
+  obtain ⟨encoded, locals⟩ := Verified.Examples.Literals.compiled.encoded
+  refine Wasm.Encoding.decode_encode _ _ locals ?_
+  exact encode_eq_of_encoding encoded (by decide +kernel)
+
+#print axioms source_file
 
 theorem correct : ClosedFile file "loop" false
     Verified.Examples.Literals.loop := by
@@ -113,6 +123,8 @@ end Literal
 #print axioms Verified.Memory.closeExport_correct
 #print axioms Verified.Memory.Leaf.run_eq
 #print axioms Verified.Memory.Leaf.encoded
+#print axioms Verified.Examples.MemoryLoop.original_shape
+#print axioms Verified.Examples.MemoryLoop.packed_shape
 #print axioms Verified.Examples.MemoryLoop.loop_eq
 #print axioms Verified.Examples.MemoryLoop.implements
 

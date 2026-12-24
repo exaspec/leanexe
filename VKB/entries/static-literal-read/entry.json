@@ -1,0 +1,27 @@
+{
+  "id": "static-literal-read",
+  "goals": [
+    "Verified.Bytes.At store.mem (UInt64.ofNat (pool.base + offset)) bytes.value",
+    "Verified.Bytes.literalOffset pool.values bytes = some offset",
+    "A WASM load8U from a static literal with no heap header",
+    "(root + index).toUInt32.toNat = root.toNat + index.toNat"
+  ],
+  "modules": [
+    "Verified.Bytes.LiteralFrame",
+    "Verified.Bytes.Get",
+    "Verified.Bytes.CopyByte"
+  ],
+  "declarations": [
+    "Verified.Bytes.At",
+    "Verified.Bytes.At.index_address",
+    "Verified.Bytes.At.read8",
+    "Verified.Bytes.LiteralPool.Valid.literal",
+    "Verified.Bytes.LiteralPool.Static.literal",
+    "Verified.Bytes.literalOffset",
+    "LeanExe.Bytes.get_eq_zero"
+  ],
+  "examples": [
+    "Verified.Bytes.wp_copyByte",
+    "Verified.Bytes.wp_get"
+  ]
+}

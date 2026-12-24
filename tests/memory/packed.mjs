@@ -1,6 +1,8 @@
 // An independent byte-level oracle for Pack.before and Pack.after. Test
 // programs only. Instantiating a caller-supplied module here is unsafe.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { closeWasm, readExport } from '../../tools/close-wasm.mjs';
 
@@ -77,11 +79,14 @@ function fixture(bytes) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const dir = process.argv[2];
   const data = [65, 0, 255, 67, 128, 0, 123, 255];
   for (let length = 1; length <= 8; length++) {
-    const source = fixture(data.slice(0, length));
+    const source = dir ? readFileSync(join(dir, length + '-source.wasm')) : fixture(data.slice(0, length));
     assert.throws(() => closeWasm(source, 'loop'), /unsupported opcode/);
-    const packed = packedOracle(source, length);
+    const oracle = packedOracle(source, length);
+    const packed = dir ? readFileSync(join(dir, length + '.wasm')) : oracle;
+    assert.deepEqual(packed, oracle);
     assert.deepEqual(closeWasm(packed, 'loop'), packed);
     const old = new WebAssembly.Instance(new WebAssembly.Module(source)).exports;
     const now = new WebAssembly.Instance(new WebAssembly.Module(packed)).exports;
@@ -95,7 +100,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     assert.equal(old.allocCount.value, total);
     assert.equal(old.freeCount.value, total);
     assert.deepEqual(Object.keys(now), ['loop']);
-    if (length === 3) console.log('3-byte fixture:', total, 'allocation/release pairs eliminated,',
+    if (length === 3) console.log(dir ? '3-byte compiled loop:' : '3-byte fixture:', total, 'allocation/release pairs eliminated,',
       source.length, '->', packed.length, 'bytes');
   }
   const changed = fixture(data);

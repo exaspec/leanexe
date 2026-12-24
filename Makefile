@@ -1045,7 +1045,18 @@ MEM_MODULES := LeanExe.Optimization.Pass Verified.Examples.MemoryLoop Verified.M
 mem-verify:
 	lake -R -K leanThreads=1 build $(MEM_MODULES)
 	$(MAKE) axioms-modules AUDIT_MODULES="$(MEM_MODULES)"
-	$(MAKE) mem-literals mem-closed mem-arm
+	$(MAKE) mem-lengths mem-literals mem-closed mem-arm
+
+# Compile all supported lengths through the Wasm generator and check the resulting bytes.
+.PHONY: mem-lengths
+mem-lengths:
+	mkdir -p build/mem-lengths
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/Lengths.lean
+	for n in 1 2 3 4 5 6 7 8; do \
+	  wasm-tools validate build/mem-lengths/$$n-source.wasm; \
+	  wasm-tools validate build/mem-lengths/$$n.wasm; \
+	done
+	node tests/memory/packed.mjs build/mem-lengths
 
 # Literal allocation elimination on a compiler-produced file. Needs Node and wasm-tools.
 .PHONY: mem-literals

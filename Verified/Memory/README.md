@@ -12,9 +12,11 @@ The first two operations change the module interface. Use them when the selected
 
 ## Running the passes
 
-Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, walks the axioms of their declarations, then runs the literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.
+Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, walks the axioms of their declarations, then runs the length, literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.
 
 `make mem-standalone` needs only Node. It uses [hand-assembled scalar fixtures](../../tests/memory/fixtures.mjs) and [allocating loops](../../tests/memory/packed.mjs) with a test allocator. It checks the independent byte-level implementations. This test cannot certify the Lean pass or any compiler-produced artifact.
+
+`make mem-lengths` uses [typed test programs](../../tests/memory/Lengths.lean) and the real Wasm generator and allocator. It checks rejection at lengths zero and nine, validates the original and optimized Wasm at lengths one through eight, compares the output bytes to the independent oracle and executes both versions at counts 0 through 256. For the three-byte program the original performs 32,896 allocation and release pairs across these calls. The closed output is 160 bytes, down from 1,604 bytes including the original runtime. This test starts at the compiler’s typed expression representation. The file checks below start at the source examples.
 
 From a checked `make build`, use `make mem-closed` with Node and wasm-tools. It emits the sources, rewrites them, compares the packed result with the in-memory transformation, validates the outputs, runs [the binary and arithmetic tests](../../tests/memory/closed.mjs) and audits [the file theorems](../../tests/memory/Closed.lean). The files are under `build/mem-closed/`. For example, with new destinations one can run the transformations separately.
 

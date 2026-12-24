@@ -12,6 +12,8 @@ The first two operations change the module interface. Use them when the selected
 
 ## Running the passes
 
+Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, walks the axioms of their declarations, then runs the literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.
+
 `make mem-standalone` needs only Node. It uses [hand-assembled scalar fixtures](../../tests/memory/fixtures.mjs) and [allocating loops](../../tests/memory/packed.mjs) with a test allocator. It checks the independent byte-level implementations. This test cannot certify the Lean pass or any compiler-produced artifact.
 
 From a checked `make build`, use `make mem-closed` with Node and wasm-tools. It emits the sources, rewrites them, compares the packed result with the in-memory transformation, validates the outputs, runs [the binary and arithmetic tests](../../tests/memory/closed.mjs) and audits [the file theorems](../../tests/memory/Closed.lean). The files are under `build/mem-closed/`. For example, with new destinations one can run the transformations separately.

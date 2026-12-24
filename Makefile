@@ -1036,6 +1036,17 @@ wasi-checks:
 	tests/axioms.sh tests/decoder/TableProfile.lean
 	for f in tests/wasi/*Axioms.lean tests/wasi/SysInputs.lean tests/wasi/SysEnviron.lean; do $(LEAN) $$f; done
 
+# Focused checked build for the memory pass and the examples used below.
+# Like make build, reset any previous fast configuration before importing proofs.
+MEM_MODULES := Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
+  Demos.Drone.Verified Library.Numerics.Arithmetic.Gcd.Compiled LeanExe.Pipeline.FileBytes \
+  LeanExe.M7.Gen LeanExe.M7.Div LeanExe.A64.Gen LeanExe.Encoding
+.PHONY: mem-verify
+mem-verify:
+	lake -R -K leanThreads=1 build $(MEM_MODULES)
+	$(MAKE) axioms-modules AUDIT_MODULES="$(MEM_MODULES)"
+	$(MAKE) mem-literals mem-closed mem-arm
+
 # Literal allocation elimination on a compiler-produced file. Needs Node and wasm-tools.
 .PHONY: mem-literals
 mem-literals:

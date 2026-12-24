@@ -10,7 +10,32 @@ import { packedOracle } from './packed.mjs';
 const u64 = n => BigInt.asUintN(64, n);
 const instantiate = bytes => new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
 
+// Private memories, globals and extra functions need not be exported.
+// Check section contents separately from the byte-for-byte comparison.
+export function checkLayout(bytes) {
+  assert(WebAssembly.validate(bytes));
+  let pos = 8;
+  function unsigned() {
+    let n = 0, scale = 1, byte;
+    do {
+      byte = bytes[pos++];
+      n += (byte & 127) * scale;
+      scale *= 128;
+    } while (byte & 128);
+    return n;
+  }
+  const expected = [[1, 1], [2, 0], [3, 1], [5, 0], [6, 0], [7, 1], [10, 1]];
+  for (const [id, count] of expected) {
+    assert.equal(bytes[pos++], id, 'wrong section');
+    const size = unsigned(), end = pos + size;
+    assert.equal(unsigned(), count, 'section ' + id + ' count');
+    pos = end;
+  }
+  assert.equal(pos, bytes.length, 'unexpected trailing section');
+}
+
 export function checkArtifact(name, source, closed) {
+  checkLayout(closed);
   assert.deepEqual(closed, closeWasm(source, name), name + ' binary differs');
   const module = new WebAssembly.Module(closed);
   assert.deepEqual(WebAssembly.Module.imports(module), []);

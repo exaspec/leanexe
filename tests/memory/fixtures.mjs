@@ -2,7 +2,7 @@
 // extraction and the arithmetic oracles independently of the Lean compiler.
 import assert from 'node:assert/strict';
 import { closeWasm } from '../../tools/close-wasm.mjs';
-import { checkArtifact } from './closed.mjs';
+import { checkArtifact, checkLayout } from './closed.mjs';
 
 const u = n => n < 128 ? [n] : [128 | (n & 127), ...u(n >>> 7)];
 const s = n => n < 64 ? [n] : [128 | (n & 127), ...s(n >>> 7)];
@@ -56,6 +56,15 @@ for (const op of [[0x23, 0], [0x41, 0, 0x29, 3, 0], [0x41, 0, 0x40, 0]]) {
 }
 assert.throws(() => closeWasm(inputs.gcd.subarray(0, -1), 'gcd'), /invalid Wasm/);
 assert.throws(() => closeWasm(inputs.fib, 'absent'), /missing function/);
-assert.throws(() => checkArtifact('fib', inputs.fib, inputs.fib), /binary differs/);
+const closed = closeWasm(inputs.fib, 'fib');
+const memory = closed.indexOf(Buffer.of(5, 1, 0));
+assert(memory > 0);
+const hidden = Buffer.concat([closed.subarray(0, memory), Buffer.of(5, 3, 1, 0, 1),
+  closed.subarray(memory + 3)]);
+assert(WebAssembly.validate(hidden));
+assert.throws(() => checkLayout(hidden), /section 5 count/);
+const changed = Buffer.from(closed);
+changed[changed.lastIndexOf(0x7c)] = 0x7d; // same types, different arithmetic
+assert.throws(() => checkArtifact('fib', inputs.fib, changed), /binary differs/);
 assert.doesNotThrow(() => single(c(0x10))); // immediate, not a call
 console.log('Standalone Wasm fixtures and rejection tests passed.');

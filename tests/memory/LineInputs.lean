@@ -1,5 +1,5 @@
-import Verified.Memory.Histogram
-import Verified.Memory.Choice
+import Verified.Examples.Lines.Histogram
+import Verified.Examples.Lines.Choice
 
 open Wasm LeanExe.Optimization Verified.Memory.Lines
 

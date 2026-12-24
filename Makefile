@@ -66,7 +66,8 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Demos.Geolocation.Call Demos.Orbit.GibbsVerified Demos.Orbit.LambertVerified \
   Demos.PassiveSafety.Call Demos.Screening.Call Demos.Sgp4.Verified Demos.Sgp4.BoxVerified \
   Demos.Sgp4.BoxMaster Demos.Sgp4.OmmVerified Demos.Sgp4.OmmMaster Verified.Examples.WasiSysNested \
-  Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs
+  Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
+  Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct
 verification-record:
 	uv run tests/verified/record.py
 
@@ -1038,7 +1039,7 @@ wasi-checks:
 
 # Focused checked build for the memory pass and the examples used below.
 # Like make build, reset any previous fast configuration before importing proofs.
-MEM_MODULES := LeanExe.Optimization.Validate Verified.Memory.Choice Verified.Memory.Histogram \
+MEM_MODULES := LeanExe.Optimization.Validate Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram \
   Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
   Demos.Drone.Verified Library.Numerics.Arithmetic.Gcd.Compiled LeanExe.Pipeline.FileBytes \
   LeanExe.M7.Gen LeanExe.M7.Div LeanExe.A64.Gen LeanExe.Encoding

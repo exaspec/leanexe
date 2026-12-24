@@ -1,6 +1,6 @@
 import LeanExe.Optimization.File
-import Verified.Memory.Histogram
-import Verified.Memory.Choice
+import Verified.Examples.Lines.Histogram
+import Verified.Examples.Lines.Choice
 
 /-! Specialize the decimal renderer of a supported pure core. The profile
 selects the certificate. The pass checks the entire decoded module. -/

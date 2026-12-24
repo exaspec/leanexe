@@ -1,5 +1,5 @@
-import Verified.Memory.Histogram
-import Verified.Memory.Choice
+import Verified.Examples.Lines.Histogram
+import Verified.Examples.Lines.Choice
 import LeanExe.Pipeline.FileBytes
 
 /-! Check the actual inputs and outputs of the standalone rewrite.

@@ -3,7 +3,8 @@ module
 public import LeanExe.Optimization.Validate
 public import LeanExe.Optimization.File
 public import Verified.Memory.LineCode
-public import Verified.Memory.LinesProof
+public import Verified.Call
+public import Verified.Bytes.Cost
 
 @[expose] public section
 

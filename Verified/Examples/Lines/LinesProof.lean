@@ -1,7 +1,7 @@
 module
 
 public import Verified.Memory.Narrow
-public import Verified.Memory.DirectLines
+public import Verified.Examples.Lines.DirectLines
 public import Demos.RandomChoice.Proof
 public import Verified.Call
 

@@ -8,11 +8,13 @@ These experimental passes take a pure LeanExe `Wasm.Module` before relocation. T
 | `--pack-loop` | A counted sum of a nonempty cyclic literal of up to eight bytes | The same single-export interface after replacing allocation, copying, load and release with arithmetic |
 | `--leanexe-values` | A single literal lookup | All original exports and indices, with the selected body reading static memory |
 
+For the cross-function passes, see [Writing directly into the result across calls](#writing-directly-into-the-result-across-calls).
+
 The first two operations change the module interface. Use them when the selected export is the entire public computation. The last two change allocator observations. Use them only with the LeanExe value contract, which protects static data and permits the elimination of private temporaries. Outputs use fresh paths.
 
 ## Running the passes
 
-Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, walks the axioms of their declarations, then runs the length, literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.
+Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, walks the axioms of their declarations, then runs the cross-function, length, literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.
 
 `make mem-standalone` needs only Node. It uses [hand-assembled scalar fixtures](../../tests/memory/fixtures.mjs) and [allocating loops](../../tests/memory/packed.mjs) with a test allocator. It checks the independent byte-level implementations. This test cannot certify the Lean pass or any compiler-produced artifact.
 
@@ -52,6 +54,36 @@ The first three entries already perform scalar computation. [Inspection](Inspect
 For the fourth entry, [the rewrite](Pack.lean) matches the complete function, both runtime declarations, the static byte range and the initial allocator globals. It reads the bytes from the module and packs them little-endian into a word. The original residue bounds the shift. The outer loop still performs one 64-bit addition per iteration. [The proof witness](../Examples/MemoryLoop.lean) is separate from the transformation. It relates the packed calculation to the original Lean definition for all inputs and checks the concrete input and output patterns against the compiler. The file checks compare the decoded result with that witness. The theorems `Pack.read_mod` and `Pack.loop_eq` prove the arithmetic for all accepted byte strings and all word inputs. The link to exact Wasm instructions and emitted bytes is specific to the three-byte example.
 
 The file statements require the exact emitted bytes. A passing execution test alone does not check them. The unchanged source result, including word overflow, is the observation for the packed loop. The transformation may avoid an out-of-memory trap and changes allocation counters, contents of scratch memory and future allocation addresses.
+
+## Writing directly into the result across calls
+
+The [histogram](../../Demos/RandomHistogram/Compiled.lean) and [choice](../../Demos/RandomChoice/Compiled.lean) passes operate on the **complete pure cores**, before WASI assembly. Each changes the implementation of `render` and the writer it calls. Both take a borrowed array of words and return owned decimal text, one line per value. The caller still releases a nonempty result. Neither pass changes source definitions, runs the source compiler on the input, or installs itself in the default pipeline.
+
+| Core | Original path | Rewritten path |
+| --- | --- | --- |
+| RandomHistogram | Grow a word vector with `appendLine` and copy low bytes | Measure ten lines, allocate the output and fill it through a private byte writer. Missing counts still read as zero. |
+| RandomChoice | Allocate one word per character, call `putLine` and copy low bytes | Use `textSize`, allocate the output and share the existing `putLineBytes` with `putPicks`. Empty text needs no block. |
+
+The [Wasm edit](LineCode.lean) resolves the named exports, rewrites instructions and repairs type and export tables. Histogram moves the public word helper from index 8 to 10. Choice exchanges the writers at 8 and 11 and [redirects the direct call](../../LeanExe/Optimization/DirectCalls.lean) from `putPicks`. Export names and signatures remain available. Consumers must resolve names again because indices and export order change. An enclosing command that already uses the old indices needs relinking.
+
+### Running either pass
+
+After a checked build, `make mem-lines` emits the original cores, exercises the in-memory passes and runs the [standalone tool](../../tools/MemLines.lean) on the binaries. The target validates the Wasm, compares both routes byte for byte, runs the [execution tests](../../tests/memory/lines.mjs) and checks [the exact files in Lean](../../tests/memory/Lines.lean). For separate invocations, choose fresh output paths.
+
+```sh
+lake env tests/verified/checked-env.sh lean -j1 --run tools/MemLines.lean histogram build/mem-lines/histogram-source.wasm counts.wasm
+lake env tests/verified/checked-env.sh lean -j1 --run tools/MemLines.lean choice build/mem-lines/choice-source.wasm picks.wasm
+```
+
+In memory, import `Verified.Examples.Lines.Histogram` or `Verified.Examples.Lines.Choice` and use `Verified.Memory.Lines.Histogram.pass.run m` or `Verified.Memory.Lines.Choice.pass.run m`. The [file API](../../LeanExe/Optimization/File.lean) gives every pass a `runFile` operation on byte arrays. It rejects noncanonical input to avoid discarding sections on re-encoding. `Pass.file_sound` recovers both decoder results and the pass contract.
+
+### What is verified
+
+The [validator](../../LeanExe/Optimization/Validate.lean) checks the whole input module and the proposed output against a separately [compiled pair of reference renderers](../Examples/Lines/DirectLines.lean). The verified encoder round trip turns equal encodings into module equalities. The guards cover runtime code, all callees and exports. An extra no-op, a mismatched profile or a second application is rejected. Supporting another core requires a certificate for that core. The instruction builder alone carries no such guarantee.
+
+[Projection through the writer and fold](../Examples/Lines/LinesProof.lean) relates the two representations even for out-of-range writes. The [call contract](LinePass.lean) connects both Wasm entries to the same existing demo specification under the usual ready-store, argument and space conditions. Each gets its own fuel and heap allowance. The result address, counters, scratch memory and future addresses can differ. The [Choice certificate](../Examples/Lines/Choice.lean) also covers the other user of the shared writer, with its moved output argument and zero heap-growth allowance.
+
+For both cores the new allowance is just the [cost of the returned bytes](../Bytes/Cost.lean). For Choice, the old allowance exceeds this by exactly `8 * textSize + 56` bytes. For [Histogram](../Examples/Lines/Histogram.lean), the difference is at least 72 bytes per input and the new uniform upper bound is 264 bytes, down from 17,136. These numbers bound growth of the heap top. Reuse of free blocks can make actual growth smaller.
 
 ## In-memory and native consumers
 
@@ -114,4 +146,4 @@ The pass refuses imports, altered runtime functions, modified lookup bodies and 
 
 ## Proof notes
 
-The [development journal](journal.md) records the proof strategy and verification runs. The VKB entries on [packing short literals](../../VKB/entries/short-literal-word/README.md), [reading a static literal](../../VKB/entries/static-literal-read/README.md), and [moving a Wasm entry](../../VKB/entries/wasm-entry-dependencies/README.md) cover the relevant memory and control-flow lemmas.
+The [development journal](journal.md) records the proof strategy and verification runs. The VKB entries on [narrowing a writer](../../VKB/entries/narrow-array-writer/README.md), [packing short literals](../../VKB/entries/short-literal-word/README.md), [reading a static literal](../../VKB/entries/static-literal-read/README.md), and [moving a Wasm entry](../../VKB/entries/wasm-entry-dependencies/README.md) cover the relevant memory and control-flow lemmas.

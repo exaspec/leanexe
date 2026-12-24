@@ -1,6 +1,7 @@
 module
 
 public import Verified.Memory.LinePass
+public import Verified.Examples.Lines.LinesProof
 public import Demos.RandomHistogram.Compiled
 
 @[expose] public section

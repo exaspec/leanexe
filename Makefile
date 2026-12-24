@@ -1039,15 +1039,18 @@ wasi-checks:
 
 # Focused checked build for the memory pass and the examples used below.
 # Like make build, reset any previous fast configuration before importing proofs.
-MEM_MODULES := LeanExe.Optimization.Validate Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram \
-  Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
+MEM_LINES := Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram
+MEM_MODULES := LeanExe.Optimization.Validate Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
   Demos.Drone.Verified Library.Numerics.Arithmetic.Gcd.Compiled LeanExe.Pipeline.FileBytes \
   LeanExe.M7.Gen LeanExe.M7.Div LeanExe.A64.Gen LeanExe.Encoding
 .PHONY: mem-verify
 mem-verify:
-	lake -R -K leanThreads=1 build $(MEM_MODULES)
+	lake -R -K leanThreads=1 build $(MEM_MODULES) $(MEM_LINES)
+	$(MAKE) mem-lines
+	# Keep the demo cores and native backends out of each other's axiom walks.
+	$(MAKE) axioms-modules AUDIT_MODULES="$(MEM_LINES)"
 	$(MAKE) axioms-modules AUDIT_MODULES="$(MEM_MODULES)"
-	$(MAKE) mem-lines mem-lengths mem-literals mem-closed mem-arm
+	$(MAKE) mem-lengths mem-literals mem-closed mem-arm
 
 # A caller and its writer change together. Run the pass on the pure core
 # in memory, then on a file, and verify both calls against the existing specs.

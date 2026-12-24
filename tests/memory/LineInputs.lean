@@ -1,5 +1,9 @@
+module
+
 import Verified.Examples.Lines.Histogram
 import Verified.Examples.Lines.Choice
+meta import Verified.Examples.Lines.Choice
+meta import Verified.Examples.Lines.Histogram
 
 open Wasm LeanExe.Optimization Verified.Memory.Lines
 
@@ -17,6 +21,6 @@ private def exercise {R : Contract} (name : String) (p : Pass R) (m : Module) : 
     if (p.run other).isOk then throw <| IO.userError s!"accepted changed function {index}"
   if (p.run out).isOk then throw <| IO.userError "accepted a repeated transformation"
 
-def main : IO Unit := do
+public def main : IO Unit := do
   exercise "histogram" Histogram.pass Demos.RandomHistogram.compiled.module
   exercise "choice" Choice.pass Demos.RandomChoice.compiled.module

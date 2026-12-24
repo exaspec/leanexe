@@ -1,6 +1,10 @@
-import Verified.Examples.Lines.Histogram
-import Verified.Examples.Lines.Choice
-import LeanExe.Pipeline.FileBytes
+module
+
+public import Verified.Examples.Lines.Histogram
+public import Verified.Examples.Lines.Choice
+public import LeanExe.Pipeline.FileBytes
+
+@[expose] public section
 
 /-! Check the actual inputs and outputs of the standalone rewrite.
 Neither execution tests nor a checked template alone suffice. -/

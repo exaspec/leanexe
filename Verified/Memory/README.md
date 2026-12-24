@@ -80,3 +80,7 @@ The [load rule](LiteralGet.lean) and [entry statements](Correct.lean) distinguis
 Clients may observe different allocator counters, scratch bytes and future addresses. A call can succeed where the temporary would have exhausted memory. The value contract assumes the client preserves the literal pool and treats allocation details as private. A client that observes those effects must retain the original module.
 
 The pass refuses imports, altered runtime functions, modified lookup bodies and missing or truncated static ranges. A literal returned as an owned value must still be copied. This first rule does not handle reads inside a larger body, change WASI compaction or remove the allocator from a closed module.
+
+## Proof notes
+
+The [development journal](journal.md) records the proof strategy and verification runs. The VKB entries on [reading a static literal](../../VKB/entries/static-literal-read/README.md) and [moving a Wasm entry](../../VKB/entries/wasm-entry-dependencies/README.md) cover the relevant memory and control-flow lemmas.

@@ -1,6 +1,7 @@
 module
 
 public import LeanExe.Optimization.Validate
+public import LeanExe.Optimization.File
 public import Verified.Memory.LineCode
 public import Verified.Memory.LinesProof
 
@@ -27,9 +28,7 @@ def linePass (kind : LineCode.Kind) {spec size} (source target : Module)
   validate source target proof (LineCode.candidate kind)
 
 /-- The serialized contract includes both decoder results. -/
-def Files (spec : Array UInt64 → LeanExe.Bytes) (size : Array UInt64 → UInt64)
-    (input output : ByteArray) : Prop :=
-  ∃ before after, Encoding.decode input = .ok before ∧ Encoding.decode output = .ok after ∧
-    Direct spec size before after
+abbrev Files (spec : Array UInt64 → LeanExe.Bytes) (size : Array UInt64 → UInt64) :=
+  Encoded (Direct spec size)
 
 end Verified.Memory.Lines

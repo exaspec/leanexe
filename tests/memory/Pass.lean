@@ -1,3 +1,4 @@
+import LeanExe.Optimization.File
 import LeanExe.Optimization.Validate
 
 open LeanExe.Optimization Wasm
@@ -43,5 +44,16 @@ def validated (edit : Module → Except String Module) : Pass Eq :=
 
 #print axioms LeanExe.Optimization.sameModule
 #print axioms LeanExe.Optimization.validate
+#print axioms LeanExe.Optimization.Pass.file_sound
+
+-- Canonical bytes survive identity. A malformed file and an otherwise
+-- harmless extra custom section must both be refused.
+private def roundTrip : Bool := Id.run do
+  let .ok bytes := Wasm.Encoding.encode start | return false
+  let .ok out := copy.runFile bytes | return false
+  let custom := bytes ++ ⟨#[0, 1, 0]⟩
+  return bytes == out && !(copy.runFile custom).isOk && !(copy.runFile ⟨#[]⟩).isOk
+
+#guard roundTrip
 
 end PassTests

@@ -1,8 +1,8 @@
 # Verified Wasm corpus
 
-O2 reduced the combined size of the 319 [registered modules](../../tests/verified/modules.txt) from 2,851,264 to 2,767,201 bytes.  O3 used 132 more bytes than O2.  Both profiles shrank all 319 files.  Every file passed kernel verification, and Wasmtime produced the expected result or trap on all 346,368 calls per profile.
+O2 and Os reduced the combined size of the 319 [registered modules](../../tests/verified/modules.txt) from 2,851,264 to 2,767,201 bytes.  O3 used 132 more bytes than O2.  All three profiles shrank every file.  Every file passed kernel verification, and Wasmtime produced the expected result or trap on all 346,368 calls per profile.
 
-The [checked build](../../docs/verified-manual.md#optimized-wasm) uses `make build` followed by `make opt-check OPT=2` and `make opt-check OPT=3`.  [The verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) includes the source inventory that ran separately during the first successful O2 run.  All 319 canonical file hashes and all 1,775 shared case digests matched the verification record for [the base revision](https://github.com/exaspec/leanexe/commit/390be4f5d7cdc0f9cc126acb85cd29a9eaa53c34).
+The [checked build](../../docs/verified-manual.md#optimized-wasm) uses `make build` followed by `make opt-check` with `OPT=2`, `OPT=3`, and `OPT=s` in separate runs.  [The verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) includes the source inventory that ran separately during the first successful O2 run.  All 319 canonical file hashes and all 1,775 shared case digests matched the verification record for [the base revision](https://github.com/exaspec/leanexe/commit/390be4f5d7cdc0f9cc126acb85cd29a9eaa53c34).
 
 ## Encoded size
 
@@ -13,10 +13,31 @@ The totals count each file once, including its copy of the allocator.  The [in-m
 | Canonical | 2,851,264 | | | | | |
 | O2 | 2,767,201 | 84,063 | 2.948% | 319 | 0 | 0 |
 | O3 | 2,767,333 | 83,931 | 2.944% | 319 | 0 | 0 |
+| Os | 2,767,201 | 84,063 | 2.948% | 319 | 0 | 0 |
 
 O2 saved 50 bytes per module in the two functions exported as `alloc` and `release`, or 15,950 bytes across the corpus.  The remaining 7,227 function bodies shrank from 2,045,481 to 1,977,371 bytes in total.  Of these, 5,280 became shorter and nine changed at constant length.  O2 reduced code outside the two allocator functions in 309 modules.
 
 Body sizes include the local declarations, final `end`, and encoded body length.  The code sections of `libfouriercoeff`, `ks`, and `sha3` each fell below 16,384 bytes, saving another byte in each section's length field.  The largest reduction was 4,933 bytes in `libpoissonlearned` (82,892 to 77,959).  The largest percentage reduction was 7.033% in `atcTerminal` (12,512 to 11,632).
+
+### Size selection
+
+Os selected `reuse` for every module and reproduced every O2 file byte for byte.  The choice was unique only for `randomHistogram`.  For `drone`, `alias` tied with `reuse`.  The other 317 modules had three shortest recipes, `reuse`, `alias`, and `aggressive`.  The [selector](Select.lean) keeps the input on a tie and otherwise favors the later recipe in [the list of alternatives](Profile.lean).
+
+For an independent comparison, I ran each `Recipe.pass` on each decoded input and counted the bytes returned by `Wasm.Encoding.encode`.  All nine alternatives succeeded on all 319 modules.  The table gives the total for each recipe across the corpus.  Os compares sizes separately for each module.
+
+| Recipe | Bytes | Rewrites |
+| --- | ---: | --- |
+| `compact` | 2,788,933 | Constants, branches, tests, and locals |
+| `localRules` | 2,788,776 | `compact` plus shifts for powers of two |
+| `bounds` | 2,776,300 | `localRules` plus bounds elimination and local forwarding |
+| `loops` | 2,774,532 | `bounds` plus loop-invariant motion |
+| `ranges` | 2,771,720 | `loops` plus array and integer range analysis |
+| `reuse` | 2,767,201 | `ranges` plus [read reuse in arrays and the free list](Reuse.lean) |
+| `alias` | 2,767,281 | `reuse` plus a guarded loop and interval folding |
+| `specialized` | 2,771,772 | `ranges` plus direct call specialization |
+| `aggressive` | 2,767,333 | `alias` plus direct call specialization |
+
+Each Os file proof checks the selected recipe against the literal bytes.  Separately, `Level.sizeMinimum` proves that a successful run of the selector gives a minimum among the input and all successfully measured alternatives.  The independent comparison found the same minimum and the same bytes for all 319 inputs.
 
 ### Where O3 differs from O2
 
@@ -52,7 +73,7 @@ The audit accepted all 19,488 reports per profile with only `propext`, `Classica
 
 ## Wasmtime execution
 
-The shared suite reached 316 modules.  The separate suites added three modules and seven more exports of `sums`.  Together the suites directly exercised 1,870 of 4,355 application exports, excluding `alloc` and `release`.  The proof of equivalence also covers functions with no direct test.  The counts below apply to each profile.  O2 and O3 agreed on the case inputs, expected results, and ordered pairs of allocation and free counts for each export.
+The shared suite reached 316 modules.  The separate suites added three modules and seven more exports of `sums`.  Together the suites directly exercised 1,870 of 4,355 application exports, excluding `alloc` and `release`.  The proof of equivalence also covers functions with no direct test.  The counts below apply to each profile.  All profiles agreed on the case inputs, expected results, and ordered pairs of allocation and free counts for each export.
 
 | Suite | Exports | Calls | Expected traps | Allocations | Frees |
 | --- | ---: | ---: | ---: | ---: | ---: |

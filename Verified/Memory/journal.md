@@ -183,3 +183,5 @@ Histogram saves the source length before calling the allocator. Assuming fresh a
 The allocator may grow memory and overwrite the saved header. I split the memory check into two strengths. Page monotonicity carries the safety of a fresh read across checked internal calls, stores and growth, while the original equality check still rejects them. The slot checker now follows the initialization loop. A checked build and the focused audit through Alias passed.
 
 The callee summary is now checked from the decoded function and direct call resolution. A successful update returns the destination and preserves the separated header even on arbitrary stores. The precondition on the modulus also ensures that the separation constant fits in a word. A focused build and transitive audit passed for Bucket.
+
+The loop checker combines read-only instructions, three stable slots and one summarized update. It derives the required guard span from the callee. It permits reassignment of the returned destination only because the summary proves that exact value. A checked build and the transitive audit passed for LoopEffect.

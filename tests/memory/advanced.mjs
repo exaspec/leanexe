@@ -9,7 +9,7 @@ const root = process.argv[2];
 const path = (stage, demo) => join(root, 'mem-' + stage, demo + '.wasm');
 const file = (stage, demo) => readFileSync(path(stage, demo));
 const wat = (stage, demo) => execFileSync('wasm-tools', ['print', path(stage, demo)], {encoding: 'utf8'});
-const stages = ['opt', 'bounds', 'loops', 'ranges', 'advanced', 'smallest'];
+const stages = ['opt', 'bounds', 'loops', 'ranges', 'advanced', 'alias', 'smallest'];
 const u64 = n => BigInt.asUintN(64, n);
 const max = u64(-1n);
 
@@ -31,7 +31,7 @@ function checkReads(demo, before, after) {
   assert.doesNotMatch(fn(after, id), /i64\.lt_u/);
   assert.match(fn(after, id), /i64\.ge_u\s+br_if/);
 
-  for (const stage of ['loops', 'ranges', 'advanced']) {
+  for (const stage of ['loops', 'ranges', 'advanced', 'alias']) {
     const x = new WebAssembly.Instance(new WebAssembly.Module(file(stage, demo))).exports;
     const read = heights ? x.validHeights : x.textSize;
     const many = Array.from({length: 2048}, (_, i) => 999999n + BigInt(i & 1));
@@ -68,16 +68,16 @@ function parser(x, histogram, data, index) {
 
 for (const demo of ['choice', 'histogram', 'drone']) {
   const sizes = stages.map(s => file(s, demo).length);
-  console.log(demo, 'local / bounds / loops / ranges / advanced / smallest', sizes);
+  console.log(demo, 'local / bounds / loops / ranges / advanced / alias / smallest', sizes);
   assert.equal(sizes.at(-1), Math.min(...sizes));
-  assert.deepEqual(file('smallest', demo), file('ranges', demo));
+  assert.deepEqual(file('smallest', demo), file(demo === 'histogram' ? 'ranges' : 'alias', demo));
   const [base, bounds, loops, ranges, final] = stages.slice(0, -1).map(s => wat(s, demo));
   assert(file('ranges', demo).length < file('loops', demo).length);
   const masked = /i64\.and\s+i64\.const 0\s+i64\.ne/g;
   assert.equal(occurrences(fn(loops, 1), masked), 2);
   assert.equal(occurrences(fn(ranges, 1), masked), 0);
   if (demo === 'histogram') {
-    // Calling countWord can mutate memory. Keep the inner check.
+    // The range-only stage cannot rule out mutation through countWord.
     assert.match(fn(ranges, 5), /i64\.load[^\n]*\n\s+i64\.lt_u/);
     assert.equal(fn(loops, 5), fn(ranges, 5));
   } else {

@@ -25,6 +25,7 @@ def boundsBytes := binary_file% "../../build/mem-bounds/drone.wasm"
 def loopBytes := binary_file% "../../build/mem-loops/drone.wasm"
 def rangeBytes := binary_file% "../../build/mem-ranges/drone.wasm"
 def advancedBytes := binary_file% "../../build/mem-advanced/drone.wasm"
+def aliasBytes := binary_file% "../../build/mem-alias/drone.wasm"
 def smallBytes := binary_file% "../../build/mem-smallest/drone.wasm"
 
 set_option maxHeartbeats 1000000 in
@@ -47,10 +48,15 @@ theorem ranged : OptimizedFile compiled.module rangeBytes := by
   exact rangeFile (by decide +kernel) compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
--- The byte selector stops before duplicating the arithmetic sites.
-theorem selected : smallBytes = rangeBytes := by rfl
+set_option maxHeartbeats 2400000 in
+theorem aliased : OptimizedFile compiled.module aliasBytes := by
+  exact aliasFile (by decide +kernel) compiled.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
 
-theorem smallest : OptimizedFile compiled.module smallBytes := selected.symm ▸ ranged
+-- The byte selector accepts read reuse without duplicating the arithmetic sites.
+theorem selected : smallBytes = aliasBytes := by rfl
+
+theorem smallest : OptimizedFile compiled.module smallBytes := selected.symm ▸ aliased
 
 def inputBytes := binary_file% "../../build/mem-closed/ceilSqrt-source.wasm"
 
@@ -75,6 +81,9 @@ theorem rangeEquivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equi
 
 theorem advancedEquivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalent
     inputBytes advancedBytes := relate specialized
+
+theorem aliasEquivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalent
+    inputBytes aliasBytes := relate aliased
 
 theorem smallEquivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalent
     inputBytes smallBytes := relate smallest
@@ -102,6 +111,7 @@ theorem bounds_trapFree : Computes boundsBytes := transfer bounded
 theorem loops_trapFree : Computes loopBytes := transfer loops
 theorem range_trapFree : Computes rangeBytes := transfer ranged
 theorem advanced_trapFree : Computes advancedBytes := transfer specialized
+theorem alias_trapFree : Computes aliasBytes := transfer aliased
 theorem small_trapFree : Computes smallBytes := transfer smallest
 
 #print axioms boundsEquivalent
@@ -112,6 +122,8 @@ theorem small_trapFree : Computes smallBytes := transfer smallest
 #print axioms range_trapFree
 #print axioms advancedEquivalent
 #print axioms advanced_trapFree
+#print axioms aliasEquivalent
+#print axioms alias_trapFree
 #print axioms smallEquivalent
 #print axioms small_trapFree
 #print axioms equivalent

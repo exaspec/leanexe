@@ -4,7 +4,8 @@ public import LeanExe.Optimization.Hoist
 public import LeanExe.Optimization.Specialize
 public import LeanExe.Optimization.Peephole
 public import LeanExe.Optimization.RangeFold
-public import LeanExe.Optimization.ArrayRange
+public import LeanExe.Optimization.Version
+public import LeanExe.Optimization.Reuse
 
 @[expose] public section
 
@@ -38,10 +39,17 @@ def Context.chain {m : Module} (first second : Context.Rewrite m) : Context.Rewr
     let b := second a.val
     ⟨b.val, fun f _ st s env => (a.property f st s env).trans (b.property f st s env)⟩
 
-def rangeEdit (m : Module) : Context.Rewrite m :=
-  Context.chain (ArrayRange.edit m) fun p =>
-    let out := Interval.fold p
-    ⟨out.val, fun f => out.property f m⟩
+def foldIntervals (m : Module) : Context.Rewrite m := fun p =>
+  let out := Interval.fold p
+  ⟨out.val, fun f => out.property f m⟩
+
+def rangeEdit (m : Module) := Context.chain (ArrayRange.edit m) (foldIntervals m)
+
+/-- Forward equal reads, then specialize separated loops and simplify
+the new constant branch in the fast arm. -/
+def aliasEdit (m : Module) : Context.Rewrite m :=
+  Context.chain (rangeEdit m) <| Context.chain (Reuse.edit m) <|
+    Context.chain (Reuse.coalescing m) <| Context.chain (Alias.edit m) (foldIntervals m)
 
 def allEdits (m : Module) := Context.chain (rangeEdit m) (Specialize.edit m)
 
@@ -49,12 +57,13 @@ def afterLoops (edit : (m : Module) → Context.Rewrite m) : Pass Equivalent :=
   (bodyPass prepare).compose (Context.pass edit) Equivalent.trans
 
 def ranges := afterLoops rangeEdit
+def aliases := afterLoops aliasEdit
 def advanced := afterLoops allEdits
 
 /-- Specialization trades code size for fewer calls. Let the consumer
 measure each cumulative stage and the unchanged original. -/
 def chooseStage (cost : Cost) :=
-  leastCost cost [advanced, ranges, bodyPass prepare, bodyPass checkedBounds, peepholes, bodyPass compact]
+  leastCost cost [advanced, aliases, ranges, bodyPass prepare, bodyPass checkedBounds, peepholes, bodyPass compact]
 
 def smallest := chooseStage (fun m => (Encoding.encode m).map ByteArray.size)
 
@@ -63,6 +72,12 @@ theorem ranges_sound {m n : Module} (ok : ranges.run m = .ok n) : Equivalent m n
 
 theorem ranges_file {input output : ByteArray} (ok : ranges.runFile input = .ok output) :
     Encoded Equivalent input output := ranges.file_sound ok
+
+theorem aliases_sound {m n : Module} (ok : aliases.run m = .ok n) : Equivalent m n :=
+  aliases.sound ok
+
+theorem aliases_file {input output : ByteArray} (ok : aliases.runFile input = .ok output) :
+    Encoded Equivalent input output := aliases.file_sound ok
 
 theorem advanced_sound {m n : Module} (ok : advanced.run m = .ok n) : Equivalent m n :=
   advanced.sound ok

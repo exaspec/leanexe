@@ -28,3 +28,7 @@ public def main : IO Unit := do
     Demos.RandomHistogram.compiled.module "ranges"
   compareFiles "choice" (Choice.pass.compose ranges Choice.Shared.transfer)
     Demos.RandomChoice.compiled.module "ranges"
+  compareFiles "histogram" (Histogram.pass.compose aliases Direct.transfer)
+    Demos.RandomHistogram.compiled.module "alias"
+  compareFiles "choice" (Choice.pass.compose aliases Choice.Shared.transfer)
+    Demos.RandomChoice.compiled.module "alias"

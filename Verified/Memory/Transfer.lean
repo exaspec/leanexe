@@ -140,6 +140,13 @@ theorem rangeFile {source : Module} {output : ByteArray}
     OptimizedFile source output :=
   fileOfEquivalent (transformed_correct rangeEdit source forms (formsOfEncoding bytes)) limit bytes
 
+theorem aliasFile {source : Module} {output : ByteArray}
+    (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)
+    (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
+    (bytes : Encoding.encode (transformed aliasEdit source) = .ok output) :
+    OptimizedFile source output :=
+  fileOfEquivalent (transformed_correct aliasEdit source forms (formsOfEncoding bytes)) limit bytes
+
 theorem advancedFile {source : Module} {output : ByteArray}
     (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)
     (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)

@@ -1130,6 +1130,7 @@ OPT_FILES := choice histogram drone ceilSqrt gcd fib loop
 mem-opt: mem-lines mem-closed
 	tests/axioms.sh tests/memory/Peepholes.lean
 	tests/axioms.sh tests/memory/Intervals.lean
+	tests/axioms.sh tests/memory/Alias.lean
 	mkdir -p build/mem-opt
 	rm -f $(OPT_FILES:%=build/mem-opt/%.wasm)
 	lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean \
@@ -1149,7 +1150,7 @@ mem-opt: mem-lines mem-closed
 
 # Compare cumulative passes with the local rewrites emitted by mem-opt.
 opt-stages:
-	set -e; for stage in bounds loops ranges advanced smallest; do \
+	set -e; for stage in bounds loops ranges advanced alias smallest; do \
 	  d=build/mem-$$stage; mkdir -p $$d; \
 	  rm -f $$d/choice.wasm $$d/histogram.wasm $$d/drone.wasm; \
 	  lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --$$stage \
@@ -1163,6 +1164,8 @@ opt-stages:
 	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-advanced
 	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-smallest
 	node tests/memory/lines.mjs build/mem-lines build/mem-advanced
+	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-alias
+	node tests/memory/lines.mjs build/mem-lines build/mem-alias
 
 # In-memory Arm lowering, then an optional x86-64 Linux compile/link/run.
 # The x86 target needs the separate Rattle workspace and a native C compiler.

@@ -43,10 +43,10 @@ def main : IO Unit := do
   let drone ← readInput "ceilSqrt-source"
   let cost := a64 "compute" 18 64
   compareCosts "AArch64 Drone.compute" cost drone
-  let stages := [bodyPass compact, peepholes, bodyPass checkedBounds, bodyPass prepare, ranges, advanced]
+  let stages := [bodyPass compact, peepholes, bodyPass checkedBounds, bodyPass prepare, ranges, advanced, aliases]
   let counts ← stages.mapM fun p => IO.ofExcept ((p.run drone).bind cost)
   let best ← IO.ofExcept (((chooseStage cost).run drone).bind cost)
   let baseline ← IO.ofExcept (cost drone)
   unless best == counts.foldl min baseline do
     throw (IO.userError "unexpected AArch64 stage selection")
-  IO.println s!"AArch64 Drone compact/local/bounds/loops/ranges/specialized {counts}, selected {best}"
+  IO.println s!"AArch64 Drone compact/local/bounds/loops/ranges/specialized/alias {counts}, selected {best}"

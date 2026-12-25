@@ -153,9 +153,9 @@ def untilMatch (rule : Search m ptr bound dst) : Search m ptr bound dst
     match rule (op :: tail) with
     | some out => some out
     | none => do
-      let a ← Stable.checkOp ptr 8 op
-      let b ← Stable.checkOp bound 8 op
-      let c ← Stable.checkOp dst 8 op
+      let a ← Stable.inspect true ptr 8 op
+      let b ← Stable.inspect true bound 8 op
+      let c ← Stable.inspect true dst 8 op
       let pages ← ReadOnly.inspect .pages m 12 op
       let out ← untilMatch rule tail
       return ⟨op :: out.val, across pages.down a.down b.down c.down out.property⟩

@@ -1,16 +1,16 @@
 # Verified Wasm corpus
 
-O2 and Os reduced the combined size of the 319 [registered modules](../../tests/verified/modules.txt) from 2,851,264 to 2,767,201 bytes.  O3 used 132 more bytes than O2.  All three profiles shrank every file.  Every file passed kernel verification, and Wasmtime produced the expected result or trap on all 346,368 calls per profile.
+O0 reproduced all 319 [registered modules](../../tests/verified/modules.txt) byte for byte.  O2 and Os reduced their combined size from 2,851,264 to 2,767,201 bytes.  O3 used 132 more bytes than O2.  Every file passed kernel verification, and Wasmtime produced the expected result or trap on all 346,368 calls per profile.
 
-The [checked build](../../docs/verified-manual.md#optimized-wasm) uses `make build` followed by `make opt-check` with `OPT=2`, `OPT=3`, and `OPT=s` in separate runs.  [The verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) includes the source inventory that ran separately during the first successful O2 run.  All 319 canonical file hashes and all 1,775 shared case digests matched the verification record for [the base revision](https://github.com/exaspec/leanexe/commit/390be4f5d7cdc0f9cc126acb85cd29a9eaa53c34).
+The [checked build](../../docs/verified-manual.md#optimized-wasm) uses `make build` followed by `make opt-check` with `OPT=0`, `OPT=2`, `OPT=3`, and `OPT=s` in separate runs.  [The verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) includes the source inventory that ran separately during the first successful O2 run.  All 319 canonical file hashes and all 1,775 shared case digests matched the verification record for [the base revision](https://github.com/exaspec/leanexe/commit/390be4f5d7cdc0f9cc126acb85cd29a9eaa53c34).
 
 ## Encoded size
 
-The totals count each file once, including its copy of the allocator.  The [in-memory check](../../tests/verified/OptimizedBodies.lean) decoded each canonical file, ran the profile on the module, and compared the assembled bytes with the emitted file.
+The totals count each file once, including its copy of the allocator.  Size changes are relative to the canonical files.  The [in-memory check](../../tests/verified/OptimizedBodies.lean) decodes each canonical file, runs the profile on the module, and compares the assembled bytes with the emitted file.
 
 | Profile | Bytes | Saved | Reduction | Smaller files | Unchanged files | Larger files |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Canonical | 2,851,264 | | | | | |
+| O0 | 2,851,264 | 0 | 0% | 0 | 319 | 0 |
 | O2 | 2,767,201 | 84,063 | 2.948% | 319 | 0 | 0 |
 | O3 | 2,767,333 | 83,931 | 2.944% | 319 | 0 | 0 |
 | Os | 2,767,201 | 84,063 | 2.948% | 319 | 0 | 0 |
@@ -39,19 +39,22 @@ For an independent comparison, I ran each `Recipe.pass` on each decoded input an
 
 Each Os file proof checks the selected recipe against the literal bytes.  Separately, `Level.sizeMinimum` proves that a successful run of the selector gives a minimum among the input and all successfully measured alternatives.  The independent comparison found the same minimum and the same bytes for all 319 inputs.
 
-### Where O3 differs from O2
+### Executed instructions
 
-O3 reproduced 317 O2 files byte for byte.  It added 52 bytes to `drone` and 80 to `randomHistogram`.
+On [116 reference terrains](../../tests/drone/corpus.txt), O2 eliminated one in three loads in Drone's `floorAt`.  Each run allocated and freed 3,323 blocks.  O3 reproduced 317 O2 files byte for byte.  It added 52 bytes to `drone` and 80 to `randomHistogram`.
 
-| Instructions executed | Input | O2 | O3 |
-| --- | --- | ---: | ---: |
-| Calls to `altitude` from Drone | [116 reference terrains](../../tests/drone/corpus.txt) | 11,674,740 | 6,150 |
-| Calls to `speed` from Drone | Same terrains | 11,674,740 | 0 |
-| `i64.load` in `histogram`, excluding callees | 2,048 elements, disjoint output | 4,097 | 2,050 |
+| Instructions executed | O0 | O2 and Os | O3 |
+| --- | ---: | ---: | ---: |
+| Drone, `i64.load` in `floorAt` | 18,806,130 | 12,537,420 | 12,537,420 |
+| Drone, `i64.load` in `validHeights` | 7,236 | 3,676 | 3,676 |
+| Drone, `i64.load` in `release` | 33,255 | 29,933 | 29,933 |
+| Drone, calls to `altitude` | 11,674,740 | 11,674,740 | 6,150 |
+| Drone, calls to `speed` | 11,674,740 | 11,674,740 | 0 |
+| Histogram, `i64.load` in `histogram` on 2,048 elements | 4,097 | 4,097 | 2,050 |
 
-O3 specialized the four calls to `altitude` and `speed` in `predecessor` and the call to `speed` in `output`.  The remaining call to `altitude` is in `output`.  Histogram checks that the header is unchanged and [disjoint from the output buckets](Alias.lean) before it reuses the saved length in the loop.  The extra check raised the load count from one to two on an empty input.  Both versions executed three loads on one element.
+O3 specialized the four calls to `altitude` and `speed` in `predecessor` and the call to `speed` in `output`.  The remaining call to `altitude` is in `output`.  Histogram checks that the header is unchanged and [disjoint from the output buckets](Alias.lean) before it reuses the saved length in the loop.  The extra check raised the load count from one to two on an empty input.  Every profile executed three loads on one element.
 
-The measurements used temporary copies in Node 24.13.0.  As in the [load counter](../../tests/memory/load-meter.mjs), an added Wasm global counted each execution of the selected instructions.  Each Drone instance ran `compute` on all 116 terrains, releasing the input and output after each call.  The Histogram inputs used [the alias test's word sequence](../../tests/memory/aliases.mjs).  Original and instrumented instances agreed on results, allocation and free counts, and final memory.  The kernel and Wasmtime tests used the unmodified files.
+The measurements used temporary copies in Node 24.13.0.  As in the [load counter](../../tests/memory/load-meter.mjs), added Wasm globals counted executions of the selected instructions.  Load counts exclude callees.  Each Drone instance ran `compute` on all 116 terrains, releasing the input and output after each call.  The Histogram inputs used [the alias test's word sequence](../../tests/memory/aliases.mjs) with disjoint input and output arrays.  Original and instrumented instances agreed on results, allocation and free counts, and final memory.  The kernel and Wasmtime tests used the unmodified files.
 
 ## Kernel proofs
 
@@ -85,3 +88,5 @@ The shared suite reached 316 modules.  The separate suites added three modules a
 | Total | 1,870 | 346,368 | 317 | 3,948,231 | 1,242,666 |
 
 The [host](../../hosts/wasmtime-host.c) reads `allocCount` and `freeCount` after a normal return.  The counts include argument placement and stop before the host discards the instance, which can still hold inputs and results.  The 317 traps have no counter readings.  The shared suite checked 298,438 explicit allocation expectations.  The [12 GPT sessions](../../tests/gpt/sessions.sh) kept instances across calls and freed all 235 blocks they allocated.  The table excludes those sessions and the 1,039 host-only line-rating scans.
+
+The instruction rewrites preserved the baseline allocation counts.  For example, the 26 calls to `libpoissonlearned.learnedPoisson` accounted for 369,277 allocations and 369,199 frees at every level, including O2 with its 4,933-byte reduction.

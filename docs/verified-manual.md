@@ -970,8 +970,10 @@ even for a hand-written module. For reflected programs the command also
 transfers matching `implements` and `trapFree` theorems from the defining
 import to `optimized.FUNCTION.implements` and `optimized.FUNCTION.trapFree`.
 It handles pure, heap, table and static contracts. The generator also transfers
-matching application theorems in the program namespace, including `CallSpec`
-bounds and direct `Runs` conclusions with their original binders. For example,
+matching application theorems in the program namespace, including `Call`,
+`CallSpec`, and direct `Runs` conclusions with their original binders.  For
+programs built by hand it transfers `FunSpec` and `Calls` as well as the
+individual implementation theorems.  For example,
 Histogram provides `optimized.histogram_callSpec` and GCD provides
 `optimized.gcd_call`. Other application theorems can use the universal transfer
 directly.

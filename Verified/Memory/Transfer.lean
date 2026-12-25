@@ -48,19 +48,62 @@ theorem heapEntry {α β : Type} [Represent α] [Represent β] {entry : Nat}
   rw [← eq.metadata]
   exact cap
 
-theorem callSpec {α β : Type} [Represent α] [Represent β] {entry : Nat}
-    {tables : List (Array UInt64)} {f : α → β} {bound : α → Nat}
-    (source : CallSpec m tables entry f bound) : CallSpec n tables entry f bound := by
+theorem call {α β : Type} [Represent α] [Represent β] {entry : Nat}
+    {tables : List (Array UInt64)} {f : α → β}
+    {pre : α → Heap → Store Unit → Prop} {post : α → Heap → Store Unit → Heap → Store Unit → Prop}
+    (source : Verified.Call m tables entry f pre post) : Verified.Call n tables entry f pre post := by
   have ready (heap : Heap) (store : Store Unit) :
       Ready m tables heap store = Ready n tables heap store := by
     rw [← eq.metadata]
     rfl
-  intro env heap store args x hr hb moves space
+  intro env heap store args x hr hb moves before
   rw [← ready] at hr
-  have available := (eq.within heap store (bound x)).mpr space
-  have h := eq.transfer (source env heap store args x hr hb moves available)
+  have h := eq.transfer (source env heap store args x hr hb moves before)
   simp only [ready] at h
   exact h
+
+theorem callSpec {α β : Type} [Represent α] [Represent β] {entry : Nat}
+    {tables : List (Array UInt64)} {f : α → β} {bound : α → Nat}
+    (source : CallSpec m tables entry f bound) : CallSpec n tables entry f bound := by
+  unfold CallSpec at source ⊢
+  have h := eq.call source
+  simp only [eq.within] at h
+  exact h
+
+theorem potentialEntry {α β : Type} {ra : Represent α} {rb : Represent β}
+    {pre : α → Prop} {fits : α → Bool}
+    {potIn : Store Unit → List Value → α → Nat} {potOut : Store Unit → List Value → β → Nat}
+    {aborts : Bool} {entry : Nat} {f : α → β} {bound : α → Nat} {pool : Bytes.LiteralPool}
+    (source : @ImplementsP α β ra rb pre fits potIn potOut aborts m entry f bound pool) :
+    @ImplementsP α β ra rb pre fits potIn potOut aborts n entry f bound pool := by
+  intro env store heap params x before atHeap input borrowed separate cap
+  have run := source env store heap params x before atHeap input borrowed separate
+    (by rw [← eq.metadata]; exact cap)
+  have room (k : Nat) : decide (heap.Within store m k) = decide (heap.Within store n k) := by
+    rw [← eq.metadata]
+    rfl
+  rw [room] at run
+  exact eq.transfer run
+
+theorem funSpec {g : Sig} {idx : Nat} {F : Env g.params → g.result.denote}
+    {pf : List Bool} {rf : Bool} {A : Env g.params → Nat} {fi : Env g.params → Bool}
+    {D : UInt64 → Prop} {pool : Bytes.LiteralPool}
+    (source : FunSpec m g idx F pf rf A fi D pool) : FunSpec n g idx F pf rf A fi D pool := by
+  obtain ⟨plain, depth, fn, lookup, arity⟩ := source
+  refine ⟨fun h => eq.potentialEntry (plain h), fun h d hd => eq.potentialEntry (depth h d hd), ?_⟩
+  have frame := congrArg (fun fs => fs[idx]?) eq.frames
+  simp only [List.getElem?_map, lookup, Option.map_some] at frame
+  cases found : n.funcs[idx]? with
+  | none => simp [found] at frame
+  | some f =>
+    rw [found, Option.map_some] at frame
+    exact ⟨f, rfl, (congrArg Wasm.Function.numParams (Option.some.inj frame)).trans arity⟩
+
+theorem calls {S : List Sig} {funs : Funs S} {flags : Flags S} {bounds : Nat → Bounds S}
+    {fits : Nat → Fits S} {pool : Bytes.LiteralPool}
+    (source : Verified.Calls m funs flags bounds fits pool) :
+    Verified.Calls n funs flags bounds fits pool :=
+  fun f d => eq.funSpec (source f d)
 
 end LeanExe.Optimization.Equivalent
 

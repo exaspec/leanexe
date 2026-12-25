@@ -86,6 +86,9 @@ theorem module_eq_of_code {m stated : Module} (eq : m = stated) (fs : List Wasm.
           List.getElem?_eq_none (by omega : fs.length ≤ i)]
   rw [← eq, ← h]
 
+private meta def reflected (env : Lean.Environment) (src : Lean.Name) : Bool :=
+  src.getString! == "module" && env.contains (src.getPrefix ++ `module_eq_stated)
+
 open Lean Elab Command in
 private meta def literalInput (name src : Ident) (parent : Name) (count : Nat) :
     CommandElabM (Ident × Ident) := do
@@ -133,7 +136,7 @@ private meta def checkEncoding (name src r target bytes : Ident) : CommandElabM 
   let mut same ← `((rfl : $src = $src))
   let mut forms ← `(by decide +kernel)
   let mut limit ← `(by decide +kernel)
-  if source.getString! == "module" && (← getEnv).contains (parent ++ `module_eq_stated) then
+  if reflected (← getEnv) source then
     let (literal, eq) ← literalInput name src parent bodies.length
     input := literal
     same ← `($eq)
@@ -172,12 +175,12 @@ compiled programs may share an import. Keep the binders of direct calls. -/
 private meta def transferEntries (src out eq : Name) : CommandElabM Unit := do
   let env ← getEnv
   let some idx := env.getModuleIdxFor? src | return
-  let reflected := src.getString! == "module"
+  let isReflected := reflected env src
   let parent := src.getPrefix
-  let ns := if reflected then parent.getPrefix else parent
+  let ns := if isReflected then parent.getPrefix else parent
   for old in env.header.moduleData[idx.toNat]!.constNames do
     let .str base kind := old | continue
-    let entry := reflected && base.getPrefix == parent &&
+    let entry := isReflected && base.getPrefix == parent &&
       (kind == "implements" || kind == "trapFree" || kind == "pure")
     unless entry || base == ns do continue
     let some info := env.find? old | continue
@@ -188,6 +191,9 @@ private meta def transferEntries (src out eq : Name) : CommandElabM Unit := do
       | some ``LeanExe.Pipeline.ImplementsPureA => some (``Equivalent.pureEntry, 5)
       | some ``Verified.ImplementsTables => some (``Equivalent.tableEntry, 5)
       | some ``Verified.ImplementsStatic => some (``Equivalent.staticEntry, 6)
+      | some ``Verified.FunSpec => some (``Equivalent.funSpec, 0)
+      | some ``Verified.Calls => some (``Equivalent.calls, 1)
+      | some ``Verified.Call => some (``Equivalent.call, 4)
       | some ``Verified.CallSpec => some (``Equivalent.callSpec, 4)
       | some ``Wasm.Runs => some (``Equivalent.transfer, 3)
       | _ => none) | continue
@@ -195,8 +201,14 @@ private meta def transferEntries (src out eq : Name) : CommandElabM Unit := do
     let target := if entry then out ++ Name.mkSimple base.getString! else out
     let newName := target ++ Name.mkSimple kind
     liftTermElabM do
-      let proof ← forallTelescope info.type fun xs _ => do
-        let applied ← mkAppM lemmaName #[mkConst eq, mkAppN (mkConst old) xs]
+      let proof ← forallTelescope info.type fun xs conclusion => do
+        let transfer ← mkAppM lemmaName #[mkConst eq]
+        -- Infer the representation instances from the source theorem.  Repeating
+        -- type class search can fail on a large tuple or choose a different instance.
+        let (args, _, _) ← forallMetaTelescope (← inferType transfer)
+        unless ← isDefEq (← inferType args.back!) conclusion do
+          throwError "optimized_file: {lemmaName} cannot transfer {old}"
+        let applied := mkApp (mkAppN transfer args.pop) (mkAppN (mkConst old) xs)
         mkLambdaFVars xs (← instantiateMVars applied)
       let type ← instantiateMVars (← inferType proof)
       addDecl (.thmDecl {name := newName, levelParams := [], type, value := proof})

@@ -163,6 +163,26 @@ make file-atcSpacing
 
 A zero result means malformed input.  Each flag is 0 or 1.  The host establishes identities, category assignments, applicability, observation time, and the qualifications of each alternative.  On a converging pair the host supplies the applicable intersection and the aircraft's relationship to it under the selected method.  For uncertain evidence it evaluates the calls for each possible set of facts before combining the findings.
 
+## Runway conflict
+
+The [conflict rules](ConflictSpec.lean) decide whether two movements on one runway, or on two runways whose centerlines cross, stay apart under bounds the host supplies, and combine the findings for a roster.  The [proofs](ConflictProof.lean) show that the verdict is quiet exactly when the roster is complete and every reading of every pair keeps the movements apart, and that it is an alert exactly when some pair conflicts under every reading, and then names that pair.  The [call proofs](ConflictExport.lean) and [file proof](ConflictFile.lean) cover all argument words.
+
+```sh
+lake -R -K leanThreads=1 build Demos.ATC.ConflictExport LeanExe.Pipeline.FileBytes LeanExe.Encoding.Correctness
+make file-atcConflict
+```
+
+Distances are in thousandths of a foot, speeds in feet per second, and times in thousandths of a second.  The host supplies every bound and establishes that it holds for the actual movements.
+
+| Call | Inputs in order | Result |
+|---|---|---|
+| `approach` | Least and greatest distance to the line, least and greatest speed, least and greatest time at which the other mover is clear | 1 separated, 2 conflict, 4 undecided, 5 empty bounds, 0 out of range |
+| `elapsed` | As in the wake rules, with an interval of 0: the window in which the other mover is clear, then the window of the event that must not precede it | 1 separated, 2 conflict, 4 undecided, 5 empty window |
+| `either` | Finish window of the first movement, start window of the second, finish window of the second, start window of the first | 1 one order holds in every timing, 2 both orders fail in every timing, 4 undecided, 5 empty window |
+| `reading` | Finding so far (0 for none), finding of another reading | 3 if either is unknown, 4 if they differ, otherwise the shared finding |
+| `start` | 1 if the roster is complete | Starting verdict and pair |
+| `gather` | Verdict and pair so far, finding and identifier of one more pair | The more urgent of the two, with its pair |
+
 ## Wake separation
 
 The [wake rules](VortexSpec.lean) use [departure procedures](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_9.html) and [arrival procedures](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_10.html) from JO 7110.65BB Change 3.  The [proofs](VortexProof.lean) reuse the category relation in [Wake](Wake.lean).  The [call proofs](VortexExport.lean) and [file proof](VortexFile.lean) cover all argument words.

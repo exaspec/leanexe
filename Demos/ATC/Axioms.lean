@@ -92,6 +92,7 @@ public import Demos.ATC.ArrivalCases
 public import Demos.ATC.LandingProof
 public import Demos.ATC.LineupProof
 public import Demos.ATC.VortexProof
+public import Demos.ATC.ConflictProof
 public import Demos.ATC.SpacingProof
 public import Demos.ATC.TaxiCoverage
 public import Demos.ATC.TaxiHost
@@ -343,6 +344,11 @@ run_cmd do
 #print axioms Demos.ATC.Vortex.seconds_exact
 #print axioms Demos.ATC.Vortex.elapsed_exact
 #print axioms Demos.ATC.Vortex.exception_exact
+#print axioms Demos.ATC.Conflict.quiet_iff
+#print axioms Demos.ATC.Conflict.alert_iff
+#print axioms Demos.ATC.Conflict.alert_names
+#print axioms Demos.ATC.Conflict.silence
+#print axioms Demos.ATC.Conflict.either_exact
 #print axioms Demos.ATC.Assessment.approved
 #print axioms Demos.ATC.Lineup.coexist_exact
 #print axioms Demos.ATC.Lineup.point_exact

@@ -72,6 +72,7 @@ public import TestSupport.ATC.Arrival
 public import TestSupport.ATC.Landing
 public import TestSupport.ATC.Lineup
 public import TestSupport.ATC.Vortex
+public import TestSupport.ATC.Conflict
 public import TestSupport.ATC.Spacing
 public import TestSupport.ATC.Taxi
 public import TestSupport.ATC.Issued
@@ -944,6 +945,7 @@ def main : IO Unit := do
   TestSupport.ATC.Landing.cases
   TestSupport.ATC.Lineup.cases
   TestSupport.ATC.Vortex.cases
+  TestSupport.ATC.Conflict.cases
   TestSupport.ATC.Spacing.cases
   TestSupport.ATC.Taxi.cases
   TestSupport.ATC.Issued.cases

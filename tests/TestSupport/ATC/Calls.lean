@@ -61,6 +61,7 @@ import Demos.ATC.ArrivalCheck
 import Demos.ATC.Landing
 import Demos.ATC.Lineup
 import Demos.ATC.Vortex
+import Demos.ATC.Conflict
 import Demos.ATC.SpacingProof
 import Demos.ATC.TaxiWords
 import Demos.ATC.TaxiIssue
@@ -503,6 +504,12 @@ private def dispatch (program name : String) : List UInt64 → Option (List UInt
   | "Vortex", "seconds" => Apply.run Vortex.seconds
   | "Vortex", "elapsed" => Apply.run Vortex.elapsed
   | "Vortex", "exception" => Apply.run Vortex.exception
+  | "Conflict", "approach" => Apply.run Conflict.approach
+  | "Conflict", "elapsed" => Apply.run Vortex.elapsed
+  | "Conflict", "reading" => Apply.run Conflict.reading
+  | "Conflict", "start" => Apply.run Conflict.start
+  | "Conflict", "gather" => Apply.run Conflict.gather
+  | "Conflict", "either" => Apply.run Conflict.either
   | "Lineup", "coexist" => Apply.run Lineup.coexist
   | "Lineup", "point" => Apply.run Lineup.point
   | "Lineup", "afterDark" => Apply.run Lineup.afterDark

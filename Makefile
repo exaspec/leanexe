@@ -203,8 +203,10 @@ $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 
 # Compare five completed opt-check runs against the canonical files and cases.
 .PHONY: opt-corpus
-opt-corpus:
+opt-corpus: checked-imports
 	uv run tests/verified/optimized_report.py
+	$(LEAN) --run tests/verified/OptimizedBodies.lean O0 O1 O2 O3 Os >build/optimized/bodies.csv.tmp
+	mv build/optimized/bodies.csv.tmp build/optimized/bodies.csv
 
 # A smaller gate for make check. Reuse the canonical outputs and the real
 # Wasmtime host. Include a reflected program and a hand-written one.

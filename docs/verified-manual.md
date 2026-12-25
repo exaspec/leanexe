@@ -950,7 +950,7 @@ run `make build` first.
 | `make file-theorems-opt` | Emit and check the optimized files across the registry |
 | `make cases-opt` | Run the shared cases and coverage check plus Euler, Sums, GPT and line rating on the selected files |
 | `make opt-check` | Run reporting, cases, and proof checking across the registry and compare the records with the files and generated cases |
-| `make opt-corpus` | Compare all five completed runs and write `build/optimized/corpus.csv` |
+| `make opt-corpus` | Compare all five completed runs with each other and the in-memory passes, writing `corpus.csv` and `bodies.csv` under `build/optimized/` |
 
 For each name, the [driver](../tools/optimized.mjs) reads the source constant
 from the registry. The report detects stale inputs or outputs. The
@@ -1013,6 +1013,15 @@ The CSV gives sizes in bytes, the Os recipe, and the common counts.
 three universal results.  The CSV's `allocation_checks` counts expectations,
 `allocations` and `frees` count blocks, and the session columns report GPT
 separately.
+
+The [in-memory check](../tests/verified/OptimizedBodies.lean) decodes each
+canonical file once, applies each profile to that module, and compares the
+assembled encoding byte for byte with the selected file.  In `bodies.csv`
+the allocator columns cover the functions exported as `alloc` and `release`.
+The other columns count the remaining definitions, how many of their bodies
+changed, and their sizes before and after rewriting.  Each body size includes
+the local declarations, final `end`, and length field.  The code section's
+own length field belongs to the file size.
 
 The generated proof checks one concrete recipe. For `OPT=s` it certifies the
 chosen output. The [selector theorem](../LeanExe/Optimization/Profile.lean)

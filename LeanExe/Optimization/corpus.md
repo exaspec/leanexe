@@ -1,8 +1,8 @@
 # Verified Wasm corpus
 
-O0 reproduced all 319 [registered modules](../../tests/verified/modules.txt) byte for byte.  O2 and Os reduced their combined size from 2,851,264 to 2,767,201 bytes.  O3 used 132 more bytes than O2.  Every file passed kernel verification, and Wasmtime produced the expected result or trap on all 346,368 calls per profile.
+All 1,595 files from the five profiles of the 319 [registered modules](../../tests/verified/modules.txt) passed kernel verification.  Wasmtime produced the expected result or trap on all 1,731,840 calls.  O0 reproduced the canonical files byte for byte.  O2 and Os reduced their combined size from 2,851,264 to 2,767,201 bytes.  O3 used 132 more bytes than O2.
 
-The [checked build](../../docs/verified-manual.md#optimized-wasm) uses `make build` followed by `make opt-check` with `OPT=0`, `OPT=2`, `OPT=3`, and `OPT=s` in separate runs.  [The verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) includes the source inventory that ran separately during the first successful O2 run.  All 319 canonical file hashes and all 1,775 shared case digests matched the verification record for [the base revision](https://github.com/exaspec/leanexe/commit/390be4f5d7cdc0f9cc126acb85cd29a9eaa53c34).
+The [per-module results](corpus.csv) give the byte lengths of the original and each output, the Os recipe, and the proof and execution counts common to all five profiles.  All 319 canonical file hashes and all 1,775 shared case digests matched the verification record for [the base revision](https://github.com/exaspec/leanexe/commit/390be4f5d7cdc0f9cc126acb85cd29a9eaa53c34).
 
 ## Encoded size
 
@@ -11,13 +11,22 @@ The totals count each file once, including its copy of the allocator.  Size chan
 | Profile | Bytes | Saved | Reduction | Smaller files | Unchanged files | Larger files |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | O0 | 2,851,264 | 0 | 0% | 0 | 319 | 0 |
+| O1 | 2,788,776 | 62,488 | 2.192% | 319 | 0 | 0 |
 | O2 | 2,767,201 | 84,063 | 2.948% | 319 | 0 | 0 |
 | O3 | 2,767,333 | 83,931 | 2.944% | 319 | 0 | 0 |
 | Os | 2,767,201 | 84,063 | 2.948% | 319 | 0 | 0 |
 
-O2 saved 50 bytes per module in the two functions exported as `alloc` and `release`, or 15,950 bytes across the corpus.  The remaining 7,227 function bodies shrank from 2,045,481 to 1,977,371 bytes in total.  Of these, 5,280 became shorter and nine changed at constant length.  O2 reduced code outside the two allocator functions in 309 modules.
+The two functions exported as `alloc` and `release` accounted for 390,775 bytes of the canonical files.  The remaining 7,227 function bodies accounted for 2,045,481 bytes.  O1 through O3 and Os reduced code outside the allocator in 309 modules.
 
-Body sizes include the local declarations, final `end`, and encoded body length.  The code sections of `libfouriercoeff`, `ks`, and `sha3` each fell below 16,384 bytes, saving another byte in each section's length field.  The largest reduction was 4,933 bytes in `libpoissonlearned` (82,892 to 77,959).  The largest percentage reduction was 7.033% in `atcTerminal` (12,512 to 11,632).
+| Profile | Bytes saved in `alloc` and `release` | Bytes saved in other bodies | Bytes saved in section lengths | Other bodies changed |
+| --- | ---: | ---: | ---: | ---: |
+| O1 | 10,208 | 52,278 | 2 | 5,253 |
+| O2 and Os | 15,950 | 68,110 | 3 | 5,289 |
+| O3 | 15,950 | 67,978 | 3 | 5,290 |
+
+Body sizes include the local declarations, final `end`, and encoded body length.  The code sections of `libfouriercoeff` and `sha3` fell below 16,384 bytes at O1, saving a byte in each section's length field.  At O2, O3, and Os the code section of `ks` also crossed that threshold.
+
+O2 saved another 21,575 bytes over O1.  Of those, 5,742 came from the allocator, 18 bytes per module.  In 150 modules O2 saved more than those 18 bytes.  Relative to the canonical files, O2's largest reduction was 4,933 bytes in `libpoissonlearned` (82,892 to 77,959).  The largest percentage reduction was 7.033% in `atcTerminal` (12,512 to 11,632).
 
 ### Size selection
 
@@ -43,7 +52,7 @@ Each Os file proof checks the selected recipe against the literal bytes.  Separa
 
 On [116 reference terrains](../../tests/drone/corpus.txt), O2 eliminated one in three loads in Drone's `floorAt`.  Each run allocated and freed 3,323 blocks.  O3 reproduced 317 O2 files byte for byte.  It added 52 bytes to `drone` and 80 to `randomHistogram`.
 
-| Instructions executed | O0 | O2 and Os | O3 |
+| Instructions executed | O0 and O1 | O2 and Os | O3 |
 | --- | ---: | ---: | ---: |
 | Drone, `i64.load` in `floorAt` | 18,806,130 | 12,537,420 | 12,537,420 |
 | Drone, `i64.load` in `validHeights` | 7,236 | 3,676 | 3,676 |
@@ -72,7 +81,7 @@ An [independent scan](../../tests/verified/OptimizedEntries.lean) matched the au
 | Other implementation, call, and function specifications | 99 |
 | Total | 18,531 |
 
-The audit accepted all 19,488 reports per profile with only `propext`, `Classical.choice`, and `Quot.sound`.
+The audit accepted 19,488 reports per profile, 97,440 across the five runs, with only `propext`, `Classical.choice`, and `Quot.sound`.
 
 ## Wasmtime execution
 
@@ -87,6 +96,22 @@ The shared suite reached 316 modules.  The separate suites added three modules a
 | [Line rating](../../tests/linerating/linerating.py) | 5 | 3,459 | 0 | 7,099 | 3,640 |
 | Total | 1,870 | 346,368 | 317 | 3,948,231 | 1,242,666 |
 
-The [host](../../hosts/wasmtime-host.c) reads `allocCount` and `freeCount` after a normal return.  The counts include argument placement and stop before the host discards the instance, which can still hold inputs and results.  The 317 traps have no counter readings.  The shared suite checked 298,438 explicit allocation expectations.  The [12 GPT sessions](../../tests/gpt/sessions.sh) kept instances across calls and freed all 235 blocks they allocated.  The table excludes those sessions and the 1,039 host-only line-rating scans.
+The [host](../../hosts/wasmtime-host.c) reads `allocCount` and `freeCount` after a normal return.  The counts include argument placement and stop before the host discards the instance, which can still hold inputs and results.  The 317 traps have no counter readings.  The shared suite checked the number of live blocks on 298,438 calls.  Of these, 293,131 also had an upper bound on allocations.  The [12 GPT sessions](../../tests/gpt/sessions.sh) kept instances across calls and freed all 235 blocks they allocated.  The table excludes those sessions and the 1,039 host-only line-rating scans.
 
 The instruction rewrites preserved the baseline allocation counts.  For example, the 26 calls to `libpoissonlearned.learnedPoisson` accounted for 369,277 allocations and 369,199 frees at every level, including O2 with its 4,933-byte reduction.
+
+## Reproduction
+
+The [verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) used Lean 4.36.0 and wasm-tools 1.251.0 on AArch64 Linux.  The [first complete O2 run](../../Verified/Memory/journal.md#corpus-verification) ran the source inventory separately.  The [current targets](../../docs/verified-manual.md#optimized-wasm) include the inventory in each check.  Each invocation below runs from the repository root.  The profiles share the canonical files and case generators.
+
+```sh
+make build
+make -j7 opt-check OPT=2
+make -j7 opt-check OPT=3
+make -j7 opt-check OPT=s
+make -j7 opt-check OPT=0
+make -j7 opt-check OPT=1
+make opt-corpus
+```
+
+`make opt-corpus` writes `build/optimized/corpus.csv` and `build/optimized/bodies.csv`.  The second file gives the allocator and other body sizes for each module and profile.  The [comparison](../../tests/verified/optimized_report.py) checks every binary digest and matches the proof names, case records, and counter sequences against O0.

@@ -134,6 +134,7 @@ The alias stage adds 66 bytes to Histogram compared with ranges, so the size sel
 | --- | ---: | ---: |
 | Histogram, 2,048 disjoint input elements | 4,097 | 2,050 |
 | Drone.floorAt, 2,048 in-range calls | 6,144 | 4,096 |
+| Drone.floorAt inside compute, all 116 reference terrains | 18,806,130 | 12,537,420 |
 | One release joining both neighbors, each demo | 13 | 11 |
 
 The [V8 checks](../../tests/memory/optimized.mjs) compare Drone against 116 reference terrains and 1,975 helper cases. They check allocator counts and final memory and count eliminated instruction patterns on all three larger modules. The [renderer tests](../../tests/memory/lines.mjs) still observe 69 allocations across 71 Choice calls and 70 across 70 Histogram calls. The instruction rules preserve these counts.

@@ -2,6 +2,7 @@
 // copy against its literal file and compare the two stages byte for byte
 // in linear memory, including after a trap.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { array, checkArray } from './array.mjs';
 import { meter } from './load-meter.mjs';
 
@@ -86,6 +87,26 @@ const floor = compare('drone', 'floorAt', x => {
 });
 assert.deepEqual(floor, [6144n, 4096n]);
 console.log('Drone.floorAt, 2048 calls, loads', ...floor);
+
+// Count calls from the planner on complete reference terrains, keeping
+// each instance alive across the corpus to exercise reuse of free blocks.
+const terrain = readFileSync('tests/drone/corpus.txt', 'utf8').trimEnd().split('\n');
+const words = text => text ? text.split(',').map(BigInt) : [];
+const planner = compare('drone', 'floorAt', x => {
+  for (const line of terrain) {
+    const [values, expected] = line.split('|');
+    const heights = words(values);
+    const input = array(x, heights);
+    const result = x.compute(input);
+    checkArray(x, result, words(expected));
+    checkArray(x, input, heights);
+    x.release(result);
+    x.release(input);
+    assert.equal(x.allocCount.value, x.freeCount.value);
+  }
+});
+assert.deepEqual(planner, [18806130n, 12537420n]);
+console.log('Drone.floorAt via compute,', terrain.length, 'reference terrains, loads', ...planner);
 
 for (const demo of ['histogram', 'choice', 'drone']) {
   const loads = compare(demo, 'release', x => {

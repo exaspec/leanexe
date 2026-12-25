@@ -205,3 +205,5 @@ The integrated make opt-verify run completed. It checked 47,417 repository decla
 ### Corpus profiles
 
 The file-theorems and Wasm rewrite VKB entries suggest separating a concrete encoding witness from the choice of a pass. I exposed each recipe as a module function with an equivalence proof. O2 keeps the loop shape and includes read reuse. O3 allows versioning and specialization. Os uses the verified size selector with the original as a candidate. The checked profile build and focused transitive audit passed. The CLI accepted the unmodified Histogram core at O2.
+
+The optimized_file command checks both the source and the selected output with one reusable certificate. Factoring out the local limit proof removes an extra traversal of the optimized module. Verified.Memory.Optimized built with kernel checking and its dependency walk covered 20,881 declarations. The first poly file proof checked the literal bytes, equivalence and transfer of any successful Runs contract using only the three permitted axioms.

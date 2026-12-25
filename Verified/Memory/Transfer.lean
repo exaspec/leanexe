@@ -74,11 +74,9 @@ of the optimized bodies. The decoder is handled by the round trip. -/
 def OptimizedFile (source : Module) (output : ByteArray) : Prop :=
   ∃ target, Encoding.decode output = .ok target ∧ Equivalent source target
 
-theorem fileOfEquivalent {source target : Module} {output : ByteArray}
-    (eq : Equivalent source target)
-    (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
-    (bytes : Encoding.encode target = .ok output) : OptimizedFile source output := by
-  refine ⟨target, Encoding.decode_encode _ _ ?_ bytes, eq⟩
+theorem localsOfEquivalent {source target : Module} (eq : Equivalent source target)
+    (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals) :
+    ∀ f ∈ target.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals := by
   intro f hf
   have mem := List.mem_map_of_mem (f := fun g : Wasm.Function => { g with body := [] }) hf
   rw [eq.frames] at mem
@@ -87,6 +85,12 @@ theorem fileOfEquivalent {source target : Module} {output : ByteArray}
   change old.locals = f.locals at layout
   rw [← layout]
   exact limit old ho
+
+theorem fileOfEquivalent {source target : Module} {output : ByteArray}
+    (eq : Equivalent source target)
+    (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
+    (bytes : Encoding.encode target = .ok output) : OptimizedFile source output := by
+  exact ⟨target, Encoding.decode_encode _ _ (localsOfEquivalent eq limit) bytes, eq⟩
 
 theorem rewrittenFile (edit : Rewrite) {source : Module} {output : ByteArray}
     (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)

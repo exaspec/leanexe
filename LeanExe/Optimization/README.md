@@ -19,8 +19,9 @@ The CLI accepts multiple input and output pairs after one optional mode. It refu
 | `--bounds` | Remove proved redundant guards, then forward newly adjacent locals | `bodyPass checkedBounds` |
 | `--loops` | Fold nonzero literal guards and move invariant assignments out of counted loops | `bodyPass prepare` |
 | `--ranges` | Use array length and unsigned interval facts to remove repeated reads and simplify tests | `ranges` |
-| `--advanced` | Also specialize direct calls to recognized arithmetic helpers | `advanced` |
-| `--smallest` | Select by encoded size across the original, both local variants and the four added stages | `smallest` |
+| `--alias` | After ranges, reuse equal reads and guard loops with bounded writes | `aliases` |
+| `--advanced` | After ranges, specialize direct calls to recognized arithmetic helpers | `advanced` |
+| `--smallest` | Select by encoded size across the original, both local variants and the five added stages | `smallest` |
 
 For example, after the check, compare these versions of the complete Drone planner. The input name comes from a separate test that extracts its square root helper.
 
@@ -63,6 +64,26 @@ For example, `3 * (x % 10) + 2` is in [2, 29] for any unsigned input. A guard re
 
 The read-only check declines imported or unresolved calls, stores and unsupported instructions. It also stops at a combined control and call depth of 12. Local stability checks stop at depth 8. These conservative limits affect which rewrites fire. The equivalence theorems hold for every execution fuel.
 
+## Alias analysis
+
+Use `--alias` on a canonical LeanExe module. The in-memory entry is `aliases.run m` and the file entry is `aliases.runFile bytes`. Import `LeanExe.Optimization.Advanced` for these passes and their theorems `aliases_sound` and `aliases_file`. Both the alias and arithmetic specialization stages start from the range stage. To run the alias stage on the allocation-optimized renderer, use a fresh output path.
+
+```sh
+lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --alias build/mem-lines/histogram.wasm histogram-alias.wasm
+wasm-tools validate histogram-alias.wasm
+```
+
+Histogram saves the source length, allocates and clears ten buckets, then calls `countWord` for each input. The allocator could overwrite the original header. A bucket store could change it again on a later iteration. The [loop rewrite](Version.lean) handles the two effects separately.
+
+1. Prove that memory cannot shrink between the successful initial read and loop entry. Check that initialization preserves the source pointer and length slots. Read the header once more after initialization and compare it with the saved length.
+2. Infer a [write summary](Bucket.lean) from a direct callee's signature and decoded instructions. Its unsigned remainder bounds the bucket index by a nonzero constant `n`, and the helper returns the original destination. The [loop checker](LoopEffect.lean) verifies the surrounding instructions, including those after the call.
+3. Require `8 * (n + 1) < 2^32` at compile time. Test `u32(source - destination) >= 8 * (n + 1)` at loop entry. This [sufficient separation test](Alias.lean) excludes even a one-byte overlap of a bucket write with the eight-byte source header, including across a wrapped address. It permits overlap with source elements because the loop still reads each element at its original point.
+4. Replace the outer block with a conditional at the same control depth. If both tests pass, the saved length justifies the inner comparison on every iteration. Otherwise execute the original loop. Unrecognized callees, unstable slots and unknown effects prevent versioning. No export name, function number or allocator freshness promise is required.
+
+[Read reuse](Reuse.lean) also forwards an earlier header value while both slots and the store are stable. In `Drone.floorAt` this preserves the first header load and the checked element access. In `release` the successful adjacency test fixes the size of a block including its metadata. Subtracting its address from the neighbor address recovers that size without rereading the same cell.
+
+The [kernel tests](../../tests/memory/Alias.lean) cover rejected call targets, writes, slot changes and mismatched field offsets. The [execution tests](../../tests/memory/aliases.mjs) use overlapping inputs, wrapped pointers, changed headers and traps. They compare the original and instrumented files on results, allocator counters and all linear memory.
+
 ## Choosing a target cost
 
 A 64-bit shift can take more instructions than a multiplication on M7. The in-memory `byCost` pass compares the original, all five groups, and `bodyPass compact` which omits strength reduction. Supply a function of type `Wasm.Module → Except String Nat`. For example, this version minimizes encoded bytes among those alternatives.
@@ -77,7 +98,7 @@ def encodedBytes : Cost := fun m => (Wasm.Encoding.encode m).map ByteArray.size
 def smallestLocal := byCost encodedBytes
 ```
 
-The [selector](Select.lean) also accepts an arbitrary list of passes with the `Equivalent` contract. Each sees the same original input. An unmeasurable baseline is an error. Failed or unmeasurable alternatives are skipped. Ties keep the input first, then favor the later candidate. `leastCost_sound` proves equivalence and a score no higher than the baseline or any successful measured alternative. Use `chooseStage cost` to include the four additional stages. Trying several backends or variants costs extra compilation time.
+The [selector](Select.lean) also accepts an arbitrary list of passes with the `Equivalent` contract. Each sees the same original input. An unmeasurable baseline is an error. Failed or unmeasurable alternatives are skipped. Ties keep the input first, then favor the later candidate. `leastCost_sound` proves equivalence and a score no higher than the baseline or any successful measured alternative. Use `chooseStage cost` to include the five additional stages. Trying several backends or variants costs extra compilation time.
 
 ## Results on the checked files
 
@@ -95,17 +116,25 @@ The numbers below are file sizes in bytes from `make opt-verify`. Renderer input
 
 The [stage tests](../../tests/memory/advanced.mjs) check the instruction changes and compare the chosen bytes. The Lean file proofs cover every column, reusing a proof by byte equality for identical files. The renderer proofs start at the compiler output before allocation elimination.
 
-| Module | Default | Bounds | Loops | Ranges | Advanced | Smallest |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| RandomChoice | 3,971 | 3,965 | 3,945 | 3,928 | 3,928 | 3,928 |
-| RandomHistogram | 4,165 | 4,145 | 4,125 | 4,121 | 4,121 | 4,121 |
-| Drone | 5,570 | 5,542 | 5,512 | 5,477 | 5,529 | 5,477 |
+| Module | Default | Bounds | Loops | Ranges | Advanced | Alias | Smallest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| RandomChoice | 3,971 | 3,965 | 3,945 | 3,928 | 3,928 | 3,914 | 3,914 |
+| RandomHistogram | 4,165 | 4,145 | 4,125 | 4,121 | 4,121 | 4,187 | 4,121 |
+| Drone | 5,570 | 5,542 | 5,512 | 5,477 | 5,529 | 5,459 | 5,459 |
 
 The bounds stage removes one parser test in each renderer, one fixed size guard in Histogram and two in Drone. The loop stage moves the divisor assignment out of each renderer's digit loop and simplifies constant divisor tests in Drone. Specialization removes five of six calls to Drone's speed and altitude helpers. The remaining site lacks the required local operands. The size selector avoids the 52-byte growth.
 
 The range stage removes a header reload, comparison and fallback branch per iteration from `Choice.textSize` and `Drone.validHeights`. The call to `digitCount` passes the read-only check. Histogram's `countWord` can write memory, so the corresponding guard remains. Intervals also remove three divisor guards in Drone and shorten two masked tests in each module's release routine. The [stage checks](../../tests/memory/advanced.mjs) exercise header and element traps separately and check long arrays with an invalid last element.
 
 The [load counter](../../tests/memory/range-loads.mjs) instruments temporary copies in memory and checks their results against the original files. It counts `i64.load` instructions executed directly in the named function. Each loop reads one header before entry and saves one load per element. On 2,048 elements, each function executed 2,049 loads compared with 4,097 at the loop stage. Across the 116 reference terrains, `validHeights` executed 3,676 loads compared with 7,236. These are measured Wasm instruction counts. The kernel proofs use the uninstrumented files.
+
+The alias stage adds 66 bytes to Histogram compared with ranges, so the size selector keeps the range file. On disjoint input of length `k`, the Histogram caller executes `k + 2` word loads instead of `2k + 1`. Empty input costs one extra load and one element breaks even. The fallback costs one extra load. Counts exclude callees and do not measure elapsed time.
+
+| Executed i64 loads in the named function | Ranges | Alias |
+| --- | ---: | ---: |
+| Histogram, 2,048 disjoint input elements | 4,097 | 2,050 |
+| Drone.floorAt, 2,048 in-range calls | 6,144 | 4,096 |
+| One release joining both neighbors, each demo | 13 | 11 |
 
 The [V8 checks](../../tests/memory/optimized.mjs) compare Drone against 116 reference terrains and 1,975 helper cases. They check allocator counts and final memory and count eliminated instruction patterns on all three larger modules. The [renderer tests](../../tests/memory/lines.mjs) still observe 69 allocations across 71 Choice calls and 70 across 70 Histogram calls. The instruction rules preserve these counts.
 

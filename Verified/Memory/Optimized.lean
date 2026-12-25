@@ -3,12 +3,44 @@ module
 public import LeanExe.Optimization.Profile
 public import LeanExe.Pipeline.FileBytes
 public import Verified.Memory.Transfer
+public import Verified.StaticImplements
 
 @[expose] public section
 
 /-! Verify the actual output of a registered optimization recipe. All
 proofs start from the module constant in the registry. No generated
 definition name, reflected byte theorem or export list is assumed. -/
+
+namespace LeanExe.Optimization.Equivalent
+
+open Wasm LeanExe.Pipeline Verified
+
+variable {m n : Module} (eq : Equivalent m n)
+  {α β : Type} [Represent α] [Represent β] {aborts : Bool} {entry : Nat}
+  {f : α → β} {tables : List (UInt64 × Array UInt64)}
+  {pre : α → Heap → Store Unit → Prop}
+  {post : α → Heap → Store Unit → Heap → Store Unit → Prop}
+
+include eq
+
+theorem tableEntry (source : ImplementsTables aborts m entry f tables pre post) :
+    ImplementsTables aborts n entry f tables pre post := by
+  intro env store heap params x atHeap before borrowed args separate cap
+  apply eq.transfer
+  apply source env store heap params x atHeap before borrowed args separate
+  rw [← eq.metadata]
+  exact cap
+
+theorem staticEntry {pool : Bytes.LiteralPool}
+    (source : ImplementsStatic pool aborts m entry f tables pre post) :
+    ImplementsStatic pool aborts n entry f tables pre post := by
+  intro env store heap params x atHeap before input borrowed args separate cap
+  apply eq.transfer
+  apply source env store heap params x atHeap before input borrowed args separate
+  rw [← eq.metadata]
+  exact cap
+
+end LeanExe.Optimization.Equivalent
 
 namespace Verified.Memory
 
@@ -36,6 +68,33 @@ theorem Artifact.implements {src dst : Module} {file : ByteArray} (a : Artifact 
     (h : Runs aborts env src entry st args post) :
     ∃ m, Encoding.decode file = .ok m ∧ Runs aborts env m entry st args post :=
   ⟨dst, a.decoded, a.equivalent.transfer h⟩
+
+open Lean Meta Elab Command in
+/-- Transfer the named entry contracts emitted alongside a reflected
+module. Look only in its defining import and check the module argument
+of each theorem. Handwritten modules still get the universal certificate. -/
+private meta def transferEntries (src out eq : Name) : CommandElabM Unit := do
+  let env ← getEnv
+  let some idx := env.getModuleIdxFor? src | return
+  let .str parent "module" := src | return
+  for old in env.header.moduleData[idx.toNat]!.constNames do
+    let .str (.str base fn) kind := old | continue
+    unless base == parent && (kind == "implements" || kind == "trapFree") do continue
+    let some info := env.find? old | continue
+    let ty := info.type
+    let some (lemmaName, pos) := (match ty.getAppFn.constName? with
+      | some ``LeanExe.Pipeline.ImplementsA => some (``Equivalent.heapEntry, 5)
+      | some ``LeanExe.Pipeline.ImplementsPureA => some (``Equivalent.pureEntry, 5)
+      | some ``Verified.ImplementsTables => some (``Equivalent.tableEntry, 5)
+      | some ``Verified.ImplementsStatic => some (``Equivalent.staticEntry, 6)
+      | _ => none) | continue
+    unless ty.getAppArgs[pos]!.isConstOf src do continue
+    let newName := out ++ Name.mkSimple fn ++ Name.mkSimple kind
+    liftTermElabM do
+      let proof ← mkAppM lemmaName #[mkConst eq, mkConst old]
+      let type ← instantiateMVars (← inferType proof)
+      addDecl (.thmDecl {name := newName, levelParams := [], type, value := proof})
+    elabCommand (← `(#print axioms $(mkIdent newName)))
 
 /-- `optimized_file opt Mod.compiled.module reuse "output.wasm"`
 defines `opt.module`, `opt.bytes` and `opt.file`. The proof checks
@@ -66,5 +125,8 @@ open Lean Elab Command in
   elabCommand (← `(#print axioms $file))
   elabCommand (← `(#print axioms $equivalent))
   elabCommand (← `(#print axioms $implements))
+
+  transferEntries (← resolveGlobalConstNoOverload src)
+    ((← getCurrNamespace) ++ name.getId) ((← getCurrNamespace) ++ equivalent.getId)
 
 end Verified.Memory

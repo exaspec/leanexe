@@ -1,0 +1,10 @@
+poly|poly|i64|i64:2 i64:3 i64:4|15|0|0
+mix|mix|i64|i64:0 i64:0 i64:0|0|0|0
+loops|fib|i64|i64:10|55|0|0
+gcd|gcd|i64|i64:48 i64:18|6|0|0
+modes|same|array-u64|array-u64:2,3,5|[2, 3, 5]|1|1
+modes_nested|namedFirst|i64|array-u64:2,3,5|4|0|1
+byhand|sizeOwned|i64|array-u64:2,3,5|3|0|1
+byhand|dropArg|i64|array-u64:2,3,5 i64:7|7|0|1
+randomHistogram|histogram|array-u64|array-u64:0,4,14,99|[1, 0, 0, 0, 2, 0, 0, 0, 0, 1]|2
+randomChoice|render|bytes|array-u64:0,42,7|300a34320a370a|2

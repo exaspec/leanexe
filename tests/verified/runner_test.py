@@ -236,8 +236,8 @@ cat "$2"
 """)
         runner = Path("tests/verified/cases.py").resolve()
 
-        def run():
-            return subprocess.run(["uv", "run", runner, "--precompile", "--report", self.report],
+        def run(*extra):
+            return subprocess.run(["uv", "run", runner, "--precompile", "--report", self.report, *extra],
                                   input=self.case + self.case.replace("poly", "other") + self.case,
                                   cwd=self.root, text=True, capture_output=True)
 
@@ -252,6 +252,17 @@ cat "$2"
         (files / "poly.wasm").write_text("8\n")
         self.assertNotEqual(run().returncode, 0)
         self.assertFalse(self.report.exists())
+        # The chosen artifacts must drive both execution and hashing.
+        selected = self.root / "optimized"
+        selected.mkdir()
+        (selected / "poly.wasm").write_text("9\n")
+        self.assertNotEqual(run("--wasm-dir", selected).returncode, 0)
+        self.assertFalse(self.report.exists())
+        (selected / "other.wasm").write_text("9\n")
+        result = run("--wasm-dir", selected)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = json.loads(self.report.read_text())
+        self.assertEqual({row["sha256"] for row in rows}, {hashlib.sha256(b"9\n").hexdigest()})
         (files / "poly.wasm").write_text("9\n")
         (files / "other.wasm").unlink()
         self.assertNotEqual(run().returncode, 0)

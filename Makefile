@@ -39,7 +39,7 @@ CHECK = kalman runner-check float-bits burgers-benchmark clightn references bign
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
   bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed mem-arm mem-lines mem-lengths mem-opt $(LINUX:%=linux-%) linux-a64-wasi-clocks \
-  $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
+  $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check opt-smoke bignum-native wgsl ptx gpt32-wasm \
   gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
 check: build
@@ -194,6 +194,13 @@ cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
 	uv run tests/linerating/linerating.py --module $(OPT_DIR)/linerating.wasm cases --random 500
 
 opt-check: opt-report cases-opt file-theorems-opt
+
+# A smaller gate for make check. Reuse the canonical outputs and the real
+# Wasmtime host. Include a reflected program and a hand-written one.
+OPT_SAMPLE := poly mix loops gcd modes modes_nested byhand drone randomChoice randomHistogram
+.PHONY: opt-smoke
+opt-smoke: $(OPT_SAMPLE:%=emit-opt-%) file-opt-poly file-opt-byhand $(OPT_HOST)
+	node tests/verified/optimized.mjs $(OPT_DIR)
 
 # The numerical functions' accuracy, and the limb arithmetic of the string conversions, in native
 # Lean against references computed with Lean's integers.

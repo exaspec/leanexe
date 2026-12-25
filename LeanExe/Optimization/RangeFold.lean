@@ -47,6 +47,21 @@ theorem zero (h : get a.slots i = some r) (known : r.hi = 0 ∨ 0 < r.lo)
   apply Or.inl
   cases f <;> by_cases z : r.hi = 0 <;> simp only [exec, execOne.eq_def, hx, iff, z, ↓reduceIte] <;> rfl
 
+/-- The upper bound is essential. A positive i64 such as 2^32 can wrap
+to a false i32 condition. -/
+theorem truth (h : get a.slots i = some r) (lo : 0 < r.lo) (hi : r.hi < 2^32)
+    (n : Nat) (rt : List ValueType) (yes no tail : Program) :
+    Under (Fits a) (.localGet i :: .wrapI64 :: .iff 0 n yes no [] rt :: tail)
+      (.block 0 n yes [] rt :: tail) := by
+  intro f m σ st s env ok
+  obtain ⟨x,hx,l,u⟩ := slot ok h
+  have small := Nat.lt_of_le_of_lt u hi
+  have nz : UInt32.ofNat (x.toNat % 2^32) ≠ 0 := by
+    rw [Nat.mod_eq_of_lt small, Ne, ← UInt32.toNat_inj, UInt32.toNat_ofNat_of_lt' small]
+    exact Nat.ne_of_gt (Nat.lt_of_lt_of_le lo l)
+  apply Or.inl
+  cases f <;> simp only [exec, execOne.eq_def, hx, ite_eq_left nz]
+
 /-- An unsigned size guard known to be false. Keep the producer intact,
 including any possible trap and the write of a preceding local.tee. -/
 theorem safe (h : head a.stack = some r) (c : UInt64) (lt : r.hi < c.toNat)
@@ -78,6 +93,12 @@ theorem same (a : State) (p : Program) : Under (Fits a) p p := by
   exact .inl rfl
 
 def reduce (a : State) : Edit a
+  | .localGet i, .wrapI64 :: .iff 0 n yes no [] rt :: tail =>
+    match h : get a.slots i with
+    | some r =>
+      if known : 0 < r.lo ∧ r.hi < 2^32 then ⟨_, truth h known.1 known.2 n rt yes no tail⟩
+      else ⟨_, same _ _⟩
+    | none => ⟨_, same _ _⟩
   | .localGet i, .eqzI64 :: .iff 0 n yes no [] rt :: tail =>
     match h : get a.slots i with
     | some r =>

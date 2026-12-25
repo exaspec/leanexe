@@ -18,12 +18,14 @@ The CLI accepts multiple input and output pairs after one optional mode. It refu
 | Default | Five local rule groups | `peepholes` |
 | `--bounds` | Remove proved redundant guards, then forward newly adjacent locals | `bodyPass checkedBounds` |
 | `--loops` | Fold nonzero literal guards and move invariant assignments out of counted loops | `bodyPass prepare` |
+| `--ranges` | Use array length and unsigned interval facts to remove repeated reads and simplify tests | `ranges` |
 | `--advanced` | Also specialize direct calls to recognized arithmetic helpers | `advanced` |
-| `--smallest` | Select by encoded size across the original, both local variants and the three added stages | `smallest` |
+| `--smallest` | Select by encoded size across the original, both local variants and the four added stages | `smallest` |
 
-For example, after the check, compare these two versions of the complete Drone planner. The input name comes from a separate test that extracts its square root helper.
+For example, after the check, compare these versions of the complete Drone planner. The input name comes from a separate test that extracts its square root helper.
 
 ```sh
+lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --ranges build/mem-closed/ceilSqrt-source.wasm ranges.wasm
 lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --advanced build/mem-closed/ceilSqrt-source.wasm specialized.wasm
 lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --smallest build/mem-closed/ceilSqrt-source.wasm small.wasm
 ```
@@ -50,6 +52,17 @@ The [default pipeline](Peephole.lean) runs these groups once in order. Each trav
 
 [Call specialization](Specialize.lean) recognizes two normalized helper bodies computing `(x % d) * a` and `x + (y / d) * a` on unsigned 64-bit values. It checks the signature, body, local operands, imported index range and nonzero divisor. Producing the divisor in nested result blocks preserves the original interpreter fuel depth. Helper functions remain available to other callers. The [contextual proof](Context.lean) first justifies the edit against the original callees and then transports the result across the changed module. Import `LeanExe.Optimization.Advanced` for `advanced.run`, `advanced.runFile`, `advanced_sound` and `advanced_file`.
 
+## Range analysis
+
+Import `LeanExe.Optimization.Advanced` and use `ranges.run m` or `ranges.runFile bytes` in the `LeanExe.Optimization` namespace. The theorems `ranges_sound` and `ranges_file` cover the module and byte interfaces. Two analyses run in order after loop motion.
+
+1. [Array bounds](ArrayRange.lean) relate an initial successful header load to a saved length. Inside a counted loop, passing the exit test proves that the current unsigned index is below that length. The optimizer checks that neither the pointer nor the saved length can change and that the index survives up to the repeated check. A [read-only check](ReadOnly.lean) covers the entire iteration, following internal calls into their bodies. This includes effects after the element read that could change the next iteration. The transformation replaces the redundant header load and comparison with a true flag. It keeps the first header load and the element load.
+2. [Forward analysis](Flow.lean) tracks closed [unsigned i64 intervals](Interval.lean) for locals and a prefix of the stack. It handles literals, copies, zero extension, addition, subtraction, multiplication, unsigned division and remainder, and bitwise AND. Possible wrap in arithmetic widens the result to the full range. Division and remainder facts apply only if the instruction succeeds. A call discards stack facts and preserves local facts. Each control frame starts with unknown facts. Unmodeled instructions clear the state. [Folding](RangeFold.lean) uses the facts to simplify tests and guards, including the flag from the first step.
+
+For example, `3 * (x % 10) + 2` is in [2, 29] for any unsigned input. A guard rejecting values at least 30 can disappear. A guard rejecting 29 must stay. A positive lower bound by itself cannot justify taking a branch after an i32 wrap because 2^32 wraps to zero. The [kernel tests](../../tests/memory/Intervals.lean) cover these cases.
+
+The read-only check declines imported or unresolved calls, stores and unsupported instructions. It also stops at a combined control and call depth of 12. Local stability checks stop at depth 8. These conservative limits affect which rewrites fire. The equivalence theorems hold for every execution fuel.
+
 ## Choosing a target cost
 
 A 64-bit shift can take more instructions than a multiplication on M7. The in-memory `byCost` pass compares the original, all five groups, and `bodyPass compact` which omits strength reduction. Supply a function of type `Wasm.Module → Except String Nat`. For example, this version minimizes encoded bytes among those alternatives.
@@ -64,7 +77,7 @@ def encodedBytes : Cost := fun m => (Wasm.Encoding.encode m).map ByteArray.size
 def smallestLocal := byCost encodedBytes
 ```
 
-The [selector](Select.lean) also accepts an arbitrary list of passes with the `Equivalent` contract. Each sees the same original input. An unmeasurable baseline is an error. Failed or unmeasurable alternatives are skipped. Ties keep the input first, then favor the later candidate. `leastCost_sound` proves equivalence and a score no higher than the baseline or any successful measured alternative. Use `chooseStage cost` to include the three additional stages. Trying several backends or variants costs extra compilation time.
+The [selector](Select.lean) also accepts an arbitrary list of passes with the `Equivalent` contract. Each sees the same original input. An unmeasurable baseline is an error. Failed or unmeasurable alternatives are skipped. Ties keep the input first, then favor the later candidate. `leastCost_sound` proves equivalence and a score no higher than the baseline or any successful measured alternative. Use `chooseStage cost` to include the four additional stages. Trying several backends or variants costs extra compilation time.
 
 ## Results on the checked files
 
@@ -82,13 +95,15 @@ The numbers below are file sizes in bytes from `make opt-verify`. Renderer input
 
 The [stage tests](../../tests/memory/advanced.mjs) check the instruction changes and compare the chosen bytes. The Lean file proofs cover every column, reusing a proof by byte equality for identical files. The renderer proofs start at the compiler output before allocation elimination.
 
-| Module | Default | Bounds | Loops | Advanced | Smallest |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| RandomChoice | 3,971 | 3,965 | 3,945 | 3,945 | 3,945 |
-| RandomHistogram | 4,165 | 4,145 | 4,125 | 4,125 | 4,125 |
-| Drone | 5,570 | 5,542 | 5,512 | 5,564 | 5,512 |
+| Module | Default | Bounds | Loops | Ranges | Advanced | Smallest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| RandomChoice | 3,971 | 3,965 | 3,945 | 3,928 | 3,928 | 3,928 |
+| RandomHistogram | 4,165 | 4,145 | 4,125 | 4,121 | 4,121 | 4,121 |
+| Drone | 5,570 | 5,542 | 5,512 | 5,477 | 5,529 | 5,477 |
 
 The bounds stage removes one parser test in each renderer, one fixed size guard in Histogram and two in Drone. The loop stage moves the divisor assignment out of each renderer's digit loop and simplifies constant divisor tests in Drone. Specialization removes five of six calls to Drone's speed and altitude helpers. The remaining site lacks the required local operands. The size selector avoids the 52-byte growth.
+
+The range stage removes a header reload, comparison and fallback branch per iteration from `Choice.textSize` and `Drone.validHeights`. The call to `digitCount` passes the read-only check. Histogram's `countWord` can write memory, so the corresponding guard remains. Intervals also remove three divisor guards in Drone and shorten two masked tests in each module's release routine. The [stage checks](../../tests/memory/advanced.mjs) exercise header and element traps separately and check long arrays with an invalid last element.
 
 The [V8 checks](../../tests/memory/optimized.mjs) compare Drone against 116 reference terrains and 1,975 helper cases. They check allocator counts and final memory and count eliminated instruction patterns on all three larger modules. The [renderer tests](../../tests/memory/lines.mjs) still observe 69 allocations across 71 Choice calls and 70 across 70 Histogram calls. The instruction rules preserve these counts.
 
@@ -99,9 +114,9 @@ The [backend test](../../tests/memory/OptimizedBackends.lean) uses generated ins
 | Packed literal loop | 315 | 300 | 155 | 148 |
 | Fibonacci | 255 | 236 | 137 | 129 |
 | Drone.ceilSqrt | 508 | 489 | 213 | 205 |
-| Drone.compute | — | — | 4,482 | 4,323 |
+| Drone.compute | — | — | 4,482 | 4,272 |
 
-M7 generated 306 instructions for the packed loop with all five groups. The selector chose the version without shifts. For the planner the AArch64 generator produced 4,372 instructions with local rules, 4,362 after bounds elimination, 4,323 after the loop stage and 4,332 with specialization. These measurements cover code generation only. They give no timing result or native image correctness theorem.
+M7 generated 306 instructions for the packed loop with all five groups. The selector chose the version without shifts. For the planner the AArch64 generator produced 4,372 instructions with local rules, 4,362 after bounds elimination, 4,323 after the loop stage, 4,272 with range analysis and 4,281 with specialization. These measurements cover code generation only. They give no timing result or native image correctness theorem.
 
 ## Proof boundary and extension
 

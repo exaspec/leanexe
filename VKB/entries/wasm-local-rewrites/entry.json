@@ -7,7 +7,10 @@
     "Peephole optimization in a WASM loop with recursive calls",
     "LeanExe.Optimization.Under invariant body replacement",
     "Eliminate a bounds check or hoist an invariant assignment in a counted WASM loop",
-    "Specialize a direct call using the original callee body"
+    "Specialize a direct call using the original callee body",
+    "LeanExe.Optimization.Interval.Transfer state instruction successor",
+    "Unsigned range analysis for stack values and local variables",
+    "Remove a repeated array header load in a read-only loop with direct calls"
   ],
   "modules": ["LeanExe.Optimization.Advanced"],
   "declarations": [
@@ -16,6 +19,14 @@
     "LeanExe.Optimization.Equivalent",
     "LeanExe.Optimization.Sim.loop",
     "LeanExe.Optimization.Under.atLoop",
+    "LeanExe.Optimization.Under.WithMemory",
+    "LeanExe.Optimization.Under.restart",
+    "LeanExe.Optimization.Interval.Contains",
+    "LeanExe.Optimization.Interval.Fits",
+    "LeanExe.Optimization.Interval.Transfer",
+    "LeanExe.Optimization.Interval.combine",
+    "LeanExe.Optimization.ReadOnly.check",
+    "LeanExe.Optimization.ArrayRange.Fact",
     "LeanExe.Optimization.Stable.Code",
     "LeanExe.Optimization.Stable.check",
     "LeanExe.Optimization.Change.correct",
@@ -35,6 +46,11 @@
     "LeanExe.Optimization.Rewrite.correct",
     "LeanExe.Optimization.Bounds.remove",
     "LeanExe.Optimization.Motion.move",
+    "LeanExe.Optimization.Interval.div",
+    "LeanExe.Optimization.Interval.truth",
+    "LeanExe.Optimization.ReadOnly.call",
+    "LeanExe.Optimization.ArrayRange.repeatLoop",
+    "LeanExe.Optimization.ArrayRange.remove",
     "LeanExe.Optimization.Specialize.specializeResidue",
     "LeanExe.Optimization.byCost",
     "LeanExe.Optimization.peepholes_file"

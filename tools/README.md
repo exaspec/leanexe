@@ -10,6 +10,12 @@ checks that the parser reads it back.  The
 [compilation procedure](../docs/verified-manual.md#emitting-and-running) gives the build and
 emission commands.  A file theorem identifies the bytes of a particular emitted file.
 
+[Optimize.lean](Optimize.lean) accepts the canonical Wasm file and a new output path.
+[The registry driver](optimized.mjs) selects a profile, validates its output and records
+the recipe and hashes. The [optimized Wasm targets](../docs/verified-manual.md#optimized-wasm)
+can then generate and check a Lean file against the emitted bytes.
+
+
 ## Numerical generators and application tools
 
 Python programs use `uv run PATH` with the dependencies declared in their script headers.

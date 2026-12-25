@@ -2,6 +2,33 @@
 
 The optimizer rewrites function bodies in a LeanExe Wasm module. It can run on the compiler's output or after [allocation elimination](../../Verified/Memory/README.md). Both the source language and the normal compiler pipeline stay unchanged.
 
+## Standard profiles
+
+Use `make opt-smoke-verify` for a focused checked build. On a tree built with
+`make build`, `make opt-check-randomHistogram OPT=2` emits the baseline, rewrites
+the Wasm, checks the optimized file in Lean and runs Histogram's regular cases.
+The [verified manual](../../docs/verified-manual.md#optimized-wasm) describes the
+registry targets, generated proofs and report files.
+
+| Make option | CLI | Work performed |
+| --- | --- | --- |
+| `OPT=0` | `-O0` | Reproduce the canonical bytes |
+| `OPT=1` | `-O1` | Apply local instruction rules |
+| `OPT=2` (default for optimized targets) | `-O2` | Add bounds and loop rewrites, unsigned ranges, array header analysis and read reuse |
+| `OPT=3` | `-O3` | Add guarded loops and direct call specialization, which can increase code size |
+| `OPT=s` | `-Os` | Minimize encoded length over the original and nine recipes |
+
+In Lean, use `LeanExe.Optimization.Level.O2.pass.run m` for a module or
+`LeanExe.Optimization.Level.O2.pass.runFile bytes` for its canonical encoding.
+[Profile.lean](Profile.lean) defines the profiles and proves `Level.sound`,
+`Level.fileSound` and `Level.sizeMinimum`. The last result is specific to the
+size selector and its candidate set. The older `--smallest` mode below has a
+smaller candidate set.
+
+All profiles preserve the module interface and call behavior, including the
+allocation counters. They do not apply the separate allocation-elimination
+passes that require stronger assumptions about callers.
+
 ## Run it
 
 Run `make opt-verify` at the repository root with Lean, Node and wasm-tools. This builds with kernel checking, audits the optimizer and its imports, regenerates the demonstration files and checks the resulting bytes. To optimize another canonical LeanExe file with the same build, give [the CLI](../../tools/Optimize.lean) a fresh output path.

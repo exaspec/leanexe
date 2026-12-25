@@ -923,6 +923,60 @@ axioms.
 
 The cases cover words near 0, `2^32`, `2^63`, and `2^64`, zero divisors, shift amounts of 64 or more, loop counts of 0, 1, and up to 65,537, empty arrays, reads and updates past the end, and floats that are zeros of both signs, infinities, NaN, and the smallest subnormal.  Native Lean returns the canonical NaN for every NaN result, and the host enables Cranelift's NaN canonicalization, so the cases compare float results bit for bit.  The release counts show that a call leaves allocated exactly the result's arrays and the host's arrays at borrowed parameters.  The allocation counts show the updates in place and the growth by doubling: a loop of `n` pushes allocates at most `2 + log₂ (n + 1)` blocks, and an insertion sort of `n` elements at most `3 + log₂ (n + 1)` with the host's array.  One case requests an array of `2^29` words and must trap.  A recursion case runs `deep`, whose frame has 32 positions, 26 of them live across the self-call, to depth 999, where its deepest frame calls `top1` and `top2`, two functions without the call depth that hold many values live.  The drone's cases include the terrains of [`tests/drone/corpus.txt`](../tests/drone/corpus.txt).
 
+### Optimized Wasm
+
+The optimized targets use [the module registry](../tests/verified/modules.txt).
+They write to `build/optimized/O2/` by default. The ordinary `build/verified/`
+files remain the baseline. Choose `OPT=0`, `1`, `2`, `3` or `s` for the
+[standard profiles](../LeanExe/Optimization/README.md#standard-profiles).
+Each level has its own directory.
+
+For a focused build, `make opt-smoke-verify` builds the optimizer and ten sample
+modules with kernel checking, audits the optimizer's imports and runs `opt-smoke`.
+The smoke test compares both versions in Wasmtime, checks file proofs for a
+reflected and a hand-written program, and verifies rejection of tampered bytes.
+It also runs in `make check`. For the full registry or individual cases,
+run `make build` first.
+
+| Target | Result |
+| --- | --- |
+| `make emit-opt-drone OPT=3` | Emit and validate `build/optimized/O3/drone.wasm` and record the recipe, sizes and hashes in `drone.json` |
+| `make file-opt-drone OPT=3` | Emit, generate `drone.lean`, check the file proof and audit its axioms |
+| `make verify-opt-drone OPT=3` | Check existing files without regenerating either Wasm file |
+| `make cases-opt-drone OPT=3` | Emit and run Drone's normal cases on the optimized file |
+| `make opt-check-drone OPT=3` | Share one emission between the proof and cases |
+| `make emit-opt opt-report` | Emit the whole registry and aggregate the records in `report.json` |
+| `make file-theorems-opt` | Emit and check the optimized files across the registry |
+| `make cases-opt` | Run the shared cases and coverage check plus Euler, Sums, GPT and line rating on the selected files |
+| `make opt-check` | Run reporting, cases and proof checking across the registry |
+
+For each name, the [driver](../tools/optimized.mjs) reads the source constant
+from the registry. The report detects stale inputs or outputs. The
+[proof generator](../Verified/Memory/Optimized.lean) separately replays the
+selected recipe on that constant and checks the encoding against the literal
+output file. For example, the generated proof for Histogram at O2 uses
+
+```lean
+optimized_file optimized Demos.RandomHistogram.compiled.module reuse "randomHistogram.wasm"
+```
+
+`optimized.file` proves equivalence and both encoding and decoding for the
+resulting `optimized.module` and `optimized.bytes`. `optimized.equivalent`
+relates the modules directly. Given a source `Runs` proof,
+`optimized.implements` yields a call on the decoded file with the same
+postcondition, including any allocation budget or host state. This works
+even for a hand-written module. For reflected programs the command also
+transfers matching `implements` and `trapFree` theorems from the defining
+import to `optimized.FUNCTION.implements` and `optimized.FUNCTION.trapFree`.
+It handles pure, heap, table and static contracts. Other application theorems
+can use the universal transfer directly.
+
+The generated proof checks one concrete recipe. For `OPT=s` it certifies the
+chosen output. The [selector theorem](../LeanExe/Optimization/Profile.lean)
+separately proves the minimum over the candidate set. The regular file
+theorems and native backend checks continue to use the canonical files.
+
+
 ### Accuracy checks
 
 `make file-theorems` checks each file module of [the file-theorem registry](../tests/verified/numerics.txt) against the file that `make emit` wrote.  The registry holds every module of the module registry except `byHand` of `Modes`, which has no `p.module`.  Each file module proves that its file holds the encoding and decodes to the module of its byte theorem, with one command, `file_theorems NAME p "PATH" from B₁, …, Bₙ`, which states `NAME_file` and `NAME_file_decode` for `p.module` and prints their axioms.  The proof of `NAME_file_decode` takes its bytes from the byte theorem `B₁` and contains every `Bᵢ`, so its axiom report covers them all.  The registry modules built without the reflector have no byte theorem, so their file modules leave `from` out, and the command proves the decoding with `Wasm.Encoding.decode_encode`.  `tests/axioms.sh`, which elaborates each file module, requires both file theorems to report only `propext`, `Classical.choice`, and `Quot.sound`.  `make accuracy` compares implementations with integer references over the argument sets stated in each function's document, including the worst inputs of [`WorstCases.lean`](../tests/TestSupport/Numerics/WorstCases.lean).  They also check fused multiply-add, limb arithmetic, and the parser and printer fixtures in `data/strconv/`.

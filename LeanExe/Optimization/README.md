@@ -146,9 +146,9 @@ The [backend test](../../tests/memory/OptimizedBackends.lean) uses generated ins
 | Packed literal loop | 315 | 300 | 155 | 148 |
 | Fibonacci | 255 | 236 | 137 | 129 |
 | Drone.ceilSqrt | 508 | 489 | 213 | 205 |
-| Drone.compute | — | — | 4,482 | 4,272 |
+| Drone.compute | — | — | 4,482 | 4,235 |
 
-M7 generated 306 instructions for the packed loop with all five groups. The selector chose the version without shifts. For the planner the AArch64 generator produced 4,372 instructions with local rules, 4,362 after bounds elimination, 4,323 after the loop stage, 4,272 with range analysis and 4,281 with specialization. These measurements cover code generation only. They give no timing result or native image correctness theorem.
+M7 generated 306 instructions for the packed loop with all five groups. The selector chose the version without shifts. For the planner the AArch64 generator produced 4,372 instructions with local rules, 4,362 after bounds elimination, 4,323 after the loop stage, 4,272 with range analysis, 4,281 with specialization and 4,235 with alias analysis. The selector chose the alias stage. These measurements cover code generation only. They give no timing result or native image correctness theorem.
 
 ## Proof boundary and extension
 

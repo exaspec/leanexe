@@ -1,7 +1,7 @@
 module
 
-import LeanExe.Optimization.Advanced
-meta import LeanExe.Optimization.Advanced
+import LeanExe.Optimization.Profile
+meta import LeanExe.Optimization.Profile
 
 /-! Optimize one or more canonical LeanExe binaries. Inputs and outputs are
 paired so a checked build can process its corpus in one Lean invocation. -/
@@ -28,11 +28,13 @@ public def main (args : List String) : IO Unit := do
     | "--alias" :: rest => pure (aliases.runFile, rest)
     | "--advanced" :: rest => pure (advanced.runFile, rest)
     | "--smallest" :: rest => pure (smallest.runFile, rest)
-    | flag :: _ => do
-      if flag.startsWith "--" then throw (IO.userError ("unknown option " ++ flag))
-      pure (peepholes.runFile, args)
+    | flag :: rest => do
+      if let some level := Level.parse flag then
+        pure (level.pass.runFile, rest)
+      else if flag.startsWith "-" then throw (IO.userError ("unknown option " ++ flag))
+      else pure (peepholes.runFile, args)
     | [] => pure (peepholes.runFile, [])
   if files.isEmpty || files.length % 2 != 0 then
-    throw (IO.userError ("usage: Optimize.lean [--bounds|--loops|--ranges|--alias|--advanced|--smallest] " ++
+    throw (IO.userError ("usage: Optimize.lean [-O0|-O1|-O2|-O3|-Os|--bounds|--loops|--ranges|--alias|--advanced|--smallest] " ++
       "INPUT.wasm NEW-OUTPUT.wasm [INPUT OUTPUT ...]"))
   pairs run files

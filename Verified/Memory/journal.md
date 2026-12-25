@@ -201,3 +201,7 @@ The alias recognizer reductions and their axiom reports passed in the integrated
 The regenerated files passed validation and the stage tests. The renderer module and composed file paths agreed with the chained CLI. The AArch64 selector chose 4,235 generated instructions for the alias output of Drone.compute against 4,272 after ranges and 4,281 with arithmetic specialization. The planner exceeds the M7 configuration's memory size. The backend observations concern static code generation only.
 
 The integrated make opt-verify run completed. It checked 47,417 repository declarations in the focused dependency walk and passed all three literal alias-file proofs. OptimizedDrone.aliasEquivalent and OptimizedDrone.alias_trapFree cover the decoded planner. OptimizedLines.aliasHistogram and OptimizedLines.aliasChoice transfer the compiler-output contracts through allocation elimination and alias analysis. The selected files and the scalar regression checks also passed. All axiom reports were confined to propext, Classical.choice and Quot.sound.
+
+### Corpus profiles
+
+The file-theorems and Wasm rewrite VKB entries suggest separating a concrete encoding witness from the choice of a pass. I exposed each recipe as a module function with an equivalence proof. O2 keeps the loop shape and includes read reuse. O3 allows versioning and specialization. Os uses the verified size selector with the original as a candidate. The checked profile build and focused transitive audit passed. The CLI accepted the unmodified Histogram core at O2.

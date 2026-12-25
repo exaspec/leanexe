@@ -175,3 +175,7 @@ On the regenerated inputs the in-memory and chained file paths also matched at t
 The integrated sequential Drone proof completed successfully on the regenerated files. Its reports include both equivalence and the compute contract for the loop, range, specialized and minimum-size files, using only the three permitted axioms. The minimum-size file equals the range output by reduction of the literal bytes. Running this step on its own within the driver avoided the earlier resource failure.
 
 The integrated make opt-verify run passed through the renderer and scalar file theorems. The renderer files for ranges, advanced and smallest agree by literal equality. The prior loop-stage output keeps an independent endpoint proof for both renderers. A repeat of make opt-stages with the load counter integrated regenerated all 15 cumulative outputs byte for byte. The full VKB command is still blocked at the unbuilt LeanExe.A64.Proof.ProgramRuns object. The focused check of the updated entry passed.
+
+### Alias analysis
+
+Histogram saves the source length before calling the allocator. Assuming fresh addresses here would invalidate the arbitrary-store interpreter contract. I started with a sufficient run-time test on the actual 32-bit addresses. The modular difference covers wrapped bucket offsets and partial eight-byte overlaps. The write-range VKB example suggested proving unchanged word reads byte by byte. This keeps the compiler independent of the larger program proof imports. The arithmetic proof, byte proof and focused audit passed.

@@ -23,6 +23,7 @@ theorem file : OptimizedFile compiled.module outputBytes := by
 
 def boundsBytes := binary_file% "../../build/mem-bounds/drone.wasm"
 def loopBytes := binary_file% "../../build/mem-loops/drone.wasm"
+def rangeBytes := binary_file% "../../build/mem-ranges/drone.wasm"
 def advancedBytes := binary_file% "../../build/mem-advanced/drone.wasm"
 def smallBytes := binary_file% "../../build/mem-smallest/drone.wasm"
 
@@ -41,10 +42,15 @@ theorem loops : OptimizedFile compiled.module loopBytes := by
   exact rewrittenFile LeanExe.Optimization.prepare (by decide +kernel) compiled.encoded.2
     (encode_eq_of_toList (by decide +kernel))
 
--- The byte selector stops before duplicating the arithmetic sites.
-theorem selected : smallBytes = loopBytes := by rfl
+set_option maxHeartbeats 1500000 in
+theorem ranged : OptimizedFile compiled.module rangeBytes := by
+  exact rangeFile (by decide +kernel) compiled.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
 
-theorem smallest : OptimizedFile compiled.module smallBytes := selected.symm ▸ loops
+-- The byte selector stops before duplicating the arithmetic sites.
+theorem selected : smallBytes = rangeBytes := by rfl
+
+theorem smallest : OptimizedFile compiled.module smallBytes := selected.symm ▸ ranged
 
 def inputBytes := binary_file% "../../build/mem-closed/ceilSqrt-source.wasm"
 
@@ -60,6 +66,12 @@ theorem equivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalen
 
 theorem boundsEquivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalent
     inputBytes boundsBytes := relate bounded
+
+theorem loopsEquivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalent
+    inputBytes loopBytes := relate loops
+
+theorem rangeEquivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalent
+    inputBytes rangeBytes := relate ranged
 
 theorem advancedEquivalent : LeanExe.Optimization.Encoded LeanExe.Optimization.Equivalent
     inputBytes advancedBytes := relate specialized
@@ -87,11 +99,17 @@ private theorem transfer {bytes : ByteArray} (file : OptimizedFile compiled.modu
 
 theorem compute_trapFree : Computes outputBytes := transfer file
 theorem bounds_trapFree : Computes boundsBytes := transfer bounded
+theorem loops_trapFree : Computes loopBytes := transfer loops
+theorem range_trapFree : Computes rangeBytes := transfer ranged
 theorem advanced_trapFree : Computes advancedBytes := transfer specialized
 theorem small_trapFree : Computes smallBytes := transfer smallest
 
 #print axioms boundsEquivalent
 #print axioms bounds_trapFree
+#print axioms loopsEquivalent
+#print axioms loops_trapFree
+#print axioms rangeEquivalent
+#print axioms range_trapFree
 #print axioms advancedEquivalent
 #print axioms advanced_trapFree
 #print axioms smallEquivalent

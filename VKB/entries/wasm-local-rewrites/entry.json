@@ -23,6 +23,7 @@
     "Verified.Memory.elabOptimizedFile",
     "LeanExe.Optimization.Recipe.correct",
     "LeanExe.Optimization.Equivalent.transfer",
+    "LeanExe.Optimization.Equivalent.callSpec",
     "LeanExe.Optimization.Equivalent.pureEntry",
     "LeanExe.Optimization.Equivalent.heapEntry",
     "LeanExe.Optimization.Equivalent.tableEntry",

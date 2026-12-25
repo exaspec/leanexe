@@ -100,9 +100,23 @@ The [host](../../hosts/wasmtime-host.c) reads `allocCount` and `freeCount` after
 
 The instruction rewrites preserved the baseline allocation counts.  For example, the 26 calls to `libpoissonlearned.learnedPoisson` accounted for 369,277 allocations and 369,199 frees at every level, including O2 with its 4,933-byte reduction.
 
+## Verification cost
+
+In an isolated `make verify-opt-euler OPT=2` run, checking the encoding in one kernel reduction used 30.8 GiB at peak and 165 CPU seconds.  [Checking each function separately](../../Verified/Memory/journal.md#corpus-verification) reduced the peak to 2.2 GiB and the CPU time to 93 seconds.  Both runs used the same file and produced the same 163 axiom reports.
+
+Each `opt-check` ran up to seven jobs at a time on an AArch64 Linux host with 19 CPUs online and 122 GiB of memory.  The repository's full check ran concurrently in a separate checkout.  Each row covers emission, proof checking, the source inventory, and execution.  The control group for each Make invocation recorded peak memory, CPU time, and zero swap use.
+
+| Profile | Elapsed | CPU seconds | Peak memory |
+| --- | ---: | ---: | ---: |
+| O0 | 28 min 54 s | 7,594 | 15.2 GiB |
+| O1 | 32 min 17 s | 8,957 | 15.4 GiB |
+| O2 | 41 min 9 s | 12,674 | 28.3 GiB |
+| O3 | 44 min 39 s | 15,193 | 30.2 GiB |
+| Os | 44 min 19 s | 14,308 | 27.0 GiB |
+
 ## Reproduction
 
-The [verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) used Lean 4.36.0 and wasm-tools 1.251.0 on AArch64 Linux.  The [first complete O2 run](../../Verified/Memory/journal.md#corpus-verification) ran the source inventory separately.  The [current targets](../../docs/verified-manual.md#optimized-wasm) include the inventory in each check.  Each invocation below runs from the repository root.  The profiles share the canonical files and case generators.
+The [verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) used Lean 4.36.0 and wasm-tools 1.251.0.  The O2 row records a repeat from an empty output directory with the source inventory included in the [check](../../docs/verified-manual.md#optimized-wasm).  The files, generated proofs, and execution records matched the first successful O2 run byte for byte.  Each invocation below runs from the repository root.  The profiles share the canonical files and case generators.
 
 ```sh
 make build

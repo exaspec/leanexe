@@ -1161,6 +1161,7 @@ opt-stages:
 	done
 	node tests/memory/advanced.mjs build
 	node tests/memory/range-loads.mjs build
+	node tests/memory/aliases.mjs build
 	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-advanced
 	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-smallest
 	node tests/memory/lines.mjs build/mem-lines build/mem-advanced

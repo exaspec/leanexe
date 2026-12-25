@@ -932,7 +932,8 @@ files remain the baseline. Choose `OPT=0`, `1`, `2`, `3` or `s` for the
 Each level has its own directory.
 
 For a focused build, `make opt-smoke-verify` builds the optimizer and ten sample
-modules with kernel checking, audits the optimizer's imports and runs `opt-smoke`.
+modules with kernel checking, audits the optimizer's imports, runs `opt-smoke`
+and checks all ten file proofs and selected theorem names.
 The smoke test compares both versions in Wasmtime, checks file proofs for a
 reflected and a hand-written program, and verifies rejection of tampered bytes.
 It also runs in `make check`. For the full registry or individual cases,
@@ -968,8 +969,12 @@ postcondition, including any allocation budget or host state. This works
 even for a hand-written module. For reflected programs the command also
 transfers matching `implements` and `trapFree` theorems from the defining
 import to `optimized.FUNCTION.implements` and `optimized.FUNCTION.trapFree`.
-It handles pure, heap, table and static contracts. Other application theorems
-can use the universal transfer directly.
+It handles pure, heap, table and static contracts. The generator also transfers
+matching application theorems in the program namespace, including `CallSpec`
+bounds and direct `Runs` conclusions with their original binders. For example,
+Histogram provides `optimized.histogram_callSpec` and GCD provides
+`optimized.gcd_call`. Other application theorems can use the universal transfer
+directly.
 
 The generated proof checks one concrete recipe. For `OPT=s` it certifies the
 chosen output. The [selector theorem](../LeanExe/Optimization/Profile.lean)

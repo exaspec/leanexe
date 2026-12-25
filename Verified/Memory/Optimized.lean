@@ -70,28 +70,38 @@ theorem Artifact.implements {src dst : Module} {file : ByteArray} (a : Artifact 
   ⟨dst, a.decoded, a.equivalent.transfer h⟩
 
 open Lean Meta Elab Command in
-/-- Transfer the named entry contracts emitted alongside a reflected
-module. Look only in its defining import and check the module argument
-of each theorem. Handwritten modules still get the universal certificate. -/
+/-- Transfer reflected entry contracts and application theorems defined
+beside the source module. Match the actual module argument, since several
+compiled programs may share an import. Keep the binders of direct calls. -/
 private meta def transferEntries (src out eq : Name) : CommandElabM Unit := do
   let env ← getEnv
   let some idx := env.getModuleIdxFor? src | return
-  let .str parent "module" := src | return
+  let reflected := src.getString! == "module"
+  let parent := src.getPrefix
+  let ns := if reflected then parent.getPrefix else parent
   for old in env.header.moduleData[idx.toNat]!.constNames do
-    let .str (.str base fn) kind := old | continue
-    unless base == parent && (kind == "implements" || kind == "trapFree") do continue
+    let .str base kind := old | continue
+    let entry := reflected && base.getPrefix == parent &&
+      (kind == "implements" || kind == "trapFree" || kind == "pure")
+    unless entry || base == ns do continue
     let some info := env.find? old | continue
-    let ty := info.type
+    unless info.isTheorem && info.levelParams.isEmpty do continue
+    let ty := info.type.getForallBody
     let some (lemmaName, pos) := (match ty.getAppFn.constName? with
       | some ``LeanExe.Pipeline.ImplementsA => some (``Equivalent.heapEntry, 5)
       | some ``LeanExe.Pipeline.ImplementsPureA => some (``Equivalent.pureEntry, 5)
       | some ``Verified.ImplementsTables => some (``Equivalent.tableEntry, 5)
       | some ``Verified.ImplementsStatic => some (``Equivalent.staticEntry, 6)
+      | some ``Verified.CallSpec => some (``Equivalent.callSpec, 4)
+      | some ``Wasm.Runs => some (``Equivalent.transfer, 3)
       | _ => none) | continue
     unless ty.getAppArgs[pos]!.isConstOf src do continue
-    let newName := out ++ Name.mkSimple fn ++ Name.mkSimple kind
+    let target := if entry then out ++ Name.mkSimple base.getString! else out
+    let newName := target ++ Name.mkSimple kind
     liftTermElabM do
-      let proof ← mkAppM lemmaName #[mkConst eq, mkConst old]
+      let proof ← forallTelescope info.type fun xs _ => do
+        let applied ← mkAppM lemmaName #[mkConst eq, mkAppN (mkConst old) xs]
+        mkLambdaFVars xs (← instantiateMVars applied)
       let type ← instantiateMVars (← inferType proof)
       addDecl (.thmDecl {name := newName, levelParams := [], type, value := proof})
     elabCommand (← `(#print axioms $(mkIdent newName)))

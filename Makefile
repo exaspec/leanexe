@@ -205,7 +205,10 @@ opt-smoke-verify: $(OPT_HOST)
 	modules=$$(awk -F: 'index(" $(OPT_SAMPLE) ", " " $$3 " ") {print $$1}' tests/verified/modules.txt | sort -u); \
 	lake -R -K leanThreads=1 build Verified.Memory.Optimized $$modules
 	$(MAKE) axioms-modules AUDIT_MODULES=Verified.Memory.Optimized
-	$(MAKE) opt-smoke
+	mkdir -p $(OPT_DIR)
+	$(MAKE) opt-smoke $(OPT_SAMPLE:%=file-opt-%) | tee $(OPT_DIR)/smoke.log
+	for proof in poly.implements histogram.trapFree histogram_callSpec pick_callSpec gcd_call; do \
+	  grep -F "'optimized.$$proof' " $(OPT_DIR)/smoke.log >/dev/null; done
 
 opt-smoke: $(OPT_SAMPLE:%=emit-opt-%) file-opt-poly file-opt-byhand $(OPT_HOST)
 	node tests/verified/optimized.mjs $(OPT_DIR)

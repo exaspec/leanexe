@@ -8,7 +8,8 @@ Use `make opt-smoke-verify` for a focused checked build. On a tree built with
 `make build`, `make opt-check-randomHistogram OPT=2` emits the baseline, rewrites
 the Wasm, checks the optimized file in Lean and runs Histogram's regular cases.
 The [verified manual](../../docs/verified-manual.md#optimized-wasm) describes the
-registry targets, generated proofs and report files.
+registry targets, generated proofs and report files.  The [corpus report](corpus.md)
+gives the file sizes, proof counts, Wasmtime results, and allocation counts.
 
 | Make option | CLI | Work performed |
 | --- | --- | --- |

@@ -127,6 +127,10 @@ def checkOp (i : Nat) : Nat → (op : Instruction) → Option (PLift (Op i op))
   | _+1, .wrapI64 => some ⟨by stable_plain⟩
   | _+1, .extendUI32 => some ⟨by stable_plain⟩
   | _+1, .load8U _ => some ⟨by stable_plain⟩
+  | _+1, .load64 _ => some ⟨by stable_plain⟩
+  | _+1, .andI64 => some ⟨by stable_plain⟩
+  | _+1, .leUI64 => some ⟨by stable_plain⟩
+  | _+1, .shlI64 => some ⟨by stable_plain⟩
   | _, _ => none
 
 def check (i : Nat) := scan i (checkOp i 8)

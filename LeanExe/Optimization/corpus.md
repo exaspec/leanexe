@@ -1,8 +1,8 @@
 # Verified Wasm corpus
 
-O2 reduced the combined size of the 319 [registered modules](../../tests/verified/modules.txt) from 2,851,264 to 2,767,201 bytes.  All 319 files shrank.  Every file passed kernel verification, and Wasmtime produced the expected result or trap on all 346,368 calls.
+O2 reduced the combined size of the 319 [registered modules](../../tests/verified/modules.txt) from 2,851,264 to 2,767,201 bytes.  O3 used 132 more bytes than O2.  Both profiles shrank all 319 files.  Every file passed kernel verification, and Wasmtime produced the expected result or trap on all 346,368 calls per profile.
 
-The [checked build](../../docs/verified-manual.md#optimized-wasm) uses `make build` followed by `make opt-check OPT=2`.  [The verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) includes the source inventory that ran separately during the first successful O2 run.
+The [checked build](../../docs/verified-manual.md#optimized-wasm) uses `make build` followed by `make opt-check OPT=2` and `make opt-check OPT=3`.  [The verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) includes the source inventory that ran separately during the first successful O2 run.  All 319 canonical file hashes and all 1,775 shared case digests matched the verification record for [the base revision](https://github.com/exaspec/leanexe/commit/390be4f5d7cdc0f9cc126acb85cd29a9eaa53c34).
 
 ## Encoded size
 
@@ -12,14 +12,29 @@ The totals count each file once, including its copy of the allocator.  The [in-m
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Canonical | 2,851,264 | | | | | |
 | O2 | 2,767,201 | 84,063 | 2.948% | 319 | 0 | 0 |
+| O3 | 2,767,333 | 83,931 | 2.944% | 319 | 0 | 0 |
 
 O2 saved 50 bytes per module in the two functions exported as `alloc` and `release`, or 15,950 bytes across the corpus.  The remaining 7,227 function bodies shrank from 2,045,481 to 1,977,371 bytes in total.  Of these, 5,280 became shorter and nine changed at constant length.  O2 reduced code outside the two allocator functions in 309 modules.
 
 Body sizes include the local declarations, final `end`, and encoded body length.  The code sections of `libfouriercoeff`, `ks`, and `sha3` each fell below 16,384 bytes, saving another byte in each section's length field.  The largest reduction was 4,933 bytes in `libpoissonlearned` (82,892 to 77,959).  The largest percentage reduction was 7.033% in `atcTerminal` (12,512 to 11,632).
 
+### Where O3 differs from O2
+
+O3 reproduced 317 O2 files byte for byte.  It added 52 bytes to `drone` and 80 to `randomHistogram`.
+
+| Instructions executed | Input | O2 | O3 |
+| --- | --- | ---: | ---: |
+| Calls to `altitude` from Drone | [116 reference terrains](../../tests/drone/corpus.txt) | 11,674,740 | 6,150 |
+| Calls to `speed` from Drone | Same terrains | 11,674,740 | 0 |
+| `i64.load` in `histogram`, excluding callees | 2,048 elements, disjoint output | 4,097 | 2,050 |
+
+O3 specialized the four calls to `altitude` and `speed` in `predecessor` and the call to `speed` in `output`.  The remaining call to `altitude` is in `output`.  Histogram checks that the header is unchanged and [disjoint from the output buckets](Alias.lean) before it reuses the saved length in the loop.  The extra check raised the load count from one to two on an empty input.  Both versions executed three loads on one element.
+
+The measurements used temporary copies in Node 24.13.0.  As in the [load counter](../../tests/memory/load-meter.mjs), an added Wasm global counted each execution of the selected instructions.  Each Drone instance ran `compute` on all 116 terrains, releasing the input and output after each call.  The Histogram inputs used [the alias test's word sequence](../../tests/memory/aliases.mjs).  Original and instrumented instances agreed on results, allocation and free counts, and final memory.  The kernel and Wasmtime tests used the unmodified files.
+
 ## Kernel proofs
 
-For each file, [the generator](../../Verified/Memory/Optimized.lean) proves that the output module is equivalent to the registered source, encodes to the literal file, and is the result of decoding it.  It also reports equivalence separately and transfers any source `Wasm.Runs` proof to the decoded file with the same postcondition.  These three results per file account for 957 axiom reports.
+For each file, [the generator](../../Verified/Memory/Optimized.lean) proves that the output module is equivalent to the registered source, encodes to the literal file, and is the result of decoding it.  It checks the encodings of 7,865 function bodies in separate kernel proofs per profile.  It also reports equivalence separately and transfers any source `Wasm.Runs` proof to the decoded file with the same postcondition.  These three results per file account for 957 axiom reports per profile.
 
 The [equivalence](Bodies.lean) preserves metadata and function frames and relates executions at every function index, fuel, store, argument list, and host environment.  The [result relation](Simulation.lean) allows different diagnostic strings when both results are invalid.  Proofs of intermediate access alignment, native code generation, and machine images lie outside this comparison.
 
@@ -33,11 +48,11 @@ An [independent scan](../../tests/verified/OptimizedEntries.lean) matched the au
 | Other implementation, call, and function specifications | 99 |
 | Total | 18,531 |
 
-The audit accepted all 19,488 reports with only `propext`, `Classical.choice`, and `Quot.sound`.
+The audit accepted all 19,488 reports per profile with only `propext`, `Classical.choice`, and `Quot.sound`.
 
 ## Wasmtime execution
 
-The shared suite reached 316 modules.  The separate suites added three modules and seven more exports of `sums`.  Together the suites directly exercised 1,870 of 4,355 application exports, excluding `alloc` and `release`.  The proof of equivalence also covers functions with no direct test.
+The shared suite reached 316 modules.  The separate suites added three modules and seven more exports of `sums`.  Together the suites directly exercised 1,870 of 4,355 application exports, excluding `alloc` and `release`.  The proof of equivalence also covers functions with no direct test.  The counts below apply to each profile.  O2 and O3 agreed on the case inputs, expected results, and ordered pairs of allocation and free counts for each export.
 
 | Suite | Exports | Calls | Expected traps | Allocations | Frees |
 | --- | ---: | ---: | ---: | ---: | ---: |

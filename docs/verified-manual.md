@@ -976,6 +976,23 @@ Histogram provides `optimized.histogram_callSpec` and GCD provides
 `optimized.gcd_call`. Other application theorems can use the universal transfer
 directly.
 
+After the file check and axiom audit succeed, `NAME.proofs.json` records the
+two file hashes, the recipe, and the theorem names under `optimized`.  The
+generator checks each output function in a separate kernel theorem, proves
+the encoding from its parts, and compares the assembled bytes with the file.
+For a reflected input it uses the original function equalities before
+evaluating the recipe, including its inspections of callees.
+
+`make cases-opt` records the shared cases by export in `results.json`.
+`allocations` counts checked allocation expectations.  `allocCount` and
+`freeCount` sum the module counters on normal returns, including allocations
+for input arguments.  `traps` counts the expected traps, for which the host
+exits before reading the counters.  `countersSha256` hashes the ordered pairs
+of counts.  Each of the four separate suites writes `NAME.stats` with the
+file and case digests followed by one export and its two counters per call.
+`gpt.sessions` gives the final counts by session, including releases between
+calls on the same instance.
+
 The generated proof checks one concrete recipe. For `OPT=s` it certifies the
 chosen output. The [selector theorem](../LeanExe/Optimization/Profile.lean)
 separately proves the minimum over the candidate set. The regular file

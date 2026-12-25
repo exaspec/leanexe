@@ -25,7 +25,8 @@ for (const line of lines('tests/drone/corpus.txt')) {
 function run(path, report) {
   const output = join(dir, report + '.json');
   execFileSync('uv', ['run', 'tests/verified/cases.py', '--wasm-dir', path,
-    '--precompile', '--report', output], {input: cases.join('\n') + '\n', stdio: ['pipe', 'inherit', 'inherit']});
+    '--precompile', '--report', output, '--counters'],
+    {input: cases.join('\n') + '\n', stdio: ['pipe', 'inherit', 'inherit']});
   return JSON.parse(readFileSync(output, 'utf8')).map(({sha256, ...row}) => row);
 }
 assert.deepEqual(run('build/verified', 'smoke-source'), run(dir, 'smoke-optimized'));

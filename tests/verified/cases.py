@@ -6,8 +6,9 @@
 Every requested export must run. --aligned selects the explicitly aligned native suite.
 --complete checks executed modules against the registry, apart from the separate suites in
 no-cases.txt. --report records per-export result and allocation check counts for a successful run.
+--counters adds allocation and release totals and a digest of the counters on every normal return.
 --precompile compiles each Wasm file once per run. Each call still uses a new process and store.
-Usage: uv run tests/verified/cases.py [--native DIR [--aligned] | --precompile] [--wasm-dir DIR] [--complete] [--report FILE]
+Usage: uv run tests/verified/cases.py [--native DIR [--aligned] | --precompile] [--wasm-dir DIR] [--complete] [--report FILE [--counters]]
 """
 import argparse
 from collections import Counter
@@ -27,7 +28,10 @@ parser.add_argument("--wasm-dir", type=Path, help="directory of the named Wasm a
 parser.add_argument("--aligned", action="store_true")
 parser.add_argument("--complete", action="store_true")
 parser.add_argument("--report", type=Path)
+parser.add_argument("--counters", action="store_true")
 args = parser.parse_args()
+if args.counters and (args.native or not args.report):
+    parser.error("--counters requires a Wasmtime run with --report")
 if args.native and args.wasm_dir:
     parser.error("--wasm-dir and --native cannot be combined")
 wasm_dir = args.wasm_dir or Path("build/verified")
@@ -41,6 +45,10 @@ aligned = set(Path("tests/native/aligned-modules.txt").read_text().split()) if a
 exports = {}
 executed = Counter()
 allocation_checks = Counter()
+allocated = Counter()
+released = Counter()
+traps = Counter()
+observations = {}
 artifacts = {}
 inputs = {}
 failed = False
@@ -63,8 +71,10 @@ with TemporaryDirectory(dir=wasm_dir) if args.precompile else nullcontext() as d
                     artifacts[name] = hashlib.file_digest(file, "sha256").hexdigest()
             if (name, export) not in inputs:
                 inputs[name, export] = hashlib.sha256()
+                if args.counters:
+                    observations[name, export] = hashlib.sha256()
             inputs[name, export].update((line.rstrip("\n") + "\n").encode())
-        mode = "call-stats" if live else "call"
+        mode = "call-stats" if live or (args.counters and expected != "trap") else "call"
         if args.native:
             if name not in exports:
                 path = args.native / f"{name}.exports"
@@ -89,15 +99,21 @@ with TemporaryDirectory(dir=wasm_dir) if args.precompile else nullcontext() as d
         lines = run.stdout.splitlines()
         if expected == "trap":
             ok = run.returncode == 2 and "wasm `unreachable` instruction executed" in run.stderr
+            traps[name, export] += 1
         else:
             ok = run.returncode == 0
-            if live:
+            if mode == "call-stats":
                 stats = lines.pop().split() if lines else []
                 ok = ok and len(stats) == 3 and stats[0] == "stats" and all(w.isdecimal() for w in stats[1:])
                 if ok:
                     allocs, frees = map(int, stats[1:])
-                    allocation_checks[name, export] += 1
-                    ok = allocs - frees == int(live) and (not most or allocs <= int(most))
+                    if args.counters:
+                        allocated[name, export] += allocs
+                        released[name, export] += frees
+                        observations[name, export].update(f"{allocs} {frees}\n".encode())
+                    if live:
+                        allocation_checks[name, export] += 1
+                        ok = allocs - frees == int(live) and (not most or allocs <= int(most))
             ok = ok and " ".join(lines) == expected
         if not ok:
             failed = True
@@ -122,4 +138,9 @@ if args.report:
     rows = [dict(module=m, export=f, cases=n, allocations=allocation_checks[m, f],
                  sha256=artifacts[m], casesSha256=inputs[m, f].hexdigest())
             for (m, f), n in sorted(executed.items())]
+    if args.counters:
+        for row in rows:
+            key = row["module"], row["export"]
+            row.update(allocCount=allocated[key], freeCount=released[key], traps=traps[key],
+                       countersSha256=observations[key].hexdigest())
     args.report.write_text(json.dumps(rows, indent=2) + "\n")

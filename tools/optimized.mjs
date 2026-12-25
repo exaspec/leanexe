@@ -1,7 +1,7 @@
 // Keep the original registry as the sole mapping from artifact names to
 // Lean constants. An emitted recipe is an untrusted proof hint. Verification
 // reconstructs the theorem input from the registry and reads the actual bytes.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,6 +47,8 @@ function emit(key) {
       '--run', 'tools/Optimize.lean', '--record', '-' + level, input(key), path],
       {encoding: 'utf8'}).trim();
     execFileSync('wasm-tools', ['validate', path], {stdio: 'inherit'});
+    if (level === 'O0' && !readFileSync(path).equals(readFileSync(input(key))))
+      throw Error(key + ': O0 changed the file');
     renameSync(path, output(key));
     const row = describe(key, recipe);
     writeFileSync(join(temp, 'record'), JSON.stringify(row) + '\n');
@@ -57,14 +59,27 @@ function emit(key) {
   }
 }
 function verify(key) {
-  const {mod, source, recipe} = read(key);
+  const audit = join(dir, key + '.proofs.json');
+  rmSync(audit, {force: true});
+  const row = read(key);
+  const {mod, source, recipe} = row;
   const proof = join(dir, key + '.lean');
   writeFileSync(proof, [
     'import Verified.Memory.Optimized', 'import ' + mod, '',
     'set_option maxRecDepth 100000', 'set_option maxHeartbeats 20000000', '',
     'optimized_file optimized ' + source + ' ' + recipe + ' "' + key + '.wasm"', ''
   ].join('\n'));
-  execFileSync('tests/axioms.sh', [proof], {stdio: 'inherit'});
+  const run = spawnSync('tests/axioms.sh', [proof],
+    {encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit']});
+  if (run.error) throw run.error;
+  process.stdout.write(run.stdout);
+  if (run.status !== 0) throw Error(key + ': file verification failed');
+  const proofs = [...run.stdout.matchAll(/^'optimized\.(.+)' (?:depends on axioms:|does not depend on any axioms)/gm)]
+    .map(match => match[1]).sort();
+  if (new Set(proofs).size !== proofs.length ||
+      !['file', 'equivalent', 'implements'].every(name => proofs.includes(name)))
+    throw Error(key + ': incomplete or duplicate axiom reports');
+  writeFileSync(audit, JSON.stringify({...row, proofs}, null, 2) + '\n');
 }
 if (action === 'report' && !name) {
   const rows = [...registry.keys()].map(read);

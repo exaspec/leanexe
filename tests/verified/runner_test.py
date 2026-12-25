@@ -233,6 +233,7 @@ if [[ $1 == compile ]]; then
   exit 0
 fi
 cat "$2"
+if [[ $1 == call-stats ]]; then echo "stats 3 1"; fi
 """)
         runner = Path("tests/verified/cases.py").resolve()
 
@@ -259,10 +260,13 @@ cat "$2"
         self.assertNotEqual(run("--wasm-dir", selected).returncode, 0)
         self.assertFalse(self.report.exists())
         (selected / "other.wasm").write_text("9\n")
-        result = run("--wasm-dir", selected)
+        result = run("--wasm-dir", selected, "--counters")
         self.assertEqual(result.returncode, 0, result.stderr)
         rows = json.loads(self.report.read_text())
         self.assertEqual({row["sha256"] for row in rows}, {hashlib.sha256(b"9\n").hexdigest()})
+        self.assertEqual([(r["module"], r["allocations"], r["allocCount"], r["freeCount"]) for r in rows],
+                         [("other", 0, 3, 1), ("poly", 0, 6, 2)])
+        self.assertEqual(rows[1]["countersSha256"], hashlib.sha256(b"3 1\n3 1\n").hexdigest())
         (files / "poly.wasm").write_text("9\n")
         (files / "other.wasm").unlink()
         self.assertNotEqual(run().returncode, 0)

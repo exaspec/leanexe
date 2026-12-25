@@ -175,7 +175,7 @@ OPT_CASES := $(filter-out $(OPT_SEPARATE),$(VERIFIED))
 OPT_HOST := build/tools/leanexe-wasmtime-host
 .PHONY: cases-opt $(VERIFIED:%=cases-opt-%) opt-check $(VERIFIED:%=opt-check-%)
 cases-opt: emit-opt case-lines $(OPT_HOST) $(OPT_SEPARATE:%=cases-opt-%)
-	uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile --complete \
+	uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile --complete --counters \
 	  --report $(OPT_DIR)/results.json <build/verified/cases.txt
 	node tests/verified/coverage.mjs $(OPT_DIR)
 
@@ -185,14 +185,15 @@ $(OPT_CASES:%=cases-opt-%): cases-opt-%: emit-opt-% case-lines-% $(OPT_HOST)
 
 cases-opt-euler cases-opt-sums: cases-opt-%: emit-opt-% module-case-lines $(OPT_HOST)
 	sed -n 's/^$(if $(filter sums,$*),shapes,euler)|//p' build/module-cases.txt | \
-	  tests/verified/calls.sh $(OPT_HOST) call $(OPT_DIR)/$*.wasm
+	  tests/verified/calls.sh --counters $(OPT_DIR)/$*.stats $(OPT_HOST) call-stats $(OPT_DIR)/$*.wasm
 cases-opt-gpt: emit-opt-gpt $(OPT_HOST)
 	$(LEAN) --run tests/gpt/Cases.lean 2>$(OPT_DIR)/gpt.err | \
-	  tests/verified/calls.sh $(OPT_HOST) call $(OPT_DIR)/gpt.wasm
+	  tests/verified/calls.sh --counters $(OPT_DIR)/gpt.stats $(OPT_HOST) call-stats $(OPT_DIR)/gpt.wasm
 	! grep -v -x $(PANICS) $(OPT_DIR)/gpt.err
-	tests/gpt/sessions.sh $(OPT_DIR)/gpt.wasm
+	tests/gpt/sessions.sh $(OPT_DIR)/gpt.wasm $(OPT_DIR)/gpt.sessions
 cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
-	uv run tests/linerating/linerating.py --module $(OPT_DIR)/linerating.wasm cases --random 500
+	uv run tests/linerating/linerating.py --module $(OPT_DIR)/linerating.wasm cases --random 500 \
+	  --counters $(OPT_DIR)/linerating.stats
 
 opt-check: opt-report cases-opt file-theorems-opt
 $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%

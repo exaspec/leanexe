@@ -42,6 +42,7 @@ the interval's directions, `ieee738.attack_scan`, for azimuths at 0, near 180 de
 which the module's six azimuths do not cover.
 """
 import argparse
+import hashlib
 import math
 import random
 import subprocess
@@ -57,13 +58,20 @@ WORD = 2**64
 
 def run(args, export, words, kinds):
     """The result words of an export called with one array argument."""
+    mode = "call-stats" if getattr(args, "counters", None) else "call"
     command = ([str(args.native), "call"] if getattr(args, "native", None) else
-               [str(args.host), "call", str(args.module)])
+               [str(args.host), mode, str(args.module)])
     command.extend([export, "list:" + ",".join(kinds), "array-u64:" + ",".join(str(w) for w in words)])
     out = subprocess.run(command, capture_output=True, text=True)
     if out.returncode != 0:
         raise SystemExit(f"host failed ({out.returncode}): {' '.join(command)}\n{out.stderr}")
-    return tuple(int(line) for line in out.stdout.split())
+    lines = out.stdout.splitlines()
+    if mode == "call-stats":
+        stats = lines.pop().split() if lines else []
+        if len(stats) != 3 or stats[0] != "stats" or not all(s.isdecimal() for s in stats[1:]):
+            raise SystemExit(f"bad counters: {stats}")
+        args.observations.append(f"{export} {stats[1]} {stats[2]}\n")
+    return tuple(map(int, " ".join(lines).split()))
 
 
 def rate_call(args, words):
@@ -374,6 +382,11 @@ def assess_cases(rng, n):
 
 def cases_command(args):
     rng = random.Random(args.seed)
+    if args.counters:
+        args.counters.unlink(missing_ok=True)
+        module = hashlib.sha256(args.module.read_bytes()).hexdigest()
+        inputs = hashlib.sha256()
+        args.observations = []
     scans = 0
     attacks = attack_cases(rng, args.random)
     for azimuth, start, width in attacks:
@@ -394,6 +407,8 @@ def cases_command(args):
         counts = {}
         for words in cases:
             got, want = call(args, words), mirror(words)
+            if args.counters:
+                inputs.update(f"{name} {words} {want}\n".encode())
             counts[got[0]] = counts.get(got[0], 0) + 1
             if got != want:
                 failures += 1
@@ -403,7 +418,10 @@ def cases_command(args):
         summary = ", ".join(f"{names[k]} {v}" for k, v in sorted(counts.items()))
         print(f"{name}: {len(cases)} cases, {summary}")
     print(f"{failures} differences from the mirror")
-    sys.exit(1 if failures or scans else 0)
+    if failures or scans:
+        sys.exit(1)
+    if args.counters:
+        args.counters.write_text(f"{module}\n{inputs.hexdigest()}\n" + "".join(args.observations))
 
 
 def main():
@@ -445,9 +463,12 @@ def main():
     p.add_argument("--bus", nargs=2, action="append", required=True, metavar=("LOW", "HIGH"),
                    help="injection interval of a bus of the WSCC grid, MW")
     p = sub.add_parser("cases")
+    p.add_argument("--counters", type=Path, help="record Wasmtime allocation and release counts")
     p.add_argument("--random", type=int, default=200, help="random inputs for each export")
     p.add_argument("--seed", type=int, default=738)
     args = parser.parse_args()
+    if args.native and getattr(args, "counters", None):
+        parser.error("--counters requires Wasmtime")
     {"rate": rate_command, "short": short_command, "check": check_command,
      "assess": assess_command, "cases": cases_command}[args.command](args)
 

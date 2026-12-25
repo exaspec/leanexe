@@ -13,6 +13,7 @@
     "Guarded alias analysis across a writing call in a Wasm loop",
     "Preserve a linear memory read across disjoint or wrapped stores",
     "Verified.Memory.Artifact src dst file",
+    "Check the encoding of an optimized module one function at a time",
     "Transfer a verified entry contract to the decoded bytes of an optimized Wasm file",
     "Remove a repeated array header load in a read-only loop with direct calls"
   ],
@@ -21,6 +22,10 @@
     "Verified.Memory.Artifact",
     "Verified.Memory.Artifact.implements",
     "Verified.Memory.elabOptimizedFile",
+    "Verified.Memory.module_eq_of_code",
+    "Wasm.Encoding.funcOk_eq_into",
+    "Wasm.Encoding.encode_of_parts",
+    "LeanExe.Pipeline.encode_eq_of_encoding",
     "LeanExe.Optimization.Recipe.correct",
     "LeanExe.Optimization.Equivalent.transfer",
     "LeanExe.Optimization.Equivalent.callSpec",

@@ -38,7 +38,7 @@ try {
   // Replay the generated theorem against the altered literal bytes.
   const check = spawnSync('tests/axioms.sh', [join(out, 'poly.lean')], {encoding: 'utf8'});
   assert.equal(check.status, 1, check.stderr);
-  assert.match(check.stdout, /error: Tactic .decide. failed[\s\S]*Wasm\.Encoding\.encode/);
+  assert.match(check.stdout, /error: Tactic `decide` proved that the proposition\s+\(Wasm\.Encoding\.assemble sections bodies data == bytes\.data\.toList\) = true\s+is false/);
   console.log('Rejected stale report and modified valid Wasm with matching report');
 } finally {
   rmSync(root, {recursive: true, force: true});

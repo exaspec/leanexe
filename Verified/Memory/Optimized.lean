@@ -1,9 +1,11 @@
 module
 
+public import LeanExe.Encoding.Completeness.Into
 public import LeanExe.Optimization.Profile
 public import LeanExe.Pipeline.FileBytes
 public import Verified.Memory.Transfer
 public import Verified.StaticImplements
+public meta import Verified.Reflect.Definitions
 
 @[expose] public section
 
@@ -69,6 +71,100 @@ theorem Artifact.implements {src dst : Module} {file : ByteArray} (a : Artifact 
     ∃ m, Encoding.decode file = .ok m ∧ Runs aborts env m entry st args post :=
   ⟨dst, a.decoded, a.equivalent.transfer h⟩
 
+/-- Replace the compiler's function list by its checked literals before
+evaluating a rewrite that can inspect other functions in the module. -/
+theorem module_eq_of_code {m stated : Module} (eq : m = stated) (fs : List Wasm.Function)
+    {n : Nat} (count : m.funcs.length = n) (len : fs.length = n)
+    (code : ∀ k < n, m.funcs[k]? = fs[k]?) :
+    m = { stated with funcs := fs } := by
+  have h : m.funcs = fs := by
+    apply List.ext_getElem?
+    intro i
+    by_cases hi : i < n
+    · exact code i hi
+    · rw [List.getElem?_eq_none (by omega : m.funcs.length ≤ i),
+          List.getElem?_eq_none (by omega : fs.length ≤ i)]
+  rw [← eq, ← h]
+
+open Lean Elab Command in
+private meta def literalInput (name src : Ident) (parent : Name) (count : Nat) :
+    CommandElabM (Ident × Ident) := do
+  let fs := mkIdent (name.getId ++ `functions)
+  let codes := (List.range count).map fun i => mkConst (Reflect.codeName parent i)
+  liftCoreM <| Reflect.addLiteral ((← getCurrNamespace) ++ fs.getId)
+    (mkApp (mkConst ``List [.zero]) (mkConst ``Wasm.Function))
+    (Reflect.listExpr (mkConst ``Wasm.Function) codes)
+  let p ← `(fun i : Nat => ($src).funcs[i]? = ($fs)[i]?)
+  let mut chain ← `(Wasm.Encoding.forall_lt_zero $p)
+  for i in [0:count] do
+    let step := mkIdent (Reflect.codeEqName parent i)
+    chain ← `(Wasm.Encoding.forall_lt_succ (P := $p) (n := $(Lean.quote i)) $chain $step)
+  let input := mkIdent (name.getId ++ `input)
+  let eq := mkIdent (name.getId ++ `input_eq)
+  let stated := mkIdent (parent ++ `moduleStated)
+  elabCommand (← `(noncomputable def $input : Wasm.Module := { $stated with funcs := $fs }))
+  elabCommand (← `(theorem $eq : $src = $input :=
+    module_eq_of_code $(mkIdent (parent ++ `module_eq_stated)) $fs
+      $(mkIdent (parent ++ `funcs_count)) rfl $chain))
+  return (input, eq)
+
+open Lean Elab Command in
+/-- Native evaluation proposes the parts.  Each body proof evaluates the
+recipe on the input module and checks one encoding.  The final comparison
+uses the assembled literal bytes, so it never repeats those evaluations. -/
+private meta def checkEncoding (name src r target bytes : Ident) : CommandElabM Unit := do
+  let base := (← getCurrNamespace) ++ name.getId
+  let source ← resolveGlobalConstNoOverload src
+  let parent := source.getPrefix
+  let evaluated ← liftTermElabM (Reflect.evalModule (base ++ `module))
+  let .ok (sections, bodies, data) := Encoding.encodeParts evaluated
+    | throwError "optimized_file: cannot encode the result"
+  let localId := fun n : Name => mkIdent (name.getId ++ n)
+  let sectionsId := localId `sections
+  let bodiesId := localId `bodies
+  let dataId := localId `data
+  let byteList := mkApp (mkConst ``List [.zero]) (mkConst ``UInt8)
+  let parts := mkApp (mkConst ``List [.zero]) byteList
+  liftCoreM do
+    Reflect.addLiteral (base ++ `sections) parts (toExpr sections)
+    Reflect.addLiteral (base ++ `bodies) parts (toExpr bodies)
+    Reflect.addLiteral (base ++ `data) byteList (toExpr data)
+  let mut input := src
+  let mut same ← `((rfl : $src = $src))
+  let mut forms ← `(by decide +kernel)
+  let mut limit ← `(by decide +kernel)
+  if source.getString! == "module" && (← getEnv).contains (parent ++ `module_eq_stated) then
+    let (literal, eq) ← literalInput name src parent bodies.length
+    input := literal
+    same ← `($eq)
+    let encoded := mkIdent (parent ++ `encoded)
+    forms ← `(formsOfEncoding (And.left $encoded))
+    limit ← `(And.right $encoded)
+  let out := localId `output
+  elabCommand (← `(noncomputable def $out : Wasm.Module := Recipe.output $r $input))
+  let p ← `(fun i : Nat => Wasm.Encoding.funcOk ($out).funcs[i]! ($bodiesId)[i]! = true)
+  let mut chain ← `(Wasm.Encoding.forall_lt_zero $p)
+  for i in [0:bodies.length] do
+    let step := localId (Name.mkSimple s!"body_{i}")
+    let k := Lean.quote i
+    elabCommand (← `(theorem $step :
+        Wasm.Encoding.funcOk ($out).funcs[$k]! ($bodiesId)[$k]! = true := by
+      rw [Wasm.Encoding.funcOk_eq_into]
+      decide +kernel))
+    chain ← `(Wasm.Encoding.forall_lt_succ (P := $p) (n := $k) $chain $step)
+  let encoded := localId `encoded
+  elabCommand (← `(theorem $encoded :
+      Wasm.Encoding.encode $out =
+        .ok ⟨(Wasm.Encoding.assemble $sectionsId $bodiesId $dataId).toArray⟩ ∧
+      ∀ f ∈ ($out).funcs, f.locals.length ≤ Wasm.Encoding.Decoder.maxLocals :=
+    Wasm.Encoding.encode_of_parts $out $sectionsId $bodiesId $dataId
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      $chain))
+  elabCommand (← `(theorem $(localId `file) : Artifact $src $target $bytes :=
+    certify $r $src $bytes $forms $limit
+      ((congrArg (fun m => Wasm.Encoding.encode (Recipe.output $r m)) $same).trans
+        (encode_eq_of_encoding (And.left $encoded) (by decide +kernel)))))
+
 open Lean Meta Elab Command in
 /-- Transfer reflected entry contracts and application theorems defined
 beside the source module. Match the actual module argument, since several
@@ -122,9 +218,7 @@ open Lean Elab Command in
   let r := mkIdent (`LeanExe.Optimization.Recipe ++ recipe.getId)
   elabCommand (← `(def $target : Wasm.Module := Recipe.output $r $src))
   elabCommand (← `(def $bytes : ByteArray := binary_file% $path))
-  elabCommand (← `(theorem $file : Artifact $src $target $bytes :=
-    certify $r $src $bytes (by decide +kernel) (by decide +kernel)
-      (encode_eq_of_toList (by decide +kernel))))
+  checkEncoding name src r target bytes
   elabCommand (← `(theorem $equivalent : Equivalent $src $target := Artifact.equivalent $file))
   elabCommand (← `(theorem $implements {σ : Type} {env : Wasm.HostEnv σ} {entry : Nat}
       {st : Wasm.Store σ} {args : List Wasm.Value}

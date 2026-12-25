@@ -24,6 +24,7 @@ public def main (args : List String) : IO Unit := do
   let (run, files) : Run × List String ← match args with
     | "--bounds" :: rest => pure ((bodyPass checkedBounds).runFile, rest)
     | "--loops" :: rest => pure ((bodyPass prepare).runFile, rest)
+    | "--ranges" :: rest => pure (ranges.runFile, rest)
     | "--advanced" :: rest => pure (advanced.runFile, rest)
     | "--smallest" :: rest => pure (smallest.runFile, rest)
     | flag :: _ => do
@@ -31,6 +32,6 @@ public def main (args : List String) : IO Unit := do
       pure (peepholes.runFile, args)
     | [] => pure (peepholes.runFile, [])
   if files.isEmpty || files.length % 2 != 0 then
-    throw (IO.userError ("usage: Optimize.lean [--bounds|--loops|--advanced|--smallest] " ++
+    throw (IO.userError ("usage: Optimize.lean [--bounds|--loops|--ranges|--advanced|--smallest] " ++
       "INPUT.wasm NEW-OUTPUT.wasm [INPUT OUTPUT ...]"))
   pairs run files

@@ -1129,6 +1129,7 @@ opt-verify:
 OPT_FILES := choice histogram drone ceilSqrt gcd fib loop
 mem-opt: mem-lines mem-closed
 	tests/axioms.sh tests/memory/Peepholes.lean
+	tests/axioms.sh tests/memory/Intervals.lean
 	mkdir -p build/mem-opt
 	rm -f $(OPT_FILES:%=build/mem-opt/%.wasm)
 	lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean \
@@ -1148,7 +1149,7 @@ mem-opt: mem-lines mem-closed
 
 # Compare cumulative passes with the local rewrites emitted by mem-opt.
 opt-stages:
-	set -e; for stage in bounds loops advanced smallest; do \
+	set -e; for stage in bounds loops ranges advanced smallest; do \
 	  d=build/mem-$$stage; mkdir -p $$d; \
 	  rm -f $$d/choice.wasm $$d/histogram.wasm $$d/drone.wasm; \
 	  lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --$$stage \

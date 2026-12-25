@@ -3,6 +3,8 @@ module
 public import LeanExe.Optimization.Hoist
 public import LeanExe.Optimization.Specialize
 public import LeanExe.Optimization.Peephole
+public import LeanExe.Optimization.RangeFold
+public import LeanExe.Optimization.ArrayRange
 
 @[expose] public section
 
@@ -28,15 +30,39 @@ def checkedBounds :=
 
 def prepare := Rewrite.thenDo checkedBounds Motion.liftInvariants
 
-def advanced : Pass Equivalent :=
-  (bodyPass prepare).compose Specialize.calls Equivalent.trans
+/-- Both contextual rules consult the same normalized module. Compose
+their body proofs before lifting once across the module call graph. -/
+def Context.chain {m : Module} (first second : Context.Rewrite m) : Context.Rewrite m :=
+  fun p =>
+    let a := first p
+    let b := second a.val
+    ⟨b.val, fun f _ st s env => (a.property f st s env).trans (b.property f st s env)⟩
+
+def rangeEdit (m : Module) : Context.Rewrite m :=
+  Context.chain (ArrayRange.edit m) fun p =>
+    let out := Interval.fold p
+    ⟨out.val, fun f => out.property f m⟩
+
+def allEdits (m : Module) := Context.chain (rangeEdit m) (Specialize.edit m)
+
+def afterLoops (edit : (m : Module) → Context.Rewrite m) : Pass Equivalent :=
+  (bodyPass prepare).compose (Context.pass edit) Equivalent.trans
+
+def ranges := afterLoops rangeEdit
+def advanced := afterLoops allEdits
 
 /-- Specialization trades code size for fewer calls. Let the consumer
 measure each cumulative stage and the unchanged original. -/
 def chooseStage (cost : Cost) :=
-  leastCost cost [advanced, bodyPass prepare, bodyPass checkedBounds, peepholes, bodyPass compact]
+  leastCost cost [advanced, ranges, bodyPass prepare, bodyPass checkedBounds, peepholes, bodyPass compact]
 
 def smallest := chooseStage (fun m => (Encoding.encode m).map ByteArray.size)
+
+theorem ranges_sound {m n : Module} (ok : ranges.run m = .ok n) : Equivalent m n :=
+  ranges.sound ok
+
+theorem ranges_file {input output : ByteArray} (ok : ranges.runFile input = .ok output) :
+    Encoded Equivalent input output := ranges.file_sound ok
 
 theorem advanced_sound {m n : Module} (ok : advanced.run m = .ok n) : Equivalent m n :=
   advanced.sound ok
@@ -45,13 +71,21 @@ theorem advanced_file {input output : ByteArray} (ok : advanced.runFile input = 
     Encoded Equivalent input output := advanced.file_sound ok
 
 /-- A concrete witness for kernel checks on the actual output bytes. -/
-def optimized (src : Module) := Context.result (Specialize.edit (rewriteBodies prepare src))
+def transformed (edit : (m : Module) → Context.Rewrite m) (src : Module) :=
+  Context.result (edit (rewriteBodies prepare src))
+
+def optimized := transformed allEdits
+
+theorem transformed_correct (edit : (m : Module) → Context.Rewrite m) (src : Module)
+    (forms : ∀ f ∈ src.funcs, Encoding.checkProgramForm f.body = true)
+    (finalForms : ∀ f ∈ (transformed edit src).funcs, Encoding.checkProgramForm f.body = true) :
+    Equivalent src (transformed edit src) :=
+  (Rewrite.correct prepare src (fun f hf => Encoding.checkProgramForm_sound (forms f hf))).trans
+    (Context.correct _ finalForms)
 
 theorem optimized_correct (src : Module)
     (forms : ∀ f ∈ src.funcs, Encoding.checkProgramForm f.body = true)
     (finalForms : ∀ f ∈ (optimized src).funcs, Encoding.checkProgramForm f.body = true) :
-    Equivalent src (optimized src) :=
-  (Rewrite.correct prepare src (fun f hf => Encoding.checkProgramForm_sound (forms f hf))).trans
-    (Context.correct _ finalForms)
+    Equivalent src (optimized src) := transformed_correct allEdits src forms finalForms
 
 end LeanExe.Optimization

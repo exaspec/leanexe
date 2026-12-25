@@ -133,6 +133,13 @@ theorem formsOfEncoding {m : Module} {bytes : ByteArray}
       cases vec with
       | intro _ _ _ _ items => exact codeForms items
 
+theorem rangeFile {source : Module} {output : ByteArray}
+    (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)
+    (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
+    (bytes : Encoding.encode (transformed rangeEdit source) = .ok output) :
+    OptimizedFile source output :=
+  fileOfEquivalent (transformed_correct rangeEdit source forms (formsOfEncoding bytes)) limit bytes
+
 theorem advancedFile {source : Module} {output : ByteArray}
     (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)
     (limit : ∀ f ∈ source.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)

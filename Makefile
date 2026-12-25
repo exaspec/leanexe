@@ -67,7 +67,8 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Demos.PassiveSafety.Call Demos.Screening.Call Demos.Sgp4.Verified Demos.Sgp4.BoxVerified \
   Demos.Sgp4.BoxMaster Demos.Sgp4.OmmVerified Demos.Sgp4.OmmMaster Verified.Examples.WasiSysNested \
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
-  Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Lines.Optimize
+  Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
+  Verified.Examples.Lines.Optimize Verified.Memory.Optimized
 verification-record:
 	uv run tests/verified/record.py
 
@@ -172,7 +173,7 @@ $(patsubst %,cases-%,$(filter-out gpt euler sums linerating,$(VERIFIED))): cases
 OPT_SEPARATE := euler sums gpt linerating
 OPT_CASES := $(filter-out $(OPT_SEPARATE),$(VERIFIED))
 OPT_HOST := build/tools/leanexe-wasmtime-host
-.PHONY: cases-opt $(VERIFIED:%=cases-opt-%) opt-check
+.PHONY: cases-opt $(VERIFIED:%=cases-opt-%) opt-check $(VERIFIED:%=opt-check-%)
 cases-opt: emit-opt case-lines $(OPT_HOST) $(OPT_SEPARATE:%=cases-opt-%)
 	uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile --complete \
 	  --report $(OPT_DIR)/results.json <build/verified/cases.txt
@@ -194,13 +195,21 @@ cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
 	uv run tests/linerating/linerating.py --module $(OPT_DIR)/linerating.wasm cases --random 500
 
 opt-check: opt-report cases-opt file-theorems-opt
+$(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 
 # A smaller gate for make check. Reuse the canonical outputs and the real
 # Wasmtime host. Include a reflected program and a hand-written one.
 OPT_SAMPLE := poly mix loops gcd modes modes_nested byhand drone randomChoice randomHistogram
-.PHONY: opt-smoke
+.PHONY: opt-smoke opt-smoke-verify
+opt-smoke-verify: $(OPT_HOST)
+	modules=$$(awk -F: 'index(" $(OPT_SAMPLE) ", " " $$3 " ") {print $$1}' tests/verified/modules.txt | sort -u); \
+	lake -R -K leanThreads=1 build Verified.Memory.Optimized $$modules
+	$(MAKE) axioms-modules AUDIT_MODULES=Verified.Memory.Optimized
+	$(MAKE) opt-smoke
+
 opt-smoke: $(OPT_SAMPLE:%=emit-opt-%) file-opt-poly file-opt-byhand $(OPT_HOST)
 	node tests/verified/optimized.mjs $(OPT_DIR)
+	node tests/verified/optimized-negative.mjs $(OPT_DIR)
 
 # The numerical functions' accuracy, and the limb arithmetic of the string conversions, in native
 # Lean against references computed with Lean's integers.
@@ -867,7 +876,7 @@ native-placements:
 
 # Exercise the build, case and coverage drivers with uv, Node and wasm-tools.
 runner-check:
-	node --test tests/verified/coverage.test.mjs
+	node --test tests/verified/coverage.test.mjs tests/verified/optimized.test.mjs
 	uv run clightn/target_test.py
 	uv run tests/baremetal/esp32_negative_test.py
 	uv run tests/native/placements_test.py

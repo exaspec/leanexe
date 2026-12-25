@@ -7,7 +7,7 @@ Every requested export must run. --aligned selects the explicitly aligned native
 --complete checks executed modules against the registry, apart from the separate suites in
 no-cases.txt. --report records per-export result and allocation check counts for a successful run.
 --precompile compiles each Wasm file once per run. Each call still uses a new process and store.
-Usage: uv run tests/verified/cases.py [--native DIR [--aligned] | --precompile] [--complete] [--report FILE]
+Usage: uv run tests/verified/cases.py [--native DIR [--aligned] | --precompile] [--wasm-dir DIR] [--complete] [--report FILE]
 """
 import argparse
 from collections import Counter
@@ -23,10 +23,14 @@ parser = argparse.ArgumentParser()
 host = parser.add_mutually_exclusive_group()
 host.add_argument("--native", type=Path)
 host.add_argument("--precompile", action="store_true")
+parser.add_argument("--wasm-dir", type=Path, help="directory of the named Wasm artifacts")
 parser.add_argument("--aligned", action="store_true")
 parser.add_argument("--complete", action="store_true")
 parser.add_argument("--report", type=Path)
 args = parser.parse_args()
+if args.native and args.wasm_dir:
+    parser.error("--wasm-dir and --native cannot be combined")
+wasm_dir = args.wasm_dir or Path("build/verified")
 if args.aligned and not args.native:
     parser.error("--aligned requires --native")
 if args.report:
@@ -42,7 +46,7 @@ inputs = {}
 failed = False
 wasmtime = "build/tools/leanexe-wasmtime-host"
 images = {}
-with TemporaryDirectory(dir="build/verified") if args.precompile else nullcontext() as directory:
+with TemporaryDirectory(dir=wasm_dir) if args.precompile else nullcontext() as directory:
     for i, line in enumerate(sys.stdin, 1):
         fields = line.rstrip("\n").split("|")
         if not 5 <= len(fields) <= 7 or not all(fields[:3]):
@@ -54,7 +58,7 @@ with TemporaryDirectory(dir="build/verified") if args.precompile else nullcontex
             sys.exit(f"uncheckable allocation expectation on line {i}")
         if args.report:
             if name not in artifacts:
-                path = args.native / name if args.native else Path(f"build/verified/{name}.wasm")
+                path = args.native / name if args.native else wasm_dir / f"{name}.wasm"
                 with path.open("rb") as file:
                     artifacts[name] = hashlib.file_digest(file, "sha256").hexdigest()
             if (name, export) not in inputs:
@@ -71,7 +75,7 @@ with TemporaryDirectory(dir="build/verified") if args.precompile else nullcontex
                 sys.exit(f"{name}: missing native export {export}")
             program = [args.native / name, mode]
         else:
-            wasm = Path(f"build/verified/{name}.wasm")
+            wasm = wasm_dir / f"{name}.wasm"
             if directory is not None:
                 if name not in images:
                     # Only deserialize files created by this invocation of the host.

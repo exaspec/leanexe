@@ -20,7 +20,30 @@ private def pairs (run : Run) : List String → IO Unit
     pairs run rest
   | [_] => throw (IO.userError "missing output path")
 
+/-- A recipe is a hint for the kernel checker, never an axiom.
+At Os, identify a concrete witness by encoded equality. Prefer the
+original and later alternatives on ties, like the verified selector. -/
+private def witness (level : Level) (input output : ByteArray) : Except String Recipe := do
+  if let some r := level.fixed then return r
+  if input == output then return .original
+  let .ok m := Wasm.Encoding.decode input | throw "cannot decode input"
+  for r in Level.alternatives.reverse do
+    if let .ok bytes := Wasm.Encoding.encode (r.output m) then
+      if bytes == output then return r
+  throw "size selection has no matching recipe"
+
+/-- The corpus driver uses the same file adapter as the command line. -/
+private def record (flag source output : String) : IO Unit := do
+  let some level := Level.parse flag | throw (IO.userError ("unknown level " ++ flag))
+  let input ← IO.FS.readBinFile source
+  let bytes ← IO.ofExcept (level.pass.runFile input)
+  let recipe ← IO.ofExcept (witness level input bytes)
+  IO.FS.withFile output .writeNew fun h => h.write bytes
+  IO.println s!"{recipe.label}"
+
 public def main (args : List String) : IO Unit := do
+  if let ["--record", flag, source, output] := args then
+    return ← record flag source output
   let (run, files) : Run × List String ← match args with
     | "--bounds" :: rest => pure ((bodyPass checkedBounds).runFile, rest)
     | "--loops" :: rest => pure ((bodyPass prepare).runFile, rest)

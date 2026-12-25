@@ -94,6 +94,30 @@ $(VERIFIED:%=emit-%): emit-%:
 	$(LEAN) --run tools/Emit.lean $$(awk -F: '$$3 == "$*" { print $$1, $$2 }' tests/verified/modules.txt) build/verified/$*.wasm
 	wasm-tools validate build/verified/$*.wasm
 
+# Optimized variants are peers of the canonical files. Every name comes
+# from modules.txt, including modules without a reflected byte theorem.
+OPT ?= 2
+OPT_LEVEL := O$(OPT)
+OPT_DIR := build/optimized/$(OPT_LEVEL)
+.PHONY: emit-opt opt-report file-theorems-opt opt-imports \
+  $(VERIFIED:%=emit-opt-%) $(VERIFIED:%=file-opt-%) $(VERIFIED:%=verify-opt-%)
+opt-imports: checked-imports
+	@case "$(OPT_LEVEL)" in O0|O1|O2|O3|Os) ;; *) echo 'Expected OPT=0, 1, 2, 3 or s' >&2; exit 2;; esac
+
+emit-opt: $(VERIFIED:%=emit-opt-%)
+$(VERIFIED:%=emit-opt-%): emit-opt-%: opt-imports emit-%
+	node tools/optimized.mjs emit $(OPT_LEVEL) $*
+
+opt-report: emit-opt
+	node tools/optimized.mjs report $(OPT_LEVEL)
+
+# verify-opt-NAME checks an existing artifact without re-emitting it.
+file-theorems-opt: $(VERIFIED:%=file-opt-%)
+$(VERIFIED:%=file-opt-%): file-opt-%: emit-opt-%
+	node tools/optimized.mjs verify $(OPT_LEVEL) $*
+$(VERIFIED:%=verify-opt-%): verify-opt-%: opt-imports
+	node tools/optimized.mjs verify $(OPT_LEVEL) $*
+
 # The file theorems of tests/verified/numerics.txt: each file module proves that the written file
 # holds its module's bytes, with only the three standard axioms.
 FILES := $(shell cut -d: -f1 tests/verified/numerics.txt)
@@ -142,6 +166,34 @@ cases-gpt: gpt
 cases-linerating: linerating
 $(patsubst %,cases-%,$(filter-out gpt euler sums linerating,$(VERIFIED))): cases-%: emit-% case-lines-%
 	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py --precompile
+
+# The corpus has four separate case suites. Keep them on the selected
+# files too, including GPT's repeated calls in the same instance.
+OPT_SEPARATE := euler sums gpt linerating
+OPT_CASES := $(filter-out $(OPT_SEPARATE),$(VERIFIED))
+OPT_HOST := build/tools/leanexe-wasmtime-host
+.PHONY: cases-opt $(VERIFIED:%=cases-opt-%) opt-check
+cases-opt: emit-opt case-lines $(OPT_HOST) $(OPT_SEPARATE:%=cases-opt-%)
+	uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile --complete \
+	  --report $(OPT_DIR)/results.json <build/verified/cases.txt
+	node tests/verified/coverage.mjs $(OPT_DIR)
+
+$(OPT_CASES:%=cases-opt-%): cases-opt-%: emit-opt-% case-lines-% $(OPT_HOST)
+	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | \
+	  uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile
+
+cases-opt-euler cases-opt-sums: cases-opt-%: emit-opt-% module-case-lines $(OPT_HOST)
+	sed -n 's/^$(if $(filter sums,$*),shapes,euler)|//p' build/module-cases.txt | \
+	  tests/verified/calls.sh $(OPT_HOST) call $(OPT_DIR)/$*.wasm
+cases-opt-gpt: emit-opt-gpt $(OPT_HOST)
+	$(LEAN) --run tests/gpt/Cases.lean 2>$(OPT_DIR)/gpt.err | \
+	  tests/verified/calls.sh $(OPT_HOST) call $(OPT_DIR)/gpt.wasm
+	! grep -v -x $(PANICS) $(OPT_DIR)/gpt.err
+	tests/gpt/sessions.sh $(OPT_DIR)/gpt.wasm
+cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
+	uv run tests/linerating/linerating.py --module $(OPT_DIR)/linerating.wasm cases --random 500
+
+opt-check: opt-report cases-opt file-theorems-opt
 
 # The numerical functions' accuracy, and the limb arithmetic of the string conversions, in native
 # Lean against references computed with Lean's integers.

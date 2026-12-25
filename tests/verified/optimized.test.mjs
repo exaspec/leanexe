@@ -19,10 +19,14 @@ test('the full optimized check covers each registry entry exactly once', () => {
   for (const action of ['emit', 'verify'])
     assert.deepEqual(actions(full, action), names.map(name => 'O2 ' + name).sort());
   assert.deepEqual(actions(full, 'report'), ['O2']);
-  assert.match(full, /cases\.py --wasm-dir build\/optimized\/O2 --precompile --complete/);
+  assert.match(full, /cases\.py --wasm-dir build\/optimized\/O2 --precompile --complete --counters/);
   assert.match(full, /coverage\.mjs build\/optimized\/O2/);
-  for (const name of separate) assert.ok(full.includes('build/optimized/O2/' + name + '.wasm'));
-  assert.match(full, /sessions\.sh build\/optimized\/O2\/gpt\.wasm/);
+  for (const name of separate) {
+    assert.ok(full.includes('build/optimized/O2/' + name + '.wasm'));
+    assert.ok(full.includes('--counters build/optimized/O2/' + name + '.stats'));
+  }
+  assert.match(full, /sessions\.sh build\/optimized\/O2\/gpt\.wasm build\/optimized\/O2\/gpt\.sessions/);
+  assert.match(full, /optimized_report\.py O2/);
 });
 
 test('a shard shares its emission and directs cases to the requested level', () => {
@@ -33,5 +37,10 @@ test('a shard shares its emission and directs cases to the requested level', () 
       assert.deepEqual(actions(shard, action), ['O' + level + ' ' + name]);
     const dir = 'build/optimized/O' + level;
     assert.ok(shard.includes(i ? dir + '/' + name + '.wasm' : '--wasm-dir ' + dir));
+    if (name === 'sums') {
+      assert.ok(shard.includes('--counters ' + dir + '/sums.stats'));
+      assert.ok(shard.includes('build/verified/cases-sums.txt'));
+      assert.ok(shard.includes('--wasm-dir ' + dir));
+    }
   }
 });

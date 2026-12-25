@@ -168,13 +168,12 @@ cases-linerating: linerating
 $(patsubst %,cases-%,$(filter-out gpt euler sums linerating,$(VERIFIED))): cases-%: emit-% case-lines-%
 	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py --precompile
 
-# The corpus has four separate case suites. Keep them on the selected
-# files too, including GPT's repeated calls in the same instance.
-OPT_SEPARATE := euler sums gpt linerating
-OPT_CASES := $(filter-out $(OPT_SEPARATE),$(VERIFIED))
+# Sums has both shared cases and the separate Shape suite.
+OPT_CASES := $(filter-out euler gpt linerating,$(VERIFIED))
 OPT_HOST := build/tools/leanexe-wasmtime-host
 .PHONY: cases-opt $(VERIFIED:%=cases-opt-%) opt-check $(VERIFIED:%=opt-check-%)
-cases-opt: emit-opt case-lines $(OPT_HOST) $(OPT_SEPARATE:%=cases-opt-%)
+.PHONY: module-cases-opt-euler module-cases-opt-sums
+cases-opt: emit-opt case-lines $(OPT_HOST) module-cases-opt-euler module-cases-opt-sums cases-opt-gpt cases-opt-linerating
 	uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile --complete --counters \
 	  --report $(OPT_DIR)/results.json <build/verified/cases.txt
 	node tests/verified/coverage.mjs $(OPT_DIR)
@@ -183,7 +182,9 @@ $(OPT_CASES:%=cases-opt-%): cases-opt-%: emit-opt-% case-lines-% $(OPT_HOST)
 	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | \
 	  uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile
 
-cases-opt-euler cases-opt-sums: cases-opt-%: emit-opt-% module-case-lines $(OPT_HOST)
+cases-opt-euler: module-cases-opt-euler
+cases-opt-sums: module-cases-opt-sums
+module-cases-opt-euler module-cases-opt-sums: module-cases-opt-%: emit-opt-% module-case-lines $(OPT_HOST)
 	sed -n 's/^$(if $(filter sums,$*),shapes,euler)|//p' build/module-cases.txt | \
 	  tests/verified/calls.sh --counters $(OPT_DIR)/$*.stats $(OPT_HOST) call-stats $(OPT_DIR)/$*.wasm
 cases-opt-gpt: emit-opt-gpt $(OPT_HOST)
@@ -196,7 +197,13 @@ cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
 	  --counters $(OPT_DIR)/linerating.stats
 
 opt-check: opt-report cases-opt file-theorems-opt
+	uv run tests/verified/optimized_report.py $(OPT_LEVEL)
 $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
+
+# Compare five completed opt-check runs against the canonical files and cases.
+.PHONY: opt-corpus
+opt-corpus:
+	uv run tests/verified/optimized_report.py
 
 # A smaller gate for make check. Reuse the canonical outputs and the real
 # Wasmtime host. Include a reflected program and a hand-written one.

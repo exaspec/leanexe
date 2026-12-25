@@ -949,7 +949,8 @@ run `make build` first.
 | `make emit-opt opt-report` | Emit the whole registry and aggregate the records in `report.json` |
 | `make file-theorems-opt` | Emit and check the optimized files across the registry |
 | `make cases-opt` | Run the shared cases and coverage check plus Euler, Sums, GPT and line rating on the selected files |
-| `make opt-check` | Run reporting, cases and proof checking across the registry |
+| `make opt-check` | Run reporting, cases, and proof checking across the registry and compare the records with the files and generated cases |
+| `make opt-corpus` | Compare all five completed runs and write `build/optimized/corpus.csv` |
 
 For each name, the [driver](../tools/optimized.mjs) reads the source constant
 from the registry. The report detects stale inputs or outputs. The
@@ -993,7 +994,21 @@ exits before reading the counters.  `countersSha256` hashes the ordered pairs
 of counts.  Each of the four separate suites writes `NAME.stats` with the
 file and case digests followed by one export and its two counters per call.
 `gpt.sessions` gives the final counts by session, including releases between
-calls on the same instance.
+calls on the same instance.  Sums also has shared cases.  Both
+`make opt-check-sums` and the full check run those cases and the separate
+Shape suite.
+
+Run `make opt-check` once for each value of `OPT` before `make opt-corpus`.
+The profiles share the canonical files and case generators, so concurrent
+runs need separate checkouts.  The [comparison](../tests/verified/optimized_report.py)
+checks file hashes, matches every shared result to the case manifest, and
+requires the same proof names, cases, and counter sequences at every level.
+The CSV gives sizes in bytes, the Os recipe, and the common counts.
+`implements`, `trapFree`, and `pure` count reflected entry theorems.
+`other_named` counts the remaining named transfers.  Each file also has the
+three universal results.  The CSV's `allocation_checks` counts expectations,
+`allocations` and `frees` count blocks, and the session columns report GPT
+separately.
 
 The generated proof checks one concrete recipe. For `OPT=s` it certifies the
 chosen output. The [selector theorem](../LeanExe/Optimization/Profile.lean)

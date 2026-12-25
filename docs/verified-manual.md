@@ -980,7 +980,11 @@ Histogram provides `optimized.histogram_callSpec` and GCD provides
 directly.
 
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
-two file hashes, the recipe, and the theorem names under `optimized`.  The
+two file hashes, the recipe, and the theorem names under `optimized`.
+`make opt-check` also [scans the defining imports](../tests/verified/OptimizedEntries.lean)
+for source theorems whose conclusions use one of the supported specifications
+and name the module directly.  It compares the expected names with the file
+audits independently of the generator's namespace selection.  The
 generator checks each output function in a separate kernel theorem, proves
 the encoding from its parts, and compares the assembled bytes with the file.
 For a reflected input it uses the original function equalities before

@@ -26,6 +26,7 @@ test('the full optimized check covers each registry entry exactly once', () => {
     assert.ok(full.includes('--counters build/optimized/O2/' + name + '.stats'));
   }
   assert.match(full, /sessions\.sh build\/optimized\/O2\/gpt\.wasm build\/optimized\/O2\/gpt\.sessions/);
+  assert.match(full, /OptimizedEntries\.lean build\/optimized\/O2/);
   assert.match(full, /optimized_report\.py O2/);
 });
 

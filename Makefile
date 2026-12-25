@@ -197,6 +197,7 @@ cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
 	  --counters $(OPT_DIR)/linerating.stats
 
 opt-check: opt-report cases-opt file-theorems-opt
+	$(LEAN) --run tests/verified/OptimizedEntries.lean $(OPT_DIR)
 	uv run tests/verified/optimized_report.py $(OPT_LEVEL)
 $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 

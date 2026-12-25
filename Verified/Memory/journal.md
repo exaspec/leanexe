@@ -179,3 +179,5 @@ The integrated make opt-verify run passed through the renderer and scalar file t
 ### Alias analysis
 
 Histogram saves the source length before calling the allocator. Assuming fresh addresses here would invalidate the arbitrary-store interpreter contract. I started with a sufficient run-time test on the actual 32-bit addresses. The modular difference covers wrapped bucket offsets and partial eight-byte overlaps. The write-range VKB example suggested proving unchanged word reads byte by byte. This keeps the compiler independent of the larger program proof imports. The arithmetic proof, byte proof and focused audit passed.
+
+The allocator may grow memory and overwrite the saved header. I split the memory check into two strengths. Page monotonicity carries the safety of a fresh read across checked internal calls, stores and growth, while the original equality check still rejects them. The slot checker now follows the initialization loop. A checked build and the focused audit through Alias passed.

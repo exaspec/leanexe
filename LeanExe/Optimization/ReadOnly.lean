@@ -15,30 +15,50 @@ open Wasm
 
 variable {σ : Type} {m : Module} {p q : Program} {op : Instruction}
 
-def Holds (st : Store σ) : Continuation σ → Prop
-  | .Fallthrough t _ | .Break _ t _ | .Return t _ => t = st
+/-- Non-shrinking memory suffices to replay an already valid load.
+Use the stronger store equality when reusing its value. -/
+inductive Policy where
+  | unchanged
+  | pages
+
+variable {mode : Policy}
+
+def Rel (st t : Store σ) : Policy → Prop
+  | .unchanged => t = st
+  | .pages => st.mem.pages ≤ t.mem.pages
+
+theorem refl (s : Store σ) (mode : Policy) : Rel s s mode := by
+  cases mode <;> simp [Rel]
+
+def Holds (mode : Policy) (st : Store σ) : Continuation σ → Prop
+  | .Fallthrough t _ | .Break _ t _ | .Return t _ => Rel st t mode
   | .ReturnCall .. => False
   | _ => True
 
-def Op (m : Module) (op : Instruction) : Prop :=
-  ∀ (fuel : Nat) {σ : Type} (st : Store σ) s env, Holds st (execOne fuel m st s op env)
+theorem propagate {st t : Store σ} {c : Continuation σ} (a : Rel st t mode)
+    (b : Holds mode t c) : Holds mode st c := by
+  cases mode with
+  | unchanged => change t = st at a; exact a ▸ b
+  | pages =>
+    cases c <;> simp only [Holds, Rel] at * <;> first | exact Nat.le_trans a b | assumption | trivial
 
-def Code (m : Module) (p : Program) : Prop :=
-  ∀ (fuel : Nat) {σ : Type} (st : Store σ) s env, Holds st (exec fuel m st s p env)
+def Op (m : Module) (op : Instruction) (mode : Policy := .unchanged) : Prop :=
+  ∀ (fuel : Nat) {σ : Type} (st : Store σ) s env, Holds mode st (execOne fuel m st s op env)
 
-theorem cons (a : Op m op) (b : Code m p) : Code m (op :: p) := by
+def Code (m : Module) (p : Program) (mode : Policy := .unchanged) : Prop :=
+  ∀ (fuel : Nat) {σ : Type} (st : Store σ) s env, Holds mode st (exec fuel m st s p env)
+
+theorem cons (a : Op m op mode) (b : Code m p mode) : Code m (op :: p) mode := by
   intro f σ st s env
   have h := a f st s env
   simp only [exec]
   cases e : execOne f m st s op env <;> rw [e] at h
   case Fallthrough t u =>
-    change t = st at h
-    subst t
-    exact b f st u env
+    exact propagate (t := t) h (b f t u env)
   all_goals exact h
 
-theorem branch (yes : Code m p) (no : Code m q) (a b : Nat) (pt rt : List ValueType) :
-    Op m (.iff a b p q pt rt) := by
+theorem branch (yes : Code m p mode) (no : Code m q mode) (a b : Nat) (pt rt : List ValueType) :
+    Op m (.iff a b p q pt rt) mode := by
   intro f σ st s env
   cases f with
   | zero => simp only [execOne.eq_def, Holds]
@@ -46,21 +66,21 @@ theorem branch (yes : Code m p) (no : Code m q) (a b : Nat) (pt rt : List ValueT
     simp only [execOne.eq_def]
     split
     next _ c vs _ =>
-      have sel : Code m (if c ≠ 0 then p else q) := by split <;> assumption
+      have sel : Code m (if c ≠ 0 then p else q) mode := by split <;> assumption
       have h := sel f st {s with values := vs} env
       cases e : exec f m st {s with values := vs} (if c ≠ 0 then p else q) env <;>
         rw [e] at h <;> try exact h
       case Break k t u => cases k <;> exact h
     next => trivial
 
-theorem block (body : Code m p) (a b : Nat) (pt rt : List ValueType) :
-    Op m (.block a b p pt rt) := by
+theorem block (body : Code m p mode) (a b : Nat) (pt rt : List ValueType) :
+    Op m (.block a b p pt rt) mode := by
   intro f σ st s env
   have h := branch body body a b pt rt f st {s with values := .i32 0 :: s.values} env
   cases f <;> simp only [execOne.eq_def, ite_self] at h ⊢ <;> exact h
 
-theorem loop (body : Code m p) (a b : Nat) (pt rt : List ValueType) :
-    Op m (.loop a b p pt rt) := by
+theorem loop (body : Code m p mode) (a b : Nat) (pt rt : List ValueType) :
+    Op m (.loop a b p pt rt) mode := by
   intro f
   induction f with
   | zero => intro σ st s env; simp only [execOne.eq_def, Holds]
@@ -72,14 +92,12 @@ theorem loop (body : Code m p) (a b : Nat) (pt rt : List ValueType) :
     case Break k t u =>
       cases k with
       | zero =>
-        change t = st at h
-        subst t
-        exact ih st _ env
+        exact propagate (t := t) h (ih t _ env)
       | succ => exact h
 
 theorem call {id : Nat} {fn : Wasm.Function} (localFn : m.imports[id]? = none)
-    (entry : m.funcs[id - m.imports.length]? = some fn) (callee : Code m fn.body) :
-    Op m (.call id) := by
+    (entry : m.funcs[id - m.imports.length]? = some fn) (callee : Code m fn.body mode) :
+    Op m (.call id) mode := by
   intro f σ st s env
   cases f with
   | zero => simp only [execOne.eq_def, Holds]
@@ -91,9 +109,9 @@ theorem call {id : Nat} {fn : Wasm.Function} (localFn : m.imports[id]? = none)
     case Break k t u => cases k <;> first | exact h | trivial
     case ReturnCall => exact False.elim h
 
-def scan (one : (i : Instruction) → Option (PLift (Op m i))) :
-    (p : Program) → Option (PLift (Code m p))
-  | [] => some ⟨by intro f σ st s env; simp only [exec, Holds]⟩
+def scan (one : (i : Instruction) → Option (PLift (Op m i mode))) :
+    (p : Program) → Option (PLift (Code m p mode))
+  | [] => some ⟨by intro f σ st s env; simp only [exec, Holds]; exact refl _ _⟩
   | op :: tail => do
     let a ← one op
     let b ← scan one tail
@@ -101,28 +119,55 @@ def scan (one : (i : Instruction) → Option (PLift (Op m i))) :
 
 macro "read_only_op" : tactic => `(tactic|
   (intro f σ st s env
-   cases f <;> simp only [execOne.eq_def] <;> (repeat' split) <;> first | rfl | trivial))
+   cases f <;> simp only [execOne.eq_def] <;> (repeat' split) <;> first | exact refl _ _ | trivial))
 
-def checkOp (m : Module) : Nat → (i : Instruction) → Option (PLift (Op m i))
+theorem growth (m : Module) : Op m .memoryGrow .pages := by
+  intro f σ st s env
+  cases f <;> simp only [execOne.eq_def, Mem.grow] <;> repeat' split
+  all_goals simp only [Holds, Rel] <;> try first | exact Nat.le_refl _ | trivial
+  all_goals split at * <;> simp_all only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] <;> grind
+
+def inspect (mode : Policy) (m : Module) : Nat → (i : Instruction) → Option (PLift (Op m i mode))
   | 0, _ => none
   | n+1, .block a b p pt rt => do
-    let h ← scan (checkOp m n) p
+    let h ← scan (inspect mode m n) p
     return ⟨block h.down a b pt rt⟩
   | n+1, .loop a b p pt rt => do
-    let h ← scan (checkOp m n) p
+    let h ← scan (inspect mode m n) p
     return ⟨loop h.down a b pt rt⟩
   | n+1, .iff a b p q pt rt => do
-    let u ← scan (checkOp m n) p
-    let v ← scan (checkOp m n) q
+    let u ← scan (inspect mode m n) p
+    let v ← scan (inspect mode m n) q
     return ⟨branch u.down v.down a b pt rt⟩
   | n+1, .call id =>
     if localFn : m.imports[id]? = none then
       match e : m.funcs[id - m.imports.length]? with
       | some fn => do
-        let h ← scan (checkOp m n) fn.body
+        let h ← scan (inspect mode m n) fn.body
         return ⟨call localFn e h.down⟩
       | none => none
     else none
+  | _+1, .memoryGrow =>
+    match mode with
+    | .unchanged => none
+    | .pages => some ⟨growth m⟩
+  | _+1, .store64 off =>
+    match mode with
+    | .unchanged => none
+    | .pages => some ⟨by
+      intro f σ st s env
+      cases f <;> simp only [execOne.eq_def] <;> (repeat' split) <;> first | exact Nat.le_refl _ | trivial⟩
+  | _+1, .globalSet i =>
+    match mode with
+    | .unchanged => none
+    | .pages => some ⟨by
+      intro f σ st s env
+      cases f <;> simp only [execOne.eq_def] <;> (repeat' split) <;> first | exact Nat.le_refl _ | trivial⟩
+  | _+1, .unreachable => some ⟨by read_only_op⟩
+  | _+1, .globalGet _ => some ⟨by read_only_op⟩
+  | _+1, .memorySize => some ⟨by read_only_op⟩
+  | _+1, .const _ => some ⟨by read_only_op⟩
+  | _+1, .eq => some ⟨by read_only_op⟩
   | _+1, .constI64 _ => some ⟨by read_only_op⟩
   | _+1, .localSet _ => some ⟨by read_only_op⟩
   | _+1, .localTee _ => some ⟨by read_only_op⟩
@@ -147,6 +192,8 @@ def checkOp (m : Module) : Nat → (i : Instruction) → Option (PLift (Op m i))
   | _+1, .br _ => some ⟨by read_only_op⟩
   | _+1, .br_if _ => some ⟨by read_only_op⟩
   | _, _ => none
+
+def checkOp := inspect .unchanged
 
 def check (m : Module) := scan (checkOp m 12)
 

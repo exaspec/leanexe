@@ -86,6 +86,26 @@ theorem block {body : Program} (a : Code i body) (p r : Nat) (pt rt : List Value
   have h := branch a a p r pt rt f m st { s with values := .i32 0 :: s.values } env
   cases f <;> simp only [execOne.eq_def, ite_self] at h ⊢ <;> exact h
 
+theorem loop {body : Program} (a : Code i body) (p r : Nat) (pt rt : List ValueType) :
+    Op i (.loop p r body pt rt) := by
+  intro f
+  induction f with
+  | zero => intro m σ st s env; simp only [execOne.eq_def, Holds]
+  | succ n ih =>
+    intro m σ st s env
+    rw [execOne_loop_succ n m st s env p r body pt rt]
+    have h := a n m st s env
+    cases e : exec n m st s body env <;> rw [e] at h <;> try exact h
+    case Break k t u =>
+      cases k with
+      | succ => exact h
+      | zero =>
+        have follow : ∀ {v : Locals} {c : Continuation σ}, v.get i = s.get i → Holds i v c →
+            Holds i s c := by
+          intro v c eq ok
+          cases c <;> simp only [Holds] at * <;> first | exact ok.trans eq | trivial
+        exact follow (v := _) (by rw [get_stack]; exact h) (ih m t _ env)
+
 macro "stable_plain" : tactic => `(tactic|
   (intro f m σ st s env
    cases f <;> simp only [execOne.eq_def] <;> (repeat' split) <;> first | rfl | trivial))
@@ -108,6 +128,10 @@ def checkOp (i : Nat) : Nat → (op : Instruction) → Option (PLift (Op i op))
   | n+1, .block p r body pt rt => do
     let a ← scan i (checkOp i n) body
     return ⟨block a.down p r pt rt⟩
+  | n+1, .loop p r body pt rt => do
+    let h ← scan i (checkOp i n) body
+    return ⟨loop h.down p r pt rt⟩
+  | _+1, .store64 _ => some ⟨by stable_plain⟩
   | n+1, .iff p r yes no pt rt => do
     let a ← scan i (checkOp i n) yes
     let b ← scan i (checkOp i n) no

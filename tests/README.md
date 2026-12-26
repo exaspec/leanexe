@@ -9,6 +9,7 @@
 | Direct x86-64 compiler, linked files, or command hosts | [`make x86-check`](../docs/direct-x86.md#checks) runs separately from `make check`.  `make x86-rattle` builds the compiler proofs and audits their axioms.  `make x86-commands-check` checks the linked files and tests the commands, including short I/O and interrupted calls. |
 | Runtime or pipeline | `make cases` runs the cases of every registered module, and fails on a module without a case unless [the list of other drivers](verified/no-cases.txt) names it: `make module-cases` runs the module cases of `euler` and of `shapes`, `make gpt` those of `gpt`, and [`tests/linerating/linerating.py`](linerating/linerating.py) `cases` those of `linerating` against the Python mirror of its programs.  [`tests/modules/chunks.py`](modules/chunks.py) runs command streams on a book side through the verified `insert.wasm` whole, in chunks, and one command at a time, and it needs `uv` and the Wasmtime host. |
 | Verified compiler or a pure program it compiles | On a tree that `make build` built, `make emit` writes the registered modules and validates them with `wasm-tools`, and `make cases` compares their cases in the Wasmtime host with native Lean.  `make emit-NAME`, `make file-NAME`, and `make cases-NAME` run the emission, the file theorems, and the cases of one module.  Cases can state retained blocks and allocation limits as well as results.  A fast build, `lake -R -K fast=true build TARGET`, builds the package without the kernel's checks for development only ([fast builds](../docs/verified-manual.md#fast-builds)), and [the manual's module cases](../docs/verified-manual.md#module-cases) describe focused runs. |
+| Wasm optimization | `make check` includes `opt-smoke` for ten modules and `mem-opt` for [individual passes](../LeanExe/Optimization/README.md#command-line-and-individual-passes).  After `make build`, [`make opt-check OPT=2`](../docs/verified-manual.md#optimized-wasm) checks file proofs, transferred theorem names, and Wasmtime cases for the whole registry at O2. |
 | Axioms of the repository's declarations | `make axioms` runs [`tests/verified/AllAxioms.lean`](verified/AllAxioms.lean) after `make build`.  It walks the constants that the declarations of `LeanExe`, `Examples`, `Demos`, `Verified`, `Library`, and `TestSupport` use, and those of the modules that `AXIOM_MODULES` of `Makefile` names, which the libraries' roots do not import, and fails on an axiom other than `propext`, `Classical.choice`, and `Quot.sound`, with a chain of uses to each.  It covers the declarations that no `#print axioms` names, which the build's audit of the axiom reports leaves out. |
 | Encoding or decoding | [`tests/decoder/DecodeTest.lean`](decoder/DecodeTest.lean) decodes the modules that `wasm-tools json-from-wast` extracts from the official WebAssembly testsuite, and it needs `wasm-tools` and the directory of the extracted modules.  [`tests/decoder/TableProfile.lean`](decoder/TableProfile.lean) covers the narrow table and export forms that WASI uses.  [The encoding guide](../LeanExe/Encoding/README.md#tests) gives their setup. |
 | Talos, the WebAssembly semantics of the theorems | `make talos` runs the testsuite runner of the pinned Talos revision over the official WebAssembly testsuite.  It fails on a failed command, an interpreter error, or exhausted fuel, and on any difference from the report that Talos commits.  It needs the `vendor/testsuite` submodule of `.lake/packages/WasmInterpreterLean` and `wasm-tools` 1.251.0. |
@@ -58,14 +59,18 @@ the build order of a cold proof cache on a host with about 12 GiB of memory.  Th
 suite can take hours.
 
 The [verified module registry](verified/modules.txt) identifies the source module, module
-constant, and emitted name.  [The numerical registry](verified/numerics.txt) names the
+constant, and emitted name.  [The canonical file registry](verified/numerics.txt) names the
 emitted module, its byte-theorem module, and its file-theorem module.  The file checks run after
 emission because elaboration reads the generated file.  The file theorems state that the file's
 bytes equal the expected encoding and decode to the module.  [Shared test support](TestSupport)
 holds case generators, result formatting, and numerical reference calculations.
 
 Default output directories are under `build/`.  `make emit` adds to `build/verified/` without
-clearing it.  A fast build writes the package's modules to `.lake/build-fast/`, as [the manual's
+clearing it.  Optimized files and reports go to `build/optimized/` in a directory per level.
+After all five runs, `make opt-corpus` compares the emitted bytes with the in-memory results,
+checks proof names, case results, and allocation counts across levels, and writes
+[`corpus.csv` and `bodies.csv`](../LeanExe/Optimization/corpus.md#reproduction).
+A fast build writes the package's modules to `.lake/build-fast/`, as [the manual's
 section on fast builds](../docs/verified-manual.md#fast-builds) explains.
 
 The native tests require CompCert 3.18's `ccomp` and `clightgen` from one tree configured for the
@@ -80,7 +85,7 @@ comment above each rule of `Makefile` state what it checks and the tools that it
 [The full check](../docs/verified-manual.md#the-full-check), `make check`, runs `make build` and
 then the tests that the variable `CHECK` of `Makefile` names: the axiom walk of
 `tests/verified/AllAxioms.lean`, the registered modules' emission, file theorems, cases, and
-accuracy checks, `make float64-check`, `make verified-checks`, `make drone`, `make gpt`, `make module-cases`, `make
+accuracy checks, `make opt-smoke`, `make mem-opt`, `make float64-check`, `make verified-checks`, `make drone`, `make gpt`, `make module-cases`, `make
 chunks`, `make linerating`, `make sgp4`, `make regex`, `make conjunction`, `make talos`, `make
 script-host`, `make slew-edges`, `make isla` and `make m7-isla`, the running sums, the WASI process
 example, the order book, the native tests, the bare-metal tests under TCG with the calculator's

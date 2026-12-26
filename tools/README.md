@@ -10,11 +10,11 @@ checks that the parser reads it back.  The
 [compilation procedure](../docs/verified-manual.md#emitting-and-running) gives the build and
 emission commands.  A file theorem identifies the bytes of a particular emitted file.
 
-[Optimize.lean](Optimize.lean) accepts the canonical Wasm file and a new output path.
-[The registry driver](optimized.mjs) selects a profile, validates its output and records
-the recipe and hashes. The [optimized Wasm targets](../docs/verified-manual.md#optimized-wasm)
-can then generate and check a Lean file against the emitted bytes.
-
+The [Wasm optimizer](Optimize.lean) takes a [profile](../LeanExe/Optimization/README.md#standard-profiles)
+such as `-O2`, a canonical input file, and a new output path.  Omitting the flag selects
+the local rules.  The [registry driver](optimized.mjs) validates the output, records the
+recipe and file hashes, and generates the [file proof](../docs/verified-manual.md#optimized-wasm).
+It writes `NAME.proofs.json` with the theorem names after the proof and axiom checks pass.
 
 ## Numerical generators and application tools
 

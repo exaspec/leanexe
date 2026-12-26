@@ -27,7 +27,7 @@ theorems for both float widths, word division, tail recursion, and call chains.
 
 ### Trusted base
 
-[The trusted-base document](trusted-base.md#wasm-webassembly-modules-of-the-verified-compiler) lists the trusted components of every artifact, with the check and the source of each.  The trusted base is Lean's kernel with the axioms `propext`, `Classical.choice`, and `Quot.sound`, Talos's semantics, the binary decoder, and the step from a constant to a file that [the module emitter](../tools/Emit.lean) performs.  The statements of the verified compiler add definitions of their own: `Heap.Within` in [the runtime facts](../Verified/RuntimeFacts.lean), which states that `top` plus a bound is at most the memory cap, the allocation bound of [the bound definitions](../Verified/Bound.lean), `ImplementsTables` for wrappers, and `initialHeap` and `tableAddr`, which `p.initial` uses.  The kernel checks the reflected equations, bound equations, and compiler proofs.  The theorems of a WASI program add the model of the WASI host that [the trusted-base document's WASI section](trusted-base.md#wasi-wasi-preview-1-modules) lists, and those of its AArch64 Linux executable add the items of A64 and the model of the Linux process, which [its A64L section](trusted-base.md#a64l-aarch64-linux-executables) lists.
+[The trusted-base document](trusted-base.md#wasm-webassembly-modules-of-the-verified-compiler) lists the trusted components of every artifact, with the check and the source of each.  The trusted base is Lean's kernel with the axioms `propext`, `Classical.choice`, and `Quot.sound`, Talos's semantics, and the binary decoder.  A [file proof](trusted-base.md#wasmf-emitted-files-with-file-theorems) replaces trust in [the module emitter](../tools/Emit.lean) with trust in the reader `binary_file%` for both canonical and optimized files.  The statements of the verified compiler add definitions of their own: `Heap.Within` in [the runtime facts](../Verified/RuntimeFacts.lean), which states that `top` plus a bound is at most the memory cap, the allocation bound of [the bound definitions](../Verified/Bound.lean), `ImplementsTables` for wrappers, and `initialHeap` and `tableAddr`, which `p.initial` uses.  The kernel checks the reflected equations, bound equations, and compiler proofs.  The theorems of a WASI program add the model of the WASI host that [the trusted-base document's WASI section](trusted-base.md#wasi-wasi-preview-1-modules) lists, and those of its AArch64 Linux executable add the items of A64 and the model of the Linux process, which [its A64L section](trusted-base.md#a64l-aarch64-linux-executables) lists.
 
 A statement's meaning comes from the definitions that it unfolds to.  In `LeanExe/Pipeline/` these are `Implements`, `ImplementsA`, and `Satisfies`, with `Separate`, `Apart`, and `Moved`; the class `Represent` and its instances, among them those of [the byte representation](../LeanExe/Pipeline/Bytes.lean), [the flat records](../LeanExe/Pipeline/FlatRecords.lean), and [the moved tuples](../LeanExe/Pipeline/MovedTuples.lean); `Encode` and `EncodeWellFormed`; `Node` with `NodeOwned`, `NodeBorrowed`, and the record and slot predicates that they use, in [the `Implements` definitions](../LeanExe/Pipeline/Implements.lean); and the `Heap` predicates of [the runtime model](../LeanExe/Pipeline/Runtime.lean).  These definitions use definitions in other directories: `UInt64Array.At` in [the array lemmas](../LeanExe/ProofKit/Array.lean), which fixes the layout of every array; `FreeNode`, `freeHead`, `FreeNode.region`, and `FreeListAt` in [the free list](../LeanExe/Runtime/FreeList.lean); `regionsDisjoint` in [the model of release trees](../LeanExe/Runtime/Tree.lean); and `LeanExe.Bytes` in [the byte dialect](../LeanExe/Dialect/Bytes.lean).  A statement over a type with an `Encode` or `Flat` instance also uses that instance, which a reader finds beside the type unless the `Implements` definitions give it, as they give `Encode (List UInt64)` and `Flat Bool UInt64`, or [the `Int64` representation](../LeanExe/Pipeline/Int64.lean) gives it, as it gives `Flat Int64 UInt64`, which states that an `Int64` is the word `x.toUInt64`.  The namespace `LeanExe.Pipeline` does not mark trust: modules in other directories, such as [the release proof](../LeanExe/ProofKit/ReleaseTree.lean), declare names in it, and the files under `LeanExe/Pipeline/` also hold lemmas.  A lemma, in any directory, can only make a proof fail and never changes what a statement says.
 
@@ -863,7 +863,7 @@ import Library.Numerics.Arithmetic.Gcd.Compiled
 
 ### Module cases
 
-`make emit` writes each module of [the module registry](../tests/verified/modules.txt) to `build/verified/` with `tools/Emit.lean`, which checks that the bytes decode to the module, and validates it with `wasm-tools`.  `make cases` compares the cases of the registered modules between the Wasmtime host and native Lean.  The case executables, that of [`Verified/Examples/Cases.lean`](../Verified/Examples/Cases.lean) and those of the modules whose cases it does not import, print one line per case, `module|export|result kind|host arguments|expected result`, computed by native Lean, with an optional sixth field, the number of blocks that must stay allocated after the call, and a seventh, a bound on the number of allocations, the host's included, and `make cases` collects the lines in `build/verified/cases.txt`.  The expected result `trap` requires a trap at `unreachable`.  Native Lean writes a panic message for each read, update, or `insertIdx!` past the end, and the target fails on any other output to standard error.  [`tests/verified/cases.py`](../tests/verified/cases.py) runs the cases, and it fails when a module of the registry has no case, except the modules of [the list of other drivers](../tests/verified/no-cases.txt), whose cases other targets run.  `make emit-NAME` writes one module, `make file-NAME` checks its file theorems, and `make cases-NAME` runs its cases.  The targets need `make build`, which builds the case executables and the Wasmtime host `build/tools/leanexe-wasmtime-host`.
+`make emit` writes each module of [the module registry](../tests/verified/modules.txt) to `build/verified/` with `tools/Emit.lean`, which checks that the bytes decode to the module, and validates it with `wasm-tools`.  `make cases` compares the cases of the registered modules between the Wasmtime host and native Lean.  The case executables, that of [`Verified/Examples/Cases.lean`](../Verified/Examples/Cases.lean) and those of the modules whose cases it does not import, print one line per case, `module|export|result kind|host arguments|expected result`, computed by native Lean, with an optional sixth field, the number of blocks that must stay allocated after the call, and a seventh, a bound on the number of allocations, the host's included, and `make cases` collects the lines in `build/verified/cases.txt`.  The expected result `trap` requires a trap at `unreachable`.  Native Lean writes a panic message for each read, update, or `insertIdx!` past the end, and the target fails on any other output to standard error.  [`tests/verified/cases.py`](../tests/verified/cases.py) runs the cases, and it fails when a module of the registry has no case, except the modules of [the list of other drivers](../tests/verified/no-cases.txt), whose cases other targets run.  `make emit-NAME` writes one module, `make file-NAME` checks its canonical file theorems where available, and `make cases-NAME` runs its cases.  The targets need `make build`, which builds the case executables and the Wasmtime host `build/tools/leanexe-wasmtime-host`.
 
 `make file-frontend cases-frontend` emits the frontend module, validates it, checks its file theorems, and compares its checked cases, including allocation counters.  Its insertion cases cover empty arrays, indices at and beyond the end, the largest word, a computed index, fresh and aliased inputs, and float and record elements.  Each module has an entry in [the module registry](../tests/verified/modules.txt) and a checked corpus.  `tools/source-layout` fails when a module of the registry other than `byhand` has no entry in the file-theorem registry.  [The library case map](../tests/verified/library-cases.txt) reuses the compiler fixtures' cases for the shared library compilations: each line `NAME|EXPORT|TARGET|TARGET_EXPORT` adds the cases of `EXPORT` of `NAME` for `TARGET_EXPORT` of `TARGET`.
 
@@ -925,19 +925,19 @@ The cases cover words near 0, `2^32`, `2^63`, and `2^64`, zero divisors, shift a
 
 ### Optimized Wasm
 
-The optimized targets use [the module registry](../tests/verified/modules.txt).
-They write to `build/optimized/O2/` by default. The ordinary `build/verified/`
-files remain the baseline. Choose `OPT=0`, `1`, `2`, `3` or `s` for the
+The optimized targets cover [every registered module](../tests/verified/modules.txt), including `byhand`.
+They write to `build/optimized/O2/` by default.  The ordinary `build/verified/`
+files remain the baseline.  Choose `OPT=0`, `1`, `2`, `3`, or `s` for the
 [standard profiles](../LeanExe/Optimization/README.md#standard-profiles).
-Each level has its own directory.
+Each level has its own directory.  The [corpus report](../LeanExe/Optimization/corpus.md)
+compares file sizes, proof coverage, execution, and allocations across the five levels.
 
-For a focused build, `make opt-smoke-verify` builds the optimizer and ten sample
-modules with kernel checking, audits the optimizer's imports, runs `opt-smoke`
-and checks all ten file proofs and selected theorem names.
-The smoke test compares both versions in Wasmtime, checks file proofs for a
-reflected and a hand-written program, and verifies rejection of tampered bytes.
-It also runs in `make check`. For the full registry or individual cases,
-run `make build` first.
+`make check` includes `opt-smoke`, which compares ten original and optimized
+modules in Wasmtime, checks the file proofs for `poly` and `byhand`, and verifies
+rejection of tampered bytes.  The standalone `make opt-smoke-verify` builds the
+sample and the optimizer with kernel checking, audits the optimizer's imports,
+runs `opt-smoke`, and checks all ten file proofs and selected theorem names.
+The registry targets below require `make build`.
 
 | Target | Result |
 | --- | --- |
@@ -953,30 +953,30 @@ run `make build` first.
 | `make opt-corpus` | Compare all five completed runs with each other and the in-memory passes, writing `corpus.csv` and `bodies.csv` under `build/optimized/` |
 
 For each name, the [driver](../tools/optimized.mjs) reads the source constant
-from the registry. The report detects stale inputs or outputs. The
+from the registry.  The report detects stale inputs or outputs.  The
 [proof generator](../Verified/Memory/Optimized.lean) separately replays the
 selected recipe on that constant and checks the encoding against the literal
-output file. For example, the generated proof for Histogram at O2 uses
+output file.  For example, the generated proof for Histogram at O2 uses
 
 ```lean
 optimized_file optimized Demos.RandomHistogram.compiled.module reuse "randomHistogram.wasm"
 ```
 
 `optimized.file` proves equivalence and both encoding and decoding for the
-resulting `optimized.module` and `optimized.bytes`. `optimized.equivalent`
-relates the modules directly. Given a source `Runs` proof,
+resulting `optimized.module` and `optimized.bytes`.  `optimized.equivalent`
+relates the modules directly.  Given a source `Runs` proof,
 `optimized.implements` yields a call on the decoded file with the same
-postcondition, including any allocation budget or host state. This works
-even for a hand-written module. For reflected programs the command also
-transfers matching `implements` and `trapFree` theorems from the defining
-import to `optimized.FUNCTION.implements` and `optimized.FUNCTION.trapFree`.
-It handles pure, heap, table and static contracts. The generator also transfers
+postcondition, including any allocation budget or host state.  This works
+even for a hand-written module.  For reflected programs the command transfers
+matching `implements`, `trapFree`, and `pure` theorems from the defining import
+to the namespace `optimized.FUNCTION`.  It handles pure, heap, table, and static
+specifications.  The generator also transfers
 matching application theorems in the program namespace, including `Call`,
 `CallSpec`, and direct `Runs` conclusions with their original binders.  For
 programs built by hand it transfers `FunSpec` and `Calls` as well as the
 individual implementation theorems.  For example,
 Histogram provides `optimized.histogram_callSpec` and GCD provides
-`optimized.gcd_call`. Other application theorems can use the universal transfer
+`optimized.gcd_call`.  Other application theorems can use the universal transfer
 directly.
 
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
@@ -1023,11 +1023,10 @@ changed, and their sizes before and after rewriting.  Each body size includes
 the local declarations, final `end`, and length field.  The code section's
 own length field belongs to the file size.
 
-The generated proof checks one concrete recipe. For `OPT=s` it certifies the
-chosen output. The [selector theorem](../LeanExe/Optimization/Profile.lean)
-separately proves the minimum over the candidate set. The regular file
-theorems and native backend checks continue to use the canonical files.
-
+At `OPT=s`, the file proof checks the selected recipe.  The separate
+[selector theorem](../LeanExe/Optimization/Profile.lean) proves minimal encoded
+size among the input and the alternatives that succeed.  The regular file
+theorems and native back ends still use the canonical files.
 
 ### Accuracy checks
 
@@ -1078,6 +1077,7 @@ The full library includes the numerical proofs and can take several hours.  The 
 | Group | Tests |
 |---|---|
 | Verified compiler | `axioms`, which runs [the axiom walk](#axiom-checks), `emit`, `file-theorems`, `cases`, `accuracy`, and `verified-checks` |
+| Wasm optimization | [The sample check](#optimized-wasm) `opt-smoke`, [individual instruction passes](../LeanExe/Optimization/README.md#command-line-and-individual-passes) in `mem-opt`, and [allocation tests](../Verified/Memory/README.md#running-the-passes) in `mem-literals`, `mem-closed`, `mem-arm`, `mem-lines`, and `mem-lengths` |
 | Applications | `drone`, `gpt`, `module-cases`, `chunks`, `linerating`, `lineratingforecast`, `slew-edges`, `orderbook`, `bignum`, and `bignum-native` |
 | Independent references | `sgp4`, `regex`, `polynomial`, `cells`, `poisson`, `poisson2`, `poissonnet`, `poissonfno`, `poissoncmp`, `fourierlayer`, `fno`, `helmholtz`, `fftbridge`, `fourierlift`, `trajectory`, `positivity`, `conjunction`, `talos`, and `references` |
 | Isla theorems | `isla` and `m7-isla` |
@@ -1203,11 +1203,13 @@ cannot restrict the release run.  The driver compares the replay list with the b
 project modules and records it under `kernelReplay` in
 `build/verified/verification.json` with the revision, toolchain, Wasm digests, proof modules,
 native executable digests, aligned refusals, engine comparison, Burgers benchmark and
-shared corpus results. The hand-written `byhand` module has no file proof. The native build
-writes `outcomes.tsv` only after every requested module has a known outcome. Each row gives
-the module, outcome, exit status and executable digest when built. The record checks the
-digests again and compares refusals with the aligned module list. A refusal with a
-leftover executable or export list fails the check.
+shared corpus results.  The record lists `proof: null` for `byhand` because the canonical
+file registry omits it.  The separate [optimized file checks](#optimized-wasm) cover it at every level.
+
+The native build writes `outcomes.tsv` only after every requested module has a known
+outcome.  Each row gives the module, outcome, exit status, and executable digest when
+built.  The record checks the digests again and compares refusals with the aligned
+module list.  A refusal with a leftover executable or export list fails the check.
 
 For each shared export the case runner records the SHA-256 of its Wasm file or
 native executable and the SHA-256 of the case lines in execution order, with one

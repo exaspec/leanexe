@@ -1,45 +1,51 @@
 # Verified Wasm instruction optimization
 
-The optimizer rewrites function bodies in a LeanExe Wasm module. It can run on the compiler's output or after [allocation elimination](../../Verified/Memory/README.md). Both the source language and the normal compiler pipeline stay unchanged.
+The optimizer rewrites function bodies in a LeanExe Wasm module.  It accepts the compiler's output or the result of [allocation elimination](../../Verified/Memory/README.md), in memory or as a canonical file.  A [proof of equivalence](Bodies.lean) covers every function, including unexported callees.
 
 ## Standard profiles
 
-Use `make opt-smoke-verify` for a focused checked build. On a tree built with
-`make build`, `make opt-check-randomHistogram OPT=2` emits the baseline, rewrites
-the Wasm, checks the optimized file in Lean and runs Histogram's regular cases.
-The [verified manual](../../docs/verified-manual.md#optimized-wasm) describes the
-registry targets, generated proofs and report files.  The [corpus report](corpus.md)
-gives the file sizes, proof counts, Wasmtime results, and allocation counts.
+After `make build`, `make opt-check OPT=2` emits and verifies every registered module
+at O2 and runs its Wasmtime cases.  `make opt-check-randomHistogram OPT=2` checks
+Histogram alone.  The standalone `make opt-smoke-verify` builds and verifies ten examples.
+
+The [file proof](../../Verified/Memory/Optimized.lean) checks the encoding of each
+rewritten function separately, assembles the bytes, and compares them with the file.
+The [proof generator](../../docs/verified-manual.md#optimized-wasm) transfers matching
+call theorems with their original premises and postconditions.  After all five runs,
+`make opt-corpus` compares the files with the in-memory results and checks the
+[proof, execution, and allocation counts](corpus.md).
 
 | Make option | CLI | Work performed |
 | --- | --- | --- |
 | `OPT=0` | `-O0` | Reproduce the canonical bytes |
 | `OPT=1` | `-O1` | Apply local instruction rules |
-| `OPT=2` (default for optimized targets) | `-O2` | Add bounds and loop rewrites, unsigned ranges, array header analysis and read reuse |
+| `OPT=2` (default for registry targets) | `-O2` | Add bounds and loop rewrites, unsigned ranges, array header analysis, and read reuse |
 | `OPT=3` | `-O3` | Add guarded loops and direct call specialization, which can increase code size |
 | `OPT=s` | `-Os` | Minimize encoded length over the original and nine recipes |
 
-In Lean, use `LeanExe.Optimization.Level.O2.pass.run m` for a module or
+In Lean, `import LeanExe.Optimization.Profile` provides
+`LeanExe.Optimization.Level.O2.pass.run m` for a module and
 `LeanExe.Optimization.Level.O2.pass.runFile bytes` for its canonical encoding.
-[Profile.lean](Profile.lean) defines the profiles and proves `Level.sound`,
-`Level.fileSound` and `Level.sizeMinimum`. The last result is specific to the
-size selector and its candidate set. The older `--smallest` mode below has a
-smaller candidate set.
+The [profile theorems](Profile.lean) `Level.sound` and `Level.fileSound` prove
+equivalence for the two interfaces.  `Level.sizeMinimum` proves minimal encoded
+size for Os within its candidate set.  The older `--smallest` mode considers
+seven recipes plus the original.
 
-All profiles preserve the module interface and call behavior, including the
-allocation counters. They do not apply the separate allocation-elimination
-passes that require stronger assumptions about callers.
+All five profiles preserve call behavior, including the allocation counters.
+The separate allocation passes require stronger assumptions about callers.
 
-## Run it
+## Command line and individual passes
 
-Run `make opt-verify` at the repository root with Lean, Node and wasm-tools. This builds with kernel checking, audits the optimizer and its imports, regenerates the demonstration files and checks the resulting bytes. To optimize another canonical LeanExe file with the same build, give [the CLI](../../tools/Optimize.lean) a fresh output path.
+After a checked build, [the command-line tool](../../tools/Optimize.lean) takes one optional mode and one or more pairs of input and output paths.  Each output path must be new.
 
 ```sh
-lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean input.wasm shorter.wasm
-wasm-tools validate shorter.wasm
+lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean -O2 input.wasm output.wasm
+wasm-tools validate output.wasm
 ```
 
-The CLI accepts multiple input and output pairs after one optional mode. It refuses to overwrite an existing file. The [file adapter](File.lean) requires the input to re-encode byte for byte. This prevents silently losing custom sections. Use a separate Wasm validator to check types. The pass checks the instruction and block forms supported by the LeanExe encoder.
+The [file adapter](File.lean) requires byte-for-byte re-encoding of the input to avoid losing custom sections.  The pass checks supported instructions and block forms.  `wasm-tools validate` checks types.  The [registry targets](../../docs/verified-manual.md#optimized-wasm) also check proofs against the emitted bytes.
+
+Without a flag the tool runs the local rules.  The following modes select individual stages independently of the standard profiles.
 
 | Mode | Cumulative work | In-memory pass in [Advanced.lean](Advanced.lean) |
 | --- | --- | --- |
@@ -51,7 +57,7 @@ The CLI accepts multiple input and output pairs after one optional mode. It refu
 | `--advanced` | After ranges, specialize direct calls to recognized arithmetic helpers | `advanced` |
 | `--smallest` | Select by encoded size across the original, both local variants and the five added stages | `smallest` |
 
-For example, after the check, compare these versions of the complete Drone planner. The input name comes from a separate test that extracts its square root helper.
+`make opt-verify` builds and audits the optimizer and checks these stages on the renderers, four scalar examples, and the complete Drone planner.  The following commands use the planner file that the square root extraction test writes.
 
 ```sh
 lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --ranges build/mem-closed/ceilSqrt-source.wasm ranges.wasm
@@ -130,7 +136,7 @@ The [selector](Select.lean) also accepts an arbitrary list of passes with the `E
 
 ## Results on the checked files
 
-The numbers below are file sizes in bytes from `make opt-verify`. Renderer inputs already have the allocation rewrite. The four scalar inputs are already memory-free.
+These sizes in bytes come from `make opt-verify`.  The renderer inputs already have the allocation rewrite, and the four scalar inputs are memory-free.  The [five-profile comparison](corpus.md#encoded-size) starts from the canonical compiler output.
 
 | Wasm input | Before | Default | Proof on the emitted output |
 | --- | ---: | ---: | --- |

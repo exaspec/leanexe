@@ -11,7 +11,7 @@ These experimental passes take a pure LeanExe `Wasm.Module` before relocation. T
 
 Use `--close` and `--pack-loop` when one scalar export is the entire public computation. The allocation rewrites change allocator observations. Use them when clients preserve the static data and treat temporary storage and allocator counters as private. Outputs use fresh paths.
 
-After eliminating allocations, [simplify the remaining Wasm instructions](../../LeanExe/Optimization/README.md). Run `make opt-verify` to check the combined passes on both renderers, the four scalar artifacts and the complete Drone planner.
+The [Wasm instruction optimizer](../../LeanExe/Optimization/README.md) can run after these passes or directly on compiled modules.  Its [five standard profiles](../../LeanExe/Optimization/corpus.md) preserve the interface and allocation counters.  `make opt-verify` checks instruction rewrites on both renderers after allocation elimination, on four scalar artifacts, and on the complete Drone planner.
 
 ## Running the passes
 

@@ -4,6 +4,8 @@ The proposed `leanexe-nc` package would optimize machine code after LeanExe gene
 
 LeanExe would keep its current dependencies, build, checks, output files, and [Wasm optimization levels](../LeanExe/Optimization/README.md).  A separate Lake project could import the package, or a user could install its command on its own.
 
+The two common targets are AArch64 and Thumb-2.  The first release would cover AArch64.  Thumb-2 would require separate proofs for the [Cortex-M7 back end](m7-bare-metal.md).  LeanExe also generates [x86-64 code](direct-x86.md), and [NoCompiler](https://github.com/jsmorph/NoCompiler/blob/c9d3c9e240b0127cc130ce099934961fa0bb6963/docs/reference/support-matrix.md) also checks RV64.
+
 ## Using the package
 
 The first release would take a LeanExe module in memory or its canonical Wasm file.  The proposed command below builds an [AArch64 Image](a64-bare-metal.md) that advances Xorshift 1,000 steps from seed 7.
@@ -35,6 +37,10 @@ The experiment at LeanExe `c1e150e18` and [NoCompiler `4078eed`](https://github.
 The selected functions accounted for 1.1% of the instructions the generator accepted across 319 modules.  The experiment kept code addresses fixed with padding.  The first release would measure time and file size separately.  A smaller file requires a proof for a new layout.
 
 With [NoCompiler on Lean 4.36](https://github.com/jsmorph/NoCompiler/tree/c9d3c9e240b0127cc130ce099934961fa0bb6963/lean), the kernel checked all 205 combined replacements and 132 additional comparisons for each pass alone.  The checker rejected all 820 deliberate changes to results, registers, memory, or the stack check.  Joint proofs with LeanExe `6b351f01c` obtained the original instructions for Poly, Xorshift, and LCG from `genProgram`.  The loop proofs retained each caller and replaced its step function.  The proofs establish partial equivalence in NoCompiler’s model.  An optimized image still needs LeanExe’s simulation and file proofs.
+
+The 64 Lean jobs that checked the combined replacements took 17.9 CPU minutes in total.  Peak resident memory for one job was 5.75 GiB.
+
+Of the 820 deliberate edits, 205 wrote to a stack slot below the restored stack pointer.  The native tests observed the same results and register values in those cases.  The checker compared all memory and rejected each edit.
 
 ## Proofs and failure handling
 

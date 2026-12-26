@@ -1,10 +1,10 @@
 # Plan for optional native optimization with NoCompiler
 
-The proposed `leanexe-nc` package would optimize machine code after LeanExe generates it from WebAssembly.  It would depend on pinned revisions of LeanExe and the [Lean 4.36 fork of NoCompiler](https://github.com/jsmorph/NoCompiler/tree/lean-4.36/lean).  The fork would carry toolchain changes and fixes that apply to other users.  The separate package would own the rewrites, proof generation, and tests for LeanExe.
+The proposed `leanexe-nc` package would optimize machine code after LeanExe generates it from WebAssembly.  It would depend on pinned revisions of LeanExe and the [Lean 4.36 fork of NoCompiler](https://github.com/jsmorph/NoCompiler/tree/lean-4.36/lean).  The separate package would contain LeanExe’s native rewrites, proof generator, and tests.
 
-LeanExe would keep its current dependencies, build, checks, output files, and [Wasm optimization levels](../LeanExe/Optimization/README.md).  A separate Lake project could import the package, or a user could install its command on its own.
+LeanExe would keep its current dependencies, build, checks, output files, and [Wasm optimization levels](../LeanExe/Optimization/README.md).  A user could import the package from a separate Lake project or install the command alone.
 
-The two common targets are AArch64 and Thumb-2.  The first release would cover AArch64.  Thumb-2 would require separate proofs for the [Cortex-M7 back end](m7-bare-metal.md).  LeanExe also generates [x86-64 code](direct-x86.md), and [NoCompiler](https://github.com/jsmorph/NoCompiler/blob/c9d3c9e240b0127cc130ce099934961fa0bb6963/docs/reference/support-matrix.md) also checks RV64.
+The two common targets are AArch64 and Thumb-2.  The first release would cover AArch64.  Thumb-2 would require separate proofs for the [Cortex-M7 back end](m7-bare-metal.md).  LeanExe also generates [x86-64 code](direct-x86.md), and [NoCompiler](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/docs/reference/support-matrix.md) also checks RV64.
 
 ## Using the package
 
@@ -34,7 +34,9 @@ The first version would let a user select either pass or both.  A later version 
 
 The experiment at LeanExe `c1e150e18` and [NoCompiler `4078eed`](https://github.com/nocompiler-dev/NoCompiler/tree/4078eed16e2512f731f5d5048e35a677c9aaf28e) checked 205 distinct bodies from 376 functions in 160 O2 modules.  Both passes together reduced the distinct bodies from 49,720 to 38,672 bytes.  In two runs, median time per call fell 6.2–6.3% on Cortex-X925 and 9.8–10.1% on Cortex-A725.  Shorter constants increased time by about 6% on two X925 functions.  Across the two cores, time per step fell 50.8–54.4% in the Xorshift loop and 22.5–24.1% in the LCG loop.  Register reuse accounted for most of both gains.
 
-Counting duplicate bodies, the two passes removed 4,195 of the 21,029 selected instructions.  That saving represents 0.22% of the 1,902,734 instructions generated across 319 modules.  The experiment kept code addresses fixed with padding.  A smaller file requires a proof for a new layout.
+Of 7,865 functions in the 319 modules, `genFunction` generated 7,586 and rejected 279 that exceeded register limits.  Among the 376 selected functions, 319 matched `genProgram` and 57 exceeded the entry wrapper’s eight-argument limit.  The test called those 57 with LeanExe’s internal calling convention.
+
+Counting duplicate bodies, the two passes removed 4,195 of the 21,029 selected instructions, or 0.22% of all 1,902,734 generated instructions.  The experiment kept code addresses fixed with padding.  A smaller file requires a proof for a new layout.
 
 With [NoCompiler on Lean 4.36](https://github.com/jsmorph/NoCompiler/tree/c9d3c9e240b0127cc130ce099934961fa0bb6963/lean), the kernel checked all 205 combined replacements and 132 additional comparisons for each pass alone.  The checker rejected all 820 deliberate changes to results, registers, memory, or the stack check.  Joint proofs with LeanExe `6b351f01c` obtained the original instructions for Poly, Xorshift, and LCG from `genProgram`.  The loop proofs retained each caller and replaced its step function.  The proofs establish partial equivalence in NoCompiler’s model.  An optimized image still needs LeanExe’s simulation and file proofs.
 
@@ -51,7 +53,9 @@ Of the 820 deliberate edits, 205 wrote to a stack slot below the restored stack 
 
 A proof of loop termination can use NoCompiler’s [`RelSim.condTotalRefine`](https://github.com/jsmorph/NoCompiler/blob/415ae69c477fa2efd23381890c2ea685280f08fd/lean/NoCompiler/Core/RelComposition.lean#L71-L74).  It requires a simulation from related entry states and a deterministic replacement.  If every original run finishes, every replacement run then finishes with a matching result.  Lean 4.36 checked the [AArch64 CRC loop proof](https://github.com/jsmorph/NoCompiler/blob/415ae69c477fa2efd23381890c2ea685280f08fd/benchmarks/optimization/unzip/lean/Unzip/Equiv.lean#L582-L587) of this property with the three standard axioms.
 
-The AArch64 comparisons use [`check_sound`](https://github.com/jsmorph/NoCompiler/blob/c9d3c9e240b0127cc130ce099934961fa0bb6963/lean/NoCompiler/ISA/AArch64/Rel/Main.lean).  Its axioms are `propext`, `Classical.choice`, and `Quot.sound`.  NoCompiler’s [proof of AArch64 call relocation](https://github.com/jsmorph/NoCompiler/blob/c9d3c9e240b0127cc130ce099934961fa0bb6963/lean/NoCompiler/Deployment/Link/AArch64Call.lean) also depends on native `bv_decide` axioms.  The package would use LeanExe’s layout and image proofs and allow only the three standard axioms at every step.
+NoCompiler’s [AArch64 model](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/docs/implementation/isa.md#21-the-vendored-model) includes floating-point changes to three of DeepMind’s files.  The fork checks the files against both pinned revisions.  The first two passes use integer instructions.
+
+The AArch64 comparisons use [`check_sound`](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/lean/NoCompiler/ISA/AArch64/Rel/Main.lean).  Its axioms are `propext`, `Classical.choice`, and `Quot.sound`.  A separate audit of 32,837 theorem declarations in the imported library found 89 that depend on native `bv_decide` axioms.  One is the [proof of AArch64 call relocation](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/lean/NoCompiler/Deployment/Link/AArch64Call.lean).  The package would use LeanExe’s layout and image proofs and allow only the three standard axioms at every step.
 
 An unsupported function would keep its original bytes and appear in the report.  A failed proof, timeout, byte mismatch, or unexpected axiom would stop publication of the optimized image.  The package would return a failure status and retain the inputs and diagnostics for replay.
 

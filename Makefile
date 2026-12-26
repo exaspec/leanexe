@@ -1203,9 +1203,10 @@ mem-closed: mem-standalone
 # First check the input artifacts, then certify the optimizer's actual output.
 # The same mem-opt recipe is shared by make check and the focused build.
 .PHONY: opt-verify mem-opt opt-stages
+opt-verify: OPT_MODULES := Verified.Examples.Lines.Optimize LeanExe.Optimization.Profile
 opt-verify:
-	lake -R -K leanThreads=1 build $(MEM_MODULES) Verified.Examples.Lines.Optimize
-	$(MAKE) axioms-modules AUDIT_MODULES=Verified.Examples.Lines.Optimize
+	lake -R -K leanThreads=1 build $(MEM_MODULES) $(OPT_MODULES)
+	$(MAKE) axioms-modules AUDIT_MODULES="$(OPT_MODULES)"
 	$(MAKE) mem-opt
 
 OPT_FILES := choice histogram drone ceilSqrt gcd fib loop

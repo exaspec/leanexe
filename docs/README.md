@@ -27,6 +27,7 @@ These documents describe leanexe's design, its verified compiler and back ends, 
 | [Direct x86-64 code from LeanExe](direct-x86.md) | Building Linux commands and calling exports, the Talos-to-Rattle compiler proof, and the scope of the linked file proofs.  The [recovery record](direct-x86-handoff.md) tracks the original gaps and their resolution. |
 | [LeanExe native code on bare metal: design and plan](native-bare-metal.md) | The translated C program run without an operating system: a startup routine, a generated `main`, outputs through the UART, and the program-level theorem |
 | [The AArch64 bare-metal path](a64-bare-metal.md) | Lean functions compiled to AArch64 machine code that runs on QEMU's `virt` machine under emulation and KVM, with theorems from the boot machine's model to the bytes written to the UART, and the Linux target |
+| [Plan for optional native optimization with NoCompiler](nocompiler.md) | A separate package for optimizing AArch64 code, checking each replacement, and proving the result for the emitted image |
 | [The Cortex-M7 back end](m7-bare-metal.md) | Step functions compiled to Thumb-2 for the STM32F767ZI on a NUCLEO-F767ZI board, with no C compiler, assembler, or linker, and theorems from reset through the reactive loop |
 
 ## Figures

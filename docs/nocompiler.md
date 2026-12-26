@@ -1,0 +1,54 @@
+# Plan for optional native optimization with NoCompiler
+
+The proposed `leanexe-nc` package would optimize machine code after LeanExe generates it from WebAssembly.  It would depend on pinned revisions of LeanExe and the [Lean 4.36 fork of NoCompiler](https://github.com/jsmorph/NoCompiler/tree/lean-4.36/lean).  The fork would carry toolchain changes and fixes that apply to other users.  The separate package would own the rewrites, proof generation, and tests for LeanExe.
+
+LeanExe would keep its current dependencies, build, checks, output files, and [Wasm optimization levels](../LeanExe/Optimization/README.md).  A separate Lake project could import the package, or a user could install its command on its own.
+
+## Using the package
+
+The first release would take a LeanExe module in memory or its canonical Wasm file.  The proposed command below builds an [AArch64 Image](a64-bare-metal.md) that advances Xorshift 1,000 steps from seed 7.
+
+```sh
+leanexe-nc optimize xorshift.wasm --export advance --arg 1000 --arg 7 \
+  --target a64-image --out build/xorshift-nc
+```
+
+One invocation would generate the original image, propose rewrites, check the proofs, and write the accepted image, replayable Lean sources, and a report to a new directory.  The Lean API would take the same inputs as the [image generator](../LeanExe/A64/BootImage.lean).  The command and the API would use the same optimizer.  The package would generate the proofs for its standard passes.
+
+For a Wasm file the proof would start from the decoded module and its exact bytes.  A Lean caller supplying a compilation theorem could also recover the result in terms of the source definition.  The report would name the input, the checked theorem and its assumptions, each changed function, each unchanged function and why it remained unchanged, body and file sizes, and proof costs.
+
+## First two passes
+
+| Pass | Rule | Required facts |
+|---|---|---|
+| Register reuse | Omit a stack load if the destination already holds the word.  Use a register move if another register holds it. | A preceding store or load establishes the value.  Track overwrites of registers and slots, prove the address mapped and aligned, and discard facts at an unknown store, call, or control-flow join. |
+| Short constants | Replace a four-instruction load of a 16-bit unsigned constant with one `MOVZ`. | Check the destination, shift, and all three zero high halfwords.  Prove the new continuation address and every affected branch target. |
+
+The first implementation would restrict both passes to straight-line integer functions with stack-relative loads and stores.  It would preserve stack checks, stores, and trap destinations.  The [AArch64 proof notes](../VKB/entries/a64-constants-and-loads/README.md) identify the LeanExe lemmas for both rules.
+
+The experiment at LeanExe `c1e150e18` and [NoCompiler `4078eed`](https://github.com/nocompiler-dev/NoCompiler/tree/4078eed16e2512f731f5d5048e35a677c9aaf28e) checked 205 distinct bodies from 376 functions in 160 O2 modules.  Both passes together reduced the distinct bodies from 49,720 to 38,672 bytes.  In two runs, median time per call fell 6.2–6.3% on Cortex-X925 and 9.8–10.1% on Cortex-A725.  Shorter constants cost about 6% on two X925 functions.  Reusing registers accounted for most of the gains in the complete Xorshift and LCG loops.
+
+The selected functions accounted for 1.1% of the instructions the generator accepted across 319 modules.  The experiment kept code addresses fixed with padding.  The first release would measure time and file size separately.  A smaller file requires a proof for a new layout.
+
+The first version would let a user select either pass or both.  A later version could accept a user-supplied candidate for a named function.  Every candidate would face the same checks.
+
+## Proofs and failure handling
+
+1. Reproduce the original output with the [AArch64 generator](../LeanExe/A64/Gen.lean).  Derive function boundaries, calls, and trap destinations from its layout.  Check both sets of bytes at their final addresses and prove equality outside the changed regions.
+2. Use [NoCompiler’s relational checker](https://github.com/nocompiler-dev/NoCompiler/blob/4078eed16e2512f731f5d5048e35a677c9aaf28e/docs/specification/equivalence.md) on each pair.  Compare exit address and status, all general registers, SP, and all memory.  Prove that any omitted flags and vector state cannot affect the caller.  Generate intermediate invariants for long functions and loops.  Check each proof in the kernel and audit its axioms.
+3. Prove each rewrite in LeanExe’s machine model and compose it with the unchanged code.  The comparison of two completed runs leaves termination and freedom from faults to prove.  The two models also have different entry conditions.  For the first two rules, direct proofs in LeanExe can use the known frame layout and the facts established by the [program simulation](../LeanExe/A64/Proof/Program.lean).  This avoids assuming that NoCompiler’s machine model agrees with LeanExe’s.
+4. Reestablish the [image theorem](a64-bare-metal.md#the-final-theorem) for the exact output file, with the original premises, permitted traps, output bytes, and exit status.  A function comparison alone would qualify only for a diagnostic report.
+
+An unsupported function would keep its original bytes and appear in the report.  A failed proof, timeout, byte mismatch, or unexpected axiom would stop publication of the optimized image.  The package would return a failure status and retain the inputs and diagnostics for replay.
+
+## Milestones
+
+| Work | Acceptance test |
+|---|---|
+| Lean 4.36 fork | Build the library, tests, and examples.  Run the upstream audits and test suites.  Import the fork and LeanExe together in a checked proof. |
+| First complete image | Optimize `Xorshift.step` inside `advance`.  Check the call, loop, return, and stack overflow path, prove the final file theorem, and run the image under QEMU.  Repeat with LCG without adding a program-specific rule. |
+| Repeatable evaluation | Survey every registered module and account for generation failures.  Replay the 205 comparisons and 820 deliberate errors.  Measure proof time and memory, execution time on both cores at matched code addresses, instructions, padding, and file bytes.  Test new modules held out from rule development. |
+| Compact output | Recompute function sizes, calls, branches, and trap addresses.  Check all affected code and the final file.  Report the change in bytes after alignment. |
+| Further targets | Evaluate [Linux executables](a64-bare-metal.md#the-linux-target) and [Cortex-M7 images](m7-bare-metal.md) separately, with their existing process and board theorems. |
+
+The decision to maintain the package would follow the two complete images.  The comparison would include the cost of checking the same rewrites with LeanExe alone, the errors caught by the independent check, and the work each new rule requires.

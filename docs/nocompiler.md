@@ -32,7 +32,15 @@ The first version would let a user select either pass or both.  A later version 
 
 ## AArch64 experiment
 
-The experiment at LeanExe `c1e150e18` and [NoCompiler `4078eed`](https://github.com/nocompiler-dev/NoCompiler/tree/4078eed16e2512f731f5d5048e35a677c9aaf28e) checked 205 distinct bodies from 376 functions in 160 O2 modules.  Both passes together reduced the distinct bodies from 49,720 to 38,672 bytes.  In two runs, median time per call fell 6.2–6.3% on Cortex-X925 and 9.8–10.1% on Cortex-A725.  Shorter constants increased time by about 6% on two X925 functions.  Across the two cores, time per step fell 50.8–54.4% in the Xorshift loop and 22.5–24.1% in the LCG loop.  Register reuse accounted for most of both gains.
+The experiment at LeanExe `c1e150e18` and [NoCompiler `4078eed`](https://github.com/nocompiler-dev/NoCompiler/tree/4078eed16e2512f731f5d5048e35a677c9aaf28e) checked 205 distinct bodies from 376 straight-line integer functions in 160 O2 modules.  Each function used only stack-relative memory accesses and made no calls.  The original bodies occupied 49,720 bytes.  The time columns give the median reduction per call over the 205 bodies, with each version timed at the same three addresses.  The ranges cover two runs.
+
+| Pass | Body bytes | Size reduction | Cortex-X925 | Cortex-A725 |
+|---|---:|---:|---:|---:|
+| Register reuse | 47,708 | 4.05% | 3.37% | 3.43% |
+| Short constants | 40,684 | 18.17% | −0.01% | 0.01% |
+| Both | 38,672 | 22.22% | 6.18–6.26% | 9.82–10.11% |
+
+Shorter constants increased time by about 6% on two X925 functions.  Across the two cores, time per step fell 50.8–54.4% in the Xorshift loop and 22.5–24.1% in the LCG loop.  Register reuse accounted for most of both gains.
 
 Of 7,865 functions in the 319 modules, `genFunction` generated 7,586 and rejected 279 that exceeded register limits.  Among the 376 selected functions, 319 matched `genProgram` and 57 exceeded the entry wrapper’s eight-argument limit.  The test called those 57 with LeanExe’s internal calling convention.
 
@@ -42,7 +50,7 @@ With [NoCompiler on Lean 4.36](https://github.com/jsmorph/NoCompiler/tree/c9d3c9
 
 The 64 Lean jobs that checked the combined replacements took 17.9 CPU minutes in total.  Peak resident memory for one job was 5.75 GiB.
 
-Of the 820 deliberate edits, 205 wrote to a stack slot below the restored stack pointer.  The native tests observed the same results and register values in those cases.  The checker compared all memory and rejected each edit.
+Native tests on 4,096 inputs per body detected 419 of the 820 edits by comparing results and the stack overflow flag.  Including all 27 recorded registers raised the count to 615.  The other 205 edits wrote to a stack slot below the restored stack pointer.  The checker compared all memory and rejected each edit.
 
 ## Proofs and failure handling
 

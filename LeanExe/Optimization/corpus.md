@@ -114,6 +114,12 @@ Each `opt-check` ran up to seven jobs at a time on an AArch64 Linux host with 19
 | O3 | 44 min 39 s | 15,193 | 30.2 GiB |
 | Os | 44 min 19 s | 14,308 | 27.0 GiB |
 
+## Independent checks
+
+On AArch64, [the repository check](../../docs/verified-manual.md#the-full-check) passed at [the verified revision](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2).  The axiom audit reached 623,490 constants from 537,739 project declarations and found only `propext`, `Classical.choice`, and `Quot.sound`.  LeanChecker replayed 5,024 built project modules, including all 4,974 from the base revision.  The kernel checked the generated file proofs separately during each `opt-check` run.
+
+On x86-64 Linux, [a second checked build](https://github.com/exaspec/leanexe/commit/1b243e69e7b6231313da01d3071f449b6ff031b2) reproduced all 319 canonical files and the shared case list.  The SHA-256 digests matched across architectures for all 1,284 O2 outputs, including the Wasm files, Lean proof inputs, theorem inventories, and Wasmtime reports.  The x86-64 run took 86 min 16 s with three workers and used up to 21.0 GiB of memory and 5.6 GiB of swap.
+
 ## Reproduction
 
 The [verification code](https://github.com/exaspec/leanexe/commit/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2) used Lean 4.36.0 and wasm-tools 1.251.0.  The O2 row records a repeat from an empty output directory with the source inventory included in the [check](../../docs/verified-manual.md#optimized-wasm).  The files, generated proofs, and execution records matched the first successful O2 run byte for byte.  Each invocation below runs from the repository root.  The profiles share the canonical files and case generators.

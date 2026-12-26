@@ -4,12 +4,15 @@
     "Reach P left s l and Reach P right s r with l.pc = after s.pc 4 and r.pc = after s.pc 1",
     "CodeAt code a (movImm d (UInt64.ofNat v.val)) for v : Fin 65536",
     "exec P (.ldr d 31 i) s = exec P (mov d r) s",
-    "load64 s.mem (slotAddr s.sp i) = s.x d"
+    "load64 s.mem (slotAddr s.sp i) = s.x d",
+    "genProgram m k args uart base room cap o = .ok is",
+    "CodeAt code (after (after base 1) (mainSize args.length o)) fns"
   ],
   "modules": [
     "LeanExe.A64.Proof.Input",
     "LeanExe.A64.Proof.Call",
-    "LeanExe.A64.Proof.WasiPreopen"
+    "LeanExe.A64.Proof.WasiPreopen",
+    "LeanExe.A64.Proof.Program"
   ],
   "declarations": [
     "LeanExe.A64.Reach",
@@ -19,6 +22,12 @@
     "LeanExe.A64.instrSize",
     "LeanExe.A64.functionSize",
     "LeanExe.A64.genFunction",
+    "LeanExe.A64.genProgram",
+    "LeanExe.A64.gen_program",
+    "LeanExe.A64.mainSize",
+    "LeanExe.A64.genMain_length",
+    "LeanExe.A64.genFunctions_length",
+    "LeanExe.A64.gen_functions",
     "LeanExe.A64.movImm",
     "LeanExe.A64.run_movImm",
     "LeanExe.A64.run_movz",
@@ -30,6 +39,8 @@
   ],
   "examples": [
     "LeanExe.A64.run_movzRet",
-    "LeanExe.A64.run_ldrs"
+    "LeanExe.A64.run_ldrs",
+    "LeanExe.A64.genProgram_length",
+    "LeanExe.A64.programWith_sim"
   ]
 }

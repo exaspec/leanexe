@@ -1,0 +1,35 @@
+{
+  "id": "a64-constants-and-loads",
+  "goals": [
+    "Reach P left s l and Reach P right s r with l.pc = after s.pc 4 and r.pc = after s.pc 1",
+    "CodeAt code a (movImm d (UInt64.ofNat v.val)) for v : Fin 65536",
+    "exec P (.ldr d 31 i) s = exec P (mov d r) s",
+    "load64 s.mem (slotAddr s.sp i) = s.x d"
+  ],
+  "modules": [
+    "LeanExe.A64.Proof.Input",
+    "LeanExe.A64.Proof.Call",
+    "LeanExe.A64.Proof.WasiPreopen"
+  ],
+  "declarations": [
+    "LeanExe.A64.Reach",
+    "LeanExe.A64.CodeAt",
+    "LeanExe.A64.CodeAt.cons",
+    "LeanExe.A64.after",
+    "LeanExe.A64.instrSize",
+    "LeanExe.A64.functionSize",
+    "LeanExe.A64.genFunction",
+    "LeanExe.A64.movImm",
+    "LeanExe.A64.run_movImm",
+    "LeanExe.A64.run_movz",
+    "LeanExe.A64.exec_ldr_sp",
+    "LeanExe.A64.load64",
+    "LeanExe.A64.slotAddr",
+    "LeanExe.A64.mov",
+    "LeanExe.A64.State.setX"
+  ],
+  "examples": [
+    "LeanExe.A64.run_movzRet",
+    "LeanExe.A64.run_ldrs"
+  ]
+}

@@ -1,0 +1,7 @@
+# AArch64 constants and stack loads
+
+For two straight-line A64 sequences at address `a`, each proof of `LeanExe.A64.Reach` uses its own code map and continuation address.  For a sequence of length `n`, the next instruction starts at `after a n`.  A change in length also affects the counts in `LeanExe.A64.instrSize` and `LeanExe.A64.functionSize` that determine branch targets in `LeanExe.A64.genFunction`.
+
+For `v : Fin 65536` and `d.val < 31`, `LeanExe.A64.run_movImm` on `UInt64.ofNat v.val` and `LeanExe.A64.run_movz` on `v` give the same value in register `d`.  The first lemma takes a proof of `LeanExe.A64.CodeAt` for the four instructions.  For the single instruction, `LeanExe.A64.CodeAt.cons` gives the fetch equality that the second lemma requires.  Both runs preserve every other general register, SP, memory, and I/O.  Their continuations are `after a 4` and `after a 1`.  The proof of `LeanExe.A64.run_movzRet` composes the shorter run with a return.
+
+For a load from slot `i`, `LeanExe.A64.exec_ldr_sp` requires 16-byte alignment of SP and Normal memory at all eight bytes.  If `load64 s.mem (slotAddr s.sp i) = s.x r`, rewriting by that equality gives the effect of `LeanExe.A64.mov d r`.  If `r = d`, `s.setX d (s.x d) = s` by function extensionality on the registers, so only the program counter changes.  A preceding store supplies the equality only while the register and slot retain the same word.  The proof of `LeanExe.A64.run_ldrs` tracks the registers that earlier loads preserve.

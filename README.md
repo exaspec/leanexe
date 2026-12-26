@@ -8,6 +8,8 @@ LeanExe compiles programs written in a first-order subset of Lean and proves tha
 
 The optional [WebAssembly optimizer](LeanExe/Optimization/README.md) rewrites function bodies in a compiled module supplied in memory or as a `.wasm` file.  For example, it uses a loop's exit test to eliminate a redundant array bounds check.  Lean proves that the rewrites preserve call results, traps, and effects, then transfers the original call theorems to the optimized module.
 
+An [experiment with NoCompiler](docs/nocompiler.md) tested register reuse and shorter constant loads in LeanExe’s AArch64 code.  For 205 distinct function bodies, Lean proved that the original and replacement agree on the specified outputs whenever both runs finish.  The proposed native optimizer would run in a separate, optional package.
+
 The diagram uses the codes in the [artifact table](#artifacts).  [The overview](#overview) shows the full toolchain.
 
 ## Background
@@ -328,7 +330,7 @@ USART3 holds one received byte, so each window that runs while bytes may arrive 
 | [Direct x86-64 code from LeanExe](docs/direct-x86.md) | Compiler, C interface, Linux commands, execution proofs in Rattle, and tests. |
 | [Bare-metal design](docs/native-bare-metal.md) | Generated `main`, whole-program theorem, Rocq step to Asm, startup code, inputs, stack bound, trusted base, and tests. |
 | [AArch64 bare-metal path](docs/a64-bare-metal.md) | Code generator, simulation theorem, machine model, encoding, image, boot protocol, startup proof, Isla check, Linux executables with the Linux call layer and the WASI commands' stubs, trusted base, and final theorem. |
-| [Plan for optional native optimization with NoCompiler](docs/nocompiler.md) | AArch64 register reuse and shorter constants, measured results, and the proofs a separate package would need for the final image. |
+| [Optional AArch64 optimization with NoCompiler](docs/nocompiler.md) | A runnable Lean example, size and timing measurements, and the proofs required for an optimized image. |
 | [Cortex-M7 back end](docs/m7-bare-metal.md) | Machine model, encoding, code generator, simulation theorem, reactive loop, reset and initialization, the area's setup, resets on the board, images, final theorems, trusted base, Isla check, co-simulation, board runs, timing, and limits. |
 | [RV32IM back end](docs/rv32-bare-metal.md) | Machine model, encoding, the Isla traces of `sail-riscv`, co-simulation on QEMU, the code generator, `udivmod64`, and the statements of the simulation theorem and `step_call`, for a back end for 32-bit RISC-V. |
 | [Design document](docs/design.md) | Architecture, decisions, proof scope, tests, and open work. |

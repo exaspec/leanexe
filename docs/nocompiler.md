@@ -26,11 +26,15 @@ For a Wasm file the proof would start from the decoded module and its exact byte
 
 The first implementation would restrict both passes to straight-line integer functions with stack-relative loads and stores.  It would preserve stack checks, stores, and trap destinations.  The [AArch64 proof notes](../VKB/entries/a64-constants-and-loads/README.md) identify the LeanExe lemmas for both rules.
 
-The experiment at LeanExe `c1e150e18` and [NoCompiler `4078eed`](https://github.com/nocompiler-dev/NoCompiler/tree/4078eed16e2512f731f5d5048e35a677c9aaf28e) checked 205 distinct bodies from 376 functions in 160 O2 modules.  Both passes together reduced the distinct bodies from 49,720 to 38,672 bytes.  In two runs, median time per call fell 6.2–6.3% on Cortex-X925 and 9.8–10.1% on Cortex-A725.  Shorter constants cost about 6% on two X925 functions.  Reusing registers accounted for most of the gains in the complete Xorshift and LCG loops.
+The first version would let a user select either pass or both.  A later version could accept a user-supplied candidate for a named function.  Every candidate would face the same checks.
+
+## AArch64 experiment
+
+The experiment at LeanExe `c1e150e18` and [NoCompiler `4078eed`](https://github.com/nocompiler-dev/NoCompiler/tree/4078eed16e2512f731f5d5048e35a677c9aaf28e) checked 205 distinct bodies from 376 functions in 160 O2 modules.  Both passes together reduced the distinct bodies from 49,720 to 38,672 bytes.  In two runs, median time per call fell 6.2–6.3% on Cortex-X925 and 9.8–10.1% on Cortex-A725.  Shorter constants increased time by about 6% on two X925 functions.  Across the two cores, time per step fell 50.8–54.4% in the Xorshift loop and 22.5–24.1% in the LCG loop.  Register reuse accounted for most of both gains.
 
 The selected functions accounted for 1.1% of the instructions the generator accepted across 319 modules.  The experiment kept code addresses fixed with padding.  The first release would measure time and file size separately.  A smaller file requires a proof for a new layout.
 
-The first version would let a user select either pass or both.  A later version could accept a user-supplied candidate for a named function.  Every candidate would face the same checks.
+With [NoCompiler on Lean 4.36](https://github.com/jsmorph/NoCompiler/tree/c9d3c9e240b0127cc130ce099934961fa0bb6963/lean), the kernel checked all 205 combined replacements and 132 additional comparisons for each pass alone.  The checker rejected all 820 deliberate changes to results, registers, memory, or the stack check.  Joint proofs with LeanExe `6b351f01c` obtained the original instructions for Poly, Xorshift, and LCG from `genProgram`.  The loop proofs retained each caller and replaced its step function.  The proofs establish partial equivalence in NoCompiler’s model.  An optimized image still needs LeanExe’s simulation and file proofs.
 
 ## Proofs and failure handling
 

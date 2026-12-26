@@ -11,6 +11,12 @@ meaning of the bytes, and [`RoundTrip.lean`](RoundTrip.lean) relates the two.  T
 compiler checks encoder success when it generates a module and applies
 `decode_encode` in its [bytes theorems](../../Verified/Reflect/Command.lean).
 
+The [Wasm optimizer's file interface](../Optimization/File.lean) requires the
+decoded input to re-encode byte for byte.  This check prevents a rewrite from
+discarding custom sections that the decoder skips.  The [optimized file proof](../../Verified/Memory/Optimized.lean)
+checks the rewritten encoding one function at a time and uses `decode_encode`
+to identify the module that the output bytes represent.
+
 | Theorem | Statement |
 | --- | --- |
 | `encode_correct` | Every successful result satisfies `Encodes` for the input module. |

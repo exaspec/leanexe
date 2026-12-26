@@ -32,7 +32,9 @@ The first version would let a user select either pass or both.  A later version 
 
 ## AArch64 experiment
 
-The experiment at LeanExe `c1e150e18` and [NoCompiler `4078eed`](https://github.com/nocompiler-dev/NoCompiler/tree/4078eed16e2512f731f5d5048e35a677c9aaf28e) checked 205 distinct bodies from 376 straight-line integer functions in 160 O2 modules.  Each function used only stack-relative memory accesses and made no calls.  The original bodies occupied 49,720 bytes.  The time columns give the median reduction per call over the 205 bodies, with each version timed at the same three addresses.  The ranges cover two runs.
+LeanExe `c1e150e18` generated 205 distinct AArch64 bodies for 376 straight-line integer functions in 160 O2 modules.  The functions used only stack-relative memory accesses and made no calls.  A separate script generated the rewrites.  [NoCompiler `4078eed`](https://github.com/nocompiler-dev/NoCompiler/tree/4078eed16e2512f731f5d5048e35a677c9aaf28e) checked each pair of byte sequences.
+
+The original bodies occupied 49,720 bytes.  The time columns give the median reduction per call over the 205 bodies, with each version timed at the same three addresses.  The ranges cover two runs.
 
 | Pass | Body bytes | Size reduction | Cortex-X925 | Cortex-A725 |
 |---|---:|---:|---:|---:|
@@ -46,9 +48,11 @@ Of 7,865 functions in the 319 modules, `genFunction` generated 7,586 and rejecte
 
 Counting duplicate bodies, the two passes removed 4,195 of the 21,029 selected instructions, or 0.22% of all 1,902,734 generated instructions.  The experiment kept code addresses fixed with padding.  A smaller file requires a proof for a new layout.
 
-With [NoCompiler on Lean 4.36](https://github.com/jsmorph/NoCompiler/tree/c9d3c9e240b0127cc130ce099934961fa0bb6963/lean), the kernel checked all 205 combined replacements and 132 additional comparisons for each pass alone.  The checker rejected all 820 deliberate changes to results, registers, memory, or the stack check.  Joint proofs with LeanExe `6b351f01c` obtained the original instructions for Poly, Xorshift, and LCG from `genProgram`.  The loop proofs retained each caller and replaced its step function.  The proofs establish partial equivalence in NoCompiler’s model.  An optimized image still needs LeanExe’s simulation and file proofs.
+With [NoCompiler on Lean 4.36](https://github.com/jsmorph/NoCompiler/tree/1fb7045fc7733a042c546afa09681edcad41db5c/lean), the kernel checked all 205 combined replacements and 132 additional comparisons for each pass alone.  The checker rejected all 820 deliberate changes to results, registers, memory, or the stack check.  Joint proofs with LeanExe `6b351f01c` obtained the original instructions for Poly, Xorshift, and LCG from `genProgram`.  The loop proofs retained each caller and replaced its step function.  The proofs establish partial equivalence in NoCompiler’s model.  An optimized image still needs LeanExe’s simulation and file proofs.
 
-The 64 Lean jobs that checked the combined replacements took 17.9 CPU minutes in total.  Peak resident memory for one job was 5.75 GiB.
+With the fork as a dependency of a separate Lake project, Lean rechecked all 248 files and reproduced the 1,988 axiom reports from [the initial Lean 4.36 run](https://github.com/jsmorph/NoCompiler/tree/c9d3c9e240b0127cc130ce099934961fa0bb6963/lean) byte for byte.  The joint proofs reproduced another 53 reports.  The 2,041 reports listed no axioms beyond `propext`, `Classical.choice`, and `Quot.sound`.
+
+The replay took 89 minutes 15 seconds with one worker.  The 64 jobs for the combined replacements used 18.35 CPU minutes and at most 5.76 GiB of resident memory per job.  The largest job across all groups used 6.28 GiB.
 
 Native tests on 4,096 inputs per body detected 419 of the 820 edits by comparing results and the stack overflow flag.  Including all 27 recorded registers raised the count to 615.  The other 205 edits wrote to a stack slot below the restored stack pointer.  The checker compared all memory and rejected each edit.
 
@@ -63,7 +67,7 @@ A proof of loop termination can use NoCompiler’s [`RelSim.condTotalRefine`](ht
 
 NoCompiler’s [AArch64 model](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/docs/implementation/isa.md#21-the-vendored-model) includes floating-point changes to three of DeepMind’s files.  The fork checks the files against both pinned revisions.  The first two passes use integer instructions.
 
-The AArch64 comparisons use [`check_sound`](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/lean/NoCompiler/ISA/AArch64/Rel/Main.lean).  Its axioms are `propext`, `Classical.choice`, and `Quot.sound`.  A separate audit of 32,837 theorem declarations in the imported library found 89 that depend on native `bv_decide` axioms.  One is the [proof of AArch64 call relocation](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/lean/NoCompiler/Deployment/Link/AArch64Call.lean).  The package would use LeanExe’s layout and image proofs and allow only the three standard axioms at every step.
+The AArch64 comparisons use [`check_sound`](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/lean/NoCompiler/ISA/AArch64/Rel/Main.lean).  A separate audit of 32,837 theorem declarations in the imported library found 89 that depend on native `bv_decide` axioms.  One is the [proof of AArch64 call relocation](https://github.com/jsmorph/NoCompiler/blob/1fb7045fc7733a042c546afa09681edcad41db5c/lean/NoCompiler/Deployment/Link/AArch64Call.lean).  The package would use LeanExe’s layout and image proofs and allow only the three standard axioms at every step.
 
 An unsupported function would keep its original bytes and appear in the report.  A failed proof, timeout, byte mismatch, or unexpected axiom would stop publication of the optimized image.  The package would return a failure status and retain the inputs and diagnostics for replay.
 
@@ -71,7 +75,7 @@ An unsupported function would keep its original bytes and appear in the report. 
 
 | Work | Acceptance test |
 |---|---|
-| Lean 4.36 fork | Build the library, tests, and examples.  Run the upstream audits and test suites.  Import the fork and LeanExe together in a checked proof. |
+| Dependency updates | Build the pinned fork, run its tests and audits, and repeat the comparisons and joint proofs.  Check the transitive axioms of each theorem used by the package. |
 | First complete image | Optimize `Xorshift.step` inside `advance`.  Check the call, loop, return, and stack overflow path, prove the final file theorem, and run the image under QEMU.  Repeat with LCG without adding a program-specific rule. |
 | Repeatable evaluation | Survey every registered module and account for generation failures.  Replay the 205 comparisons and 820 deliberate errors.  Measure proof time and memory, execution time on both cores at matched code addresses, instructions, padding, and file bytes.  Test new modules held out from rule development. |
 | Compact output | Recompute function sizes, calls, branches, and trap addresses.  Check all affected code and the final file.  Report the change in bytes after alignment. |

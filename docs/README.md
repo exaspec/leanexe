@@ -15,6 +15,7 @@ These documents describe leanexe's design, its verified compiler and back ends, 
 | Document | Content |
 |---|---|
 | [Verified Compiler Manual](verified-manual.md) | The compiler's one theorem for every program, the `implements` and `trapFree` theorems, the pure dialect, `verified_compile` and its generated theorems, allocation and depth bounds, the Wasmtime and WebGPU hosts, testing, examples, and builds |
+| [Verified Wasm instruction optimization](../LeanExe/Optimization/README.md) | Rewrites on compiled modules, [file proofs and proof transfer](verified-manual.md#optimized-wasm), and [corpus results](../LeanExe/Optimization/corpus.md) at O0, O1, O2, O3, and Os |
 | [Verified WASI Manual](wasi.md) | `verified_compile_wasi`: Lean actions compiled to WebAssembly modules that import WASI Preview 1, with proofs that relate the exports' runs to the actions and their ordered I/O effects |
 | [Verified compiler: WASI Preview 1 design](verified-wasi-design.md) | The design behind the WASI manual: the pinned WASI specification, the Lean API, packed memory and the ABI, the observable semantics and host assumptions, and the module construction and its proofs |
 
@@ -32,5 +33,5 @@ These documents describe leanexe's design, its verified compiler and back ends, 
 
 | File | Content |
 |---|---|
-| [Toolchain summary](toolchain-summary.png) ([source](toolchain-summary.mmd)) | The source dialect, the two compile commands, the back ends with their theorems, and the platforms; the repository's README shows it at the top |
-| [Toolchain](toolchain.png) ([source](toolchain.mmd)) | The same toolchain in detail, with the dialect's types and constructs; the README's section "Overview" shows it |
+| [Toolchain summary](toolchain-summary.png) ([source](toolchain-summary.mmd)) | The source dialect, the two compile commands, the optional Wasm optimizer, the back ends, and the platforms |
+| [Toolchain](toolchain.png) ([source](toolchain.mmd)) | The [detailed overview](../README.md#overview) includes the dialect's types and constructs and the theorems for each output |

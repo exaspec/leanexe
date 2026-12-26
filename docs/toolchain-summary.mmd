@@ -7,6 +7,7 @@ flowchart TB
   KSRC["Intermediate language for GPU kernels<br/>kernel source language LeanExe.Source"]
 
   WASM["WebAssembly (WASM, WASMF, WASI)<br/>the module computes the Lean function,<br/>in Talos's semantics"]
+  OPT["Optional Wasm optimization<br/>Verified rewrites preserve call behavior"]
   X86["Direct x86-64 (X86)<br/>Rattle proofs for guest calls and<br/>the static integer sum from load to exit"]
   C["C, through Clight (C, CALIGN)<br/>each C function computes the Lean result,<br/>in the Lean copy of CompCert's Clight"]
   BARE["Bare-metal program (METAL),<br/>AArch64 or Cortex-M7<br/>the program writes the result or runs<br/>a step forever with each window's trace.<br/>A Rocq proof carries it to Asm"]
@@ -37,6 +38,7 @@ flowchart TB
   KSRC --> WGSL
   KSRC --> PTX
   WASM --> T1
+  WASM --> OPT --> T1
   X86 --> TX
   C --> CC["CompCert ccomp<br/>and native C host"]
   CC --> TX
@@ -56,5 +58,5 @@ flowchart TB
   classDef run fill:#e9f7ec,stroke:#2e7d3c,color:#111
   class SRC,REF src
   class EXPR,KSRC ir
-  class WASM,X86,C,CC,BARE,A64,M7,WGSL,PTX back
+  class WASM,OPT,X86,C,CC,BARE,A64,M7,WGSL,PTX back
   class T1,TX,T2,T3,T4,T5,T6,T7 run

@@ -214,7 +214,11 @@ grouped-locals: checked-imports
 decoder-round-trips: checked-imports
 	mkdir -p build
 	d=$$(mktemp -d build/decode-test.XXXXXXXX); trap 'rm -rf -- "$$d"' EXIT; \
-	  for f in .lake/packages/WasmInterpreterLean/vendor/testsuite/*.wast; do \
+	  talos=.lake/packages/WasmInterpreterLean; \
+	  test -e $$talos/vendor/testsuite/.git || { echo "Run git -C $$talos submodule update --init vendor/testsuite" >&2; exit 1; }; \
+	  rev=$$(git -C $$talos rev-parse HEAD:vendor/testsuite); \
+	  git -C $$talos/vendor/testsuite archive "$$rev" -- ':(glob)*.wast' | tar -x -C "$$d"; \
+	  for f in "$$d"/*.wast; do \
 	    name=$${f##*/}; \
 	    wasm-tools json-from-wast "$$f" --wasm-dir "$$d" -o "$$d/$${name%.wast}.json"; \
 	  done; \

@@ -114,8 +114,16 @@ The [module encoder](Modules.lean) takes a `LocalFormat`, a relation between byt
 
 `make grouped-locals` checks [local declaration bytes](../../tests/decoder/GroupedLocals.lean) at changes in the encoded width of counts, including a vector of 128 groups.  It exercises the decoder’s local limit and its rejection of a total count of 2³².
 
-On a checked build, `make decoder-round-trips` extracts the modules in the
-top-level scripts of the WebAssembly testsuite pinned by WasmInterpreterLean.
+On a checked build, `make decoder-round-trips` reads the top-level scripts
+from the WebAssembly testsuite commit pinned by WasmInterpreterLean.
+Lake leaves the [testsuite submodule](../../docs/verified-manual.md#talos-conformance)
+uninitialized.  The first run needs its Git objects.
+
+```sh
+git -C .lake/packages/WasmInterpreterLean submodule update --init vendor/testsuite
+make decoder-round-trips
+```
+
 The [decoder test](../../tests/decoder/DecodeTest.lean) compares each supported
 module with Talos's reading of its text form.  When canonical encoding succeeds,
 [verified module equality](../Optimization/Validate.lean) checks the results of

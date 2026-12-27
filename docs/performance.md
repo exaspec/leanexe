@@ -74,7 +74,7 @@ The optional `perf-extra` target compares O2, O3, and runtime after `opt-check` 
 
 Each block of six rounds uses all six orders of the three profiles.  `BENCH_PAIRS` defaults to twelve and accepts multiples of six.  The counter run writes `build/performance/extra.csv`.  The timer records a separate JSON file with `extra` in its name.
 
-A [session with one input array](performance/reuse.md) uses the three reduction exports of the same runtime file.  Lean proves the results and the heap pointer after any number of cycles.  The host loads the input once.
+[`make perf-session`](performance/reuse.md) compares the time and peak memory of complete Wasmtime processes that load one array per call, per cycle of three calls, or per session.  It checks the results and heap pointer for any number of cycles on one array.
 
 ## Grouped local declarations
 

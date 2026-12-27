@@ -302,6 +302,16 @@ perf-extra: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
 	mv $(PERF)/extra.csv.tmp $(PERF)/extra.csv
 	uv run tests/performance/measure.py $(OPT_FORMAT) Oruntime $(WASMTIME) --extra
 
+# On a checked build, prove reuse of one word array and time complete Wasmtime sessions.
+.PHONY: perf-session
+perf-session: perf-cases $(OPT_HOST) $(PERF)/process
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 file-opt-libwordreductions
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 opt-replay-libwordreductions
+	tests/axioms.sh tests/performance/Session.lean
+	$(LEAN) --run tests/performance/Applications.lean >$(PERF)/session.txt.tmp
+	mv $(PERF)/session.txt.tmp $(PERF)/session.txt
+	uv run tests/performance/session.py $(WASMTIME)
+
 # After opt-check for both variants.  Time validation in memory and compilation in fresh processes.
 perf-validate: opt-imports $(OPT_HOST) $(PERF)/process $(PERF)/validate
 	uv run tests/performance/compile.py $(OPT_ARGS) $(WASMTIME) --validate

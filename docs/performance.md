@@ -53,6 +53,12 @@ The JSON files in `build/performance/` record the order, hashes, environment, ti
 
 After the same `perf-inputs` run, `make perf-counts OPT=2` checks the [heap growth bounds](../tests/performance/Bounds.lean) and measures [storage and Wasm instructions per call](performance/counts.md).  With `GROUP_LOCALS=1`, both commands include the grouped files.  The [counter program](../tests/performance/counts.mjs) instruments a copy in memory.  Each timing run uses the original files.
 
+## Comparing execution across profiles
+
+After `make opt-check` for each of O0, O1, O2, O3, and Os, `make perf-levels BENCH_CORE=2` times all five on twenty inputs.  `OPT` selects the baseline, O2 by default.  The [additional cases](../tests/performance/Applications.lean) cover two terrains from the [Drone reference corpus](../tests/drone/corpus.txt), two [histogram inputs](../Demos/RandomHistogram/Samples.lean), and [sum, product, and exclusive or](../Library/Numerics/Reductions/Word/Program.lean) on 4,096 and 131,072 words.  Only Drone and Histogram had different files at O2 and O3 in the [original corpus](../LeanExe/Optimization/corpus.md).
+
+Each set of ten rounds puts each profile in each position twice and follows each profile with every other profile twice.  `BENCH_PAIRS` selects a positive multiple of ten for this comparison.  The driver checks the result of each batch against Lean, compares allocation and free counts, and records the order and timings in `build/performance/`.  The separate [counter run](../tests/performance/counts.mjs) writes the operations and heap use for each input to `build/performance/levels.csv`.
+
 ## Grouped local declarations
 
 The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [size proof](../LeanExe/Encoding/GroupedSize.lean) compares the writer with every grouping of the same sequence of numeric types, including the standard writer’s groups of one.  At a fixed recipe, the [corpus comparison](performance/grouped.md) found smaller files for every module at every level.  Grouping at O2 saved 18.35% before compression and 1.88% after gzip.

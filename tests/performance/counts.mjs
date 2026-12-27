@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { checkArray } from '../memory/array.mjs';
 
 const grouped = process.argv[2] === '--group-locals';
-const levels = process.argv.slice(grouped ? 3 : 2);
+const expanded = process.argv[2] === '--levels';
+const levels = process.argv.slice(grouped || expanded ? 3 : 2);
 if (!levels.length || !levels.every(l => /^O[0123s]$/.test(l)) || new Set(levels).size !== levels.length)
   throw Error('expected distinct levels from O0 O1 O2 O3 Os');
 const tool = (args, input) => execFileSync('wasm-tools', args, {input});
@@ -130,14 +131,15 @@ function run({module, ops}, name, args, kind, expected) {
   return {state, stats, counts};
 }
 
-const cases = readFileSync('build/performance/cases.txt', 'utf8').trimEnd().split('\n');
+const cases = readFileSync(expanded ? 'build/performance/levels.txt' : 'build/performance/cases.txt',
+  'utf8').trimEnd().split('\n');
 const rows = [], columns = new Set();
 for (const level of levels) {
   for (const line of cases) {
     const [mod, name, kind, raw, answer] = line.split('|');
     const args = raw.split(' ');
     const expected = kind === 'i64' ? BigInt(answer) : answer.slice(1, -1).split(', ').map(BigInt);
-    const n = kind === 'i64' ? Number(args[0].slice(4)) : expected.length;
+    const n = args[0].startsWith('i64:') ? Number(args[0].slice(4)) : statSync(args[0].split(':')[1]).size / 8;
     const variants = files(level, mod, name);
     const wat = tool(['print', '-'], variants[0]);
     if (grouped) assert(wat.equals(tool(['print', '-'], variants[1])));

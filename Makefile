@@ -277,6 +277,16 @@ perf-compare: opt-imports $(OPT_HOST) $(PERF)/process perf-references
 	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME) --native \
 	  --cc '$(CC)' --cflags '$(PERF_CC)' --rflags '$(PERF_RS)'
 
+# After opt-check at all five levels.  Compare execution against OPT on the same CPU.
+.PHONY: perf-levels
+perf-levels: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
+	$(LEAN) --run tests/performance/Applications.lean >$(PERF)/levels.txt.tmp
+	cat $(PERF)/cases.txt >>$(PERF)/levels.txt.tmp
+	mv $(PERF)/levels.txt.tmp $(PERF)/levels.txt
+	node tests/performance/counts.mjs --levels O0 O1 O2 O3 Os >$(PERF)/levels.csv.tmp
+	mv $(PERF)/levels.csv.tmp $(PERF)/levels.csv
+	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME) --levels
+
 # After opt-check for both variants.  Time validation in memory and compilation in fresh processes.
 perf-validate: opt-imports $(OPT_HOST) $(PERF)/process $(PERF)/validate
 	uv run tests/performance/compile.py $(OPT_ARGS) $(WASMTIME) --validate

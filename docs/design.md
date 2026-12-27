@@ -16,7 +16,7 @@ The `Verified` library is the verified compiler, written as a Lean function over
 |---|---|
 | Runtime | `alloc` and `release`, specified and proved once.  Every object has one owner.  The compiler's theorem covers the releases in its code. |
 | Statement | `Implements`, over a `Represent` class that defines the representation of a value as WASM values and heap data.  A call either returns the correct result or traps at `unreachable`, with no premise about free memory.  It includes a frame clause: every region of the heap before the call, below `top` and outside every free block, that is disjoint from the consumed blocks keeps its bytes, stays such a region, and is disjoint from the result, and the memory's maximum size is unchanged.  The caller's arrays and owned trees therefore keep their contents.  `ImplementsA false` states total execution, a call that returns without a trap. |
-| Bytes | Encoder, decoder, and `decode_encode`. |
+| Bytes | The [canonical and grouped encoders](../LeanExe/Encoding/README.md#grouped-locals) share the decoder and the proof of `LocalFormat.decode_encode`. |
 | [Wasm optimizer](../LeanExe/Optimization/README.md) | Optional rewrites of compiled function bodies.  [Module equivalence](../LeanExe/Optimization/Bodies.lean) preserves the interface and relates calls at every function index with the same fuel, arguments, store, and host environment. |
 | Floating point | WebAssembly deterministic profile, as [the floating-point section](#floating-point) describes. |
 
@@ -305,9 +305,8 @@ lake env lean --run tools/Emit.lean \
   build/verified/gcd.wasm
 wasm-tools validate build/verified/gcd.wasm
 build/tools/leanexe-wasmtime-host call build/verified/gcd.wasm gcd i64 i64:48 i64:18
-lake env lean --run tests/decoder/DecodeTest.lean \
-  "$(command -v wasm-tools)" build/decode-test
 make build
+make decoder-round-trips                 # standard and grouped encodings on the Wasm testsuite
 make emit cases                           # shared Wasmtime cases against native Lean
 make opt-check OPT=2                      # O2 file proofs and cases for every registered module
 uv run tests/modules/chunks.py            # level commands in chunks and one by one
@@ -322,4 +321,4 @@ uv run tests/gpt/sample_frequencies.py    # top-k sampling probabilities
 uv run tests/prng/compare.py              # SplitMix64 against the reference
 ```
 
-The decoder test requires `build/decode-test` to hold `wasm-tools json-from-wast` output for the testsuite scripts in the CodeLib checkout.  The tests of `tests/gpt/`, `tests/prng/`, and `tests/modules/chunks.py` read the modules that `make emit` writes to `build/verified/`.  Files of `Verified/Examples/` run `#print axioms` on their `compiled.bytes` and named theorems, [the axiom walk](../tests/verified/AllAxioms.lean) checks every declaration of the libraries, and `make file-theorems` requires the two file theorems of each registered module to report only `propext`, `Classical.choice`, and `Quot.sound`.
+The [decoder test](../LeanExe/Encoding/README.md#tests) uses `wasm-tools json-from-wast` on the same testsuite as `make talos`.  The tests of `tests/gpt/`, `tests/prng/`, and `tests/modules/chunks.py` read the modules that `make emit` writes to `build/verified/`.  Files of `Verified/Examples/` run `#print axioms` on their `compiled.bytes` and named theorems, [the axiom walk](../tests/verified/AllAxioms.lean) checks every declaration of the libraries, and `make file-theorems` requires the two file theorems of each registered module to report only `propext`, `Classical.choice`, and `Quot.sound`.

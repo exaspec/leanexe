@@ -209,6 +209,17 @@ $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 grouped-locals: checked-imports
 	$(LEAN) --run tests/decoder/GroupedLocals.lean
 
+# Round trips for both encodings on the same testsuite revision as make talos.
+.PHONY: decoder-round-trips
+decoder-round-trips: checked-imports
+	mkdir -p build
+	d=$$(mktemp -d build/decode-test.XXXXXXXX); trap 'rm -rf -- "$$d"' EXIT; \
+	  for f in .lake/packages/WasmInterpreterLean/vendor/testsuite/*.wast; do \
+	    name=$${f##*/}; \
+	    wasm-tools json-from-wast "$$f" --wasm-dir "$$d" -o "$$d/$${name%.wast}.json"; \
+	  done; \
+	  $(LEAN) --run tests/decoder/DecodeTest.lean wasm-tools "$$d"
+
 # Compare the two completed opt-check runs at OPT, with GROUP_LOCALS=0 and 1.
 .PHONY: grouped-report
 grouped-report: opt-imports

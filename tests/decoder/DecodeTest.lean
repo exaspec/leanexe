@@ -1,7 +1,7 @@
 import Lean.Data.Json
 import Interpreter.Wasm.Decoder.Wat
-import LeanExe.Encoding
-import LeanExe.Encoding.Decode
+import LeanExe.Encoding.Grouped
+import LeanExe.Optimization.Validate
 
 /-!
 Runs `Wasm.Encoding.decode` over the modules that `wasm-tools json-from-wast`
@@ -9,7 +9,8 @@ extracts from the official testsuite.
 
 For each `module` command whose binary lies in the decoder's subset, the decoded
 module must equal the module that Talos's WAT decoder reads from `wasm-tools print`
-of the same file, and `decode (encode m)` must return `m` when `encode m` succeeds.
+of the same file.  When the canonical encoder succeeds, both encodings must decode
+to the original module and the grouped file must fit within the canonical size.
 Every binary `assert_malformed` module must be rejected.
 
 Usage: `lean --run DecodeTest.lean <wasm-tools> <json-directory>`
@@ -23,6 +24,9 @@ structure Tally where
   accepted : Nat := 0
   matched : Nat := 0
   roundTrips : Nat := 0
+  smaller : Nat := 0
+  canonicalBytes : Nat := 0
+  groupedBytes : Nat := 0
   outsideEncoder : Nat := 0
   unsupported : Nat := 0
   watUnavailable : Nat := 0
@@ -59,6 +63,17 @@ def watModule (tool : String) (path : System.FilePath) : IO (Except String Wasm.
       | .error message => pure (.error message)
       | .ok text => pure (Wasm.Decoder.Wat.decode text)
 
+private def checkEncodings (m : Wasm.Module) (original : ByteArray) : Except String Nat := do
+  let grouped ← Grouped.encode m
+  if grouped.size > original.size then throw "grouped encoding grew"
+  for (name, bytes) in [("canonical", original), ("grouped", grouped)] do
+    match decode bytes with
+    | .error error => throw s!"{name} encoding rejected: {repr error}"
+    | .ok back =>
+      if let .error message := LeanExe.Optimization.sameModule m back then
+        throw s!"{name} round trip: {message}"
+  return grouped.size
+
 def checkValid (tool : String) (path : System.FilePath) (tally : Tally) : IO Tally := do
   let bytes ← IO.FS.readBinFile path
   match decode bytes with
@@ -76,12 +91,13 @@ def checkValid (tool : String) (path : System.FilePath) (tally : Tally) : IO Tal
       match encode m with
       | .error _ => pure { tally with outsideEncoder := tally.outsideEncoder + 1 }
       | .ok encoded =>
-          match decode encoded with
-          | .ok back =>
-              if toString (repr back) == toString (repr m) then
-                pure { tally with roundTrips := tally.roundTrips + 1 }
-              else pure (tally.fail s!"{path}: decode (encode m) differs from m")
-          | .error error => pure (tally.fail s!"{path}: encoded module rejected: {repr error}")
+          match checkEncodings m encoded with
+          | .error message => pure (tally.fail s!"{path}: {message}")
+          | .ok size => pure { tally with
+              roundTrips := tally.roundTrips + 1
+              smaller := tally.smaller + if size < encoded.size then 1 else 0
+              canonicalBytes := tally.canonicalBytes + encoded.size
+              groupedBytes := tally.groupedBytes + size }
 
 def checkMalformed (path : System.FilePath) (tally : Tally) : IO Tally := do
   match decode (← IO.FS.readBinFile path) with
@@ -110,13 +126,16 @@ def main : List String → IO UInt32
   | [tool, directoryText] => do
       let directory : System.FilePath := directoryText
       let scripts := (← directory.readDir).filter (·.path.extension == some "json")
+      if scripts.isEmpty then throw (IO.userError s!"no testsuite scripts in {directory}")
       let mut tally : Tally := {}
       for entry in scripts.qsort (·.fileName < ·.fileName) do
         tally ← checkScript tool directory entry.path tally
       IO.println s!"valid modules decoded: {tally.accepted}"
       IO.println s!"  equal to the WAT path: {tally.matched}"
       IO.println s!"  WAT path unavailable: {tally.watUnavailable}"
-      IO.println s!"  decode (encode m) = m: {tally.roundTrips}"
+      IO.println s!"  canonical and grouped round trips: {tally.roundTrips}"
+      IO.println s!"  smaller grouped files: {tally.smaller}"
+      IO.println s!"  canonical and grouped bytes: {tally.canonicalBytes}, {tally.groupedBytes}"
       IO.println s!"  outside the encoder's domain: {tally.outsideEncoder}"
       IO.println s!"valid modules outside the decoder's subset: {tally.unsupported}"
       IO.println s!"malformed modules rejected: {tally.malformedRejected}"

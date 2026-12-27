@@ -112,18 +112,14 @@ For every successful canonical encoding, [`Grouped.encode_size`](GroupedSize.lea
 
 `make grouped-locals` checks [local declaration bytes](../../tests/decoder/GroupedLocals.lean) at changes in the encoded width of counts, including a vector of 128 groups.  It exercises the decoder’s local limit and its rejection of a total count of 2³².
 
-[`DecodeTest.lean`](../../tests/decoder/DecodeTest.lean) runs the decoder over
-the modules that `wasm-tools json-from-wast` extracts from the official
-WebAssembly testsuite.  Each module in the decoder's subset must decode to the
-module that Talos reads from the text of the same file, and `decode (encode m)`
-must return `m` when `encode m` succeeds.  Each malformed binary must be
-rejected.  The test expects `build/decode-test` to hold the extracted modules of
-the testsuite scripts in the CodeLib checkout.
-
-```sh
-lake env lean --run tests/decoder/DecodeTest.lean \
-  "$(command -v wasm-tools)" build/decode-test
-```
+On a checked build, `make decoder-round-trips` extracts the modules in the
+top-level scripts of the WebAssembly testsuite pinned by WasmInterpreterLean.
+The [decoder test](../../tests/decoder/DecodeTest.lean) compares each supported
+module with Talos's reading of its text form.  When canonical encoding succeeds,
+[verified module equality](../Optimization/Validate.lean) checks the results of
+decoding both encodings against the original module.  The test reports the byte
+counts and rejects larger grouped files.  It also checks rejection of malformed
+binary modules and counts inputs outside the decoder's subset.
 
 [`tools/Emit.lean`](../../tools/Emit.lean) also checks, for each module it
 writes, that the decoder reads the bytes back as the module.  The tests, such

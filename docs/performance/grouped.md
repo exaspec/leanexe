@@ -70,6 +70,14 @@ Each `make opt-check` ran on an NVIDIA GB10 with other proof jobs on the machine
 | O3 | 41 min 01 s | 38 min 56 s | 13,151 | 12,970 | 27.96 | 28.58 |
 | Os | 40 min 30 s | 41 min 45 s | 12,819 | 13,400 | 27.84 | 26.27 |
 
+### Replay of the file proofs
+
+A separate [measurement of all 3,190 file proofs](replay.csv.gz) at [daf8de6b0](https://github.com/exaspec/leanexe/tree/daf8de6b0787a64d53c2375662dd59b2b7742a0a) used the saved proof sources and Wasm files.  For each file, Lean elaborated the proof under a fresh module name.  [LeanChecker](../../tests/verified/Replay.lean) replayed the declarations in a separate process with the same kernel.  The [axiom walk](../../tests/verified/AllAxioms.lean) checked all the project declarations in that environment and their dependencies.  All three steps passed for every file.  The 194,880 axiom reports matched the original proof inventories.
+
+The archive records SHA-256 digests of the Wasm file, proof source, and proof inventory.  For each step a monotonic clock measured elapsed milliseconds and Linux `wait4` reported CPU time and peak resident memory.  The table gives CPU time in milliseconds and memory in KiB.  On the GB10 the median CPU times per file were 12.68 s for elaboration, 10.98 s for replay, and 9.10 s for the axiom walk.  Standard O3 on `sgp4box` took the most CPU time for both elaboration (457 s) and replay (302 s).  Its peak resident memory was 22.94 GiB during elaboration and 22.66 GiB during replay.
+
+The current [replay command](../verified-manual.md#optimized-wasm) also compares the byte literal with the Wasm file and checks the theorem statements and their proof dependencies.
+
 ## Reproduction
 
-The [comparison commands](../performance.md#grouped-local-declarations) use a checked build with Lean 4.36.0 and wasm-tools 1.251.0.  Each profile uses the same canonical output paths.  The runs used `LC_ALL=en_US.UTF-8`, which determines the order of the GPT session files.  For each of `OPT=2`, `3`, `s`, `0`, and `1`, the two `opt-check` runs and `grouped-report` ran in sequence.  The [per-module table](grouped.csv) combines the five `comparison.csv` files in O0, O1, O2, O3, Os order with one header.
+The [comparison commands](../performance.md#grouped-local-declarations) use a checked build with Lean 4.36.0 and wasm-tools 1.251.0.  `make opt-replay OPT=2` and `make opt-replay OPT=2 GROUP_LOCALS=1` check the saved O2 proofs after both runs.  Each profile uses the same canonical output paths.  The runs used `LC_ALL=en_US.UTF-8`, which determines the order of the GPT session files.  For each of `OPT=2`, `3`, `s`, `0`, and `1`, the two `opt-check` runs and `grouped-report` ran in sequence.  The [per-module table](grouped.csv) combines the five `comparison.csv` files in O0, O1, O2, O3, Os order with one header.

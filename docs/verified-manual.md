@@ -1037,7 +1037,9 @@ own length field belongs to the file size.
 At `OPT=s`, the file proof checks the selected recipe.  The separate
 [selector theorem](../LeanExe/Optimization/Profile.lean) proves minimal canonical
 size among the input and the alternatives that succeed.  Grouping follows
-selection.  [`Pass.grouped_size`](../LeanExe/Optimization/File.lean) bounds
+selection.  For the selected module, [`Grouped.locals_minimal`](../LeanExe/Encoding/GroupedSize.lean)
+proves minimum byte length for the local declarations at fixed type order.
+[`Pass.grouped_size`](../LeanExe/Optimization/File.lean) bounds
 the grouped result by the standard file for the selected recipe.  The regular
 file theorems and native back ends still use the canonical files.
 

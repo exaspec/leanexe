@@ -21,6 +21,51 @@ private theorem unsigned_mono (fuel : Nat) {m n : Nat} (h : m ≤ n) :
 theorem Size.u32_mono {m n : Nat} (h : m ≤ n) : Size.u32 m ≤ Size.u32 n :=
   unsigned_mono _ h
 
+private theorem digits_le {w : Nat} {bytes : Spec.Bytes} {n : Nat}
+    (h : Spec.Unsigned w bytes n) (fuel : Nat) : (unsignedFuel fuel n).length ≤ bytes.length := by
+  induction h generalizing fuel with
+  | terminal _ byte _ low _ => cases fuel <;> simp [unsignedFuel, low]
+  | next _ byte _ value _ high _ ih =>
+    cases fuel with
+    | zero => exact Nat.zero_le _
+    | succ fuel =>
+      rw [unsignedFuel]
+      split
+      · simp
+      · have := byte.toNat_lt
+        rw [show (byte.toNat - 128 + 128 * value) / 128 = value by omega]
+        exact Nat.succ_le_succ (ih fuel)
+
+theorem Size.u32_le {bytes : Spec.Bytes} {n : Nat} (h : Spec.Unsigned 32 bytes n) :
+    Size.u32 n ≤ bytes.length := digits_le h _
+
+private theorem digits_double (fuel m n : Nat) (le : m ≤ 2 * n + 1) :
+    (unsignedFuel fuel m).length ≤ (unsignedFuel fuel n).length + 1 := by
+  induction fuel generalizing m n with
+  | zero => exact Nat.zero_le _
+  | succ fuel ih =>
+    simp only [unsignedFuel]
+    split
+    · simp
+    · split
+      · have small : m / 128 < 128 := by omega
+        cases fuel <;> simp [unsignedFuel, small]
+      · exact Nat.succ_le_succ (ih _ _ (by omega))
+
+theorem Size.u32_add (m n : Nat) : Size.u32 (m + n) ≤ Size.u32 m + Size.u32 n := by
+  have pos (k : Nat) : 0 < Size.u32 k := by
+    change 0 < (unsignedFuel (4 + 1) k).length
+    rw [unsignedFuel]
+    split <;> simp
+  have step (x y : Nat) (h : x ≤ y) : Size.u32 (x + y) ≤ Size.u32 x + Size.u32 y := by
+    have hw : Size.u32 (x + y) ≤ Size.u32 y + 1 := digits_double _ _ _ (by omega)
+    have := pos x
+    omega
+  rcases Nat.le_total m n with h | h
+  · exact step m n h
+  · rw [Nat.add_comm m, Nat.add_comm (Size.u32 m)]
+    exact step n m h
+
 /-- Whenever the reference encoder succeeds, the candidate succeeds within its byte count. -/
 def NoLarger (candidate : Result r x) (reference : Result s y) : Prop :=
   ∀ old, reference = .ok old →

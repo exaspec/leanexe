@@ -47,7 +47,7 @@ The JSON files in `build/performance/` record the order, hashes, environment, ti
 
 ## Grouped local declarations
 
-The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [whole-file bound](../LeanExe/Encoding/GroupedSize.lean) compares it with the standard writer for the same in-memory module.  A comparison at O2 holds the recipe fixed.
+The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [size proof](../LeanExe/Encoding/GroupedSize.lean) compares the writer with every grouping of the same sequence of numeric types, including the standard writer’s groups of one.  A comparison at O2 holds the recipe fixed.
 
 ```sh
 make -j2 opt-check OPT=2

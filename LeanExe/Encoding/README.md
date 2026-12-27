@@ -106,7 +106,9 @@ The [module encoder](Modules.lean) takes a `LocalFormat`, a relation between byt
 
 `Grouped.expand_groups` proves that expansion restores every type at its original index.  `Grouped.parses_locals` connects the bytes to the decoder's `vec localGroup`.  For a module within the 50,000-local limit per function, `Grouped.decode_encode` identifies the decoded bytes of every successful grouped encoding with the same input module.
 
-For every successful canonical encoding, [`Grouped.encode_size`](GroupedSize.lean) proves that grouped encoding succeeds and uses at most as many bytes.  The [shared proof](SizeBound.lean) includes the sizes of the local vector, function bodies, and code section with all length fields.  `Grouped.encode_complete` follows for every module satisfying `Ready`.
+[`Grouped.locals_minimal`](GroupedSize.lean) proves that the writer emits a shortest vector for the given sequence of numeric types.  The comparison includes zero counts and padded integers.  Combining two adjacent counts can increase the width of a single integer, but [`Size.u32_add`](SizeBound.lean) bounds the width of their sum by their combined widths.
+
+`Grouped.encode_minimal` extends the result to the file when only the local writer varies and its rule implies `Spec.GroupedLocals`.  The proof includes the length fields of the vector, body, and code section.  For every successful canonical encoding, `Grouped.encode_size` proves that grouped encoding succeeds and uses at most as many bytes.  `Grouped.encode_complete` follows for every module satisfying `Ready`.
 
 ## Tests
 

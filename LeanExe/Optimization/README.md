@@ -45,7 +45,7 @@ lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --grou
 
 The first command writes `build/grouped/O2/drone.wasm` and checks its proof and cases.  The second writes a new file.  For a module in memory, `Wasm.Encoding.Grouped.encode m` returns the bytes.  For a file, `Level.O2.pass.runFileWith .grouped input` has the same equivalence guarantee as the standard writer by [`Pass.fileWith_sound`](File.lean).
 
-The [encoder bound](../Encoding/GroupedSize.lean) compares two encodings of the same module.  [`Pass.grouped_size`](File.lean) proves that whenever a pass writes a standard file, the same pass with grouped locals succeeds, decodes to the same module, and uses at most as many bytes.  [Comparing both writers](../../docs/performance.md#grouped-local-declarations) isolates the size change due to grouping.
+[`Grouped.locals_minimal`](../Encoding/GroupedSize.lean) proves that the local declarations have minimum length for the given sequence of numeric types.  [`Pass.grouped_size`](File.lean) proves that whenever a pass writes a standard file, the same pass with grouped locals succeeds, decodes to the same module, and uses at most as many bytes.  [Comparing both writers](../../docs/performance.md#grouped-local-declarations) isolates the size change due to grouping.
 
 ## Command line and individual passes
 

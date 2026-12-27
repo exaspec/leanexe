@@ -1,7 +1,6 @@
 module
 
-public import LeanExe.Encoding.Modules
-public import LeanExe.Encoding.DecodeCorrect.Types
+public import LeanExe.Encoding.RoundTrip
 
 @[expose] public section
 
@@ -13,7 +12,7 @@ inductive LocalGroup : Bytes → Nat × Wasm.ValueType → Prop
       LocalGroup (countBytes ++ typeBytes) (n, t)
 
 def GroupedLocals (bytes : Bytes) (types : List Wasm.ValueType) : Prop :=
-  ∃ groups, Vector LocalGroup bytes groups ∧
+  types.length < 2 ^ 32 ∧ ∃ groups, Vector LocalGroup bytes groups ∧
     groups.flatMap (fun (n, t) => List.replicate n t) = types
 
 end Wasm.Encoding.Spec
@@ -51,8 +50,10 @@ def entry (g : Nat × ValueType) : Result Spec.LocalGroup g := do
   pure ⟨count.val ++ type.val, .intro _ _ _ _ count.property type.property⟩
 
 def locals (types : List ValueType) : Result Spec.GroupedLocals types := do
-  let encoded ← vector entry (groups types)
-  pure ⟨encoded.val, groups types, encoded.property, expand_groups types⟩
+  if fits : types.length < 2 ^ 32 then
+    let encoded ← vector entry (groups types)
+    pure ⟨encoded.val, fits, groups types, encoded.property, expand_groups types⟩
+  else .error "expanded local count exceeds the WASM u32 limit"
 
 open Decoder in
 theorem parses_entry {bytes : Spec.Bytes} {g : Nat × ValueType} (h : Spec.LocalGroup bytes g) :
@@ -74,9 +75,23 @@ theorem parses_locals {bytes : Spec.Bytes} {types : List ValueType}
     (h : Spec.GroupedLocals bytes types) :
     ∃ gs, Parses (vec localGroup) bytes gs ∧
       gs.flatMap (fun (n, t) => List.replicate n t) = types := by
-  obtain ⟨gs, vector, same⟩ := h
+  obtain ⟨_, gs, vector, same⟩ := h
   have parsed := parses_vec_map (g := id) (fun _ _ h => parses_entry h)
     (fun _ _ h => entry_nonempty h) vector
   exact ⟨gs, by simpa only [List.map_id] using parsed, same⟩
+
+def format : LocalFormat := ⟨Spec.GroupedLocals, locals⟩
+
+def encode (m : Wasm.Module) : Except String ByteArray := format.encode m
+
+theorem encode_correct (m : Wasm.Module) (bytes : ByteArray)
+    (success : encode m = .ok bytes) :
+    Spec.ModuleBytesFor Spec.GroupedLocals bytes.data.toList m :=
+  format.encode_correct m bytes success
+
+theorem decode_encode (m : Wasm.Module) (bytes : ByteArray)
+    (limit : ∀ f ∈ m.funcs, f.locals.length ≤ Decoder.maxLocals)
+    (success : encode m = .ok bytes) : decode bytes = .ok m :=
+  format.decode_encode (fun h => parses_locals h) m bytes limit success
 
 end Wasm.Encoding.Grouped

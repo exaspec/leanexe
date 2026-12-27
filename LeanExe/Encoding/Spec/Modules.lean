@@ -34,11 +34,15 @@ inductive Local : Bytes → Wasm.ValueType → Prop
   | intro (bytes : Bytes) (type : Wasm.ValueType) (encoding : ValType bytes type) :
       Local (1 :: bytes) type
 
-inductive CodeBody : Bytes → Wasm.Function → Prop
+abbrev LocalDecls := Bytes → List Wasm.ValueType → Prop
+
+inductive CodeBodyFor (decls : LocalDecls) : Bytes → Wasm.Function → Prop
   | intro (localBytes instructionBytes : Bytes) (func : Wasm.Function)
-      (locals : Vector Local localBytes func.locals)
+      (locals : decls localBytes func.locals)
       (instructions : Instrs instructionBytes func.body) :
-      CodeBody (localBytes ++ instructionBytes ++ [0x0b]) func
+      CodeBodyFor decls (localBytes ++ instructionBytes ++ [0x0b]) func
+
+abbrev CodeBody := CodeBodyFor (Vector Local)
 
 inductive Export : Bytes → (UInt8 × String × Nat) → Prop
   | intro (nameBytes indexBytes : Bytes) (kind : UInt8) (name : String) (index : Nat)
@@ -93,7 +97,7 @@ inductive TableSection : Bytes → List Wasm.TableDecl → Prop
   | empty : TableSection [] []
   | present : TableSection [4, 4, 1, 0x70, 0, 0] [emptyFunctionTable]
 
-inductive ModuleBytes : Bytes → Wasm.Module → Prop
+inductive ModuleBytesFor (decls : LocalDecls) : Bytes → Wasm.Module → Prop
   | intro (m : Wasm.Module) (types imports functions tables memories globals exports codes datas : Bytes)
       (shape : Shape m)
       (typeSection : Section 1 (Vector FuncType) types m.types)
@@ -103,10 +107,12 @@ inductive ModuleBytes : Bytes → Wasm.Module → Prop
       (memorySection : Section 5 (Vector Memory) memories (memoryDecls m))
       (globalSection : Section 6 (Vector Global) globals m.globals)
       (exportSection : Section 7 (Vector Export) exports (Spec.exports m))
-      (codeSection : Section 10 (Vector (Sized CodeBody)) codes m.funcs)
+      (codeSection : Section 10 (Vector (Sized (CodeBodyFor decls))) codes m.funcs)
       (dataSection : DataSection datas (dataSegments m)) :
-      ModuleBytes ([0, 97, 115, 109, 1, 0, 0, 0] ++ types ++ imports ++ functions ++
+      ModuleBytesFor decls ([0, 97, 115, 109, 1, 0, 0, 0] ++ types ++ imports ++ functions ++
         tables ++ memories ++ globals ++ exports ++ codes ++ datas) m
+
+abbrev ModuleBytes := ModuleBytesFor (Vector Local)
 
 end Wasm.Encoding.Spec
 

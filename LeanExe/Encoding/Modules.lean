@@ -46,10 +46,20 @@ def localEntry (type : Wasm.ValueType) : Result Spec.Local type := do
   let encoded ← valueType type
   pure ⟨1 :: encoded.val, .intro _ _ encoded.property⟩
 
-def functionBody (func : Wasm.Function) : Result (Spec.Sized Spec.CodeBody) func := do
-  let locals ← vector localEntry func.locals
+structure LocalFormat where
+  decls : Spec.LocalDecls
+  write : (types : List Wasm.ValueType) → Result decls types
+
+def canonical : LocalFormat := ⟨Spec.Vector Spec.Local, vector localEntry⟩
+
+def LocalFormat.functionBody (fmt : LocalFormat) (func : Wasm.Function) :
+    Result (Spec.Sized (Spec.CodeBodyFor fmt.decls)) func := do
+  let locals ← fmt.write func.locals
   let body ← program func.body
   sized ⟨locals.val ++ body.val ++ [0x0b], .intro _ _ _ locals.property body.property⟩
+
+def functionBody (func : Wasm.Function) : Result (Spec.Sized Spec.CodeBody) func :=
+  canonical.functionBody func
 
 def exportEntry : (entry : UInt8 × String × Nat) → Result Spec.Export entry
   | (kind, exportName, index) => do
@@ -119,7 +129,8 @@ def tableSection (tables : List Wasm.TableDecl) : Result Spec.TableSection table
     .ok ⟨[4, 4, 1, 0x70, 0, 0], by rw [table]; exact .present⟩
   else .error "table declaration is outside the empty function-table profile"
 
-def module (m : Wasm.Module) : Result Spec.ModuleBytes m := do
+def LocalFormat.module (fmt : LocalFormat) (m : Wasm.Module) :
+    Result (Spec.ModuleBytesFor fmt.decls) m := do
   let fields ← shape m
   let types ← vector functionType m.types >>= sectionBytes 1
   let imports ← vector (importFunction m.types) m.imports >>= sectionBytes 2
@@ -128,25 +139,33 @@ def module (m : Wasm.Module) : Result Spec.ModuleBytes m := do
   let memories ← vector memory (Spec.memoryDecls m) >>= sectionBytes 5
   let globals ← vector global m.globals >>= sectionBytes 6
   let exports ← vector exportEntry (Spec.exports m) >>= sectionBytes 7
-  let codes ← vector functionBody m.funcs >>= sectionBytes 10
+  let codes ← vector fmt.functionBody m.funcs >>= sectionBytes 10
   let datas ← dataSection (Spec.dataSegments m)
   pure ⟨[0, 97, 115, 109, 1, 0, 0, 0] ++ types.val ++ imports.val ++ functions.val ++
     tables.val ++ memories.val ++ globals.val ++ exports.val ++ codes.val ++ datas.val,
     .intro _ _ _ _ _ _ _ _ _ _ fields.down types.property imports.property functions.property
       tables.property memories.property globals.property exports.property codes.property datas.property⟩
 
-def encode (m : Wasm.Module) : Except String ByteArray :=
-  (module m).map fun encoded => ⟨encoded.val.toArray⟩
+def LocalFormat.encode (fmt : LocalFormat) (m : Wasm.Module) : Except String ByteArray :=
+  (fmt.module m).map fun encoded => ⟨encoded.val.toArray⟩
 
-theorem encode_correct (m : Wasm.Module) (bytes : ByteArray)
-    (success : encode m = .ok bytes) : Encodes m bytes := by
-  unfold encode at success
-  cases encoded : module m with
+theorem LocalFormat.encode_correct (fmt : LocalFormat) (m : Wasm.Module) (bytes : ByteArray)
+    (success : fmt.encode m = .ok bytes) : Spec.ModuleBytesFor fmt.decls bytes.data.toList m := by
+  unfold LocalFormat.encode at success
+  cases encoded : fmt.module m with
   | error message => simp [encoded, Except.map] at success
   | ok output =>
       simp only [encoded, Except.map, Except.ok.injEq] at success
       subst bytes
-      simpa [Encodes] using output.property
+      simpa using output.property
+
+def module (m : Wasm.Module) : Result Spec.ModuleBytes m := canonical.module m
+
+def encode (m : Wasm.Module) : Except String ByteArray := canonical.encode m
+
+theorem encode_correct (m : Wasm.Module) (bytes : ByteArray)
+    (success : encode m = .ok bytes) : Encodes m bytes :=
+  canonical.encode_correct m bytes success
 
 theorem encode_preserves (property : Wasm.Module → Prop) (m : Wasm.Module)
     (bytes : ByteArray) (holds : property m) (success : encode m = .ok bytes) :

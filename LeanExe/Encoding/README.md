@@ -102,7 +102,9 @@ those bytes also depends on the external runtime and host environment.
 
 The [grouped encoder](Grouped.lean) writes a count and a type for each run of adjacent locals of one type, as specified by the [Wasm code section](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec).  For three `i64` locals followed by one `f32`, the declaration changes from `04 01 7e 01 7e 01 7e 01 7d` to `02 03 7e 01 7d`.
 
-`Grouped.expand_groups` proves that expansion restores every type at its original index.  `Grouped.parses_locals` connects the bytes to the decoder's `vec localGroup`.  The [size proof](GroupedSize.lean) bounds the encoded vector, including its count, by the canonical length for every list of numeric types shorter than 2³².
+The [module encoder](Modules.lean) takes a `LocalFormat`, a relation between bytes and types with a writer that proves the relation.  `Spec.ModuleBytes` fixes `Vector Local` for the canonical API.  `Grouped.encode` instead uses `Spec.GroupedLocals`, which bounds the expanded count below 2³².  Both formats share the section encoders, the [per-function file proofs](Completeness/Writes.lean), and the [proof about the module parser](DecodeCorrect/Modules.lean).
+
+`Grouped.expand_groups` proves that expansion restores every type at its original index.  `Grouped.parses_locals` connects the bytes to the decoder's `vec localGroup`.  For a module within the 50,000-local limit per function, `Grouped.decode_encode` identifies the decoded bytes of every successful grouped encoding with the same input module.  The [size proof](GroupedSize.lean) bounds the encoded vector, including its count, by the canonical length for every list of numeric types shorter than 2³².
 
 ## Tests
 

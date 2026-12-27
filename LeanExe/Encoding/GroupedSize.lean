@@ -90,7 +90,7 @@ theorem locals_size (ts : List ValueType) (count : ts.length < 2 ^ 32)
     simp only [Produces, entry, ha, hb]
     exact ⟨_, rfl, by simp [la, lb, entrySize]⟩
   obtain ⟨out, ho, size⟩ := vector_produces entry entrySize (groups ts) (by omega) accepted
-  simp only [locals, ho]
+  simp only [locals, count, dite_true, ho]
   refine ⟨_, rfl, ?_⟩
   change out.val.length ≤ _
   rw [size, Size.vector, List.length_map]

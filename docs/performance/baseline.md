@@ -12,7 +12,7 @@ The [measurement procedure](../performance.md#wasmtime-baseline) used Wasmtime 4
 | Arm Cortex-X925 | 8 | performance | GCC 13.3.0 | 1.99.1 |
 | Arm Cortex-A725 | 3 | performance | GCC 13.3.0 | 1.99.1 |
 
-The [raw records](baseline.json.gz) include each batch, run order, tool versions, flags, and hashes.  `uv run tests/performance/report.py docs/performance/baseline.json.gz` prints one CSV row per variant, workload, and run.  The tables pool both runs at O1 and both at O2.  The sample covers two machines, a single engine, normal operating-system scheduling, and one input per size.  The compiler versions and CPU clock policies differ between machines.
+The [raw records](baseline.json.gz) include each batch, run order, tool versions, flags, and hashes.  `uv run tests/performance/report.py docs/performance/baseline.json.gz` prints one CSV row per variant, workload, and run.  The `--pool` option combines the two runs at O1 and the two at O2 as in the tables.  The sample covers two machines, a single engine, normal operating-system scheduling, and one input per size.  The compiler versions and CPU clock policies differ between machines.
 
 ## Time per call
 
@@ -59,7 +59,7 @@ In [insertion sort](../../Library/Sorting/Insertion/Program.lean), the innermost
 
 ## Initialization, memory, and sizes
 
-Initialization in milliseconds includes Wasmtime compilation.  The last four columns give median peak resident memory in MiB for a process that performs one warm-up plus the indicated timed calls.  The row for the matrix includes seventeen copies of the 4.5 MiB matrix.  These are batch measurements.  Peak live storage during one call needs separate instrumentation.
+Initialization in milliseconds includes Wasmtime compilation.  The last four columns give median peak resident memory in MiB for a process that performs one warm-up plus the indicated timed calls.  The row for the matrix includes seventeen copies of the 4.5 MiB matrix.  The [single-call measurements](counts.md) give peak live storage and compare heap growth with the proved bound.
 
 | CPU | Case | Calls | Canonical init | O2 init | Canonical MiB | O2 MiB | C MiB | Rust MiB |
 |---|---|---:|---:|---:|---:|---:|---:|---:|

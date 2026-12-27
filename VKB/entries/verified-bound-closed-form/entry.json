@@ -2,6 +2,7 @@
   "id": "verified-bound-closed-form",
   "goals": [
     "compiled.f.bound x ≤ c",
+    "heap'.top.toNat ≤ heap.top.toNat + compiled.f.bound x in a measured call",
     "heap.Within store compiled.module (compiled.f.bound x)",
     "Verified.loopCost CA C BA F n i s ≤ _",
     "min unpaid paid ≤ _ in a generated bound",
@@ -131,5 +132,12 @@
     "Demos.ManifestCheck.parse_bound",
     "Demos.ManifestCheck.parse_loop_size",
     "Demos.Slew.Bound.round_bound"
-  ]
+  ],
+  "unimported": {
+    "tests/performance/Bounds.lean": [
+      "Performance.linear32_bound",
+      "Performance.layerNorm32_bound",
+      "Performance.sortInsert_bound"
+    ]
+  }
 }

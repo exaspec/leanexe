@@ -1,0 +1,51 @@
+# Heap use and Wasm instruction counts
+
+A single call to `linear32` with a 768 × 768 matrix used 4,737,248 bytes of live blocks.  The inputs occupied 4,731,048 of those bytes before the call.  The output accounted for the remaining 6,200 bytes, which is also the [proved bound](../../tests/performance/Bounds.lean) on heap growth for that width.  For each of the [ten inputs](baseline.md#time-per-call), the storage measurements agreed across all five optimization levels and both local declaration formats.
+
+## Storage in bytes
+
+The [allocator](../../LeanExe/Pipeline/Runtime.lean) keeps a 48-byte header on each block.  Live bytes include the header and the full payload capacity.  The peak includes any overlap of the old and new blocks when an array grows.  Live bytes at return include the inputs and result.  Growth measures the change in the allocator's `top` from call entry to return.  Reusing a free block can increase live storage without raising `top`.
+
+| Case | Input bytes | Peak live | Live at return | Growth | Proved bound on growth |
+|---|---:|---:|---:|---:|---:|
+| LCG and xorshift, both sizes | 0 | 0 | 0 | 0 | 0 |
+| Sort 1,024 | 8,248 | 22,168 | 17,512 | 18,824 | 81,992 |
+| Sort 4,096 | 32,824 | 88,216 | 69,736 | 74,216 | 327,752 |
+| Linear 128 | 133,288 | 134,368 | 134,368 | 1,080 | 1,080 |
+| Linear 768 | 4,731,048 | 4,737,248 | 4,737,248 | 6,200 | 6,200 |
+| Norm 128 | 3,240 | 4,320 | 4,320 | 1,080 | 1,080 |
+| Norm 768 | 18,600 | 24,800 | 24,800 | 6,200 | 6,200 |
+
+The [call proofs](../verified-manual.md#bounds-and-total-execution) give a sufficient memory budget under their store and argument premises.  The [transferred theorems](../../Verified/Memory/Optimized.lean) retain those bounds.  Both array kernels build a result of `n` elements in one block of `8n + 56` bytes.  Insertion sort charges 72 bytes for the initial array and its credit, then at most 80 bytes per insertion.  The measured run on 4,096 words made 14 allocations including the input, freed 12 blocks, and left 37,304 bytes on the free list.
+
+Linear memory started at 16 pages of 65,536 bytes.  Only the 768 × 768 matrix required growth, to 73 pages.  The [resident memory measurements](baseline.md#initialization-memory-and-sizes) cover the Wasmtime process and include multiple calls with fresh inputs.
+
+## Operations per call
+
+The counts include direct calls and instructions in application callees.  They exclude the allocator bodies and the structural markers `else` and `end`.  A branch back to a loop executes the body again.  The count for `loop` records entry from outside.  The profile columns sum the opcode columns in the [raw counts](counts.csv).  Load and store counts agree across all levels.
+
+| Case | O0 | O1 | O2, O3, and Os | `i64.load` | `i64.store` |
+|---|---:|---:|---:|---:|---:|
+| LCG 1,048,576 | 25,165,837 | 22,020,109 | 22,020,109 | 0 | 0 |
+| Xorshift 1,048,576 | 33,554,445 | 28,311,565 | 28,311,565 | 0 | 0 |
+| Sort 4,096 | 489,808,091 | 447,838,424 | 447,838,420 | 20,934,938 | 4,149,530 |
+| Linear 768 | 41,336,092 | 38,386,201 | 38,386,201 | 2,360,832 | 769 |
+| Norm 768 | 64,989,726 | 59,679,003 | 59,679,003 | 3,543,552 | 769 |
+
+The [LCG](../../Library/Random/Lcg/Program.lean) calls `step` once per iteration, and each step calls `affine`.  The [xorshift loop](../../Library/Random/Xorshift/Program.lean) makes one call per step.  O1 removes one conditional branch per iteration in both loops.
+
+[Insertion sort](../../Library/Sorting/Insertion/Program.lean) compared 8,386,560 pairs on the longer input.  Each access to an earlier element read the array length and the element.  Inserting values shifted 4,136,743 words.  Moving to larger blocks copied another 4,594.  O2 executed four fewer instructions than O1 on this input.  Relative to the canonical file, the [O2 times](baseline.md#time-per-call) rose on the Cortex-X925 and fell on the Cortex-A725.
+
+Each inner iteration of [`linear32`](../../Library/Numerics/LinearAlgebra/Binary32/Program.lean) loaded two array lengths and two values.  Consecutive matrix reads in the inner loop at width 768 were 6,144 bytes apart.  [Layer normalization](../../Demos/Gpt32/Program.lean) read each element of the row once for the mean and twice for the variance, with a length check for every read.  At width 768, repeating the two sums for each output took 1,179,648 loop iterations and the normalization used 768 square roots.  Computing the statistics once per row would take 1,536 iterations and one square root.  A proof would need to preserve each sum's order and justify reuse across the intervening stores.
+
+## Reproduction
+
+After `make perf-inputs OPT=2 GROUP_LOCALS=1`, `make perf-counts OPT=2 GROUP_LOCALS=1` checks the bounds and writes `build/performance/counts-O2-grouped.csv`.  Without grouping it writes `counts-O2.csv` for the standard writer.  The [counter program](../../tests/performance/counts.mjs) produced the combined table on Node 24.13.0 and wasm-tools 1.251.0 after the [corpus checks](grouped.md#reproduction) and `make perf-cases`.
+
+```sh
+node tests/performance/counts.mjs --group-locals O0 O1 O2 O3 Os
+```
+
+The program checks the files against their proof records and compares the Wasm text printed for the two encodings.  It adds counters to a copy in memory and checks the results against [Lean](../../tests/performance/Cases.lean).  The return value, allocation and free counts, and digest of final linear memory must match the original files.  The table reports observations of these runs.  Lean checks the bounds on heap growth independently.
+
+In the CSV, `requested` sums payload bytes requested from the allocator, including argument placement.  `heap` counts all bytes from the heap base at 4,096 to the final `top`, including free blocks.  `pages` gives the final linear memory size in pages.  Columns after `pages` count Wasm operations, with `call.N` for a direct call to function index `N`.

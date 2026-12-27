@@ -247,6 +247,14 @@ perf-cases: checked-imports
 	$(LEAN) --run tests/performance/Cases.lean >$(PERF)/cases.txt.tmp
 	mv $(PERF)/cases.txt.tmp $(PERF)/cases.txt
 
+# After perf-inputs or opt-check.  Check the heap bounds and measure one call per input.
+PERF_COUNTS := $(PERF)/counts-$(OPT_LEVEL)$(if $(OPT_FORMAT),-grouped).csv
+.PHONY: perf-counts
+perf-counts: opt-imports perf-cases
+	tests/axioms.sh tests/performance/Bounds.lean
+	node tests/performance/counts.mjs $(OPT_ARGS) >$(PERF_COUNTS).tmp
+	mv $(PERF_COUNTS).tmp $(PERF_COUNTS)
+
 # Optional native comparisons.  Keep the timer and the functions in separate translation units.
 PERF_CC := -std=c11 -Wall -Wextra -Werror -O3 -ffp-contract=off -fno-math-errno
 PERF_RS := --edition=2021 --crate-type=staticlib -C opt-level=3 -C panic=abort

@@ -21,13 +21,17 @@ Each experiment compares the time and resources a program needs for a given resu
 | What does a device require? | Flash and RAM, worst observed service time, proved instruction bounds, and energy per completed operation where a meter is available.  Include transfers and synchronization in device comparisons. |
 | What does verification cost? | Build and proof time, peak memory, theorem and axiom coverage, and the changes to shared proofs, generators, and target models. |
 
-The first C and Rust comparisons match the algorithm, layout, integer overflow rules, floating-point order, error behavior, and ownership of inputs and outputs.  A separate comparison uses each language’s preferred implementation of the same specification.  Running the C and Rust references as Wasm in the same engine helps isolate the cost of the translation.  Comparing the same translated C under CompCert and an optimizing C compiler helps isolate the cost of code generation.
+The C and Rust comparisons use well-formed inputs, the same algorithms, eight-byte slots, wrapping integer arithmetic, and the same floating-point accumulation order.  The native driver allocates the full output with `calloc` inside the timed interval.  The Wasm sort grows its output in stages.  The measurements include these allocation costs and exclude failure cases.
 
-Each run records the revision, binary and input hashes, expected results, tool versions and flags, CPU model and affinity, clock policy, cache state, warm-up, and sample order.  The [placement experiment](native-translator.md#benchmark-method) tests sensitivity to native code addresses.  Reports separate kernel calls from complete applications.  Ratios across workloads need the individual results and explicit weights.
+Further comparisons could use each language’s preferred implementation of the specification, compile the references to Wasm for the same engine, or run LeanExe’s translated C under both CompCert and an optimizing C compiler.  Each comparison needs a statement of its input restrictions, error behavior, and ownership rules.
+
+Each comparison records the revision, binary and input hashes, expected results, tool versions and flags, CPU model and affinity, clock policy, cache policy, warm-up, and sample order.  The [placement experiment](native-translator.md#benchmark-method) tests sensitivity to native code addresses.  Reports separate kernel calls from complete applications.  Ratios across workloads need the individual results and explicit weights.
 
 ## Wasmtime baseline
 
 The baseline uses a Ryzen 3 PRO 7330U, a Cortex-X925, and a Cortex-A725.  The [report program](../tests/performance/report.py) summarizes a run or a directory of JSON records.  Its `--archive PATH` option saves a compressed copy of all the records.
+
+The `--pool` option computes the quartiles over the original pairs from repeated runs.  It groups records by architecture, logical CPU, optimization level, and variants.  Within each group, it requires distinct start times, a clean tree, and identical recorded environments, inputs, and outputs.  The `start` column lists the contributing runs.  The records omit host names, so pooling assumes one machine per group.
 
 On a checked Linux build, `make perf-inputs OPT=2` writes the canonical and O2 files, checks their file theorems and axioms, and runs the existing O2 cases.  The [benchmark cases](../tests/performance/Cases.lean) evaluate the Lean definitions on the [native benchmark inputs](../tests/native/bench_inputs.py) and shorter prefixes.  Each measurement compares the last result of every batch with Lean, including every bit of each binary32 result.
 
@@ -39,11 +43,13 @@ make -j2 perf-inputs OPT=2
 make perf-compare OPT=2 BENCH_CORE=2
 ```
 
-`perf-wasm` compares the canonical file with the selected level.  At O0 the files are identical.  The optional `perf-compare` adds [C](../tests/performance/reference.c) and [Rust](../tests/performance/reference.rs) functions compiled at level 3 with the same [C timing loop](../tests/performance/driver.c).  The references implement the specified input sizes and share LeanExe’s arithmetic order and eight-byte array slots.  Their role is empirical comparison.  The C compiler disables floating-point contraction.  Only the comparisons with Rust require `rustc`.
+`perf-wasm` compares the canonical file with the selected level.  At O0 the files are identical.  The optional `perf-compare` adds [C](../tests/performance/reference.c) and [Rust](../tests/performance/reference.rs) functions compiled at level 3 with the same [C timing loop](../tests/performance/driver.c).  The driver checks the references against Lean on the benchmark inputs.  The C and Rust functions have no correctness proof.  The C compiler disables floating-point contraction.  Only the comparisons with Rust require `rustc`.
 
-The [driver](../tests/performance/measure.py) pins each process to `BENCH_CORE` or the first available CPU.  Each of the twelve rounds starts fresh processes.  The programs warm up once, then time a fixed number of calls, including output allocation and excluding input placement and result printing.  The Wasmtime timer includes the C API call.  Both hosts read a fresh copy of each input before each call and retain inputs and results for the batch.  The order alternates within each pair.  Every two rounds the two pairs exchange places.  `BENCH_PAIRS` accepts positive multiples of four.
+The [driver](../tests/performance/measure.py) pins each process to `BENCH_CORE` or the first available CPU.  Each of the twelve rounds starts fresh processes.  The programs warm up once, then time a fixed number of calls, including output allocation and excluding input placement and result printing.  The Wasmtime timer includes the C API call.  Both hosts load fresh input arrays before each call and retain all arrays until the batch ends.  The order alternates within each pair.  Every two rounds the two pairs exchange places.  `BENCH_PAIRS` accepts positive multiples of four.
 
 The JSON files in `build/performance/` record the order, hashes, environment, timings, and counts.  `batch_ns` sums the timed intervals.  `process_ns` runs from fork through exit, including loading, warm-up, I/O, and teardown.  `init_ns` times Wasmtime initialization and compilation.  Linux reports [peak resident memory](https://man7.org/linux/man-pages/man2/getrusage.2.html) for the process in KiB.  A separate Wasmtime call counts allocations and frees, including argument placement.  The sample uses the existing OS file cache.
+
+After the same `perf-inputs` run, `make perf-counts OPT=2` checks the [heap growth bounds](../tests/performance/Bounds.lean) and measures [storage and Wasm instructions per call](performance/counts.md).  With `GROUP_LOCALS=1`, both commands include the grouped files.  The [counter program](../tests/performance/counts.mjs) instruments a copy in memory.  Each timing run uses the original files.
 
 ## Grouped local declarations
 
@@ -80,7 +86,7 @@ Each iteration retains a baseline, a separate way to select the candidate, and a
 
 ## Experiments
 
-The order below is provisional.  The first two experiments establish measurements and test a change to the file representation.  The next runtime experiments target specific costs already visible in generated code.
+The [baseline](performance/baseline.md) and [grouping experiment](performance/grouped.md) cover the first two rows.  The [instruction counts](performance/counts.md) identify two costs in the remaining experiments.  At width 768, layer normalization executes 1,179,648 iterations for the mean and variance.  The inner loop of the matrix product reads successive weights 6,144 bytes apart.
 
 | Area | First comparison | Evidence needed to proceed |
 |---|---|---|
@@ -93,6 +99,8 @@ The order below is provisional.  The first two experiments establish measurement
 | Parallel arithmetic | Compute adjacent columns of [`linear32`](../Library/Numerics/LinearAlgebra/Binary32/Program.lean) together, then compare SIMD implementations. | Preserve accumulation order per output, including the scalar tail.  Check rounding and special values on each target. |
 | Embedded systems | Specialize word operations to 32 bits where ranges permit and retain operands in registers across instructions. | Recompute window bounds and image proofs.  Measure cycles on the board, interrupt or device service margins, flash, and stack. |
 | GPU | Keep buffers on the device, reduce launches, and compare tiled kernels with the original WGSL and PTX programs. | Prove index bounds, race freedom, synchronization, and the specified arithmetic.  Measure a complete session and each transfer. |
+
+For layer normalization, each [loop restart](../LeanExe/Optimization/Simulation.lean) consumes interpreter fuel.  Moving a reduction outside the output loop changes the nesting and can change the result at low fuel.  Reusing a computed value also requires a proof that the intervening output writes preserve the input.  An empty output must still skip the input reads.
 
 The common path remains verified optimization of a Wasm module in memory or on disk.  [Instruction equivalence](../LeanExe/Optimization/README.md#proof-boundary-and-extension) preserves the whole observable store and fuel behavior.  Changes to allocation or representation require a separate theorem for the exposed interface.  A guard can select the original implementation when a specialization’s premises fail.  Each native back end needs its own simulation and file proofs.  [NoCompiler](nocompiler.md) can check proposed replacements independently.
 

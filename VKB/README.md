@@ -64,6 +64,7 @@ An entry names existing declarations instead of restating them.  When several pr
 | [Region frame of a call or a step](entries/region-frame/README.md) | Keeps the caller's arrays, buffers, and trees across a call through the region clause, composes the frames of steps, among them a WASI command and the release of the variables that die after it. |
 | [Explicit arguments before dependent proofs](entries/explicit-before-dependent-proof/README.md) | Avoids the unification failure of a proof argument about a value that a later argument fixes, and the recursion limit of a comparison of a record's field with a large table literal. |
 | [File theorems](entries/file-theorems/README.md) | Proves that a canonical `.wasm` file holds the encoding of the registered module. |
+| [Wasm local declarations](entries/wasm-local-groups/README.md) | Proves that grouping preserves local indices and bounds the byte length of the vector. |
 | [Wasm instruction rewrites](entries/wasm-local-rewrites/README.md) | Proves a rewrite for all functions, checks optimized bytes one function at a time, and transfers call theorems. |
 | [Dependencies of a Wasm entry](entries/wasm-entry-dependencies/README.md) | Identifies which parts of the module a function needs when moving it to a new module. |
 | [Reading a byte from a static literal](entries/static-literal-read/README.md) | Proves a load from the literal pool without an allocated buffer. |

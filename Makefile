@@ -201,6 +201,11 @@ opt-check: opt-report cases-opt file-theorems-opt
 	uv run tests/verified/optimized_report.py $(OPT_LEVEL)
 $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 
+# Counts cross LEB128 boundaries independently of the number of declaration groups.
+.PHONY: grouped-locals
+grouped-locals: checked-imports
+	$(LEAN) --run tests/decoder/GroupedLocals.lean
+
 # Prepare checked files and expected results for the performance comparisons on a built tree.
 PERF := build/performance
 PERF_MODULES := lcg xorshift libsort gpt32

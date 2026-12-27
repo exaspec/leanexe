@@ -1,0 +1,24 @@
+{
+  "id": "wasm-local-groups",
+  "goals": [
+    "Parses (vec localGroup) bytes gs",
+    "gs.flatMap (fun (n, t) => List.replicate n t) = types",
+    "out.val.length ≤ Size.u32 ts.length + 2 * ts.length"
+  ],
+  "modules": ["LeanExe.Encoding.GroupedSize"],
+  "declarations": [
+    "Wasm.Encoding.Spec.GroupedLocals",
+    "Wasm.Encoding.Decoder.parses_unsigned",
+    "Wasm.Encoding.Decoder.parses_valueType",
+    "Wasm.Encoding.Decoder.parses_vec_map",
+    "Wasm.Encoding.vector_produces",
+    "Wasm.Encoding.Grouped.positive",
+    "Wasm.Encoding.Grouped.u32_mono"
+  ],
+  "examples": [
+    "Wasm.Encoding.Grouped.expand_groups",
+    "Wasm.Encoding.Grouped.parses_entry",
+    "Wasm.Encoding.Grouped.parses_locals",
+    "Wasm.Encoding.Grouped.locals_size"
+  ]
+}

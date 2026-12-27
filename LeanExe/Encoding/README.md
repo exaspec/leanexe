@@ -106,6 +106,8 @@ The [grouped encoder](Grouped.lean) writes a count and a type for each run of ad
 
 ## Tests
 
+`make grouped-locals` checks [local declaration bytes](../../tests/decoder/GroupedLocals.lean) at changes in the encoded width of counts, including a vector of 128 groups.  It exercises the decoder’s local limit and its rejection of a total count of 2³².
+
 [`DecodeTest.lean`](../../tests/decoder/DecodeTest.lean) runs the decoder over
 the modules that `wasm-tools json-from-wast` extracts from the official
 WebAssembly testsuite.  Each module in the decoder's subset must decode to the

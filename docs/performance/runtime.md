@@ -24,6 +24,26 @@ The [instruction counts](counts.md#runtime-profile) explain the work removed in 
 
 The [generator comparison](jump.md#timing) measures a different choice available to the caller.  For 1,048,576 steps, the LCG's `jump` export took less than a microsecond on each CPU.  It computes the same result as `advance` by repeated squaring.
 
+## Process time and memory
+
+The [process measurements](runtime-process.csv) cover the same batches from fork through exit.  They include Wasmtime startup, input reads and allocation, a warm-up call, the timed calls, result printing, and teardown.  The [host](../../hosts/wasmtime-host.c) places fresh arguments before each call.  The last column gives the median fraction of process time spent in the timed calls with runtime.
+
+| Input | CPU | Timed calls | O3 ms | Runtime ms | Change from O3 | Time in calls |
+|---|---|---:|---:|---:|---:|---:|
+| LCG 1,048,576 | 7330U | 24 | 87.69 | 28.89 | −67.02% | 80.6% |
+| LCG 1,048,576 | X925 | 24 | 41.77 | 25.61 | −38.63% | 85.9% |
+| LCG 1,048,576 | A725 | 24 | 78.68 | 36.04 | −54.19% | 83.1% |
+| Sort 4,096 | 7330U | 8 | 90.68 | 61.93 | −31.63% | 82.4% |
+| Sort 4,096 | X925 | 8 | 63.24 | 39.09 | −38.19% | 82.1% |
+| Sort 4,096 | A725 | 8 | 106.83 | 75.67 | −29.18% | 82.8% |
+| XOR 131,072 | 7330U | 32 | 24.45 | 23.41 | −3.98% | 9.0% |
+| XOR 131,072 | X925 | 32 | 17.59 | 16.45 | −6.35% | 8.4% |
+| XOR 131,072 | A725 | 32 | 23.72 | 23.11 | −2.65% | 12.9% |
+
+For 21 of the 28 inputs, runtime used less process time than O2 and O3 in both trials on all three CPUs.  The differences exceeded the [variation on identical files](#timing).  For XOR on the X925, the timed calls occupied 14.0% of the O3 process.  Reducing their time by 44.25% cut process time by 6.35%.  [Reusing one input across calls](reuse.md) reduces the cost of placement.
+
+The comparison uses separate controls for process time, initialization time, and peak resident memory.  On Ryzen, startup for `bignum3.significant` took 0.82% longer than O3 in the pooled comparison.  On each Arm core the increases in peak resident memory over O3 exceeded the controls in both trials for five inputs.  The largest such increase was 0.081% for `dancingLinks.nodeCount`.  The [Wasm heap counters](counts.md#runtime-profile) measure allocations inside the module.
+
 ## Changes from O2 and O3
 
 A negative number means a shorter time with runtime.  The [complete table](runtime-times.csv) gives the two trials, pooled medians, quartiles, and control values for all 38 inputs.  The first nine rows use the larger input for each export.  Linear and Norm denote matrix multiplication and layer normalization.  The last five use 131,072 elements each except for the calculator, which multiplies a 128-digit number by −123456789.

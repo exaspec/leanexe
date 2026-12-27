@@ -74,7 +74,9 @@ The optional `perf-extra` target compares O2, O3, and runtime after `opt-check` 
 
 Each block of six rounds uses all six orders of the three profiles.  `BENCH_PAIRS` defaults to twelve and accepts multiples of six.  The counter run writes `build/performance/extra.csv`.  The timer records a separate JSON file with `extra` in its name.
 
-For the 38 inputs in these two comparisons, [the batch proofs](performance/batches.md) bound the heap pointer and establish the result at each return, including the warm-up.  [`make perf-session`](performance/reuse.md) compares the time and peak memory of complete Wasmtime processes that load one array per call, per cycle of three calls, or per session.  Lean proves the results and the exact heap pointer for any number of cycles on one array.
+The [timing results](performance/runtime.md) cover 28 inputs to changed exports and ten to unchanged exports.  On 20 of the 28 inputs, runtime reduced execution time beyond the variation on identical files, relative to both O2 and O3, in both trials on all three CPUs.
+
+[The batch proofs](performance/batches.md) bound the heap pointer and establish the result at each return for all 38 inputs, including warm-up.  [`make perf-session`](performance/reuse.md) compares the time and peak memory of complete Wasmtime processes that load one array per call, per cycle of three calls, or per session.  Lean proves the results and the exact heap pointer for any number of cycles on one array.
 
 ## Grouped local declarations
 

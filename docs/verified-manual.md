@@ -931,7 +931,7 @@ files remain the baseline.  Choose `OPT=0`, `1`, `2`, `3`, or `s` for the
 [standard profiles](../LeanExe/Optimization/README.md#standard-profiles).
 Each level has its own directory.  The [corpus report](../LeanExe/Optimization/corpus.md)
 compares file sizes, proof coverage, execution, and allocations across the five levels.  The optional [runtime profile](../LeanExe/Optimization/README.md#runtime-profile)
-extends O3 and writes to `build/optimized/Oruntime/`.
+extends O3 and writes to `build/optimized/Oruntime/`.  The [execution report](performance/runtime.md) compares the changed exports with O2 and O3 on three CPUs.
 
 `make check` includes `opt-smoke`, which compares ten original and optimized
 modules in Wasmtime, checks the file proofs for `poly` and `byhand`, and verifies

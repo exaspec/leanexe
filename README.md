@@ -8,7 +8,7 @@ LeanExe compiles programs written in a first-order subset of Lean and proves tha
 
 The optional [WebAssembly optimizer](LeanExe/Optimization/README.md) rewrites a compiled module in memory or on disk.  Its [runtime profile](LeanExe/Optimization/README.md#runtime-profile) removes repeated array length checks in loops and inlines small integer helpers.  Lean proves that each rewrite preserves results, traps, and effects.  Combining those proofs with the decoding theorem for the exact bytes transfers the [original specifications](docs/performance/masters.md) and [heap bounds](docs/performance/array-call.md) to the file.
 
-The [performance tests](docs/performance.md) measure execution time and [memory use](docs/performance/counts.md).  An optional target times [C and Rust on the same inputs](docs/performance/baseline.md).  In Wasmtime, O2 reduced the time to sort 4,096 words by 8.06% on a Cortex-A725 and increased it by 8.74% on a Cortex-X925.
+In [Wasmtime tests](docs/performance/runtime.md) on three CPUs, the runtime profile reduced the time to sort 4,096 words by 31% to 40% relative to O3, with unchanged [allocation counts](docs/performance/counts.md#runtime-profile).  The [performance tests](docs/performance.md) also compare [C and Rust](docs/performance/baseline.md) and measure [array reuse across calls](docs/performance/reuse.md).
 
 An [experiment with NoCompiler](docs/nocompiler.md) tested register reuse and shorter constant loads in LeanExe’s AArch64 code.  For 205 distinct function bodies, Lean proved that the original and replacement agree on the specified outputs whenever both runs finish.  The proposed native optimizer would run in a separate, optional package.
 

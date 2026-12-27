@@ -1,26 +1,12 @@
 module
 
 public import LeanExe.Encoding.Grouped
-public import LeanExe.Encoding.Completeness.Basic
+public import LeanExe.Encoding.SizeBound
+public import LeanExe.Encoding.FormCheck
 
 @[expose] public section
 
 namespace Wasm.Encoding.Grouped
-
-private theorem unsigned_mono (fuel : Nat) {m n : Nat} (h : m ≤ n) :
-    (unsignedFuel fuel m).length ≤ (unsignedFuel fuel n).length := by
-  induction fuel generalizing m n with
-  | zero => exact Nat.le_refl _
-  | succ fuel ih =>
-    simp only [unsignedFuel]
-    split <;> split <;> simp only [List.length_cons, List.length_nil]
-    · exact Nat.le_refl _
-    · omega
-    · omega
-    · exact Nat.succ_le_succ (ih (by omega))
-
-theorem u32_mono {m n : Nat} (h : m ≤ n) : Size.u32 m ≤ Size.u32 n :=
-  unsigned_mono _ h
 
 private theorem unsigned_le (fuel n : Nat) (pos : 0 < n) :
     (unsignedFuel fuel n).length ≤ n := by
@@ -94,6 +80,40 @@ theorem locals_size (ts : List ValueType) (count : ts.length < 2 ^ 32)
   refine ⟨_, rfl, ?_⟩
   change out.val.length ≤ _
   rw [size, Size.vector, List.length_map]
-  exact Nat.add_le_add (u32_mono len) sum
+  exact Nat.add_le_add (Size.u32_mono len) sum
+
+private theorem numeric_locals {bytes : Spec.Bytes} {ts : List ValueType}
+    (h : Spec.Vector Spec.Local bytes ts) : ∀ t ∈ ts, Numeric t := by
+  cases h with
+  | intro _ _ _ count items =>
+    clear count
+    induction items with
+    | nil => simp
+    | cons _ _ t tail head _ ih =>
+      rw [List.forall_mem_cons]
+      cases head with
+      | intro _ _ type => exact ⟨type.numeric, ih⟩
+
+theorem locals_le (ts : List ValueType) : NoLarger (locals ts) (vector localEntry ts) := by
+  intro old ok
+  have count := Decoder.vector_length_lt old.property
+  have numeric := numeric_locals old.property
+  obtain ⟨new, hn, bound⟩ := locals_size ts count numeric
+  obtain ⟨exactOld, he, len⟩ := vector_produces localEntry (fun _ => 2) ts count
+    (fun t mem => localEntry_produces t (numeric t mem))
+  cases Except.ok.inj (he.symm.trans ok)
+  rw [Size.vector, List.length_map, sum_const] at len
+  exact ⟨new, hn, by rw [len]; exact bound⟩
+
+theorem encode_size {m : Wasm.Module} {original : ByteArray}
+    (success : Encoding.encode m = .ok original) :
+    ∃ out, encode m = .ok out ∧ out.size ≤ original.size :=
+  LocalFormat.encode_size (a := format) (b := canonical) locals_le success
+
+theorem encode_complete (m : Wasm.Module) (ready : Ready m) :
+    ∃ bytes, encode m = .ok bytes ∧ Spec.ModuleBytesFor Spec.GroupedLocals bytes.data.toList m := by
+  obtain ⟨_, canon, _⟩ := Encoding.encode_complete m ready
+  obtain ⟨bytes, ok, _⟩ := encode_size canon
+  exact ⟨bytes, ok, encode_correct m bytes ok⟩
 
 end Wasm.Encoding.Grouped

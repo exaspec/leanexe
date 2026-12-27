@@ -17,13 +17,18 @@
     "Wasm.Encoding.Decoder.parses_vec_map",
     "Wasm.Encoding.vector_produces",
     "Wasm.Encoding.Grouped.positive",
-    "Wasm.Encoding.Grouped.u32_mono"
+    "Wasm.Encoding.Size.u32_mono",
+    "Wasm.Encoding.NoLarger",
+    "Wasm.Encoding.NoLarger.same",
+    "Wasm.Encoding.NoLarger.bind",
+    "Wasm.Encoding.LocalFormat.encode_size"
   ],
   "examples": [
     "Wasm.Encoding.Grouped.expand_groups",
     "Wasm.Encoding.Grouped.parses_entry",
     "Wasm.Encoding.Grouped.parses_locals",
     "Wasm.Encoding.Grouped.decode_encode",
-    "Wasm.Encoding.Grouped.locals_size"
+    "Wasm.Encoding.Grouped.locals_size",
+    "Wasm.Encoding.Grouped.encode_size"
   ]
 }

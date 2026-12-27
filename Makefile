@@ -68,7 +68,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Demos.Sgp4.BoxMaster Demos.Sgp4.OmmVerified Demos.Sgp4.OmmMaster Verified.Examples.WasiSysNested \
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
   Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
-  Verified.Examples.Lines.Optimize Verified.Memory.Optimized
+  Verified.Examples.Lines.Optimize Verified.Memory.Optimized LeanExe.Encoding.GroupedSize
 verification-record:
 	uv run tests/verified/record.py
 

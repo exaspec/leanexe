@@ -76,7 +76,7 @@ requires the export for applications that call WASI.
 
 The encoder retains duplicate and unused type entries and declared function
 type indices.  Function imports select the first matching signature in that
-table.  Each local uses a one-element declaration group.  Memory instructions
+table.  The canonical encoder uses a one-element declaration group for each local.  Memory instructions
 use alignment zero, which is a valid alignment hint for every emitted load and
 store.  Every conditional includes an explicit `else`.  The module contains
 the type, import, function, memory, global, export, and code sections, including
@@ -97,6 +97,12 @@ and data segments with Talos's default metadata: memory index 0, no offset
 type, and no offset expression.  Unsupported syntax or inconsistent metadata produces
 an error.  The theorem's subject is the returned Lean byte array.  Running
 those bytes also depends on the external runtime and host environment.
+
+## Grouped locals
+
+The [grouped encoder](Grouped.lean) writes a count and a type for each run of adjacent locals of one type, as specified by the [Wasm code section](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec).  For three `i64` locals followed by one `f32`, the declaration changes from `04 01 7e 01 7e 01 7e 01 7d` to `02 03 7e 01 7d`.
+
+`Grouped.expand_groups` proves that expansion restores every type at its original index.  `Grouped.parses_locals` connects the bytes to the decoder's `vec localGroup`.  The [size proof](GroupedSize.lean) bounds the encoded vector, including its count, by the canonical length for every list of numeric types shorter than 2³².
 
 ## Tests
 

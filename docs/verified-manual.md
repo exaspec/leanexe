@@ -957,6 +957,7 @@ The registry targets below require `make build`.
 | `make opt-replay-drone OPT=3` | Replay Drone’s existing O3 file proof and audit its dependencies |
 | `make opt-check OPT=runtime` | Check the additional loop and integer call optimizations across the registry |
 | `make opt-master` | Check [two exports of each generator](performance/jump.md) on the emitted runtime files, including the initial heap requirements |
+| `make perf-session` | Prove [array reuse across calls](performance/reuse.md) on the decoded runtime file and time complete Wasmtime sessions |
 | `make runtime-report` | Compare the proofs, execution, and allocations at O2, O3, and runtime and check the three in-memory results against the files |
 | `make opt-check OPT=2 GROUP_LOCALS=1` | Check the same profile and cases with [grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations) in `build/grouped/O2/` |
 | `make grouped-report OPT=2` | Compare the standard and grouped O2 runs, including proof names, cases, counters, gzip sizes, and in-memory encoding |
@@ -1020,7 +1021,11 @@ With `import Verified.Memory.Master`, `optimized.file.master source` transfers
 a [master theorem](performance/masters.md) from a separate import to the
 decoded file.  `optimized.equivalent.master source` gives the same specification
 for `optimized.module`.  `optimized.file.initial` transfers the initial readiness
-and heap capacity proofs.
+and heap capacity proofs.  The [session proof](../tests/performance/Session.lean)
+uses the final store of each call as the initial store of the next.  Each
+cycle computes the sum, product, and bitwise exclusive or of the same input.
+The caller retains ownership of the array, and the heap pointer stays fixed
+for any number of cycles.
 
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
 two file hashes, the recipe, and the theorem names under `optimized`.
@@ -1043,7 +1048,7 @@ compare the literal in `optimized.bytes` with the saved file, byte by byte.
 They check the recipe, the type of `optimized.file`, and the proof dependencies.
 The expected types of `optimized.equivalent` and `optimized.implements` come
 from applying `Artifact.equivalent` and `Artifact.implements` to that file theorem.
-For each named transfer it replaces the source module argument in the original
+For each named transfer the driver replaces the source module argument in the original
 conclusion and compares the resulting statement, including the binders, with
 the generated theorem.  The driver checks that the object and the saved inputs
 remain unchanged and prints the Wasm digest and proof count on success.

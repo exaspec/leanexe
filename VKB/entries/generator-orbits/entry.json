@@ -5,6 +5,7 @@
     "∃! n, advance n x = y",
     "((Finset.univ : Finset UInt64).filter fun n => (advance n x).toNat / 2 ^ (64 - j) = v).card = 2 ^ (64 - j)",
     "jump n x = advance n x",
+    "step^[n] x = step^[n % b] (block^[n / b] x)",
     "LeanExe.loop n x (fun _ s => f s) = f^[n.toNat] x",
     "a bound on the number of word arrays that give each outcome of a sampling algorithm"
   ],
@@ -25,6 +26,10 @@
     "Library.Random.Orbit.minimalPeriod_eq_of_primes",
     "Library.Random.Orbit.card_topBits",
     "Library.Random.Lcg.iterate_two_pow",
+    "Library.Random.Lcg.doubled",
+    "Nat.mod_add_div",
+    "Function.iterate_add_apply",
+    "Function.iterate_mul",
     "Library.Random.Lcg.le_of_certificate",
     "Library.Random.Xorshift.applyList_cols",
     "Library.Random.Xorshift.jumpList_pows",

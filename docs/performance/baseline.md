@@ -51,7 +51,7 @@ Times are median microseconds for the four-way comparisons.  The change columns 
 | A725 | norm 128 | 253.70 | 254.12 | 28.37 | 28.15 | +0.02 | +0.13 | +0.17 | +0.09 to +0.26 |
 | A725 | norm 768 | 8918.33 | 8948.29 | 986.18 | 1028.05 | -0.01 | +0.33 | +0.34 | +0.32 to +0.36 |
 
-For the [LCG](../../Library/Random/Lcg/Program.lean), `objdump -d --disassemble=lcg` on the x86-64 Rust executable shows one affine update for eight steps followed by a scalar remainder loop.  The AArch64 executable performs a multiply-add per step.  Both implement the `advance` loop.
+For the [LCG](../../Library/Random/Lcg/Program.lean), `objdump -d --disassemble=lcg` on the x86-64 Rust executable shows [one affine update for eight steps](jump.md#eight-steps-per-update) followed by a scalar remainder loop.  The AArch64 executable performs a multiply-add per step.  Both implement the `advance` loop.
 
 In [insertion sort](../../Library/Sorting/Insertion/Program.lean), the innermost loop counts earlier elements smaller than the next value.  In Wasmtime’s AArch64 code this loop spans 18 instructions at O0 and 15 at O1 and O2.  It starts at offsets `0x620`, `0x618`, and `0x5f4` in the respective text sections.  O1 removes a comparison of a constant with zero.  The generated register assignments and instruction positions change as well.  Isolating the cause of the timing differences requires a placement experiment.
 

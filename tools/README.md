@@ -12,7 +12,9 @@ emission commands.  A file theorem identifies the bytes of a particular emitted 
 
 The [Wasm optimizer](Optimize.lean) takes a [profile](../LeanExe/Optimization/README.md#standard-profiles)
 such as `-O2`, a canonical input file, and a new output path.  Omitting the flag selects
-the local rules.  The [registry driver](optimized.mjs) validates the output, records the
+the local rules.  The option `--group-locals` before the profile selects
+[grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations)
+for the output.  The [registry driver](optimized.mjs) validates the output, records the
 recipe and file hashes, and generates the [file proof](../docs/verified-manual.md#optimized-wasm).
 It writes `NAME.proofs.json` with the theorem names after the proof and axiom checks pass.
 

@@ -3,7 +3,7 @@
 # dependencies = []
 # ///
 
-"""Summarize paired measurements from measure.py or a compressed collection of runs."""
+"""Summarize paired execution or compilation measurements and archive the original records."""
 
 import argparse
 import csv
@@ -13,15 +13,34 @@ from pathlib import Path
 from statistics import median, quantiles
 import sys
 
+from compile import summarize
 
-def read(path):
+
+def read(path, compilation):
     if path.is_dir():
-        for file in sorted(path.glob("*.json")):
-            yield json.loads(file.read_text())
-    elif path.suffix == ".gz":
-        yield from json.loads(gzip.decompress(path.read_bytes()))
-    else:
-        yield json.loads(path.read_text())
+        for file in sorted(path.glob("compile-*.json.gz" if compilation else "*.json")):
+            yield from read(file, compilation)
+        return
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt") as file:
+        data = json.load(file)
+    for report in data if isinstance(data, list) else [data]:
+        if ("modules" if compilation else "cases") not in report:
+            raise ValueError(f"{path}: wrong measurement type")
+        yield report
+
+
+def compilation_summary(records):
+    writer = None
+    for report in records:
+        env = report["environment"]
+        for name, data in report["modules"].items():
+            row = dict(machine=env["architecture"], cpu=env["cpu"], start=env["start"], level=env["level"])
+            row.update(summarize(name, env["level"], data["code"], data["runs"]))
+            if writer is None:
+                writer = csv.DictWriter(sys.stdout, row.keys(), lineterminator="\n")
+                writer.writeheader()
+            writer.writerow(row)
 
 
 def summary(writer, report):
@@ -44,17 +63,21 @@ def summary(writer, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", type=Path, nargs="+")
+    parser.add_argument("--compile", action="store_true", help="summarize compilation runs from compile.py")
     parser.add_argument("--archive", type=Path, help="write all raw records as a gzip-compressed JSON array")
     args = parser.parse_args()
-    records = [report for path in args.reports for report in read(path)]
+    records = [report for path in args.reports for report in read(path, args.compile)]
     if not records:
         parser.error("no reports found")
-    writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow(["machine", "cpu", "start", "level", "case", "base", "variant", "pairs",
-                     "ns_per_call", "change_p25_pct", "change_p50_pct", "change_p75_pct", "init_ns",
-                     "process_ns", "peak_kib", "preemptions", "minor_faults", "allocations", "frees"])
-    for record in records:
-        summary(writer, record)
+    if args.compile:
+        compilation_summary(records)
+    else:
+        writer = csv.writer(sys.stdout, lineterminator="\n")
+        writer.writerow(["machine", "cpu", "start", "level", "case", "base", "variant", "pairs",
+                         "ns_per_call", "change_p25_pct", "change_p50_pct", "change_p75_pct", "init_ns",
+                         "process_ns", "peak_kib", "preemptions", "minor_faults", "allocations", "frees"])
+        for record in records:
+            summary(writer, record)
     if args.archive:
         with args.archive.open("xb") as out:
             out.write(gzip.compress(json.dumps(records, separators=(",", ":")).encode(), mtime=0))

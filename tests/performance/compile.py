@@ -29,7 +29,11 @@ def sample(path, directory, objcopy):
     return stats, code
 
 
-def summarize(name, base, variant, code, runs):
+def summarize(name, level, code, runs):
+    base, variant = (level, "grouped") if "grouped" in code else ("canonical", level)
+    if set(code) != {base, variant}:
+        raise ValueError(f"{name}: unexpected compilation variants")
+
     def med(label, key):
         return median(run[label][key] for run in runs)
 
@@ -68,7 +72,7 @@ def main():
                         raise ValueError(f"{name}: code or image size varied for {label}")
                 runs.append(run)
             measurements[name] = dict(code=code, runs=runs)
-            rows.append(summarize(name, *paths, code, runs))
+            rows.append(summarize(name, args.level, code, runs))
     if (records != artifacts(args.level, args.group_locals, names)[1] or info(HOST) != env["host"]
             or info(args.wasmtime / "lib/libwasmtime.so") != env["library"]):
         raise ValueError("benchmark files changed during the run")

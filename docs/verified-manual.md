@@ -1012,9 +1012,10 @@ calls on the same instance.  Sums also has shared cases.  Both
 `make opt-check-sums` and the full check run those cases and the separate
 Shape suite.
 
-Run `make opt-check` once for each value of `OPT` before `make opt-corpus`.
-The profiles share the canonical files and case generators, so concurrent
-runs need separate checkouts.  The [comparison](../tests/verified/optimized_report.py)
+`make opt-corpus` requires a completed `make opt-check` for each value of
+`OPT` with standard local declarations.  `make grouped-report` requires
+both encodings at the selected level.  All runs share the canonical files
+and case generators, so concurrent runs need separate checkouts.  The [comparison](../tests/verified/optimized_report.py)
 checks file hashes, matches every shared result to the case manifest, and
 requires the same proof names, cases, and counter sequences at every level.
 The CSV gives sizes in bytes, the Os recipe, and the common counts.
@@ -1034,9 +1035,11 @@ the local declarations, final `end`, and length field.  The code section's
 own length field belongs to the file size.
 
 At `OPT=s`, the file proof checks the selected recipe.  The separate
-[selector theorem](../LeanExe/Optimization/Profile.lean) proves minimal encoded
-size among the input and the alternatives that succeed.  The regular file
-theorems and native back ends still use the canonical files.
+[selector theorem](../LeanExe/Optimization/Profile.lean) proves minimal canonical
+size among the input and the alternatives that succeed.  Grouping follows
+selection.  [`Pass.grouped_size`](../LeanExe/Optimization/File.lean) bounds
+the grouped result by the standard file for the selected recipe.  The regular
+file theorems and native back ends still use the canonical files.
 
 ### Accuracy checks
 

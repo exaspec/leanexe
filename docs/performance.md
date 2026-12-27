@@ -74,6 +74,8 @@ The optional `perf-extra` target compares O2, O3, and runtime after `opt-check` 
 
 Each block of six rounds uses all six orders of the three profiles.  `BENCH_PAIRS` defaults to twelve and accepts multiples of six.  The counter run writes `build/performance/extra.csv`.  The timer records a separate JSON file with `extra` in its name.
 
+A [session with one input array](performance/reuse.md) uses the three reduction exports of the same runtime file.  Lean proves the results and the heap pointer after any number of cycles.  The host loads the input once.
+
 ## Grouped local declarations
 
 The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [size proof](../LeanExe/Encoding/GroupedSize.lean) compares the writer with every grouping of the same sequence of numeric types, including the standard writer’s groups of one.  At a fixed recipe, the [corpus comparison](performance/grouped.md) found smaller files for every module at every level.  Grouping at O2 saved 18.35% before compression and 1.88% after gzip.

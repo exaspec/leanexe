@@ -8,7 +8,9 @@ The proof checks both export indices in the decoded file.  [Module equivalence](
 
 ## Checked example
 
-After `make build` and `make file-opt-libsort OPT=runtime`, the command `tests/axioms.sh build/optimized/Oruntime/Run.lean` checks the following example saved as `Run.lean` beside `libsort.wasm`.  The first part applies to any such call with a borrowed array of words and a represented result.  The size restriction appears only in the proof from the initial store.  The transferred `CallSpec` keeps its original premises for a call from any ready store.
+After `make build` and `make file-opt-libsort OPT=runtime`, the command `tests/axioms.sh build/optimized/Oruntime/Run.lean` checks the example saved as `Run.lean` beside `libsort.wasm`.  The [grouped encoding](grouped.md) uses `make file-opt-libsort OPT=runtime GROUP_LOCALS=1`, the directory `build/grouped/Oruntime/`, and the command `grouped_file` in place of `optimized_file`.  Lean checked the proof for both encodings on x86-64 and AArch64.
+
+The first part applies to a call with a borrowed array of words and a represented result.  The size restriction appears only in the proof from the initial store.  The transferred `CallSpec` keeps its original premises for a call from any ready store.
 
 ```lean
 import Verified.Memory.Master

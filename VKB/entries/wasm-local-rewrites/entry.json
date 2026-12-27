@@ -25,6 +25,7 @@
   "modules": ["LeanExe.Optimization.Advanced", "Verified.Memory.Optimized"],
   "declarations": [
     "Verified.Memory.Artifact",
+    "Verified.Memory.Artifact.equivalent",
     "Verified.Memory.Artifact.implements",
     "Verified.Memory.Artifact.decoded",
     "Verified.Memory.formsOfModuleBytes",

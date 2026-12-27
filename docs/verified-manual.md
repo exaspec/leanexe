@@ -1029,8 +1029,11 @@ then elaborates the proof with a copy of the emitted bytes under a fresh module
 name.  [LeanChecker](../tests/verified/Replay.lean) replays the new declarations
 against the checked imports in a separate process with the same kernel.  The
 [axiom walk](../tests/verified/AllAxioms.lean) starts from every project declaration
-in the resulting environment.  The [transfer check](../tests/verified/OptimizedEntries.lean)
-checks the recipe, the type of `optimized.file`, and the proof dependencies.
+in the resulting environment.  The [replay checks](../tests/verified/OptimizedEntries.lean)
+compare the literal in `optimized.bytes` with the saved file, byte by byte.
+They check the recipe, the type of `optimized.file`, and the proof dependencies.
+The expected types of `optimized.equivalent` and `optimized.implements` come
+from applying `Artifact.equivalent` and `Artifact.implements` to that file theorem.
 For each named transfer it replaces the source module argument in the original
 conclusion and compares the resulting statement, including the binders, with
 the generated theorem.  The driver checks that the object and the saved inputs

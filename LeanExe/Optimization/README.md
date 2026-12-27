@@ -6,7 +6,7 @@ The optimizer rewrites function bodies in a LeanExe Wasm module.  It accepts the
 
 After `make build`, `make opt-check OPT=2` emits and verifies every registered module
 at O2 and runs its Wasmtime cases.  `make opt-replay OPT=2` repeats the kernel check on each file proof,
-audits its dependencies, and compares the transferred statements with their source theorems.
+audits its dependencies, compares the byte literal with the file, and checks the general and transferred statements against their sources.
 `make opt-check-randomHistogram OPT=2` checks Histogram alone.  The standalone `make opt-smoke-verify` builds and verifies ten examples.
 
 The [file proof](../../Verified/Memory/Optimized.lean) checks the encoding of each

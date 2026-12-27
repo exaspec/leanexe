@@ -40,6 +40,22 @@ The [LCG](../../Library/Random/Lcg/Program.lean) calls `step` once per iteration
 
 Each inner iteration of [`linear32`](../../Library/Numerics/LinearAlgebra/Binary32/Program.lean) loaded two array lengths and two values.  Consecutive matrix reads in the inner loop at width 768 were 6,144 bytes apart.  [Layer normalization](../../Demos/Gpt32/Program.lean) read each element of the row once for the mean and twice for the variance, with a length check for every read.  At width 768, repeating the two sums for each output took 1,179,648 loop iterations and the normalization used 768 square roots.  Computing the statistics once per row would take 1,536 iterations and one square root.  A proof would need to preserve each sum's order and justify reuse across the intervening stores.
 
+## Runtime profile
+
+The [runtime measurements](runtime-counts.csv) cover one call on each of 38 inputs to [the profile comparisons](../performance.md#comparing-execution-across-profiles).  The 20 original inputs ran at all six profiles.  The 18 additional inputs ran at O2, O3, and runtime.  For each input, all profiles tested gave the same allocation and free counts, requested bytes, peak and final live bytes, heap growth, and final number of pages.  The tables from x86-64 and AArch64 agreed in every column.
+
+| Larger input | Change from O3 to runtime | Fewer counted Wasm instructions |
+|---|---|---:|
+| LCG, 1,048,576 steps | 2,097,152 fewer calls | 4,194,304 |
+| Xorshift, 1,048,576 steps | 1,048,576 fewer calls | 1,048,576 |
+| Insertion sort, 4,096 words | 8,386,560 fewer length loads | 50,319,360 |
+| Product, 131,072 words | 131,072 fewer length loads | 786,432 |
+| Exclusive or, 131,072 words | 131,072 fewer length loads | 786,432 |
+
+The [loop analysis](../../LeanExe/Optimization/IntegerLoops.lean) removed an array length load and its check in 20 exports.  On these inputs, each removed check saved six counted instructions.  The [call rule](../../LeanExe/Optimization/IntegerCalls.lean) specialized integer helpers in three other exports.  It eliminated both calls per LCG step and one per iteration in xorshift and `fold.calls`.
+
+The [batch proofs](batches.md) give heap limits for the entire sequence of warm-up and timed calls.  The [session measurements](reuse.md) compare the costs of loading an input array before each call, each cycle of three calls, or once per process.
+
 ## Reproduction
 
 After `make perf-inputs OPT=2 GROUP_LOCALS=1`, `make perf-counts OPT=2 GROUP_LOCALS=1` checks the bounds and writes `build/performance/counts-O2-grouped.csv`.  Without grouping it writes `counts-O2.csv` for the standard writer.  The [counter program](../../tests/performance/counts.mjs) produced the combined table on Node 24.13.0 and wasm-tools 1.251.0 after the [corpus checks](grouped.md#reproduction) and `make perf-cases`.
@@ -50,4 +66,6 @@ node tests/performance/counts.mjs --group-locals O0 O1 O2 O3 Os
 
 The program checks the files against their proof records and compares the Wasm text printed for the two encodings.  It adds counters to a copy in memory and checks the results against [Lean](../../tests/performance/Cases.lean).  The return value, allocation and free counts, and digest of final linear memory must match the original files.  The table reports observations of these runs.  Lean checks the bounds on heap growth independently.
 
-In the CSV, `requested` sums payload bytes requested from the allocator, including argument placement.  `heap` counts all bytes from the heap base at 4,096 to the final `top`, including free blocks.  `pages` gives the final linear memory size in pages.  Columns after `pages` count Wasm operations, with `call.N` for a direct call to function index `N`.
+For the runtime comparison, `make perf-levels OPT=runtime` and `make perf-extra` produce `levels.csv` and `extra.csv` under `build/performance/`.  The combined table retains the order of both files and fills absent opcode columns with zeros.
+
+In both tables, `requested` sums payload bytes requested from the allocator, including argument placement.  `heap` counts all bytes from the heap base at 4,096 to the final `top`, including free blocks.  `pages` gives the final linear memory size in pages.  Columns after `pages` count Wasm operations, with `call.N` for a direct call to function index `N`.

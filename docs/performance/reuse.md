@@ -6,11 +6,27 @@ The [word reductions](../../Library/Numerics/Reductions/Word/Master.lean) comput
 
 After `make build`, `make perf-session BENCH_CORE=2` checks the standard runtime file for the three exports, replays its generated proofs, and checks the [proof of reuse](../../tests/performance/Session.lean).  `BENCH_CORE` defaults to the first available logical CPU.
 
-The [driver](../../tests/performance/session.py) runs 1, 8, and 32 cycles on arrays of 4,096 and 131,072 words.  Each cycle calls the three exports in order.  The host reads the same file and places a fresh array before each call (`call`), before each cycle (`cycle`), or once at the start (`once`).  A second run of the last script (`repeat`) measures variation.  The host retains every array until exit.
+The [driver](../../tests/performance/session.py) runs 1, 8, and 32 cycles on arrays of 4,096 and 131,072 words.  Each cycle calls the three exports in order.  The host reads the same file and places a fresh array before each call (`call`), before each cycle (`cycle`), or once at the start (`once`).  A second run of the last script (`repeat`) measures variation.  The host retains every array until exit.  The [batch proofs](batches.md) cover fresh placements before repeated calls to a single export.
 
 Each trial runs all 24 orders of the four scripts.  The second trial reverses the order of the 24 permutations.  The [timer](../../tests/performance/process.c) measures each process from fork through exit, including Wasmtime compilation, file reads, copying, allocation, calls, and printing.  The driver checks every answer against [Lean](../../tests/performance/Applications.lean), then checks the allocation and free counts and the final size of linear memory.
 
 The output gives the median process time and peak resident memory for each script.  `once_change_pct` is the median of `100 × (once / script − 1)` over the 48 paired times.  A negative value means that loading once took less time.  The compressed JSON file under `build/performance/session-*.json.gz` records the environment, digests, commands, expected output, order, and measurements.
+
+## Results
+
+The [measurements](sessions.json.gz) used [48bcb2363](https://github.com/exaspec/leanexe/tree/48bcb2363b613829602bc30133bbc0128b542709) and Wasmtime 44.0.0.  All 141,696 calls in 3,456 processes gave the expected results.  Each process reported the expected allocation count, free count, and linear memory size.
+
+For 96 calls on 1 MiB, the table gives median process times in milliseconds.  The percentages compare one load with the loads per call and per cycle, respectively.
+
+| CPU | Per call | Per cycle | Once | Repeat | Once vs. per call | Once vs. per cycle |
+|---|---:|---:|---:|---:|---:|---:|
+| Ryzen 3 PRO 7330U | 61.330 | 29.903 | 13.213 | 13.210 | −78.47% | −55.56% |
+| Cortex-X925 | 42.753 | 20.148 | 8.969 | 8.950 | −79.10% | −55.84% |
+| Cortex-A725 | 58.363 | 29.833 | 15.308 | 15.280 | −73.84% | −48.88% |
+
+Median peak resident memory fell from 113,244 to 15,848 KiB on Ryzen, from 110,380 to 12,924 KiB on the X925, and from 110,384 to 12,924 KiB on the A725.  The per-cycle runs used 47,704, 44,872, and 44,868 KiB, respectively.
+
+With 32 KiB of input, loading once instead of before each call saved 28.02% to 32.65% across 96 calls.  With three calls the differences were 1.25% to 1.79%, and two identical scripts differed by 0.96% on the X925.  All four schedules use the same Wasm file.
 
 ## Calls from Wasmtime
 
@@ -44,3 +60,22 @@ The [host model](../../Verified/Examples/HostArrays.lean) places the first array
 `file` checks the decoding equation and all four export indices.  In `session`, induction on the number of cycles applies each call theorem to the preceding call's final store.  [`Runs false`](../../LeanExe/Pipeline/Aborts.lean) gives each call a fuel threshold at or above which it returns the specified result without a trap.  The proof covers the Wasm file and the modeled host writes.  The host's file reader, Wasmtime, and the timer remain outside the proof.
 
 For the [grouped encoding](grouped.md), `make file-opt-libwordreductions OPT=runtime GROUP_LOCALS=1` prepares the file.  The same proof uses `grouped_file` in place of `optimized_file` and `build/grouped` in place of `build/optimized`.  Lean checked both versions.
+
+### Reloading the array
+
+The [batch archive](batches.tar.gz) includes a second proof for the comparison scripts.  `Reload.file` in `PerformanceLoads.lean` allows any list of groups of calls to the three exports.  Each group places the array once.  For `k` groups of calls on `n` words, an upper bound on the final heap pointer is `4,096 + k × (8n + 56)`, provided that the bound fits the module's memory cap.
+
+Induction on the calls in a group preserves a borrow of the input.  The induction on groups then needs the remaining heap allowance and the readiness of the store.  `Reload.measured` applies the result to the three load schedules for up to 32 cycles on up to 131,072 words.  The `repeat` control uses the same schedule as `once`.
+
+| Load schedule for 96 calls on 131,072 words | Placements | Proved heap limit in bytes | Observed linear memory in pages |
+|---|---:|---:|---:|
+| Before each call | 96 | 100,672,768 | 1,537 |
+| Before each cycle | 32 | 33,560,320 | 513 |
+| Once | 1 | 1,052,728 | 17 |
+
+After [checking the batch proofs](batches.md#reproduction) for `Scalar`, the following commands check the schedule proof for the same file.  The grouped proof uses `ScalarGrouped` and `PerformanceLoadsGrouped`.
+
+```sh
+lake env tests/verified/checked-env.sh lean -j1 -R tmp -o .lake/build/lib/lean/Verified/PerformanceLoads.olean tmp/Verified/PerformanceLoads.lean
+make replay-modules REPLAY_MODULES=Verified.PerformanceLoads axioms-modules AUDIT_MODULES=Verified.PerformanceLoads
+```

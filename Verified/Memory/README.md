@@ -13,6 +13,8 @@ Use `--close` and `--pack-loop` when one scalar export is the entire public comp
 
 The [Wasm instruction optimizer](../../LeanExe/Optimization/README.md) can run after these passes or directly on compiled modules.  Its [five standard profiles](../../LeanExe/Optimization/corpus.md) preserve the interface and allocation counters.  The [file proof generator](Optimized.lean) checks either canonical or [grouped local declarations](../../LeanExe/Optimization/README.md#grouped-local-declarations) against the same module and transfers the same call theorems.  `make opt-verify` checks instruction rewrites on both renderers after allocation elimination, on four scalar artifacts, and on the complete Drone planner.
 
+[Transfer of library specifications](Master.lean) uses module equivalence to preserve the result relation, readiness, and heap bound.  `make opt-master` checks the [agreement of two generator exports](../../docs/performance/jump.md) on the decoded files.
+
 ## Running the passes
 
 Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, checks the two renderers, audits both groups of modules with their imports, then runs the length, literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.

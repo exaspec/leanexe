@@ -956,6 +956,7 @@ The registry targets below require `make build`.
 | `make opt-replay OPT=2` | Replay the file proofs after `file-theorems-opt` or `opt-check` at the same level and encoding |
 | `make opt-replay-drone OPT=3` | Replay Drone’s existing O3 file proof and audit its dependencies |
 | `make opt-check OPT=runtime` | Check the additional loop and integer call optimizations across the registry |
+| `make opt-master` | Check [two exports of each generator](performance/jump.md) on the emitted runtime files, including the initial heap requirements |
 | `make runtime-report` | Compare the proofs, execution, and allocations at O2, O3, and runtime and check the three in-memory results against the files |
 | `make opt-check OPT=2 GROUP_LOCALS=1` | Check the same profile and cases with [grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations) in `build/grouped/O2/` |
 | `make grouped-report OPT=2` | Compare the standard and grouped O2 runs, including proof names, cases, counters, gzip sizes, and in-memory encoding |
@@ -1015,9 +1016,11 @@ theorem sorted_file :
 
 The [proof from the initial store](performance/array-call.md) also covers the
 call to `alloc` and accounts for the memory that the input requires.
-A [master theorem for the decoded file](performance/masters.md) can also use a
-specification from a separate import.  The example proves the value of a
-pseudorandom generator for every 64-bit seed and step count, with zero heap growth allowed.
+With `import Verified.Memory.Master`, `optimized.file.master source` transfers
+a [master theorem](performance/masters.md) from a separate import to the
+decoded file.  `optimized.equivalent.master source` gives the same specification
+for `optimized.module`.  `optimized.file.initial` transfers the initial readiness
+and heap capacity proofs.
 
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
 two file hashes, the recipe, and the theorem names under `optimized`.

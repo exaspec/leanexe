@@ -11,7 +11,7 @@ The proof checks both export indices in the decoded file.  [Module equivalence](
 After `make build` and `make file-opt-libsort OPT=runtime`, the command `tests/axioms.sh build/optimized/Oruntime/Run.lean` checks the following example saved as `Run.lean` beside `libsort.wasm`.  The first part applies to any such call with a borrowed array of words and a represented result.  The size restriction appears only in the proof from the initial store.  The transferred `CallSpec` keeps its original premises for a call from any ready store.
 
 ```lean
-import Verified.Memory.Optimized
+import Verified.Memory.Master
 import Verified.Examples.HostArrays
 import Library.Sorting.Insertion.Compiled
 
@@ -19,15 +19,6 @@ open Wasm Verified Verified.Memory LeanExe.Pipeline LeanExe.Optimization
 open Verified.Examples.HostArrays LeanExe.Runtime
 
 namespace ArrayEntry
-
-theorem initial {m n : Module} (eq : Equivalent m n) {σ : Type} [Inhabited σ] :
-    (m.initialStore : Store σ) = n.initialStore := by
-  have size : n.funcs.length = m.funcs.length := by
-    simpa only [List.length_map] using congrArg List.length eq.frames
-  rw [← eq.metadata]
-  unfold Wasm.Module.initialStore
-  dsimp only
-  rw [size]
 
 def Result {β : Type} [Represent β] (m : Module) (tables : List (Array UInt64))
     (e : Nat) (result : β) (bound : Nat) (env : HostEnv Unit) (xs : Array UInt64) : Prop :=
@@ -62,7 +53,7 @@ theorem run {β : Type} [Represent β] {m n : Module} (eq : Equivalent m n)
       (8 * xs.size + 56 + B xs)) :
     Result n tables e (f xs) (B xs) env xs := by
   unfold Result
-  rw [← initial eq]
+  rw [← eq.initialStore]
   intro heap store a
   have ready : Ready m tables heap store := hR
   have cap := ready.2.1
@@ -96,7 +87,6 @@ theorem run {β : Type} [Represent β] {m n : Module} (eq : Equivalent m n)
     rintro final out ⟨last, val, ready', kept, region, apart, bound⟩
     exact ⟨last, val, ready', kept _ _ new.owned.borrowed, kept, region, apart, bound, by omega⟩
 
-#print axioms initial
 #print axioms run
 
 end ArrayEntry

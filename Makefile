@@ -68,7 +68,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Demos.Sgp4.BoxMaster Demos.Sgp4.OmmVerified Demos.Sgp4.OmmMaster Verified.Examples.WasiSysNested \
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
   Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
-  Verified.Examples.Lines.Optimize Verified.Memory.Optimized LeanExe.Encoding.GroupedSize
+  Verified.Examples.Lines.Optimize Verified.Memory.Optimized Verified.Memory.Master LeanExe.Encoding.GroupedSize
 verification-record:
 	uv run tests/verified/record.py
 
@@ -312,6 +312,12 @@ runtime-report: checked-imports
 	uv run tests/verified/optimized_report.py O2 O3 Oruntime
 	$(LEAN) --run tests/verified/OptimizedBodies.lean O2 O3 Oruntime >build/optimized/Oruntime/bodies.csv.tmp
 	mv build/optimized/Oruntime/bodies.csv.tmp build/optimized/Oruntime/bodies.csv
+
+# Check both generator specifications on the files for the runtime profile.
+.PHONY: opt-master
+opt-master: checked-imports
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 file-opt-lcg file-opt-xorshift
+	tests/axioms.sh tests/memory/Master.lean
 
 # A smaller gate for make check. Reuse the canonical outputs and the real
 # Wasmtime host. Include a reflected program and a hand-written one.

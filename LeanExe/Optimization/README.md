@@ -12,9 +12,10 @@ audits its dependencies, compares the byte literal with the file, and checks the
 The [file proof](../../Verified/Memory/Optimized.lean) checks the encoding of each
 rewritten function separately, assembles the bytes, and compares them with the file.
 The [proof generator](../../docs/verified-manual.md#optimized-wasm) transfers matching
-call theorems with their original premises and postconditions.  A separate
-[proof for a library export](../../docs/performance/masters.md) combines module
-equivalence with a specification independent of the implementation.  After all five runs,
+call theorems with their original premises and postconditions.  The separate import
+`Verified.Memory.Master` transfers a [library specification](../../docs/performance/masters.md)
+and the initial heap requirements.  `make opt-master` checks the [generator proofs](../../docs/performance/jump.md).
+After all five standard runs,
 `make opt-corpus` compares the files with the in-memory results and checks the
 [proof, execution, and allocation counts](corpus.md).
 

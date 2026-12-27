@@ -2,6 +2,8 @@
   "id": "spec-call-theorem",
   "goals": [
     "Verified.Call compiled.module compiled.tables k f Pre Post",
+    "Runs false env m 0 m.initialStore [.i64 (Verified.Examples.HostArrays.arrayBytes xs.size)] post",
+    "Heap growth from the initial store through host array placement and a Verified.CallSpec on the decoded module",
     "Verified.CallSpec compiled.module compiled.tables k f B",
     "Verified.CallSpec compiled.module compiled.tables k expected compiled.f.bound",
     "Verified.Ready compiled.module compiled.tables (Verified.initialHeap compiled.tables) compiled.module.initialStore",
@@ -28,6 +30,8 @@
   "modules": [
     "Library.Numerics.Float64.Bessel.BesselBytes",
     "Verified.Call",
+    "Verified.Examples.HostArrays",
+    "Verified.Memory.Transfer",
     "Examples.ArrayCall",
     "Examples.Increment.Compiled",
     "Examples.Below100.Compiled",
@@ -66,6 +70,11 @@
   ],
   "declarations": [
     "Verified.tables_at",
+    "Verified.Examples.HostArrays.place_newArray",
+    "Verified.Examples.HostArrays.place_bump",
+    "Verified.Examples.HostArrays.memoryCap_congr",
+    "LeanExe.Pipeline.alloc_spec_runs",
+    "LeanExe.Optimization.Equivalent.transfer",
     "Verified.Ready",
     "Verified.Ready.initial",
     "Verified.initialHeap",

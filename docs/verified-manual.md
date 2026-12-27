@@ -1013,6 +1013,8 @@ theorem sorted_file :
   ⟨optimized.module, optimized.file.decoded, optimized.sortInsert_callSpec⟩
 ```
 
+The [proof from the initial store](performance/array-call.md) also covers the
+call to `alloc` and accounts for the memory that the input requires.
 A [master theorem for the decoded file](performance/masters.md) can also use a
 specification from a separate import.  The example proves the value of a
 pseudorandom generator for every 64-bit seed and step count, with zero heap growth allowed.

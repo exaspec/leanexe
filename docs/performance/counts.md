@@ -18,6 +18,8 @@ The [allocator](../../LeanExe/Pipeline/Runtime.lean) keeps a 48-byte header on e
 
 The [call proofs](../verified-manual.md#bounds-and-total-execution) give a sufficient memory budget under their store and argument premises.  The [transferred theorems](../../Verified/Memory/Optimized.lean) retain those bounds.  Both array kernels build a result of `n` elements in one block of `8n + 56` bytes.  Insertion sort charges 72 bytes for the initial array and its credit, then at most 80 bytes per insertion.  The measured run on 4,096 words made 14 allocations including the input, freed 12 blocks, and left 37,304 bytes on the free list.
 
+A [proof from the initial store](array-call.md) also accounts for the input.  For 4,096 words it gives a total growth bound of 360,576 bytes.  The measured total was 107,040 bytes.
+
 Linear memory started at 16 pages of 65,536 bytes.  Only the 768 × 768 matrix required growth, to 73 pages.  The [resident memory measurements](baseline.md#initialization-memory-and-sizes) cover the Wasmtime process and include multiple calls with fresh inputs.
 
 ## Operations per call

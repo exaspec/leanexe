@@ -10,6 +10,46 @@ The proof keeps the two heap bounds separate.  Both `advance` calls and the LCG 
 
 [`Runs false`](../../LeanExe/Pipeline/Aborts.lean) gives a fuel threshold for each call.  At or above both thresholds, the returned words agree.  A [Wasm rewrite](../../LeanExe/Optimization/README.md#proof-boundary-and-extension) must preserve the outcome at every fuel value, including exhaustion, and the effects on the store.  The caller selects the export.
 
+## Repeated calls
+
+The [batch proofs](batches.md) cover repeated calls on one instance, including the untimed call at the start of each batch.  The [additional Lean sources](comparisons.tar.gz) apply `Batch.result` to each export.  Rewriting with [LCG's](../../Library/Random/Lcg/Jump.lean) or [xorshift's](../../Library/Random/Xorshift/Jump.lean) `jump_eq` gives the same result at every return for every seed and step count.
+
+The LCG proof permits any number of calls.  For `k` calls to xorshift's `jump`, the heap pointer stays at or below `4,096 + k × 36,920` at each return.  The file's memory cap allows 116,329 calls at that bound.  The timed batches of 17 calls including warm-up have a bound of 631,736 bytes.  Each measured xorshift `jump` in a fresh instance allocated and freed 65 blocks.  The other three exports recorded zero allocations and frees.
+
+## Timing
+
+The [measurements](jump.json.gz) at [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) used Wasmtime 44.0.0, seed 7, and [17 step counts](jump-times.csv) from zero through 1,048,576.  Two trials each alternated the order of the two exports over twelve pairs of processes.  The timer includes the Wasmtime call and excludes compilation.  Each process timed 16 calls for xorshift.  For the LCG it timed 2,048 calls below 65,536 steps and 64 calls otherwise.  The driver compared the last output of each process with Lean.
+
+The times at 1,048,576 steps are medians in microseconds per call.  The last column gives the median of the 24 paired time ratios.
+
+| Generator | CPU | `advance` µs | `jump` µs | `advance` / `jump` |
+|---|---|---:|---:|---:|
+| LCG | Ryzen 3 PRO 7330U | 970.4 | 0.319 | 3,049 |
+| LCG | Cortex-X925 | 916.9 | 0.340 | 2,697 |
+| LCG | Cortex-A725 | 1,246.9 | 0.541 | 2,307 |
+| Xorshift | Ryzen 3 PRO 7330U | 1,457.5 | 739.7 | 1.97 |
+| Xorshift | Cortex-X925 | 1,299.7 | 528.3 | 2.46 |
+| Xorshift | Cortex-A725 | 1,856.7 | 961.9 | 1.93 |
+
+For the LCG, `advance` took less time at 128 steps and `jump` took less at 256 on all three cores.  For xorshift at 524,288 steps, the median ratios were 0.98 on Ryzen, 1.23 on the X925, and 0.97 on the A725.  The two algorithms share the same optimized file.  These ratios measure the caller's choice of export.
+
+## Reproduction
+
+The commands use a clean checkout after `make opt-master` and [the standard scalar batch proof](batches.md#reproduction).  The [archive](comparisons.tar.gz) contains both encodings' proof sources, the input generator, its output, and the measurement program.  The grouped check uses `ScalarGrouped` and `PerformanceJumpGrouped` in the corresponding commands.
+
+```sh
+tar --keep-old-files -xzf docs/performance/comparisons.tar.gz
+lake env tests/verified/checked-env.sh lean -j1 -R tmp -o .lake/build/lib/lean/Verified/PerformanceJump.olean tmp/Verified/PerformanceJump.lean
+make replay-modules REPLAY_MODULES=Verified.PerformanceJump axioms-modules AUDIT_MODULES=Verified.PerformanceJump
+lake env tests/verified/checked-env.sh lean -j1 --run tmp/perf/JumpCases.lean >tmp/perf/jump-expected.txt
+cmp tmp/perf/jump-cases.txt tmp/perf/jump-expected.txt
+make build/performance/process
+uv run tmp/perf/jump-trials.py 2 1
+uv run tmp/perf/jump-trials.py 2 2
+```
+
+The two numbers after the program name select the logical CPU and trial.  Both trials use the standard encoding.
+
 ## Checked example
 
 After `make build`, `make opt-master` emits both files under `build/optimized/Oruntime/` and checks the [proofs of agreement](../../tests/memory/Master.lean).

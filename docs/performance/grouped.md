@@ -1,8 +1,34 @@
 # Grouped Wasm local declarations
 
-Across the 319 [registered modules](../../tests/verified/modules.txt), grouping adjacent locals of one type reduced O2 output from 2,767,201 to 2,259,409 bytes (18.35%).  Compressing each file with gzip reduced the saving to 19,621 bytes (1.88%).  Wasmtime 44.0.0 generated identical machine code for both encodings [at all five levels](#wasmtime-machine-code) on x86-64 and AArch64.
+With adjacent locals of one type grouped at O2, the median change in execution time across ten inputs ranged from −0.05% to 0.00% on three CPUs.  Wasmtime 44.0.0 generated identical machine code for both encodings [at all five levels](#wasmtime-machine-code) on x86-64 and AArch64.  Across the 319 [registered modules](../../tests/verified/modules.txt), the median reductions at O2 were 9.5% to 11.2% for validation and 0.6% to 0.9% for compilation.
 
 The [grouped writer](../../LeanExe/Encoding/README.md#grouped-locals) represents a run of equal types by its length and type.  [`Grouped.locals_minimal`](../../LeanExe/Encoding/GroupedSize.lean) proves that this encoding uses the fewest bytes for a fixed sequence of numeric types in LeanExe’s grammar.  The comparison includes padded integers and zero counts.  [`Pass.grouped_size`](../../LeanExe/Optimization/File.lean) proves that when a pass produces a standard file, the grouped writer succeeds with the same decoded module and at most as many bytes.
+
+## Execution and setup time
+
+The [execution](grouped-execution.json.gz), [validation](grouped-validate.json.gz), and [compilation](grouped-compile.json.gz) measurements compare grouped O2 with standard O2, O2 with the canonical files, and two copies of the canonical files (O0).  Each trial used twelve pairs in alternating order.  For each [input](baseline.md#time-per-call) or module, the table uses the median percentage change within the 24 pairs from two trials.  The execution column gives the median over ten inputs.  The other two columns give the median over 319 modules.
+
+| CPU | Comparison | Execution | Validation | Compilation |
+|---|---|---:|---:|---:|
+| Ryzen 3 PRO 7330U | O0 vs. canonical | −0.01% | −0.01% | +0.01% |
+| | O2 vs. canonical | +0.25% | −1.23% | −1.23% |
+| | Grouped vs. standard O2 | −0.05% | −11.19% | −0.58% |
+| Cortex-X925 | O0 vs. canonical | +0.01% | −0.10% | +0.02% |
+| | O2 vs. canonical | +0.22% | −1.59% | −1.45% |
+| | Grouped vs. standard O2 | 0.00% | −10.28% | −0.84% |
+| Cortex-A725 | O0 vs. canonical | 0.00% | 0.00% | 0.00% |
+| | O2 vs. canonical | −0.94% | −1.69% | −1.33% |
+| | Grouped vs. standard O2 | −0.02% | −9.53% | −0.91% |
+
+The largest execution difference for grouping was +1.00% for sorting 4,096 words on Ryzen.  The two trials gave −0.20% and +1.62%.  With grouping, the change in median peak resident memory of the Wasmtime process ranged from 0 to +152 KiB.  The allocation and free counts matched on every input.
+
+The execution timer covers a batch of Wasmtime calls after warm-up.  The validation driver times sixteen calls to `wasmtime_module_validate` after one untimed call.  Compilation includes process startup, reading the module, compilation, serialization, and writing the image.  The [benchmark commands](../performance.md#grouped-local-declarations) and the archived records identify the versions, inputs, and run order.  The x86-64 tests used [daf8de6b0](https://github.com/exaspec/leanexe/tree/daf8de6b0787a64d53c2375662dd59b2b7742a0a) and the AArch64 tests [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa).
+
+```sh
+uv run tests/performance/report.py --pool docs/performance/grouped-execution.json.gz
+uv run tests/performance/report.py --pool --validate docs/performance/grouped-validate.json.gz
+uv run tests/performance/report.py --pool --compile docs/performance/grouped-compile.json.gz
+```
 
 ## File sizes
 

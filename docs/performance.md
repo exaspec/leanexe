@@ -80,7 +80,7 @@ The [timing results](performance/runtime.md) cover 28 inputs to changed exports 
 
 ## Grouped local declarations
 
-The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [size proof](../LeanExe/Encoding/GroupedSize.lean) compares the writer with every grouping of the same sequence of numeric types, including the standard writer’s groups of one.  At a fixed recipe, the [corpus comparison](performance/grouped.md) found smaller files for every module at every level.  Grouping at O2 saved 18.35% before compression and 1.88% after gzip.
+The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [size proof](../LeanExe/Encoding/GroupedSize.lean) compares the writer with every grouping of the same sequence of numeric types, including the standard writer’s groups of one.  At O2, [grouping](performance/grouped.md#execution-and-setup-time) gave a median change in execution time of −0.05% to 0.00% over ten inputs on three CPUs.  The median reduction in validation time was 9.5% to 11.2%.
 
 ```sh
 make -j2 opt-check OPT=2

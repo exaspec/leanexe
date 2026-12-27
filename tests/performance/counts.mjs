@@ -6,8 +6,8 @@ import { readFileSync, statSync } from 'node:fs';
 import { checkArray } from '../memory/array.mjs';
 
 const grouped = process.argv[2] === '--group-locals';
-const expanded = process.argv[2] === '--levels';
-const levels = process.argv.slice(grouped || expanded ? 3 : 2);
+const sample = new Map([['--levels', 'levels'], ['--extra', 'extra']]).get(process.argv[2]);
+const levels = process.argv.slice(grouped || sample ? 3 : 2);
 if (!levels.length || !levels.every(l => /^O([0123s]|runtime)$/.test(l)) || new Set(levels).size !== levels.length)
   throw Error('expected distinct levels from O0 O1 O2 O3 Os Oruntime');
 const tool = (args, input) => execFileSync('wasm-tools', args, {input});
@@ -110,7 +110,10 @@ function run({module, ops}, name, args, kind, expected) {
   if (ops) assert.equal(count('top'), 4096 + inputBytes);
   const result = x[name](...params);
   if (kind === 'i64') assert.equal(BigInt.asUintN(64, result), expected);
-  else {
+  else if (kind === 'list:i64,i64,i64') {
+    assert.equal(expected.length, 3);
+    assert.deepEqual(result.map(v => BigInt.asUintN(64, v)), expected);
+  } else {
     assert.equal(kind, 'array-u64');
     checkArray(x, result, expected);
   }
@@ -123,7 +126,7 @@ function run({module, ops}, name, args, kind, expected) {
   assert.equal(counts['call.1'] ?? 0, frees);
   assert.equal(count('frees'), frees);
   const live = count('live'), peak = count('peak'), heap = count('top') - 4096;
-  const output = kind === 'i64' ? 0 : Number(memory.readBigUInt64LE(Number(result) - 32)) + 48;
+  const output = kind === 'array-u64' ? Number(memory.readBigUInt64LE(Number(result) - 32)) + 48 : 0;
   assert.equal(live, inputBytes + output);
   assert(live <= peak && peak <= heap && count('top') <= memory.length);
   const stats = {allocations, frees, requested: count('requested'), inputBytes, peak, live,
@@ -131,14 +134,14 @@ function run({module, ops}, name, args, kind, expected) {
   return {state, stats, counts};
 }
 
-const cases = readFileSync(expanded ? 'build/performance/levels.txt' : 'build/performance/cases.txt',
-  'utf8').trimEnd().split('\n');
+const cases = readFileSync(`build/performance/${sample ?? 'cases'}.txt`, 'utf8').trimEnd().split('\n');
 const rows = [], columns = new Set();
 for (const level of levels) {
   for (const line of cases) {
     const [mod, name, kind, raw, answer] = line.split('|');
     const args = raw.split(' ');
-    const expected = kind === 'i64' ? BigInt(answer) : answer.slice(1, -1).split(', ').map(BigInt);
+    const expected = kind === 'i64' ? BigInt(answer) :
+      kind === 'array-u64' ? answer.slice(1, -1).split(', ').map(BigInt) : answer.split(' ').map(BigInt);
     const n = args[0].startsWith('i64:') ? Number(args[0].slice(4)) : statSync(args[0].split(':')[1]).size / 8;
     const variants = files(level, mod, name);
     const wat = tool(['print', '-'], variants[0]);

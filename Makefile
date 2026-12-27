@@ -293,6 +293,15 @@ perf-levels: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
 	mv $(PERF)/levels.csv.tmp $(PERF)/levels.csv
 	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME) --levels
 
+# After opt-check at O2, O3, and runtime.  Time the remaining changed exports.
+.PHONY: perf-extra
+perf-extra: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
+	$(LEAN) --run tests/performance/Extra.lean >$(PERF)/extra.txt.tmp
+	mv $(PERF)/extra.txt.tmp $(PERF)/extra.txt
+	node tests/performance/counts.mjs --extra O2 O3 Oruntime >$(PERF)/extra.csv.tmp
+	mv $(PERF)/extra.csv.tmp $(PERF)/extra.csv
+	uv run tests/performance/measure.py $(OPT_FORMAT) Oruntime $(WASMTIME) --extra
+
 # After opt-check for both variants.  Time validation in memory and compilation in fresh processes.
 perf-validate: opt-imports $(OPT_HOST) $(PERF)/process $(PERF)/validate
 	uv run tests/performance/compile.py $(OPT_ARGS) $(WASMTIME) --validate

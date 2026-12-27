@@ -66,8 +66,13 @@ After `make opt-check OPT=runtime`, the same comparison with `OPT=runtime` inclu
 ```sh
 make runtime-report
 make perf-levels OPT=runtime BENCH_CORE=2
+make perf-extra BENCH_CORE=2
 make perf-compare OPT=runtime BENCH_CORE=2
 ```
+
+The optional `perf-extra` target compares O2, O3, and runtime after `opt-check` at those profiles.  Of the 23 exports whose bodies changed from O3 to runtime, five appear in `perf-levels`.  The [extra cases](../tests/performance/Extra.lean) exercise the other 18 across 13 modules.  Sixteen use 131,072 words.  Insertion sort uses 4,096 words, and the calculator multiplies a 128-digit integer by −123456789.  Lean computes each expected result, including all three values from `enums.run`.
+
+Each block of six rounds uses all six orders of the three profiles.  `BENCH_PAIRS` defaults to twelve and accepts multiples of six.  The counter run writes `build/performance/extra.csv`.  The timer records a separate JSON file with `extra` in its name.
 
 ## Grouped local declarations
 

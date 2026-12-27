@@ -51,7 +51,7 @@ make runtime-report
 lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean -Oruntime input.wasm result.wasm
 ```
 
-`runtime-report` compares completed O2, O3, and runtime checks.  It checks the proof inventories, execution results, and allocation counters against O2, then compares all three directories with the in-memory transformations.  [Execution measurements](../../docs/performance.md#comparing-execution-across-profiles) time the generated programs.
+`runtime-report` compares completed O2, O3, and runtime checks.  It checks the proof inventories, execution results, and allocation counters against O2, then compares all three directories with the in-memory transformations.  The [execution tests](../../docs/performance.md#comparing-execution-across-profiles) cover the 23 exports whose bodies differ from O3.  `make perf-levels OPT=runtime` covers five, and `make perf-extra` covers the other 18.
 
 In Lean, `Level.runtime.pass.run m` and `Level.runtime.pass.runFile bytes` use the same [equivalence proofs](Profile.lean) as the standard levels.  The Os candidate list stays fixed.
 

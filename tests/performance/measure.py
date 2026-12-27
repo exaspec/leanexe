@@ -3,7 +3,7 @@
 # dependencies = []
 # ///
 
-"""Measure the files checked by make perf-inputs on one Linux CPU."""
+"""Measure checked Wasm files and optional native references on one Linux CPU."""
 
 import argparse
 from datetime import UTC, datetime
@@ -27,10 +27,19 @@ CALLS = {
     "linear32": {128: 128, 768: 16},
     "layerNorm32": {128: 128, 768: 32},
 }
-EXTRA = {
+APPLICATIONS = {
     "compute": {15: 32, 64: 8},
     "histogram": {1000: 512, 4096: 256},
     **{k: {4096: 256, 131072: 32} for k in ("sumArray", "productArray", "xorArray")},
+}
+EXTRA = {
+    **{name: {131072: 16} for name in (
+        "fold.words", "fold.calls", "arrays.dot", "arrays.count", "libsearch.count",
+        "enums.run", "enums.countGas", "fields.bookTotal", "multiPrecision.significant",
+        "bignum.significant", "bignum3.significant", "bignumCalc.significant",
+        "dancingLinks.nodeCount", "libmss.mss", "folds.productArray", "folds.xorArray")},
+    "insert.sortInsert": {4096: 8},
+    "bignumCalc.calcLine": {143: 256},
 }
 
 
@@ -98,16 +107,27 @@ def levels(base):
 
 
 def candidates(args):
-    if not args.levels:
+    if args.extra:
+        profiles = ("O2", "O3", "Oruntime")
+        names = dict.fromkeys(k.partition(".")[0] for k in EXTRA)
+    elif args.levels:
+        profiles = levels(args.level)
+        names = ("lcg", "xorshift", "libsort", "gpt32", "drone", "randomHistogram", "libwordreductions")
+    else:
         return artifacts(args.level, args.group_locals)
-    names = ("lcg", "xorshift", "libsort", "gpt32", "drone", "randomHistogram", "libwordreductions")
     variants, records = {k: {} for k in names}, {}
-    for level in levels(args.level):
+    for level in profiles:
         paths, records[level] = artifacts(level, False, names)
         for k in names:
-            if records[level][k]["proofs"] != records[args.level][k]["proofs"]:
+            if records[level][k]["proofs"] != records[profiles[0]][k]["proofs"]:
                 raise ValueError(f"{k}: proof names differ at {level}")
             variants[k][level] = paths[k][level]
+    if args.extra:
+        for key in EXTRA:
+            module, export = key.split(".")
+            proofs = records["Oruntime"][module]["proofs"]
+            if not {export + ".implements", export + ".trapFree"}.issubset(proofs):
+                raise ValueError(f"{key}: missing export proofs")
     return variants, records
 
 
@@ -120,23 +140,25 @@ def process_stats(line):
 
 
 def timed(cmd, expected, calls, wasm):
-    result, bench, *init, process = output(OUT / "process", *cmd).splitlines()
+    lines = output(OUT / "process", *cmd).splitlines()
+    if wasm:
+        *values, bench, init, process = lines
+        result = "\n".join(values)
+    else:
+        result, bench, process = lines
     tag, count, total = bench.split()
     if result != expected or tag != "bench" or int(count) != calls or int(total) <= 0:
         raise ValueError(f"result or call count differs for {cmd}")
     row = dict(batch_ns=int(total), **process_stats(process))
     if wasm:
-        [line] = init
-        tag, value = line.split()
-        if tag != "init":
+        tag, value = init.split()
+        if tag != "init" or int(value) <= 0:
             raise ValueError(f"missing initialization time for {cmd}")
         row["init_ns"] = int(value)
-    elif init:
-        raise ValueError(f"extra native output for {cmd}")
     return row
 
 
-def workload(line, files, native, inputs):
+def workload(line, files, native, inputs, extra=False):
     module, export, kind, raw, expected = line.split("|")
     args = raw.split()
     paths = [Path(a.removeprefix("file-u64:")) for a in args if a.startswith("file-u64:")]
@@ -144,12 +166,18 @@ def workload(line, files, native, inputs):
         inputs[str(path)] = info(path)
     name = module if export == "advance" else export
     n = paths[0].stat().st_size // 8 if paths else int(args[0].removeprefix("i64:"))
-    calls = (CALLS | EXTRA)[name][n]
+    if extra:
+        name = f"{module}.{export}"
+    calls = (EXTRA if extra else CALLS | APPLICATIONS)[name][n]
+    answer = expected
+    if kind == "list:i64,i64,i64":
+        a, b, c = expected.split()
+        answer = f"{a}\n{b}\n{c}"
     counters, commands = {}, {}
     for label, path in files[module].items():
-        result, stats = output(HOST, "call-stats", path, export, kind, *args).splitlines()
+        *values, stats = output(HOST, "call-stats", path, export, kind, *args).splitlines()
         tag, allocs, frees = stats.split()
-        if tag != "stats" or result != expected:
+        if tag != "stats" or "\n".join(values) != answer:
             raise ValueError(f"{path} {export}: single call disagrees with Lean or lacks counts")
         counters[label] = {"allocations": int(allocs), "frees": int(frees)}
         commands[label] = [HOST, "bench", path, "60", str(calls), export, kind, *args]
@@ -160,7 +188,7 @@ def workload(line, files, native, inputs):
             commands[ref] = [OUT / ref, name, str(n), str(calls), *(paths or [args[1].removeprefix("i64:")])]
     row = {"module": module, "export": export, "n": n, "args": args, "calls": calls,
            "result_sha256": hashlib.sha256(expected.encode()).hexdigest(), "counters": counters, "runs": []}
-    return f"{name}-{n}", row, commands, expected
+    return f"{name}-{n}", row, commands, answer
 
 
 def setup(parser):
@@ -169,8 +197,12 @@ def setup(parser):
     parser.add_argument("--group-locals", action="store_true")
     args = parser.parse_args()
     core = int(os.environ.get("BENCH_CORE", min(os.sched_getaffinity(0))))
-    if getattr(args, "levels", False):
-        if args.native or args.group_locals:
+    if getattr(args, "extra", False):
+        if args.group_locals or args.level != "Oruntime":
+            parser.error("--extra requires Oruntime with the standard Wasm encoding")
+        block, default = 6, 12
+    elif getattr(args, "levels", False):
+        if args.group_locals:
             parser.error("--levels requires the standard Wasm encoding without native references")
         block = default = 2 * len(levels(args.level))
     else:
@@ -186,7 +218,7 @@ def setup(parser):
 
 def order(labels, index, i):
     keys = list(labels)
-    if len(keys) > 4:
+    if len(keys) not in (2, 4):
         # Each level occupies each position twice and follows every other level twice.
         offsets = [(j + 1) // 2 if j % 2 else -(j // 2) for j in range(len(keys))]
         keys = [keys[(index + i // 2 + j) % len(keys)] for j in offsets]
@@ -200,24 +232,30 @@ def order(labels, index, i):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--native", action="store_true")
-    parser.add_argument("--levels", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--native", action="store_true")
+    modes.add_argument("--levels", action="store_true")
+    modes.add_argument("--extra", action="store_true")
     parser.add_argument("--cc")
     parser.add_argument("--cflags")
     parser.add_argument("--rflags")
     args, core, pairs = setup(parser)
     files, records = candidates(args)
     env = environment(core, args)
-    path = OUT / ("levels.txt" if args.levels else "cases.txt")
+    if args.extra:
+        path, calls, mode = OUT / "extra.txt", EXTRA, "extra"
+    elif args.levels:
+        path, calls, mode = OUT / "levels.txt", CALLS | APPLICATIONS, "levels"
+    else:
+        path, calls, mode = OUT / "cases.txt", CALLS, "compare" if args.native else "wasm"
     inputs = {str(path): info(path)}
     cases, work = {}, {}
     for line in path.read_text().splitlines():
-        key, row, commands, expected = workload(line, files, args.native, inputs)
+        key, row, commands, expected = workload(line, files, args.native, inputs, args.extra)
         if key in cases:
             raise ValueError(f"duplicate case {key}")
         cases[key] = row
         work[key] = commands, expected
-    calls = CALLS | EXTRA if args.levels else CALLS
     if set(cases) != {f"{name}-{n}" for name, sizes in calls.items() for n in sizes}:
         raise ValueError("incomplete performance cases")
     for index, (key, row) in enumerate(cases.items()):
@@ -233,7 +271,6 @@ def main():
             or (args.native and any(info(OUT / k) != env[k] for k in ("c", "rust")))):
         raise ValueError("benchmark files changed during the run")
     report = {"environment": env, "artifacts": records, "inputs": inputs, "cases": cases}
-    mode = "levels" if args.levels else "compare" if args.native else "wasm"
     name = f"{args.level}-{mode}-{platform.machine()}-{core}"
     if args.group_locals:
         name += "-grouped"

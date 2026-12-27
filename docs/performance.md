@@ -1,6 +1,8 @@
 # Performance plan
 
-Execution time of the generated program is the first priority.  Peak live memory, allocation traffic, and other runtime costs come next.  File size is secondary.  Measurements distinguish time spent executing the program from validation, compilation, and proof checking.
+Verification of the emitted artifact takes priority over performance.  Each optimization needs a proof that composes with the source theorem and the proof of the final file.  For Wasm, [the instruction proofs](../LeanExe/Optimization/Advanced.lean) give [module equivalence](../LeanExe/Optimization/Bodies.lean).  The [file theorem](../Verified/Memory/Optimized.lean) proves that the exact bytes decode to that module and carries the source result through decoding with its original premises and postcondition.
+
+The primary performance measure is execution time of the generated program.  Peak live memory, allocation traffic, and other runtime costs come next.  File size is secondary.  Measurements distinguish time spent executing the program from validation, compilation, and proof checking.
 
 The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  The [execution baseline](performance/baseline.md) compares ten inputs on three CPU types.
 

@@ -16,7 +16,9 @@ Before a merge to main, build the targets that `tools/affected` prints with `lak
 
 ## Performance work
 
-The [performance plan](docs/performance.md) prioritizes execution time of the generated program, followed by runtime memory use and allocation counts.  File size has low priority.  Report validation, compilation, and proof time separately from execution time.
+Every optimization needs a kernel-checked proof.  Compose the optimization theorems with the source proof and the proof of the exact emitted artifact.  Preserve the original premises, postconditions, and axiom limits.
+
+The [performance plan](docs/performance.md) prioritizes execution time of the verified program, followed by runtime memory use and allocation counts.  File size has low priority.  Report validation, compilation, and proof time separately from execution time.
 
 ## Python Programs
 

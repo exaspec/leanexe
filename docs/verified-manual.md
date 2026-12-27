@@ -1041,7 +1041,9 @@ selection.  For the selected module, [`Grouped.locals_minimal`](../LeanExe/Encod
 proves minimum byte length for the local declarations at fixed type order.
 [`Pass.grouped_size`](../LeanExe/Optimization/File.lean) bounds
 the grouped result by the standard file for the selected recipe.  The regular
-file theorems and native back ends still use the canonical files.
+file theorems and native back ends still use the canonical files.  The
+[grouped corpus results](performance/grouped.md) give the sizes, proof coverage,
+and verification costs for both encodings at all five levels.
 
 ### Accuracy checks
 

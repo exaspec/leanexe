@@ -1,0 +1,54 @@
+# Grouped Wasm local declarations
+
+Across the 319 [registered modules](../../tests/verified/modules.txt), grouping adjacent locals of one type reduced O2 output from 2,767,201 to 2,259,409 bytes (18.35%).  Compressing each file with gzip reduced the saving to 19,621 bytes (1.88%).  Wasmtime 44.0.0 generated identical machine code for each O2 pair on x86-64 and AArch64.
+
+The [grouped writer](../../LeanExe/Encoding/README.md#grouped-locals) represents a run of equal types by its length and type.  [`Grouped.locals_minimal`](../../LeanExe/Encoding/GroupedSize.lean) proves that this encoding uses the fewest bytes for a fixed sequence of numeric types in LeanExe’s grammar.  The comparison includes padded integers and zero counts.  [`Pass.grouped_size`](../../LeanExe/Optimization/File.lean) proves that when a pass produces a standard file, the grouped writer succeeds with the same decoded module and at most as many bytes.
+
+## File sizes
+
+The [per-module results](grouped.csv) compare each profile with and without `GROUP_LOCALS=1` at [daf8de6b0](https://github.com/exaspec/leanexe/tree/daf8de6b0787a64d53c2375662dd59b2b7742a0a).  Totals include the allocator in each file.  The gzip columns use level 9.
+
+| Profile | Standard | Grouped | Saved | Reduction | Standard gzip | Grouped gzip |
+|---|---:|---:|---:|---:|---:|---:|
+| O0 | 2,851,264 | 2,343,443 | 507,821 | 17.81% | 1,054,723 | 1,035,112 |
+| O1 | 2,788,776 | 2,280,987 | 507,789 | 18.21% | 1,046,767 | 1,027,140 |
+| O2 and Os | 2,767,201 | 2,259,409 | 507,792 | 18.35% | 1,046,335 | 1,026,714 |
+| O3 | 2,767,333 | 2,259,542 | 507,791 | 18.35% | 1,046,386 | 1,026,769 |
+
+Each of the 1,595 comparisons gave a smaller file both before and after compression.  O2 with grouping saved 591,855 bytes (20.76%) relative to the canonical files.
+
+At O2, the 7,865 function bodies contain 273,665 locals in 20,296 groups.  In these files a declaration takes two bytes for a run of up to 127 locals and three bytes for each of the 101 longer runs.  The declarations account for 506,637 of the 507,792 bytes saved.  Shorter vector counts account for 275 bytes, shorter body lengths for 868, and shorter code section lengths for 12.  The 1,784,543 instruction bytes and all other sections match byte for byte.
+
+Grouping saved 32 bytes per module in `alloc` and `release` together and another 497,572 bytes across 6,653 of the 7,227 remaining functions.  The largest saving was 17,281 bytes in `sgp4box`.  The percentage reduction ranged from 1.74% in `crc` to 39.64% in `sha3`, with a median of 14.21%.
+
+The [Os selector](../../LeanExe/Optimization/corpus.md#size-selection) still compares standard encodings.  A separate comparison of all 3,190 candidates found that the shortest grouped files came from the same recipes with the same ties.  O2 and Os produced identical bytes for each module in both formats.
+
+O3 added 132 bytes to standard O2 and 133 to grouped O2.  The grouped body of Drone’s `predecessor` grew from 124 to 166 bytes, so its length field needed two bytes.  The standard body lengths of 194 and 236 bytes both needed two.
+
+The Wasmtime images for O2 contained 6,692,864 bytes of `.text` on x86-64 and 22,085,632 on AArch64.  Two sections changed.  The `.wasmtime.addrmap` section kept its length, and `.wasmtime.info` shrank by 392 bytes across 40 files.  Alignment left a net reduction of 376 bytes on x86-64 and 384 on AArch64, with 30 smaller images on each.
+
+## Verification
+
+Each of the ten runs checked 319 [file theorems](../../Verified/Memory/Optimized.lean), including 7,865 individual body checks.  The [inventory check](../../tests/verified/OptimizedEntries.lean) matched the transfers to all 18,531 eligible source theorems in 317 modules.  The other two modules, `byhand` and `treecopy`, have the file, equivalence, and general call theorems.  Each run produced 19,488 axiom reports.  Only `propext`, `Classical.choice`, and `Quot.sound` occurred.
+
+In each run the [test suites](../../LeanExe/Optimization/corpus.md#wasmtime-execution) exercised 1,870 of 4,355 application exports.  Wasmtime produced the expected value or trap on all 346,368 calls, including 317 traps.  The host counted 3,948,231 allocations and 1,242,666 frees on normal returns, including argument placement.  The live block counts matched all 298,438 expectations.  Of those calls, 293,131 also met an allocation limit.  Twelve additional GPT sessions allocated and freed 235 blocks.
+
+The [decoder comparison](../../tests/decoder/DecodeTest.lean) used the 257 top-level scripts in the [pinned WebAssembly testsuite](https://github.com/WebAssembly/testsuite/tree/9233a0a8d5920a8d32358ee915a3662ff3385029).  Both writers round-tripped all 713 supported valid modules.  Only two shrank, saving twelve bytes in total.  The decoder rejected 679 malformed modules and classified 1,501 valid and 32 malformed inputs as outside its subset.
+
+The [in-memory comparison](../../tests/verified/OptimizedBodies.lean) matched each emitted file to the encoding of the module computed from its canonical input.  For standard output, `make opt-corpus` reproduced the [per-module](../../LeanExe/Optimization/corpus.csv) and `bodies.csv` tables from the [previous run](../../LeanExe/Optimization/corpus.md#encoded-size) byte for byte.
+
+### Verification cost
+
+Each `make opt-check` ran on an NVIDIA GB10 with other proof jobs on the machine.  The times include emission, elaboration, and execution.  The Linux control group for each command recorded total CPU time and peak memory.  One run per format and profile gives limited evidence about relative verification costs.
+
+| Profile | Standard elapsed | Grouped elapsed | Standard CPU s | Grouped CPU s | Standard peak GiB | Grouped peak GiB |
+|---|---:|---:|---:|---:|---:|---:|
+| O0 | 31 min 06 s | 28 min 09 s | 8,837 | 7,553 | 16.33 | 14.75 |
+| O1 | 34 min 02 s | 34 min 26 s | 9,289 | 9,460 | 15.02 | 15.40 |
+| O2 | 40 min 55 s | 40 min 43 s | 12,677 | 12,371 | 29.52 | 26.67 |
+| O3 | 41 min 01 s | 38 min 56 s | 13,151 | 12,970 | 27.96 | 28.58 |
+| Os | 40 min 30 s | 41 min 45 s | 12,819 | 13,400 | 27.84 | 26.27 |
+
+## Reproduction
+
+The [comparison commands](../performance.md#grouped-local-declarations) use a checked build with Lean 4.36.0 and wasm-tools 1.251.0.  Each profile uses the same canonical output paths.  The runs used `LC_ALL=en_US.UTF-8`, which determines the order of the GPT session files.  For each of `OPT=2`, `3`, `s`, `0`, and `1`, the two `opt-check` runs and `grouped-report` ran in sequence.  The [per-module table](grouped.csv) combines the five `comparison.csv` files in O0, O1, O2, O3, Os order with one header.

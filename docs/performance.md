@@ -1,6 +1,6 @@
 # Performance plan
 
-Each experiment compares the time and resources a program needs for a given result on a particular target.  The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  Execution times need a separate experiment.
+Each experiment compares the time and resources a program needs for a given result on a particular target.  The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  The [execution baseline](performance/baseline.md) compares ten inputs on three CPU types.
 
 ## One iteration
 
@@ -27,7 +27,7 @@ Each run records the revision, binary and input hashes, expected results, tool v
 
 ## Wasmtime baseline
 
-The [first measurements](performance/baseline.md) compare the same ten cases on a Ryzen 3 PRO 7330U, a Cortex-X925, and a Cortex-A725.  The [report program](../tests/performance/report.py) summarizes a run or a directory of JSON records.  Its `--archive PATH` option saves a compressed copy of all the records.
+The baseline uses a Ryzen 3 PRO 7330U, a Cortex-X925, and a Cortex-A725.  The [report program](../tests/performance/report.py) summarizes a run or a directory of JSON records.  Its `--archive PATH` option saves a compressed copy of all the records.
 
 On a checked Linux build, `make perf-inputs OPT=2` writes the canonical and O2 files, checks their file theorems and axioms, and runs the existing O2 cases.  The [benchmark cases](../tests/performance/Cases.lean) evaluate the Lean definitions on the [native benchmark inputs](../tests/native/bench_inputs.py) and shorter prefixes.  Each measurement compares the last result of every batch with Lean, including every bit of each binary32 result.
 
@@ -47,7 +47,7 @@ The JSON files in `build/performance/` record the order, hashes, environment, ti
 
 ## Grouped local declarations
 
-The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [size proof](../LeanExe/Encoding/GroupedSize.lean) compares the writer with every grouping of the same sequence of numeric types, including the standard writer’s groups of one.  A comparison at O2 holds the recipe fixed.
+The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [size proof](../LeanExe/Encoding/GroupedSize.lean) compares the writer with every grouping of the same sequence of numeric types, including the standard writer’s groups of one.  At a fixed recipe, the [corpus comparison](performance/grouped.md) found smaller files for every module at every level.  Grouping at O2 saved 18.35% before compression and 1.88% after gzip.
 
 ```sh
 make -j2 opt-check OPT=2

@@ -31,6 +31,40 @@ def read(path, kind):
         yield report
 
 
+def pool(records, kind):
+    def fixed(report):
+        env = dict(report["environment"], start=None)
+        rows = {k: dict(row, runs=None) for k, row in report[kind].items()}
+        return report | {"environment": env, kind: rows}
+
+    groups = {}
+    for report in records:
+        env = report["environment"]
+        labels = tuple(sorted(next(iter(report[kind].values()))["runs"][0]))
+        key = env["architecture"], env["cpu"], env["level"], labels
+        if env["dirty"]:
+            raise ValueError(f"{key}: cannot pool measurements from a dirty tree")
+        groups.setdefault(key, []).append(report)
+
+    for key, group in groups.items():
+        labels = set(key[-1])
+        first = group[0]
+        starts = [r["environment"]["start"] for r in group]
+        if len(set(starts)) != len(starts):
+            raise ValueError(f"{key}: duplicate measurement")
+        expected = fixed(first)
+        if any(fixed(r) != expected for r in group[1:]):
+            raise ValueError(f"{key}: environment, inputs, or outputs differ")
+        env = dict(first["environment"], start=" ".join(starts))
+        rows = {}
+        for name, row in first[kind].items():
+            runs = [run for r in group for run in r[kind][name]["runs"]]
+            if any(run.keys() != labels for run in runs):
+                raise ValueError(f"{key}: inconsistent variants for {name}")
+            rows[name] = dict(row, runs=runs)
+        yield first | {"environment": env, kind: rows}
+
+
 def module_summary(records, kind):
     writer = None
     for report in records:
@@ -68,19 +102,21 @@ def main():
     mode.add_argument("--compile", dest="kind", action="store_const", const="modules", help="summarize compilation")
     mode.add_argument("--validate", dest="kind", action="store_const", const="validation", help="summarize validation")
     parser.set_defaults(kind="cases")
+    parser.add_argument("--pool", action="store_true", help="combine pairs from repeated measurements of the same files")
     parser.add_argument("--archive", type=Path, help="write all raw records as a gzip-compressed JSON array")
     args = parser.parse_args()
     records = [report for path in args.reports for report in read(path, args.kind)]
     if not records:
         parser.error("no reports found")
+    reports = list(pool(records, args.kind)) if args.pool else records
     if args.kind != "cases":
-        module_summary(records, args.kind)
+        module_summary(reports, args.kind)
     else:
         writer = csv.writer(sys.stdout, lineterminator="\n")
         writer.writerow(["machine", "cpu", "start", "level", "case", "base", "variant", "pairs",
                          "ns_per_call", "change_p25_pct", "change_p50_pct", "change_p75_pct", "init_ns",
                          "process_ns", "peak_kib", "preemptions", "minor_faults", "allocations", "frees"])
-        for record in records:
+        for record in reports:
             summary(writer, record)
     if args.archive:
         with args.archive.open("xb") as out:

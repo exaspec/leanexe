@@ -53,4 +53,4 @@ theorem jumpFile : ∃ m, Wasm.Encoding.decode opt.bytes = .ok m ∧
 #print axioms jumpFile
 ```
 
-The proof of `decodedMaster` works with either local declaration encoding and any recipe.  The [automatic transfers](../verified-manual.md#optimized-wasm) use the defining import of the compiled module.  A separate import supplies `jump_master` here.
+The proof of `decodedMaster` works with either local declaration encoding and any recipe.  The [automatic transfers](../verified-manual.md#optimized-wasm) use the defining import of the compiled module.  A separate import supplies `jump_master` here.  The [comparison with `advance`](jump.md) applies both master theorems to fresh instances and identifies their results for every input.

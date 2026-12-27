@@ -27,6 +27,8 @@ Each run records the revision, binary and input hashes, expected results, tool v
 
 ## Wasmtime baseline
 
+The [first measurements](performance/baseline.md) compare the same ten cases on a Ryzen 3 PRO 7330U, a Cortex-X925, and a Cortex-A725.  The [report program](../tests/performance/report.py) summarizes a run or a directory of JSON records.  Its `--archive PATH` option saves a compressed copy of all the records.
+
 On a checked Linux build, `make perf-inputs OPT=2` writes the canonical and O2 files, checks their file theorems and axioms, and runs the existing O2 cases.  The [benchmark cases](../tests/performance/Cases.lean) evaluate the Lean definitions on the [native benchmark inputs](../tests/native/bench_inputs.py) and shorter prefixes.  Each measurement compares the last result of every batch with Lean, including every bit of each binary32 result.
 
 ```sh

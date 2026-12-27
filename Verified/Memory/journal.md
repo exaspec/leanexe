@@ -311,3 +311,9 @@ The [scan of the library and demos](../../docs/performance/masters.md#coverage) 
 The [word reductions](../../Library/Numerics/Reductions/Word/Master.lean) return scalar results.  Each generated `trapFree` proof gives an upper bound of zero on heap growth.  The [region frame](../../VKB/entries/region-frame/README.md) led to `Heap.Owned.keepIn`.  The array occupies the last block in the initial placement, so the preserved array gives a matching lower bound.  Keeping the header also preserves ownership.
 
 My first proof of placement tried to rewrite `Equivalent.metadata` in the goal.  The goal mentioned only the optimized module.  Rewriting the source hypotheses about the allocator export and the memory cap worked.  To use all three exports in sequence, I quantified over the current store and pointer before the induction on the number of cycles.  Each use of `Runs.mono` placed the next call in the postcondition.  The same proof passed with both encodings of the runtime file.
+
+### Fresh arguments for each call
+
+The [Wasmtime timing loop](../../hosts/wasmtime-host.c) places the arguments again for each call, including the warm-up.  I used the [closed bounds](../../VKB/entries/verified-bound-closed-form/README.md) for the space available to each call.  During placement, `Heap.NewArray.borrowed` keeps earlier inputs readable.  I generalized the heap and store before the induction on the remaining call count.  That allowed the proof to use the final store of one call as the initial store of the next, even for functions that release temporary arrays.
+
+My first attempt to transfer the capacity of the initial store rewrote both occurrences of the module in `src.initialStore.memoryCap src 0`.  The initial store depends on the number of functions.  Proving equality of `memoryCap` for an arbitrary store first restricted the use of metadata to the second occurrence.  I used `Equivalent.initialStore` for the first.

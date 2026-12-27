@@ -34,6 +34,19 @@ seven recipes plus the original.
 All five profiles preserve call behavior, including the allocation counters.
 The separate allocation passes require stronger assumptions about callers.
 
+## Grouped local declarations
+
+`GROUP_LOCALS=1` selects a [file encoding](../Encoding/README.md#grouped-locals) for any profile.  Each run of adjacent locals of one type uses one declaration with a count.  The kernel checks the exact bytes and proves that they decode to the module selected by the profile.  The input must use the canonical encoding.  At O0 this option changes only the local declarations and their enclosing length fields.  Os still selects a recipe by the canonical size, then groups locals in the selected module.
+
+```sh
+make opt-check-drone OPT=2 GROUP_LOCALS=1
+lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --group-locals -O2 input.wasm grouped.wasm
+```
+
+The first command writes `build/grouped/O2/drone.wasm` and checks its proof and cases.  The second writes a new file.  For a module in memory, `Wasm.Encoding.Grouped.encode m` returns the bytes.  For a file, `Level.O2.pass.runFileWith .grouped input` has the same equivalence guarantee as the standard writer by [`Pass.fileWith_sound`](File.lean).
+
+The [size bound](../Encoding/GroupedSize.lean) compares encodings of the same module.  A profile can change the instruction sequence before encoding.  [Comparing both writers](../../docs/performance.md#grouped-local-declarations) isolates the size change due to grouping.
+
 ## Command line and individual passes
 
 After a checked build, [the command-line tool](../../tools/Optimize.lean) takes one optional mode and one or more pairs of input and output paths.  Each output path must be new.

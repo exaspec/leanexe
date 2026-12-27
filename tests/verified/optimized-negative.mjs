@@ -26,7 +26,8 @@ try {
   const path = join(out, 'poly.json');
   const row = JSON.parse(readFileSync(path, 'utf8'));
   const report = () => spawnSync(process.execPath,
-    [resolve('tools/optimized.mjs'), 'report', row.level], {cwd: root, encoding: 'utf8'});
+    [resolve('tools/optimized.mjs'), ...(row.locals === 'grouped' ? ['--group-locals'] : []),
+      'report', row.level], {cwd: root, encoding: 'utf8'});
   const stale = report();
   assert.equal(stale.status, 1);
   assert.match(stale.stderr, /stale optimization report/);

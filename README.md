@@ -8,7 +8,7 @@ LeanExe compiles programs written in a first-order subset of Lean and proves tha
 
 The optional [WebAssembly optimizer](LeanExe/Optimization/README.md) rewrites function bodies in a compiled module supplied in memory or as a `.wasm` file.  For example, it uses a loop's exit test to eliminate a redundant array bounds check.  Lean proves that the rewrites preserve call results, traps, and effects, then transfers the original call theorems to the optimized module.
 
-The [performance tests](docs/performance.md#wasmtime-baseline) compare execution time, memory use, and file size before and after optimization.  An optional target times C and Rust implementations on the same inputs.
+The [performance tests](docs/performance.md#wasmtime-baseline) compare execution time, memory use, and file size before and after optimization.  An optional target times C and Rust implementations on the same inputs.  A [verified size option](LeanExe/Optimization/README.md#grouped-local-declarations) groups consecutive Wasm locals of the same type and preserves the decoded module.
 
 An [experiment with NoCompiler](docs/nocompiler.md) tested register reuse and shorter constant loads in LeanExe’s AArch64 code.  For 205 distinct function bodies, Lean proved that the original and replacement agree on the specified outputs whenever both runs finish.  The proposed native optimizer would run in a separate, optional package.
 

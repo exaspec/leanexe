@@ -6,11 +6,12 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [action, level, name, ...extra] = process.argv.slice(2);
+const grouped = process.argv[2] === '--group-locals';
+const [action, level, name, ...extra] = process.argv.slice(grouped ? 3 : 2);
 const fixed = { O0: 'original', O1: 'localRules', O2: 'reuse', O3: 'aggressive' };
 const recipes = new Set([...Object.values(fixed), 'compact', 'bounds', 'loops', 'ranges', 'alias', 'specialized']);
 if (!/^O[0123s]$/.test(level) || extra.length) throw Error('expected O0, O1, O2, O3 or Os');
-const dir = join('build/optimized', level);
+const dir = join(grouped ? 'build/grouped' : 'build/optimized', level);
 const registry = new Map();
 for (const row of readFileSync('tests/verified/modules.txt', 'utf8').trimEnd().split('\n')) {
   const [mod, source, key, ...rest] = row.split(':');
@@ -30,7 +31,8 @@ function describe(key, recipe) {
     throw Error(key + ': invalid recipe for ' + level);
   const before = info(input(key)), after = info(output(key));
   if (level === 'Os' && after.bytes > before.bytes) throw Error(key + ': Os grew');
-  return {name: key, level, ...registry.get(key), recipe, before, after};
+  return {name: key, level, ...registry.get(key), recipe, before, after,
+    ...(grouped ? {locals: 'grouped'} : {})};
 }
 function read(key) {
   const row = JSON.parse(readFileSync(record(key), 'utf8'));
@@ -44,10 +46,10 @@ function emit(key) {
   try {
     const path = join(temp, key + '.wasm');
     const recipe = execFileSync('lake', ['env', 'tests/verified/checked-env.sh', 'lean', '-j1',
-      '--run', 'tools/Optimize.lean', '--record', '-' + level, input(key), path],
+      '--run', 'tools/Optimize.lean', ...(grouped ? ['--group-locals'] : []), '--record', '-' + level, input(key), path],
       {encoding: 'utf8'}).trim();
     execFileSync('wasm-tools', ['validate', path], {stdio: 'inherit'});
-    if (level === 'O0' && !readFileSync(path).equals(readFileSync(input(key))))
+    if (!grouped && level === 'O0' && !readFileSync(path).equals(readFileSync(input(key))))
       throw Error(key + ': O0 changed the file');
     renameSync(path, output(key));
     const row = describe(key, recipe);
@@ -67,7 +69,7 @@ function verify(key) {
   writeFileSync(proof, [
     'import Verified.Memory.Optimized', 'import ' + mod, '',
     'set_option maxRecDepth 100000', 'set_option maxHeartbeats 20000000', '',
-    'optimized_file optimized ' + source + ' ' + recipe + ' "' + key + '.wasm"', ''
+    (grouped ? 'grouped_file' : 'optimized_file') + ' optimized ' + source + ' ' + recipe + ' "' + key + '.wasm"', ''
   ].join('\n'));
   const run = spawnSync('tests/axioms.sh', [proof],
     {encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit']});
@@ -88,4 +90,4 @@ if (action === 'report' && !name) {
   console.log(level, rows.length, 'modules,', total('before'), '->', total('after'), 'bytes');
 } else if (registry.has(name) && action === 'emit') emit(name);
 else if (registry.has(name) && action === 'verify') verify(name);
-else throw Error('usage: optimized.mjs emit|verify LEVEL REGISTERED_NAME | report LEVEL');
+else throw Error('usage: optimized.mjs [--group-locals] emit|verify LEVEL REGISTERED_NAME | report LEVEL');

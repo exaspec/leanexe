@@ -1,9 +1,10 @@
 # /// script
 # requires-python = ">=3.12"
 # ///
-"""Check one opt-check run, or compare all five runs and write the per-module CSV."""
+"""Audit an opt-check run, compare profiles, or compare local declarations at one level."""
 from collections import Counter, defaultdict
 import csv
+import gzip
 import json
 from pathlib import Path
 import re
@@ -12,6 +13,7 @@ import sys
 from record import case_manifest, check_results, digest
 
 root = Path("build/optimized")
+grouped_root = Path("build/grouped")
 original = Path("build/verified")
 levels = ("O0", "O1", "O2", "O3", "Os")
 universal = {"file", "equivalent", "implements"}
@@ -40,8 +42,8 @@ def separate(path, sha256):
     return names, totals, (inputs, lines)
 
 
-def check_level(level, registry, delegated, manifest):
-    directory = root / level
+def check_level(level, registry, delegated, manifest, grouped=False):
+    directory = (grouped_root if grouped else root) / level
     report = json.loads((directory / "report.json").read_text())
     if [row["name"] for row in report] != list(registry):
         sys.exit(f"{level}: report does not match the registry")
@@ -63,7 +65,9 @@ def check_level(level, registry, delegated, manifest):
         if (row != audit or row["level"] != level or (row["mod"], row["source"]) != (mod, source)
                 or row["before"] != before or row["after"] != after):
             sys.exit(f"{level} {name}: emission, audit and files disagree")
-        if level == "O0" and before != after:
+        if row.get("locals") != ("grouped" if grouped else None):
+            sys.exit(f"{level} {name}: wrong local declaration format")
+        if level == "O0" and not grouped and before != after:
             sys.exit(f"{name}: O0 changed the canonical file")
         if proofs != sorted(set(proofs)) or not universal.issubset(proofs):
             sys.exit(f"{level} {name}: missing or duplicate proof")
@@ -91,6 +95,35 @@ def check_level(level, registry, delegated, manifest):
         yield name, after["bytes"], row["recipe"], counts, (proofs, shared, calls, sessions)
 
 
+def compare_locals(level, registry, delegated, manifest, fields):
+    def compressed(directory, name):
+        data = (directory / level / f"{name}.wasm").read_bytes()
+        return len(gzip.compress(data, compresslevel=9, mtime=0))
+
+    output = grouped_root / level / "comparison.csv"
+    output.unlink(missing_ok=True)
+    standard = check_level(level, registry, delegated, manifest)
+    grouped = check_level(level, registry, delegated, manifest, grouped=True)
+    rows = []
+    for old, new in zip(standard, grouped, strict=True):
+        name, size, recipe, counts, evidence = old
+        grouped_name, grouped_size, grouped_recipe, grouped_counts, grouped_evidence = new
+        if (name, recipe, counts, evidence) != (grouped_name, grouped_recipe, grouped_counts, grouped_evidence):
+            sys.exit(f"{level} {name}: recipe, proofs, cases or counters differ")
+        if grouped_size > size:
+            sys.exit(f"{level} {name}: grouped file grew")
+        rows.append(dict(module=name, level=level, recipe=recipe, standard=size, grouped=grouped_size,
+                         saved=size - grouped_size, standard_gzip=compressed(root, name),
+                         grouped_gzip=compressed(grouped_root, name),
+                         **{key: counts[key] for key in fields}))
+    with output.open("w", newline="") as file:
+        writer = csv.DictWriter(file, rows[0].keys(), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    print(level, len(rows), "modules,", sum(row["saved"] for row in rows), "bytes saved,",
+          sum(row["standard_gzip"] - row["grouped_gzip"] for row in rows), "gzip bytes saved")
+
+
 def main():
     registry = {}
     for line in Path("tests/verified/modules.txt").read_text().splitlines():
@@ -100,17 +133,21 @@ def main():
     manifest = case_manifest(original / "cases.txt")
     output = root / "corpus.csv"
     selected = sys.argv[1:]
-    if selected and (len(selected) != 1 or selected[0] not in levels):
-        sys.exit("expected a single optimization level or no arguments")
+    mode = selected.pop(0) if selected and selected[0] in ("--group-locals", "--compare-locals") else ""
+    if (mode or selected) and (len(selected) != 1 or selected[0] not in levels):
+        sys.exit("expected [--group-locals|--compare-locals] LEVEL or no arguments")
     if not selected:
         output.unlink(missing_ok=True)
     baseline = {}
     fields = ("implements", "trapFree", "pure", "other_named", "exports", "cases", "traps",
               "allocation_checks", "allocations", "frees", "sessions", "session_allocations", "session_frees")
+    if mode == "--compare-locals":
+        return compare_locals(selected[0], registry, delegated, manifest, fields)
     rows = {name: dict(module=name, original=info["bytes"]) for name, (_, _, info) in registry.items()}
     for level in selected or levels:
         totals = Counter()
-        for name, size, recipe, counts, evidence in check_level(level, registry, delegated, manifest):
+        run = check_level(level, registry, delegated, manifest, grouped=mode == "--group-locals")
+        for name, size, recipe, counts, evidence in run:
             if baseline.setdefault(name, evidence) != evidence:
                 sys.exit(f"{level} {name}: proof names, cases or counters differ from O0")
             row = rows[name]

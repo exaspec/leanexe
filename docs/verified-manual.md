@@ -934,7 +934,9 @@ compares file sizes, proof coverage, execution, and allocations across the five 
 
 `make check` includes `opt-smoke`, which compares ten original and optimized
 modules in Wasmtime, checks the file proofs for `poly` and `byhand`, and verifies
-rejection of tampered bytes.  The standalone `make opt-smoke-verify` builds the
+rejection of tampered bytes.  It also checks grouped local counts, the grouped
+`poly` file proof, and rejection of a modified grouped file with a matching report.
+The standalone `make opt-smoke-verify` builds the
 sample and the optimizer with kernel checking, audits the optimizer's imports,
 runs `opt-smoke`, and checks all ten file proofs and selected theorem names.
 The registry targets below require `make build`.
@@ -950,6 +952,8 @@ The registry targets below require `make build`.
 | `make file-theorems-opt` | Emit and check the optimized files across the registry |
 | `make cases-opt` | Run the shared cases and coverage check plus Euler, Sums, GPT and line rating on the selected files |
 | `make opt-check` | Run reporting, cases, and proof checking across the registry and compare the records with the files and generated cases |
+| `make opt-check OPT=2 GROUP_LOCALS=1` | Check the same profile and cases with [grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations) in `build/grouped/O2/` |
+| `make grouped-report OPT=2` | Compare the standard and grouped O2 runs, including proof names, cases, counters, gzip sizes, and in-memory encoding |
 | `make opt-corpus` | Compare all five completed runs with each other and the in-memory passes, writing `corpus.csv` and `bodies.csv` under `build/optimized/` |
 
 For each name, the [driver](../tools/optimized.mjs) reads the source constant
@@ -961,6 +965,12 @@ output file.  For example, the generated proof for Histogram at O2 uses
 ```lean
 optimized_file optimized Demos.RandomHistogram.compiled.module reuse "randomHistogram.wasm"
 ```
+
+The command `grouped_file` accepts the same arguments.  It uses the grouped encoder
+for the per-function checks and assembled file.  The [artifact proof](../Verified/Memory/Optimized.lean)
+specifies the output format.  Both formats prove the same decoding equation
+and transfer the same source specifications.  The default format requires one
+declaration per local.
 
 `optimized.file` proves equivalence and both encoding and decoding for the
 resulting `optimized.module` and `optimized.bytes`.  `optimized.equivalent`

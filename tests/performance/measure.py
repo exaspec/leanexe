@@ -57,21 +57,41 @@ def environment(core, args):
     return env
 
 
-def artifacts(level):
+def artifacts(level, grouped, names=("lcg", "xorshift", "libsort", "gpt32")):
     directory = Path("build/optimized") / level
     files, records = {}, {}
-    for key in ("lcg", "xorshift", "libsort", "gpt32"):
+    for key in names:
         proof = json.loads((directory / f"{key}.proofs.json").read_text())
         if (proof["name"] != key or proof["level"] != level or
                 not {"file", "equivalent", "implements"}.issubset(proof["proofs"])):
             raise ValueError(f"{key}: missing proof record for {level}")
-        files[key] = {"canonical": Path(f"build/verified/{key}.wasm"), level: directory / f"{key}.wasm"}
-        for path, field in zip(files[key].values(), ("before", "after"), strict=True):
+        variants = {"canonical": Path(f"build/verified/{key}.wasm"), level: directory / f"{key}.wasm"}
+        if grouped:
+            group_dir = Path("build/grouped") / level
+            receipt = json.loads((group_dir / f"{key}.proofs.json").read_text())
+            after = receipt.pop("after")
+            if receipt.pop("locals") != "grouped" or receipt != {k: v for k, v in proof.items() if k != "after"}:
+                raise ValueError(f"{key}: mismatched source, recipe or proofs for grouped locals")
+            proof["grouped"] = after
+            variants["grouped"] = group_dir / f"{key}.wasm"
+        fields = ("before", "after", "grouped") if grouped else ("before", "after")
+        for path, field in zip(variants.values(), fields, strict=True):
             if info(path) != proof[field]:
                 raise ValueError(f"{path}: file differs from the proof record")
             proof[field]["gzip_bytes"] = len(gzip.compress(path.read_bytes(), compresslevel=9, mtime=0))
+        if grouped:
+            del variants["canonical"]
+        files[key] = variants
         records[key] = proof
     return files, records
+
+
+def process_stats(line):
+    tag, elapsed, peak, switches, faults = line.split()
+    if tag != "process" or int(elapsed) <= 0 or int(peak) <= 0:
+        raise ValueError(f"invalid process measurements: {line}")
+    return {"process_ns": int(elapsed), "peak_kib": int(peak),
+            "preemptions": int(switches), "minor_faults": int(faults)}
 
 
 def timed(cmd, expected, calls, wasm):
@@ -79,11 +99,7 @@ def timed(cmd, expected, calls, wasm):
     tag, count, total = bench.split()
     if result != expected or tag != "bench" or int(count) != calls or int(total) <= 0:
         raise ValueError(f"result or call count differs for {cmd}")
-    tag, elapsed, peak, switches, faults = process.split()
-    if tag != "process":
-        raise ValueError(f"missing process measurements for {cmd}")
-    row = {"batch_ns": int(total), "process_ns": int(elapsed), "peak_kib": int(peak),
-           "preemptions": int(switches), "minor_faults": int(faults)}
+    row = dict(batch_ns=int(total), **process_stats(process))
     if wasm:
         [line] = init
         tag, value = line.split()
@@ -112,6 +128,8 @@ def workload(line, files, native, inputs):
             raise ValueError(f"{path} {export}: single call disagrees with Lean or lacks counts")
         counters[label] = {"allocations": int(allocs), "frees": int(frees)}
         commands[label] = [HOST, "bench", path, "60", str(calls), export, kind, *args]
+    if len({(v["allocations"], v["frees"]) for v in counters.values()}) != 1:
+        raise ValueError(f"{module} {export}: allocation counters differ")
     if native:
         for ref in ("c", "rust"):
             commands[ref] = [OUT / ref, name, str(n), str(calls), *(paths or [args[1].removeprefix("i64:")])]
@@ -120,14 +138,10 @@ def workload(line, files, native, inputs):
     return f"{name}-{n}", row, commands, expected
 
 
-def main():
-    parser = argparse.ArgumentParser()
+def setup(parser):
     parser.add_argument("level", choices=["O0", "O1", "O2", "O3", "Os"])
     parser.add_argument("wasmtime", type=Path)
-    parser.add_argument("--native", action="store_true")
-    parser.add_argument("--cc")
-    parser.add_argument("--cflags")
-    parser.add_argument("--rflags")
+    parser.add_argument("--group-locals", action="store_true")
     args = parser.parse_args()
     core = int(os.environ.get("BENCH_CORE", min(os.sched_getaffinity(0))))
     pairs = int(os.environ.get("BENCH_PAIRS", 12))
@@ -136,7 +150,17 @@ def main():
     if os.environ.get("LEANEXE_HOST_PARALLEL_COMPILATION") != "0":
         parser.error("use WORKERS=1 for single-threaded Wasmtime compilation")
     os.sched_setaffinity(0, {core})
-    files, records = artifacts(args.level)
+    return args, core, pairs
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native", action="store_true")
+    parser.add_argument("--cc")
+    parser.add_argument("--cflags")
+    parser.add_argument("--rflags")
+    args, core, pairs = setup(parser)
+    files, records = artifacts(args.level, args.group_locals)
     env = environment(core, args)
     inputs = {str(OUT / "cases.txt"): info(OUT / "cases.txt")}
     cases, work = {}, {}
@@ -160,12 +184,14 @@ def main():
             row["runs"].append(run)
         print(key, *(f"{k} {median(r[k]['batch_ns'] for r in row['runs']) / row['calls']:.0f} ns"
                      for k in commands), flush=True)
-    if (records != artifacts(args.level)[1] or any(info(Path(p)) != meta for p, meta in inputs.items())
+    if (records != artifacts(args.level, args.group_locals)[1] or any(info(Path(p)) != meta for p, meta in inputs.items())
             or info(HOST) != env["host"] or info(args.wasmtime / "lib/libwasmtime.so") != env["library"]
             or (args.native and any(info(OUT / k) != env[k] for k in ("c", "rust")))):
         raise ValueError("benchmark files changed during the run")
     report = {"environment": env, "artifacts": records, "inputs": inputs, "cases": cases}
     name = f"{args.level}-{'compare' if args.native else 'wasm'}-{platform.machine()}-{core}"
+    if args.group_locals:
+        name += "-grouped"
     dest = OUT / f"{name}-{env['start'].replace(':', '')}.json"
     dest.with_suffix(".tmp").write_text(json.dumps(report, indent=2) + "\n")
     dest.with_suffix(".tmp").replace(dest)

@@ -39,7 +39,7 @@ CHECK = kalman runner-check float-bits burgers-benchmark clightn references bign
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
   bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed mem-arm mem-lines mem-lengths mem-opt $(LINUX:%=linux-%) linux-a64-wasi-clocks \
-  $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check opt-smoke bignum-native wgsl ptx gpt32-wasm \
+  $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check opt-smoke grouped-locals bignum-native wgsl ptx gpt32-wasm \
   gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
 check: build
@@ -99,25 +99,28 @@ $(VERIFIED:%=emit-%): emit-%:
 # from modules.txt, including modules without a reflected byte theorem.
 OPT ?= 2
 OPT_LEVEL := O$(OPT)
-OPT_DIR := build/optimized/$(OPT_LEVEL)
+GROUP_LOCALS ?= 0
+OPT_FORMAT := $(if $(filter 1,$(GROUP_LOCALS)),--group-locals)
+OPT_DIR := build/$(if $(OPT_FORMAT),grouped,optimized)/$(OPT_LEVEL)
 .PHONY: emit-opt opt-report file-theorems-opt opt-imports \
   $(VERIFIED:%=emit-opt-%) $(VERIFIED:%=file-opt-%) $(VERIFIED:%=verify-opt-%)
 opt-imports: checked-imports
+	@case "$(GROUP_LOCALS)" in 0|1) ;; *) echo 'Expected GROUP_LOCALS=0 or 1' >&2; exit 2;; esac
 	@case "$(OPT_LEVEL)" in O0|O1|O2|O3|Os) ;; *) echo 'Expected OPT=0, 1, 2, 3 or s' >&2; exit 2;; esac
 
 emit-opt: $(VERIFIED:%=emit-opt-%)
 $(VERIFIED:%=emit-opt-%): emit-opt-%: opt-imports emit-%
-	node tools/optimized.mjs emit $(OPT_LEVEL) $*
+	node tools/optimized.mjs $(OPT_FORMAT) emit $(OPT_LEVEL) $*
 
 opt-report: emit-opt
-	node tools/optimized.mjs report $(OPT_LEVEL)
+	node tools/optimized.mjs $(OPT_FORMAT) report $(OPT_LEVEL)
 
 # verify-opt-NAME checks an existing artifact without re-emitting it.
 file-theorems-opt: $(VERIFIED:%=file-opt-%)
 $(VERIFIED:%=file-opt-%): file-opt-%: emit-opt-%
-	node tools/optimized.mjs verify $(OPT_LEVEL) $*
+	node tools/optimized.mjs $(OPT_FORMAT) verify $(OPT_LEVEL) $*
 $(VERIFIED:%=verify-opt-%): verify-opt-%: opt-imports
-	node tools/optimized.mjs verify $(OPT_LEVEL) $*
+	node tools/optimized.mjs $(OPT_FORMAT) verify $(OPT_LEVEL) $*
 
 # The file theorems of tests/verified/numerics.txt: each file module proves that the written file
 # holds its module's bytes, with only the three standard axioms.
@@ -198,7 +201,7 @@ cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
 
 opt-check: opt-report cases-opt file-theorems-opt
 	$(LEAN) --run tests/verified/OptimizedEntries.lean $(OPT_DIR)
-	uv run tests/verified/optimized_report.py $(OPT_LEVEL)
+	uv run tests/verified/optimized_report.py $(OPT_FORMAT) $(OPT_LEVEL)
 $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 
 # Counts cross LEB128 boundaries independently of the number of declaration groups.
@@ -206,11 +209,21 @@ $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 grouped-locals: checked-imports
 	$(LEAN) --run tests/decoder/GroupedLocals.lean
 
+# Compare the two completed opt-check runs at OPT, with GROUP_LOCALS=0 and 1.
+.PHONY: grouped-report
+grouped-report: opt-imports
+	uv run tests/verified/optimized_report.py --compare-locals $(OPT_LEVEL)
+	$(LEAN) --run tests/verified/OptimizedBodies.lean --group-locals $(OPT_LEVEL) >build/grouped/$(OPT_LEVEL)/bodies.csv.tmp
+	mv build/grouped/$(OPT_LEVEL)/bodies.csv.tmp build/grouped/$(OPT_LEVEL)/bodies.csv
+
 # Prepare checked files and expected results for the performance comparisons on a built tree.
 PERF := build/performance
 PERF_MODULES := lcg xorshift libsort gpt32
 .PHONY: perf-inputs perf-cases
 perf-inputs: $(PERF_MODULES:%=file-%) $(PERF_MODULES:%=opt-check-%) perf-cases
+ifneq ($(OPT_FORMAT),)
+	$(MAKE) GROUP_LOCALS=0 $(PERF_MODULES:%=opt-check-%)
+endif
 perf-cases: checked-imports
 	mkdir -p $(PERF)/inputs
 	uv run tests/native/bench_inputs.py $(PERF)/inputs
@@ -232,12 +245,16 @@ perf-references:
 $(PERF)/process: tests/performance/process.c
 	mkdir -p $(PERF)
 	$(CC) -std=c11 -Wall -Wextra -Werror -O2 $< -o $@
-.PHONY: perf-wasm perf-compare
+.PHONY: perf-wasm perf-compare perf-compile
 perf-wasm: opt-imports $(OPT_HOST) $(PERF)/process
-	uv run tests/performance/measure.py $(OPT_LEVEL) $(WASMTIME)
+	uv run tests/performance/measure.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME)
 perf-compare: opt-imports $(OPT_HOST) $(PERF)/process perf-references
-	uv run tests/performance/measure.py $(OPT_LEVEL) $(WASMTIME) --native \
+	uv run tests/performance/measure.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME) --native \
 	  --cc '$(CC)' --cflags '$(PERF_CC)' --rflags '$(PERF_RS)'
+
+# After opt-check for both variants.  Compare fresh Wasmtime processes and their code sections.
+perf-compile: opt-imports $(OPT_HOST) $(PERF)/process
+	uv run tests/performance/compile.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME) --objcopy $(OBJCOPY)
 
 # Compare five completed opt-check runs against the canonical files and cases.
 .PHONY: opt-corpus
@@ -249,7 +266,7 @@ opt-corpus: checked-imports
 # A smaller gate for make check. Reuse the canonical outputs and the real
 # Wasmtime host. Include a reflected program and a hand-written one.
 OPT_SAMPLE := poly mix loops gcd modes modes_nested byhand drone randomChoice randomHistogram
-.PHONY: opt-smoke opt-smoke-verify
+.PHONY: opt-smoke opt-smoke-verify grouped-sample
 opt-smoke-verify: $(OPT_HOST)
 	modules=$$(awk -F: 'index(" $(OPT_SAMPLE) ", " " $$3 " ") {print $$1}' tests/verified/modules.txt | sort -u); \
 	lake -R -K leanThreads=1 build Verified.Memory.Optimized $$modules
@@ -259,7 +276,12 @@ opt-smoke-verify: $(OPT_HOST)
 	for proof in poly.implements histogram.trapFree histogram_callSpec pick_callSpec gcd_call; do \
 	  grep -F "'optimized.$$proof' " $(OPT_DIR)/smoke.log >/dev/null; done
 
-opt-smoke: $(OPT_SAMPLE:%=emit-opt-%) file-opt-poly file-opt-byhand $(OPT_HOST)
+grouped-sample: opt-imports emit-poly
+	node tools/optimized.mjs --group-locals emit $(OPT_LEVEL) poly
+	node tools/optimized.mjs --group-locals verify $(OPT_LEVEL) poly
+	node tests/verified/optimized-negative.mjs build/grouped/$(OPT_LEVEL)
+
+opt-smoke: $(OPT_SAMPLE:%=emit-opt-%) file-opt-poly file-opt-byhand $(OPT_HOST) $(if $(OPT_FORMAT),,grouped-sample)
 	node tests/verified/optimized.mjs $(OPT_DIR)
 	node tests/verified/optimized-negative.mjs $(OPT_DIR)
 

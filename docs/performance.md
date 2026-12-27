@@ -45,6 +45,36 @@ The [driver](../tests/performance/measure.py) pins each process to `BENCH_CORE` 
 
 The JSON files in `build/performance/` record the order, hashes, environment, timings, and counts.  `batch_ns` sums the timed intervals.  `process_ns` runs from fork through exit, including loading, warm-up, I/O, and teardown.  `init_ns` times Wasmtime initialization and compilation.  Linux reports [peak resident memory](https://man7.org/linux/man-pages/man2/getrusage.2.html) for the process in KiB.  A separate Wasmtime call counts allocations and frees, including argument placement.  The sample uses the existing OS file cache.
 
+## Grouped local declarations
+
+The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves local indices by grouping only consecutive declarations of the same type.  The [whole-file bound](../LeanExe/Encoding/GroupedSize.lean) compares it with the standard writer for the same in-memory module.  A comparison at O2 holds the recipe fixed.
+
+```sh
+make -j2 opt-check OPT=2
+make -j2 opt-check OPT=2 GROUP_LOCALS=1
+make grouped-report OPT=2
+make perf-compile OPT=2 GROUP_LOCALS=1 BENCH_CORE=2
+make perf-cases
+make perf-wasm OPT=2 GROUP_LOCALS=1 BENCH_CORE=2
+```
+
+The [comparison](../tests/verified/optimized_report.py) checks both sets of files against the registry, proof inventories, expected cases, and counter records.  It requires matching recipes, proof names, and results for each pair.  It records the original and grouped lengths, including separate gzip sizes, in `build/grouped/O2/comparison.csv`.  The [body comparison](../tests/verified/OptimizedBodies.lean) replays O2 in memory and checks both encodings against the files.  Its `bodies.csv` separates the allocator from other functions.
+
+The [compilation benchmark](../tests/performance/compile.py) launches the Wasmtime host once per file and measures from fork through exit, including loading, compilation, serialization, and writing the image to the file cache.  After timing, `objcopy` extracts the `.text` section for a byte count and SHA-256 digest.  The job alternates order within each pair and records the digest and image size for each variant, checking them on every repetition.  It writes a CSV summary and the raw measurements as compressed JSON under `build/performance/`.
+
+For the ten execution cases alone, `make -j2 perf-inputs OPT=2 GROUP_LOCALS=1` prepares both sets of files.  `perf-wasm` with the same options compares the standard and grouped O2 files.  Without `GROUP_LOCALS=1` both benchmarks compare the canonical file with the selected profile.
+
+## Adding an optimization
+
+| Change | Proof and integration |
+|---|---|
+| Instruction sequence or control flow | A [pass](../LeanExe/Optimization/Pass.lean) returns a module and a proof of the chosen relation.  [Function and module equivalence](../LeanExe/Optimization/Bodies.lean) permits reuse of the call theorems.  `Pass.compose` needs a proof combining two relations.  `Pass.followedBy` keeps the intermediate module in the result. |
+| A selectable recipe | [`Recipe.output` and `Recipe.correct`](../LeanExe/Optimization/Profile.lean) give the computation and proof.  The [file generator](../Verified/Memory/Optimized.lean) replays that computation on the registered source.  The [driver](../tools/optimized.mjs) checks recipe names, file digests, and proof inventories.  Adding a candidate to size selection changes Os and requires a separate decision. |
+| Local declaration encoding | A [`LocalFormat`](../LeanExe/Encoding/Modules.lean) specifies the byte relation and a writer.  A [proof about the parser](../LeanExe/Encoding/DecodeCorrect/Modules.lean) supplies the remaining field of [`OutputFormat`](../LeanExe/Optimization/File.lean).  A local size comparison lifts to a file bound through [`LocalFormat.encode_size`](../LeanExe/Encoding/SizeBound.lean). |
+| Representation, allocation, or native lowering | A change to an observable representation needs an interface theorem that accounts for the caller's assumptions.  Native lowering requires a simulation of target execution and a proof of the exact emitted image. |
+
+Each iteration retains a baseline, a separate way to select the candidate, and an independent check of the files and their source theorems.  The [verification knowledge base](../VKB/README.md) records the reusable proof steps.  The [verification journal](../Verified/Memory/journal.md) records failed attempts and resource costs.
+
 ## Experiments
 
 The order below is provisional.  The first two experiments establish measurements and test a change to the file representation.  The next runtime experiments target specific costs already visible in generated code.
@@ -52,7 +82,7 @@ The order below is provisional.  The first two experiments establish measurement
 | Area | First comparison | Evidence needed to proceed |
 |---|---|---|
 | Execution | Scalar loops, sorting, `linear32`, and `layerNorm32` in Wasmtime and optimized C and Rust.  Reserve the order book, Euler solvers, and learned Poisson solver for application tests. | Matched outputs, repeated measurements across sizes, and a breakdown of host costs. |
-| Wasm size | Group adjacent locals of the same type in the [Wasm code section](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec).  The [encoder](../LeanExe/Encoding/Modules.lean) emits one group per local.  The [decoder](../LeanExe/Encoding/Decode.lean) accepts counts. | Prove equality of decoded modules and check the exact files.  Compare every registered module, including section lengths, validation, load time, and execution. |
+| Wasm size | Group adjacent locals of the same type in the [Wasm code section](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec).  The [canonical encoder](../LeanExe/Encoding/Modules.lean) emits one group per local.  The [decoder](../LeanExe/Encoding/Decode.lean) accepts counts. | Prove equality of decoded modules and check the exact files.  Compare every registered module, including section lengths, validation, load time, and execution. |
 | Repeated work | Compute [layer normalization](../Demos/Gpt32/Program.lean) statistics once per row.  Skip masked attention work when the skipped reads are safe. | Preserve the order of each sum and all observable effects.  Check empty and short inputs, overlapping storage, and the complete inference step. |
 | Native frames | Compare the [AArch64 generator](../LeanExe/A64/Gen.lean) and [x86-64 frame setup](../x86/DirectX86/Frame.lean) with the used-local analysis in [M7](../LeanExe/M7/Gen.lean) and [RV32](../LeanExe/RV32/Gen.lean).  Reserve spill slots according to the calls. | Count entry stores and executed loads.  Prove stack bounds, overflow behavior, calls, returns, and the new layout.  Measure complete functions and images. |
 | Allocation and layout | Generalize [direct output construction](../Verified/Memory/README.md) and buffer reuse.  Compare packed binary32 arrays with the current eight-byte slots. | Prove the ownership, alias, alignment, and memory bounds for the selected interface.  Include conversion and copying costs. |

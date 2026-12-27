@@ -1,6 +1,6 @@
 # Performance plan
 
-Verification of the emitted artifact takes priority over performance.  Each optimization needs a proof that composes with the source theorem and the proof of the final file.  For Wasm, [the instruction proofs](../LeanExe/Optimization/Advanced.lean) give [module equivalence](../LeanExe/Optimization/Bodies.lean).  The [file theorem](../Verified/Memory/Optimized.lean) proves that the exact bytes decode to that module and carries the source result through decoding with its original premises and postcondition.
+Verification of the emitted artifact takes priority over performance.  Each optimization needs a proof that composes with the source theorem and the proof of the final file.  For Wasm, [the instruction proofs](../LeanExe/Optimization/Advanced.lean) give [module equivalence](../LeanExe/Optimization/Bodies.lean).  The [file theorem](../Verified/Memory/Optimized.lean) proves that the exact bytes decode to that module and carries the source result through decoding with its original premises and postcondition.  The [linear congruential generator](performance/masters.md) illustrates how the decoded file inherits a mathematical specification and heap bound.
 
 The primary performance measure is execution time of the generated program.  Peak live memory, allocation traffic, and other runtime costs come next.  File size is secondary.  Measurements distinguish time spent executing the program from validation, compilation, and proof checking.
 

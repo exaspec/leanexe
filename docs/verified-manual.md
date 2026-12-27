@@ -1013,6 +1013,10 @@ theorem sorted_file :
   ⟨optimized.module, optimized.file.decoded, optimized.sortInsert_callSpec⟩
 ```
 
+A [master theorem for the decoded file](performance/masters.md) can also use a
+specification from a separate import.  The example proves the value of a
+pseudorandom generator for every 64-bit seed and step count, with zero heap growth allowed.
+
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
 two file hashes, the recipe, and the theorem names under `optimized`.
 `make opt-check` also [scans the defining imports](../tests/verified/OptimizedEntries.lean)

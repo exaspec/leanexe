@@ -3,9 +3,10 @@
   "goals": [
     "Parses (vec localGroup) bytes gs",
     "gs.flatMap (fun (n, t) => List.replicate n t) = types",
-    "out.val.length ≤ Size.u32 ts.length + 2 * ts.length"
+    "out.val.length ≤ Size.u32 ts.length + 2 * ts.length",
+    "Preserve the decoded result and bound its size when changing a pass output format"
   ],
-  "modules": ["LeanExe.Encoding.GroupedSize", "LeanExe.Encoding.Completeness.Writes"],
+  "modules": ["LeanExe.Encoding.GroupedSize", "LeanExe.Encoding.Completeness.Writes", "LeanExe.Optimization.File"],
   "declarations": [
     "Wasm.Encoding.Spec.GroupedLocals",
     "Wasm.Encoding.Decoder.ParsesLocals",
@@ -21,7 +22,8 @@
     "Wasm.Encoding.NoLarger",
     "Wasm.Encoding.NoLarger.same",
     "Wasm.Encoding.NoLarger.bind",
-    "Wasm.Encoding.LocalFormat.encode_size"
+    "Wasm.Encoding.LocalFormat.encode_size",
+    "LeanExe.Optimization.Pass.file_size"
   ],
   "examples": [
     "Wasm.Encoding.Grouped.expand_groups",
@@ -29,6 +31,7 @@
     "Wasm.Encoding.Grouped.parses_locals",
     "Wasm.Encoding.Grouped.decode_encode",
     "Wasm.Encoding.Grouped.locals_size",
-    "Wasm.Encoding.Grouped.encode_size"
+    "Wasm.Encoding.Grouped.encode_size",
+    "LeanExe.Optimization.Pass.grouped_size"
   ]
 }

@@ -1,7 +1,7 @@
 module
 
 public import LeanExe.Optimization.Pass
-public import LeanExe.Encoding.Grouped
+public import LeanExe.Encoding.GroupedSize
 
 @[expose] public section
 
@@ -67,5 +67,34 @@ def Pass.runFile (p : Pass R) (input : ByteArray) : Except String ByteArray :=
 theorem Pass.file_sound (p : Pass R) {input output : ByteArray}
     (ok : p.runFile input = .ok output) : Encoded R input output :=
   p.fileWith_sound .canonical ok
+
+/-- A bound on local declarations lifts through the file adapter for any pass. -/
+theorem Pass.file_size (p : Pass R) {a b : OutputFormat}
+    (le : ∀ ts, Encoding.NoLarger (a.locals.write ts) (b.locals.write ts))
+    {input original : ByteArray} (ok : p.runFileWith b input = .ok original) :
+    ∃ out, p.runFileWith a input = .ok out ∧ Encoding.decode out = Encoding.decode original ∧
+      out.size ≤ original.size := by
+  unfold runFileWith fileWith at ok ⊢
+  split at ok <;> try contradiction
+  simp only [bind, Except.bind, pure, Except.pure] at ok
+  repeat' first | contradiction | split at ok
+  rename_i _ inputOk canon _ _ step limit bytes encoded
+  change Except.ok (ε := String) bytes = .ok original at ok
+  cases ok
+  obtain ⟨out, wrote, size⟩ := Encoding.LocalFormat.encode_size le encoded
+  refine ⟨out, ?_, ?_, size⟩
+  · simp only [bind, Except.bind, pure, Except.pure, inputOk, canon, ite_true, step]
+    rw [dite_eq_left limit]
+    split
+    · rename_i _ bad; simp [wrote] at bad
+    · rename_i _ done; exact congrArg Except.ok (Except.ok.inj (done.symm.trans wrote))
+  · exact (a.locals.decode_encode a.parses _ _ limit wrote).trans
+      (b.locals.decode_encode b.parses _ _ limit encoded).symm
+
+theorem Pass.grouped_size (p : Pass R) {input original : ByteArray}
+    (ok : p.runFile input = .ok original) :
+    ∃ out, p.runFileWith .grouped input = .ok out ∧ Encoding.decode out = Encoding.decode original ∧
+      out.size ≤ original.size :=
+  p.file_size (b := .canonical) Encoding.Grouped.locals_le ok
 
 end LeanExe.Optimization

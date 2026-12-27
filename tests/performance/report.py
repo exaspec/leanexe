@@ -3,7 +3,7 @@
 # dependencies = []
 # ///
 
-"""Summarize paired execution or compilation measurements and archive the original records."""
+"""Summarize paired execution, validation, or compilation times and archive the original records."""
 
 import argparse
 import csv
@@ -16,27 +16,28 @@ import sys
 from compile import summarize
 
 
-def read(path, compilation):
+def read(path, kind):
     if path.is_dir():
-        for file in sorted(path.glob("compile-*.json.gz" if compilation else "*.json")):
-            yield from read(file, compilation)
+        pattern = {"modules": "compile-*.json.gz", "validation": "validate-*.json.gz", "cases": "*.json"}
+        for file in sorted(path.glob(pattern[kind])):
+            yield from read(file, kind)
         return
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt") as file:
         data = json.load(file)
     for report in data if isinstance(data, list) else [data]:
-        if ("modules" if compilation else "cases") not in report:
+        if kind not in report:
             raise ValueError(f"{path}: wrong measurement type")
         yield report
 
 
-def compilation_summary(records):
+def module_summary(records, kind):
     writer = None
     for report in records:
         env = report["environment"]
-        for name, data in report["modules"].items():
+        for name, data in report[kind].items():
             row = dict(machine=env["architecture"], cpu=env["cpu"], start=env["start"], level=env["level"])
-            row.update(summarize(name, env["level"], data["code"], data["runs"]))
+            row.update(summarize(name, env["level"], **data))
             if writer is None:
                 writer = csv.DictWriter(sys.stdout, row.keys(), lineterminator="\n")
                 writer.writeheader()
@@ -63,14 +64,17 @@ def summary(writer, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", type=Path, nargs="+")
-    parser.add_argument("--compile", action="store_true", help="summarize compilation runs from compile.py")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--compile", dest="kind", action="store_const", const="modules", help="summarize compilation")
+    mode.add_argument("--validate", dest="kind", action="store_const", const="validation", help="summarize validation")
+    parser.set_defaults(kind="cases")
     parser.add_argument("--archive", type=Path, help="write all raw records as a gzip-compressed JSON array")
     args = parser.parse_args()
-    records = [report for path in args.reports for report in read(path, args.compile)]
+    records = [report for path in args.reports for report in read(path, args.kind)]
     if not records:
         parser.error("no reports found")
-    if args.compile:
-        compilation_summary(records)
+    if args.kind != "cases":
+        module_summary(records, args.kind)
     else:
         writer = csv.writer(sys.stdout, lineterminator="\n")
         writer.writerow(["machine", "cpu", "start", "level", "case", "base", "variant", "pairs",

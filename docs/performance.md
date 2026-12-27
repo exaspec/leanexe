@@ -53,6 +53,7 @@ The [grouped writer](../LeanExe/Encoding/README.md#grouped-locals) preserves loc
 make -j2 opt-check OPT=2
 make -j2 opt-check OPT=2 GROUP_LOCALS=1
 make grouped-report OPT=2
+make perf-validate OPT=2 GROUP_LOCALS=1 BENCH_CORE=2
 make perf-compile OPT=2 GROUP_LOCALS=1 BENCH_CORE=2
 make perf-cases
 make perf-wasm OPT=2 GROUP_LOCALS=1 BENCH_CORE=2
@@ -60,9 +61,11 @@ make perf-wasm OPT=2 GROUP_LOCALS=1 BENCH_CORE=2
 
 The [comparison](../tests/verified/optimized_report.py) checks both sets of files against the registry, proof inventories, expected cases, and counter records.  It requires matching recipes, proof names, and results for each pair.  It records the original and grouped lengths, including separate gzip sizes, in `build/grouped/O2/comparison.csv`.  The [body comparison](../tests/verified/OptimizedBodies.lean) replays O2 in memory and checks both encodings against the files.  Its `bodies.csv` separates the allocator from other functions.
 
-The [compilation benchmark](../tests/performance/compile.py) launches the Wasmtime host once per file and measures from fork through exit, including loading, compilation, serialization, and writing the image to the file cache.  After timing, `objcopy` extracts the `.text` section for a byte count and SHA-256 digest.  The job alternates order within each pair and records the digest and image size for each variant, checking them on every repetition.  It writes a CSV summary and the raw measurements as compressed JSON under `build/performance/`.  `uv run tests/performance/report.py --compile build/performance` summarizes the compilation records there.  The same command without `--compile` summarizes execution.  Either form accepts `--archive PATH` to save the raw records and accepts a saved archive in place of the directory.
+The [validation benchmark](../tests/performance/validate.c) maps the file into memory, creates a Wasmtime engine, and validates the module once before timing sixteen calls to `wasmtime_module_validate`.  The summary gives nanoseconds per validation.  The [compilation benchmark](../tests/performance/compile.py) times the process from fork through exit, including loading, compilation, serialization, and writing the image to the file cache.  After timing, `objcopy` extracts the `.text` section for a byte count and SHA-256 digest.  The driver checks the digest and image size on every repetition.
 
-For the ten execution cases alone, `make -j2 perf-inputs OPT=2 GROUP_LOCALS=1` prepares both sets of files.  `perf-wasm` with the same options compares the standard and grouped O2 files.  Without `GROUP_LOCALS=1` both benchmarks compare the canonical file with the selected profile.
+Both benchmarks use fresh processes and alternate the order within each pair, reversing the starting order for each successive module.  They write CSV summaries and compressed JSON records under `build/performance/`.  `uv run tests/performance/report.py --validate build/performance` summarizes validation, `--compile` selects compilation, and omitting both selects execution.  All three forms accept `--archive PATH` to save the raw records and accept a saved archive in place of the directory.
+
+For the ten execution cases alone, `make -j2 perf-inputs OPT=2 GROUP_LOCALS=1` prepares both sets of files.  `perf-wasm` with the same options compares the standard and grouped O2 files.  Without `GROUP_LOCALS=1` all three benchmarks compare the canonical file with the selected profile.
 
 ## Adding an optimization
 

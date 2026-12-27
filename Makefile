@@ -260,14 +260,16 @@ perf-references:
 $(PERF)/process: tests/performance/process.c
 	mkdir -p $(PERF)
 	$(CC) -std=c11 -Wall -Wextra -Werror -O2 $< -o $@
-.PHONY: perf-wasm perf-compare perf-compile
+.PHONY: perf-wasm perf-compare perf-compile perf-validate
 perf-wasm: opt-imports $(OPT_HOST) $(PERF)/process
 	uv run tests/performance/measure.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME)
 perf-compare: opt-imports $(OPT_HOST) $(PERF)/process perf-references
 	uv run tests/performance/measure.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME) --native \
 	  --cc '$(CC)' --cflags '$(PERF_CC)' --rflags '$(PERF_RS)'
 
-# After opt-check for both variants.  Compare fresh Wasmtime processes and their code sections.
+# After opt-check for both variants.  Time validation in memory and compilation in fresh processes.
+perf-validate: opt-imports $(OPT_HOST) $(PERF)/process $(PERF)/validate
+	uv run tests/performance/compile.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME) --validate
 perf-compile: opt-imports $(OPT_HOST) $(PERF)/process
 	uv run tests/performance/compile.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME) --objcopy $(OBJCOPY)
 
@@ -1692,6 +1694,10 @@ $(WGPU):
 build/tools/leanexe-wasmtime-host: hosts/wasmtime-host.c | $(WASMTIME)
 	cc -std=c11 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
 	  -Wl,-rpath,'$$ORIGIN/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
+$(PERF)/validate: tests/performance/validate.c | $(WASMTIME)
+	mkdir -p $(PERF)
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
+	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
 build/tools/leanexe-webgpu-host: hosts/webgpu-host.c | $(WGPU)
 	cc -std=c11 -Wall -Wextra -Werror -I$(WGPU)/include $< -L$(WGPU)/lib -lwgpu_native \
 	  -Wl,-rpath,'$$ORIGIN/wgpu-native/$(notdir $(WGPU))/lib' -o $@

@@ -1,6 +1,8 @@
 module
 
 public import LeanExe.Optimization.Advanced
+public import LeanExe.Optimization.IntegerLoops
+public import LeanExe.Optimization.IntegerCalls
 
 @[expose] public section
 
@@ -17,12 +19,17 @@ def reuseEdit (m : Module) : Context.Rewrite m :=
   Context.chain (rangeEdit m) <| Context.chain (Reuse.edit m) (Reuse.coalescing m)
 
 /-- Both contextual edits inspect the same normalized callee definitions. -/
-def aggressiveEdit (m : Module) : Context.Rewrite m :=
-  Context.chain (aliasEdit m) (Specialize.edit m)
+def aggressiveWith {m : Module} (arrays : Context.Rewrite m) :=
+  Context.chain (aliasWith arrays) (Specialize.edit m)
+
+def aggressiveEdit (m : Module) := aggressiveWith (ArrayRange.edit m)
+
+def runtimeEdit (m : Module) :=
+  Context.chain (aggressiveWith (IntegerLoops.edit m)) (IntegerCalls.edit m)
 
 inductive Recipe where
   | original | compact | localRules | bounds | loops
-  | ranges | reuse | alias | specialized | aggressive
+  | ranges | reuse | alias | specialized | aggressive | runtime
   deriving Repr, BEq, DecidableEq, Inhabited
 
 namespace Recipe
@@ -38,6 +45,7 @@ def label : Recipe → String
   | .alias => "alias"
   | .specialized => "specialized"
   | .aggressive => "aggressive"
+  | .runtime => "runtime"
 
 def output (r : Recipe) (m : Module) : Module :=
   match r with
@@ -51,6 +59,7 @@ def output (r : Recipe) (m : Module) : Module :=
   | .alias => transformed aliasEdit m
   | .specialized => transformed allEdits m
   | .aggressive => transformed aggressiveEdit m
+  | .runtime => transformed runtimeEdit m
 
 def Forms (m : Module) := ∀ f ∈ m.funcs, Encoding.checkProgramForm f.body = true
 
@@ -71,6 +80,7 @@ theorem correct (r : Recipe) (m : Module) (before : Forms m) (after : Forms (r.o
   | alias => exact transformed_correct aliasEdit m before after
   | specialized => exact transformed_correct allEdits m before after
   | aggressive => exact transformed_correct aggressiveEdit m before after
+  | runtime => exact transformed_correct runtimeEdit m before after
 
 def pass (r : Recipe) : Pass Equivalent where
   apply m := do
@@ -83,7 +93,7 @@ def pass (r : Recipe) : Pass Equivalent where
 end Recipe
 
 inductive Level where
-  | O0 | O1 | O2 | O3 | Os
+  | O0 | O1 | O2 | O3 | Os | runtime
   deriving Repr, BEq, DecidableEq
 
 namespace Level
@@ -94,6 +104,7 @@ def parse : String → Option Level
   | "-O2" => some .O2
   | "-O3" => some .O3
   | "-Os" => some .Os
+  | "-Oruntime" => some .runtime
   | _ => none
 
 def alternatives : List Recipe :=
@@ -109,6 +120,7 @@ def fixed : Level → Option Recipe
   | .O2 => some .reuse
   | .O3 => some .aggressive
   | .Os => none
+  | .runtime => some .runtime
 
 def pass (level : Level) : Pass Equivalent :=
   match level.fixed with

@@ -78,11 +78,13 @@ def module_summary(records, kind):
             writer.writerow(row)
 
 
-def summary(writer, report):
+def summary(writer, report, reference):
     env = report["environment"]
     for key, case in report["cases"].items():
         runs = case["runs"]
-        base = next(iter(case["counters"]))
+        base = reference or next(iter(case["counters"]))
+        if base not in runs[0]:
+            raise ValueError(f"{key}: missing baseline {base}")
         for label in sorted(runs[0]):
             times = [r[label]["batch_ns"] / case["calls"] for r in runs]
             delta = [100 * (r[label]["batch_ns"] / r[base]["batch_ns"] - 1) for r in runs]
@@ -103,8 +105,11 @@ def main():
     mode.add_argument("--validate", dest="kind", action="store_const", const="validation", help="summarize validation")
     parser.set_defaults(kind="cases")
     parser.add_argument("--pool", action="store_true", help="combine pairs from repeated measurements of the same files")
+    parser.add_argument("--base", help="compare execution time with this variant in each round")
     parser.add_argument("--archive", type=Path, help="write all raw records as a gzip-compressed JSON array")
     args = parser.parse_args()
+    if args.base and args.kind != "cases":
+        parser.error("--base requires execution measurements")
     records = [report for path in args.reports for report in read(path, args.kind)]
     if not records:
         parser.error("no reports found")
@@ -117,7 +122,7 @@ def main():
                          "ns_per_call", "change_p25_pct", "change_p50_pct", "change_p75_pct", "init_ns",
                          "process_ns", "peak_kib", "preemptions", "minor_faults", "allocations", "frees"])
         for record in reports:
-            summary(writer, record)
+            summary(writer, record, args.base)
     if args.archive:
         with args.archive.open("xb") as out:
             out.write(gzip.compress(json.dumps(records, separators=(",", ":")).encode(), mtime=0))

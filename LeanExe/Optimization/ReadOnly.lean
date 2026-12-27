@@ -127,23 +127,25 @@ theorem growth (m : Module) : Op m .memoryGrow .pages := by
   all_goals simp only [Holds, Rel] <;> try first | exact Nat.le_refl _ | trivial
   all_goals split at * <;> simp_all only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] <;> grind
 
-def inspect (mode : Policy) (m : Module) : Nat → (i : Instruction) → Option (PLift (Op m i mode))
+def inspectWith (mode : Policy) (m : Module)
+    (extra : (i : Instruction) → Option (PLift (Op m i mode))) :
+    Nat → (i : Instruction) → Option (PLift (Op m i mode))
   | 0, _ => none
   | n+1, .block a b p pt rt => do
-    let h ← scan (inspect mode m n) p
+    let h ← scan (inspectWith mode m extra n) p
     return ⟨block h.down a b pt rt⟩
   | n+1, .loop a b p pt rt => do
-    let h ← scan (inspect mode m n) p
+    let h ← scan (inspectWith mode m extra n) p
     return ⟨loop h.down a b pt rt⟩
   | n+1, .iff a b p q pt rt => do
-    let u ← scan (inspect mode m n) p
-    let v ← scan (inspect mode m n) q
+    let u ← scan (inspectWith mode m extra n) p
+    let v ← scan (inspectWith mode m extra n) q
     return ⟨branch u.down v.down a b pt rt⟩
   | n+1, .call id =>
     if localFn : m.imports[id]? = none then
       match e : m.funcs[id - m.imports.length]? with
       | some fn => do
-        let h ← scan (inspect mode m n) fn.body
+        let h ← scan (inspectWith mode m extra n) fn.body
         return ⟨call localFn e h.down⟩
       | none => none
     else none
@@ -191,7 +193,9 @@ def inspect (mode : Policy) (m : Module) : Nat → (i : Instruction) → Option 
   | _+1, .andI64 => some ⟨by read_only_op⟩
   | _+1, .br _ => some ⟨by read_only_op⟩
   | _+1, .br_if _ => some ⟨by read_only_op⟩
-  | _, _ => none
+  | _+1, op => extra op
+
+def inspect (mode : Policy) (m : Module) := inspectWith mode m fun _ => none
 
 def checkOp := inspect .unchanged
 

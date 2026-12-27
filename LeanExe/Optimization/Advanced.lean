@@ -43,13 +43,17 @@ def foldIntervals (m : Module) : Context.Rewrite m := fun p =>
   let out := Interval.fold p
   ⟨out.val, fun f => out.property f m⟩
 
-def rangeEdit (m : Module) := Context.chain (ArrayRange.edit m) (foldIntervals m)
+def rangeWith {m : Module} (arrays : Context.Rewrite m) := Context.chain arrays (foldIntervals m)
+
+def rangeEdit (m : Module) := rangeWith (ArrayRange.edit m)
 
 /-- Forward equal reads, then specialize separated loops and simplify
 the new constant branch in the fast arm. -/
-def aliasEdit (m : Module) : Context.Rewrite m :=
-  Context.chain (rangeEdit m) <| Context.chain (Reuse.edit m) <|
+def aliasWith {m : Module} (arrays : Context.Rewrite m) : Context.Rewrite m :=
+  Context.chain (rangeWith arrays) <| Context.chain (Reuse.edit m) <|
     Context.chain (Reuse.coalescing m) <| Context.chain (Alias.edit m) (foldIntervals m)
+
+def aliasEdit (m : Module) := aliasWith (ArrayRange.edit m)
 
 def allEdits (m : Module) := Context.chain (rangeEdit m) (Specialize.edit m)
 

@@ -1,4 +1,5 @@
 import LeanExe.Optimization.Advanced
+import LeanExe.Optimization.IntegerLoops
 
 /-! Distinguish proved optimizations from tempting but unsound variants.
 These kernel reductions check the actual outputs of the recognizers. -/
@@ -78,6 +79,22 @@ example : edit {funcs := []} changed = changed := by rfl
 private def nestedWrite := counted (check ++ [.constI64 0, .eqzI64, .iff 0 0 store []])
 example : edit {funcs := []} nestedWrite = nestedWrite := by rfl
 
+private def update (extra : Program) : Program :=
+  [.wrapI64, .eqz, .iff 0 1
+    [.localGet 4, .constI64 3, .mulI64]
+    (extra ++ [.localGet 4, .constI64 1, .xorI64]) [] [.i64]]
+
+private def foldLoop (extra : Program) := counted (check ++ update extra)
+private def integers (p : Program) := (IntegerLoops.edit {funcs := []} p).val
+
+example : edit {funcs := []} (foldLoop []) = foldLoop [] := by rfl
+example : integers (foldLoop []) =
+    counted ([.localGet 2, .localSet 3, .constI64 1] ++ update []) := by rfl
+example : integers (foldLoop store) = foldLoop store := by rfl
+example : integers (foldLoop [.constI64 0, .localSet 1]) =
+    foldLoop [.constI64 0, .localSet 1] := by rfl
+
+#print axioms IntegerLoops.edit
 #print axioms Interval.combine
 #print axioms ReadOnly.call
 #print axioms ArrayRange.repeatLoop

@@ -8,9 +8,11 @@ import { join } from 'node:path';
 
 const grouped = process.argv[2] === '--group-locals';
 const [action, level, name, ...extra] = process.argv.slice(grouped ? 3 : 2);
-const fixed = { O0: 'original', O1: 'localRules', O2: 'reuse', O3: 'aggressive' };
-const recipes = new Set([...Object.values(fixed), 'compact', 'bounds', 'loops', 'ranges', 'alias', 'specialized']);
-if (!/^O[0123s]$/.test(level) || extra.length) throw Error('expected O0, O1, O2, O3 or Os');
+const standard = { O0: 'original', O1: 'localRules', O2: 'reuse', O3: 'aggressive' };
+const fixed = {...standard, Oruntime: 'runtime'};
+const bySize = new Set([...Object.values(standard), 'compact', 'bounds', 'loops', 'ranges', 'alias', 'specialized']);
+if ((level !== 'Os' && !Object.hasOwn(fixed, level)) || extra.length)
+  throw Error('expected O0, O1, O2, O3, Os or Oruntime');
 const dir = join(grouped ? 'build/grouped' : 'build/optimized', level);
 const registry = new Map();
 for (const row of readFileSync('tests/verified/modules.txt', 'utf8').trimEnd().split('\n')) {
@@ -27,7 +29,7 @@ function info(path) {
   return {bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')};
 }
 function describe(key, recipe) {
-  if (!recipes.has(recipe) || (level !== 'Os' && recipe !== fixed[level]))
+  if (level === 'Os' ? !bySize.has(recipe) : recipe !== fixed[level])
     throw Error(key + ': invalid recipe for ' + level);
   const before = info(input(key)), after = info(output(key));
   if (level === 'Os' && after.bytes > before.bytes) throw Error(key + ': Os grew');

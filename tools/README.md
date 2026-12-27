@@ -11,7 +11,7 @@ checks that the parser reads it back.  The
 emission commands.  A file theorem identifies the bytes of a particular emitted file.
 
 The [Wasm optimizer](Optimize.lean) takes a [profile](../LeanExe/Optimization/README.md#standard-profiles)
-such as `-O2`, a canonical input file, and a new output path.  Omitting the flag selects
+such as `-O2` or [`-Oruntime`](../LeanExe/Optimization/README.md#runtime-profile), a canonical input file, and a new output path.  Omitting the flag selects
 the local rules.  The option `--group-locals` before the profile selects
 [grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations)
 for the output.  The [registry driver](optimized.mjs) validates the output, records the

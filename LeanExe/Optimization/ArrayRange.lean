@@ -142,17 +142,24 @@ theorem repeatLoop (ro : ReadOnly.Code m p) (base : Code ptr p) (same : Code bou
 abbrev Try (m : Module) (rel : UInt64 → UInt64 → Prop) (ptr slot : Nat) :=
   (p : Program) → Option {q : Program // WithMemory m (Fact rel ptr slot) p q}
 
-def seek (rule : Try m rel ptr slot) : Try m rel ptr slot
+structure Checks (m : Module) where
+  readOnly : (op : Instruction) → Option (PLift (ReadOnly.Op m op)) := ReadOnly.checkOp m 12
+  stable : (i : Nat) → (op : Instruction) → Option (PLift (Stable.Op i op)) :=
+    fun i => Stable.checkOp i 8
+
+def seekWith (checks : Checks m) (rule : Try m rel ptr slot) : Try m rel ptr slot
   | [] => none
   | op :: tail =>
     match rule (op :: tail) with
     | some out => some out
     | none => do
-      let ro ← ReadOnly.checkOp m 12 op
-      let a ← Stable.checkOp ptr 8 op
-      let b ← Stable.checkOp slot 8 op
-      let out ← seek rule tail
+      let ro ← checks.readOnly op
+      let a ← checks.stable ptr op
+      let b ← checks.stable slot op
+      let out ← seekWith checks rule tail
       return ⟨op :: out.val, keep ro.down a.down b.down out.property⟩
+
+def seek (rule : Try m rel ptr slot) := seekWith {} rule
 
 def test (m : Module) (ptr i : Nat) : Try m (· < ·) ptr i
   | .localGet j :: .localTee t :: .localGet x :: .wrapI64 :: .load64 0 ::
@@ -164,30 +171,30 @@ def test (m : Module) (ptr i : Nat) : Try m (· < ·) ptr i
     else none
   | _ => none
 
-def loop (m : Module) (ptr bound : Nat) : Try m Eq ptr bound
+def loop (m : Module) (ptr bound : Nat) (checks : Checks m := {}) : Try m Eq ptr bound
   | .block 0 0 [.loop 0 0 (.localGet i :: .localGet j :: .geUI64 :: .br_if 1 :: body)
       [] []] [] [] :: tail =>
     if h : j = bound then do
-      let out ← seek (test m ptr i) body
-      let ro ← ReadOnly.check m (header i j body)
-      let a ← Stable.check ptr (header i j body)
-      let b ← Stable.check j (header i j body)
+      let out ← seekWith checks (test m ptr i) body
+      let ro ← ReadOnly.scan checks.readOnly (header i j body)
+      let a ← Stable.scan ptr (checks.stable ptr) (header i j body)
+      let b ← Stable.scan j (checks.stable j) (header i j body)
       return ⟨.block 0 0 [.loop 0 0 (header i j out.val)] :: tail, by
         subst bound
         exact repeatLoop ro.down a.down b.down (enter out.property) tail⟩
     else none
   | _ => none
 
-def rule (m : Module) : Context.Rule m
+def rule (m : Module) (checks : Checks m := {}) : Context.Rule m
   | .localGet ptr, .wrapI64 :: .load64 0 :: .localSet bound :: tail =>
     if ne : bound ≠ ptr then
-      match seek (loop m ptr bound) tail with
+      match seekWith checks (loop m ptr bound checks) tail with
       | some out => ⟨_, save ne out.property⟩
       | none => ⟨_, Context.refl _ _⟩
     else ⟨_, Context.refl _ _⟩
   | _, _ => ⟨_, Context.refl _ _⟩
 
-def edit (m : Module) := Context.walk (rule m)
+def edit (m : Module) := Context.walk (rule m {})
 def eliminate := Context.pass edit
 
 end LeanExe.Optimization.ArrayRange

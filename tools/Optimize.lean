@@ -62,6 +62,6 @@ public def main (args : List String) : IO Unit := do
       else pure (peepholes.runFileWith fmt, args)
     | [] => pure (peepholes.runFileWith fmt, [])
   if files.isEmpty || files.length % 2 != 0 then
-    throw (IO.userError ("usage: Optimize.lean [--group-locals] [-O0|-O1|-O2|-O3|-Os|--bounds|--loops|--ranges|--alias|--advanced|--smallest] " ++
+    throw (IO.userError ("usage: Optimize.lean [--group-locals] [-O0|-O1|-O2|-O3|-Os|-Oruntime|--bounds|--loops|--ranges|--alias|--advanced|--smallest] " ++
       "INPUT.wasm NEW-OUTPUT.wasm [INPUT OUTPUT ...]"))
   pairs run files

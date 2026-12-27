@@ -8,8 +8,8 @@ import { checkArray } from '../memory/array.mjs';
 const grouped = process.argv[2] === '--group-locals';
 const expanded = process.argv[2] === '--levels';
 const levels = process.argv.slice(grouped || expanded ? 3 : 2);
-if (!levels.length || !levels.every(l => /^O[0123s]$/.test(l)) || new Set(levels).size !== levels.length)
-  throw Error('expected distinct levels from O0 O1 O2 O3 Os');
+if (!levels.length || !levels.every(l => /^O([0123s]|runtime)$/.test(l)) || new Set(levels).size !== levels.length)
+  throw Error('expected distinct levels from O0 O1 O2 O3 Os Oruntime');
 const tool = (args, input) => execFileSync('wasm-tools', args, {input});
 assert.equal(tool(['--version']).toString().split(/\s+/)[1], readFileSync('.wasm-tools-version', 'utf8').trim());
 

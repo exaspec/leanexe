@@ -36,30 +36,36 @@ def scan (rule : Rule m) (inside : One m) : Rewrite m
     ⟨c.val, fun f _ st s env =>
       (Sim.cons (a.property f) (b.property f) st s env).trans (c.property f st s env)⟩
 
-def descend (rule : Rule m) : Nat → One m
+def descendWith (rule inLoop : Rule m) : Nat → One m
   | n+1, .block a b p pt rt =>
-    let u := scan rule (descend rule n) p
+    let u := scan rule (descendWith rule inLoop n) p
     ⟨.block a b u.val pt rt, by
       intro f
       cases f with
       | zero => exact SimOne.zero _ _ _ _
       | succ f => exact Sim.block (u.property f) a b pt rt⟩
   | n+1, .loop a b p pt rt =>
-    let u := scan rule (descend rule n) p
+    let u := scan inLoop (descendWith inLoop inLoop n) p
     ⟨.loop a b u.val pt rt, by
       intro f
       induction f with
       | zero => exact SimOne.zero _ _ _ _
       | succ f ih => exact Sim.loop (u.property f) a b pt rt ih⟩
   | n+1, .iff a b p q pt rt =>
-    let u := scan rule (descend rule n) p
-    let v := scan rule (descend rule n) q
+    let u := scan rule (descendWith rule inLoop n) p
+    let v := scan rule (descendWith rule inLoop n) q
     ⟨.iff a b u.val v.val pt rt, by
       intro f
       cases f with
       | zero => exact SimOne.zero _ _ _ _
       | succ f => exact Sim.iff (u.property f) (v.property f) a b pt rt⟩
   | _, i => ⟨i, fun _ _ _ _ _ => .inl rfl⟩
+
+def descend (rule : Rule m) := descendWith rule rule
+
+def inLoops (rule : Rule m) : Rewrite m :=
+  let skip : Rule m := fun i p => ⟨_, refl m (i :: p)⟩
+  scan skip (descendWith skip rule 64)
 
 def walk (rule : Rule m) : Rewrite m := scan rule (descend rule 64)
 

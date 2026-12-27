@@ -930,7 +930,8 @@ They write to `build/optimized/O2/` by default.  The ordinary `build/verified/`
 files remain the baseline.  Choose `OPT=0`, `1`, `2`, `3`, or `s` for the
 [standard profiles](../LeanExe/Optimization/README.md#standard-profiles).
 Each level has its own directory.  The [corpus report](../LeanExe/Optimization/corpus.md)
-compares file sizes, proof coverage, execution, and allocations across the five levels.
+compares file sizes, proof coverage, execution, and allocations across the five levels.  The optional [runtime profile](../LeanExe/Optimization/README.md#runtime-profile)
+extends O3 and writes to `build/optimized/Oruntime/`.
 
 `make check` includes `opt-smoke`, which compares ten original and optimized
 modules in Wasmtime, checks the file proofs for `poly` and `byhand`, and verifies
@@ -952,6 +953,8 @@ The registry targets below require `make build`.
 | `make file-theorems-opt` | Emit and check the optimized files across the registry |
 | `make cases-opt` | Run the shared cases and coverage check plus Euler, Sums, GPT and line rating on the selected files |
 | `make opt-check` | Run reporting, cases, and proof checking across the registry and compare the records with the files and generated cases |
+| `make opt-check OPT=runtime` | Check the additional loop and integer call optimizations across the registry |
+| `make runtime-report` | Compare the proofs, execution, and allocations at O2, O3, and runtime and check the three in-memory results against the files |
 | `make opt-check OPT=2 GROUP_LOCALS=1` | Check the same profile and cases with [grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations) in `build/grouped/O2/` |
 | `make grouped-report OPT=2` | Compare the standard and grouped O2 runs, including proof names, cases, counters, gzip sizes, and in-memory encoding |
 | `make opt-corpus` | Compare all five completed runs with each other and the in-memory passes, writing `corpus.csv` and `bodies.csv` under `build/optimized/` |

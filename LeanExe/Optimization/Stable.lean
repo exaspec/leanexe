@@ -125,19 +125,21 @@ def scan (i : Nat) (one : (op : Instruction) → Option (PLift (Op i op))) :
 
 /-- Checking loop setup can cross initialization stores and nested
 loops. Keep the original narrower search for invariant motion. -/
-def inspect (setup : Bool) (i : Nat) : Nat → (op : Instruction) → Option (PLift (Op i op))
+def inspectWith (setup : Bool) (i : Nat)
+    (extra : (op : Instruction) → Option (PLift (Op i op))) :
+    Nat → (op : Instruction) → Option (PLift (Op i op))
   | 0, _ => none
   | n+1, .block p r body pt rt => do
-    let a ← scan i (inspect setup i n) body
+    let a ← scan i (inspectWith setup i extra n) body
     return ⟨block a.down p r pt rt⟩
   | n+1, .loop p r body pt rt => do
     guard setup
-    let h ← scan i (inspect setup i n) body
+    let h ← scan i (inspectWith setup i extra n) body
     return ⟨loop h.down p r pt rt⟩
   | _+1, .store64 _ => if setup then some ⟨by stable_plain⟩ else none
   | n+1, .iff p r yes no pt rt => do
-    let a ← scan i (inspect setup i n) yes
-    let b ← scan i (inspect setup i n) no
+    let a ← scan i (inspectWith setup i extra n) yes
+    let b ← scan i (inspectWith setup i extra n) no
     return ⟨branch a.down b.down p r pt rt⟩
   | _+1, .localSet j => if h : j ≠ i then some ⟨(write h).1⟩ else none
   | _+1, .localTee j => if h : j ≠ i then some ⟨(write h).2⟩ else none
@@ -158,7 +160,9 @@ def inspect (setup : Bool) (i : Nat) : Nat → (op : Instruction) → Option (PL
   | _+1, .andI64 => some ⟨by stable_plain⟩
   | _+1, .leUI64 => some ⟨by stable_plain⟩
   | _+1, .shlI64 => some ⟨by stable_plain⟩
-  | _, _ => none
+  | _+1, op => extra op
+
+def inspect (setup : Bool) (i : Nat) := inspectWith setup i fun _ => none
 
 def checkOp := inspect false
 

@@ -18,7 +18,8 @@ import subprocess
 
 OUT = Path("build/performance")
 HOST = Path("build/tools/leanexe-wasmtime-host")
-LEVELS = ("O0", "O1", "O2", "O3", "Os")
+STANDARD = ("O0", "O1", "O2", "O3", "Os")
+LEVELS = (*STANDARD, "Oruntime")
 CALLS = {
     "lcg": {131072: 128, 1048576: 24},
     "xorshift": {131072: 128, 1048576: 24},
@@ -92,12 +93,16 @@ def artifacts(level, grouped, names=("lcg", "xorshift", "libsort", "gpt32")):
     return files, records
 
 
+def levels(base):
+    return [base] + [k for k in STANDARD if k != base]
+
+
 def candidates(args):
     if not args.levels:
         return artifacts(args.level, args.group_locals)
     names = ("lcg", "xorshift", "libsort", "gpt32", "drone", "randomHistogram", "libwordreductions")
     variants, records = {k: {} for k in names}, {}
-    for level in sorted(LEVELS, key=lambda l: l != args.level):
+    for level in levels(args.level):
         paths, records[level] = artifacts(level, False, names)
         for k in names:
             if records[level][k]["proofs"] != records[args.level][k]["proofs"]:
@@ -166,8 +171,8 @@ def setup(parser):
     core = int(os.environ.get("BENCH_CORE", min(os.sched_getaffinity(0))))
     if getattr(args, "levels", False):
         if args.native or args.group_locals:
-            parser.error("--levels compares the five standard Wasm profiles")
-        block, default = 10, 10
+            parser.error("--levels requires the standard Wasm encoding without native references")
+        block = default = 2 * len(levels(args.level))
     else:
         block, default = 4, 12
     pairs = int(os.environ.get("BENCH_PAIRS", default))
@@ -181,9 +186,10 @@ def setup(parser):
 
 def order(labels, index, i):
     keys = list(labels)
-    if len(keys) == 5:
+    if len(keys) > 4:
         # Each level occupies each position twice and follows every other level twice.
-        keys = [keys[(index + i // 2 + j) % 5] for j in (0, 1, 4, 2, 3)]
+        offsets = [(j + 1) // 2 if j % 2 else -(j // 2) for j in range(len(keys))]
+        keys = [keys[(index + i // 2 + j) % len(keys)] for j in offsets]
         return keys[::-1] if i % 2 else keys
     if i % 4 >= 2:
         keys = keys[2:] + keys[:2]

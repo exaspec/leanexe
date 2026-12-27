@@ -34,6 +34,22 @@ seven recipes plus the original.
 All five profiles preserve call behavior, including the allocation counters.
 The separate allocation passes require stronger assumptions about callers.
 
+## Runtime profile
+
+`OPT=runtime` adds two optimizations to O3.  The [integer loop analysis](IntegerLoops.lean) extends the proofs that an instruction preserves a local slot and leaves the store unchanged.  For example, a comparison in insertion sort uses `i32.eqz`.  Proving that this instruction preserves the saved length and pointer allows [the loop rule](ArrayRange.lean) to remove one header load and comparison per pair.  The same rule applies to product and exclusive or.  It checks the whole iteration, including writes after the read.
+
+The [call rule](IntegerCalls.lean) specializes a multiply-add, a wrapper that supplies constants to a multiply-add, and three successive shifts and exclusive ors.  It checks both bodies for the wrapper and both absolute function indices against the import table.  The shifts reuse the caller’s input slot only if the caller writes the result back to it.  A result block for each call preserves the interpreter’s fuel requirement.  The [traversal](Context.lean) applies these rules inside loops, including branches and blocks nested in the loop.
+
+```sh
+make opt-check OPT=runtime
+make runtime-report
+lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean -Oruntime input.wasm result.wasm
+```
+
+`runtime-report` compares completed O2, O3, and runtime checks.  It checks the proof inventories, execution results, and allocation counters against O2, then compares all three directories with the in-memory transformations.  [Execution measurements](../../docs/performance.md#comparing-execution-across-profiles) time the generated programs.
+
+In Lean, `Level.runtime.pass.run m` and `Level.runtime.pass.runFile bytes` use the same [equivalence proofs](Profile.lean) as the standard levels.  The Os candidate list stays fixed.
+
 ## Grouped local declarations
 
 `GROUP_LOCALS=1` selects a [file encoding](../Encoding/README.md#grouped-locals) for any profile.  Each run of adjacent locals of one type uses one declaration with a count.  The kernel checks the exact bytes and proves that they decode to the module selected by the profile.  The input must use the canonical encoding.  At O0 this option changes only the local declarations and their enclosing length fields.  Os still selects a recipe by the canonical size, then groups locals in the selected module.

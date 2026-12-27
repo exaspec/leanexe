@@ -67,6 +67,8 @@ def check_level(level, registry, delegated, manifest, grouped=False):
             sys.exit(f"{level} {name}: emission, audit and files disagree")
         if row.get("locals") != ("grouped" if grouped else None):
             sys.exit(f"{level} {name}: wrong local declaration format")
+        if (level == "Oruntime") != (row["recipe"] == "runtime"):
+            sys.exit(f"{level} {name}: wrong profile for the runtime recipe")
         if level == "O0" and not grouped and before != after:
             sys.exit(f"{name}: O0 changed the canonical file")
         if proofs != sorted(set(proofs)) or not universal.issubset(proofs):
@@ -134,8 +136,9 @@ def main():
     output = root / "corpus.csv"
     selected = sys.argv[1:]
     mode = selected.pop(0) if selected and selected[0] in ("--group-locals", "--compare-locals") else ""
-    if (mode or selected) and (len(selected) != 1 or selected[0] not in levels):
-        sys.exit("expected [--group-locals|--compare-locals] LEVEL or no arguments")
+    if ((mode and len(selected) != 1) or len(set(selected)) != len(selected) or
+            any(k not in (*levels, "Oruntime") for k in selected)):
+        sys.exit("expected distinct levels, [--group-locals|--compare-locals] LEVEL or no arguments")
     if not selected:
         output.unlink(missing_ok=True)
     baseline = {}
@@ -144,12 +147,13 @@ def main():
     if mode == "--compare-locals":
         return compare_locals(selected[0], registry, delegated, manifest, fields)
     rows = {name: dict(module=name, original=info["bytes"]) for name, (_, _, info) in registry.items()}
-    for level in selected or levels:
+    profiles = selected or levels
+    for level in profiles:
         totals = Counter()
         run = check_level(level, registry, delegated, manifest, grouped=mode == "--group-locals")
         for name, size, recipe, counts, evidence in run:
             if baseline.setdefault(name, evidence) != evidence:
-                sys.exit(f"{level} {name}: proof names, cases or counters differ from O0")
+                sys.exit(f"{level} {name}: proof names, cases or counters differ from {profiles[0]}")
             row = rows[name]
             row[level] = size
             if level == "Os":

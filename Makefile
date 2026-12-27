@@ -108,7 +108,7 @@ OPT_DIR := build/$(if $(OPT_FORMAT),grouped,optimized)/$(OPT_LEVEL)
   $(VERIFIED:%=emit-opt-%) $(VERIFIED:%=file-opt-%) $(VERIFIED:%=verify-opt-%)
 opt-imports: checked-imports
 	@case "$(GROUP_LOCALS)" in 0|1) ;; *) echo 'Expected GROUP_LOCALS=0 or 1' >&2; exit 2;; esac
-	@case "$(OPT_LEVEL)" in O0|O1|O2|O3|Os) ;; *) echo 'Expected OPT=0, 1, 2, 3 or s' >&2; exit 2;; esac
+	@case "$(OPT_LEVEL)" in O0|O1|O2|O3|Os|Oruntime) ;; *) echo 'Expected OPT=0, 1, 2, 3, s or runtime' >&2; exit 2;; esac
 
 emit-opt: $(VERIFIED:%=emit-opt-%)
 $(VERIFIED:%=emit-opt-%): emit-opt-%: opt-imports emit-%
@@ -283,7 +283,7 @@ perf-levels: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
 	$(LEAN) --run tests/performance/Applications.lean >$(PERF)/levels.txt.tmp
 	cat $(PERF)/cases.txt >>$(PERF)/levels.txt.tmp
 	mv $(PERF)/levels.txt.tmp $(PERF)/levels.txt
-	node tests/performance/counts.mjs --levels O0 O1 O2 O3 Os >$(PERF)/levels.csv.tmp
+	node tests/performance/counts.mjs --levels O0 O1 O2 O3 Os $(filter Oruntime,$(OPT_LEVEL)) >$(PERF)/levels.csv.tmp
 	mv $(PERF)/levels.csv.tmp $(PERF)/levels.csv
 	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME) --levels
 
@@ -299,6 +299,13 @@ opt-corpus: checked-imports
 	uv run tests/verified/optimized_report.py
 	$(LEAN) --run tests/verified/OptimizedBodies.lean O0 O1 O2 O3 Os >build/optimized/bodies.csv.tmp
 	mv build/optimized/bodies.csv.tmp build/optimized/bodies.csv
+
+# After opt-check at O2, O3 and Oruntime.  Check the proof inventories, cases and in-memory results.
+.PHONY: runtime-report
+runtime-report: checked-imports
+	uv run tests/verified/optimized_report.py O2 O3 Oruntime
+	$(LEAN) --run tests/verified/OptimizedBodies.lean O2 O3 Oruntime >build/optimized/Oruntime/bodies.csv.tmp
+	mv build/optimized/Oruntime/bodies.csv.tmp build/optimized/Oruntime/bodies.csv
 
 # A smaller gate for make check. Reuse the canonical outputs and the real
 # Wasmtime host. Include a reflected program and a hand-written one.
@@ -1310,6 +1317,7 @@ OPT_FILES := choice histogram drone ceilSqrt gcd fib loop
 mem-opt: mem-lines mem-closed
 	tests/axioms.sh tests/memory/Peepholes.lean
 	tests/axioms.sh tests/memory/Intervals.lean
+	tests/axioms.sh tests/memory/IntegerCalls.lean
 	tests/axioms.sh tests/memory/Alias.lean
 	mkdir -p build/mem-opt
 	rm -f $(OPT_FILES:%=build/mem-opt/%.wasm)

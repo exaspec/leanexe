@@ -6,12 +6,14 @@ import test from 'node:test';
 const lines = name => readFileSync('tests/verified/' + name + '.txt', 'utf8').trim().split('\n');
 const names = lines('modules').map(line => line.split(':')[2]);
 const separate = lines('no-cases').map(line => line.split(' ')[0]);
+const {GROUP_LOCALS, ...env} = process.env;
 const plan = (...args) => execFileSync('make', ['-n', ...args], {
-  encoding: 'utf8', maxBuffer: 4 << 20, env: {...process.env, MAKEFLAGS: '', MAKEOVERRIDES: ''}
+  encoding: 'utf8', maxBuffer: 4 << 20, env: {...env, MAKEFLAGS: '', MAKEOVERRIDES: ''}
 });
-const actions = (text, action) => text.split('\n')
-  .filter(line => line.startsWith('node tools/optimized.mjs ' + action + ' '))
-  .map(line => line.split(' ').slice(3).join(' ')).sort();
+function actions(text, action) {
+  const prefix = 'node tools/optimized.mjs ' + action + ' ';
+  return text.split('\n').filter(line => line.startsWith(prefix)).map(line => line.slice(prefix.length)).sort();
+}
 
 test('the full optimized check covers each registry entry exactly once', () => {
   const full = plan('opt-check', 'OPT=2');
@@ -28,6 +30,17 @@ test('the full optimized check covers each registry entry exactly once', () => {
   assert.match(full, /sessions\.sh build\/optimized\/O2\/gpt\.wasm build\/optimized\/O2\/gpt\.sessions/);
   assert.match(full, /OptimizedEntries\.lean build\/optimized\/O2/);
   assert.match(full, /optimized_report\.py O2/);
+});
+
+test('grouped locals use a separate directory throughout the optimized check', () => {
+  const full = plan('opt-check', 'OPT=2', 'GROUP_LOCALS=1');
+  for (const action of ['emit', 'verify'])
+    assert.deepEqual(actions(full, '--group-locals ' + action), names.map(name => 'O2 ' + name).sort());
+  assert.deepEqual(actions(full, '--group-locals report'), ['O2']);
+  assert.doesNotMatch(full, /build\/optimized\//);
+  assert.match(full, /--wasm-dir build\/grouped\/O2 --precompile --complete --counters/);
+  assert.match(full, /OptimizedEntries\.lean build\/grouped\/O2/);
+  assert.match(full, /optimized_report\.py --group-locals O2/);
 });
 
 test('a shard shares its emission and directs cases to the requested level', () => {

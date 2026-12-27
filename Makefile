@@ -101,6 +101,8 @@ OPT ?= 2
 OPT_LEVEL := O$(OPT)
 GROUP_LOCALS ?= 0
 OPT_FORMAT := $(if $(filter 1,$(GROUP_LOCALS)),--group-locals)
+OPT_TOOL := $(strip node tools/optimized.mjs $(OPT_FORMAT))
+OPT_ARGS := $(strip $(OPT_FORMAT) $(OPT_LEVEL))
 OPT_DIR := build/$(if $(OPT_FORMAT),grouped,optimized)/$(OPT_LEVEL)
 .PHONY: emit-opt opt-report file-theorems-opt opt-imports \
   $(VERIFIED:%=emit-opt-%) $(VERIFIED:%=file-opt-%) $(VERIFIED:%=verify-opt-%)
@@ -110,17 +112,17 @@ opt-imports: checked-imports
 
 emit-opt: $(VERIFIED:%=emit-opt-%)
 $(VERIFIED:%=emit-opt-%): emit-opt-%: opt-imports emit-%
-	node tools/optimized.mjs $(OPT_FORMAT) emit $(OPT_LEVEL) $*
+	$(OPT_TOOL) emit $(OPT_LEVEL) $*
 
 opt-report: emit-opt
-	node tools/optimized.mjs $(OPT_FORMAT) report $(OPT_LEVEL)
+	$(OPT_TOOL) report $(OPT_LEVEL)
 
 # verify-opt-NAME checks an existing artifact without re-emitting it.
 file-theorems-opt: $(VERIFIED:%=file-opt-%)
 $(VERIFIED:%=file-opt-%): file-opt-%: emit-opt-%
-	node tools/optimized.mjs $(OPT_FORMAT) verify $(OPT_LEVEL) $*
+	$(OPT_TOOL) verify $(OPT_LEVEL) $*
 $(VERIFIED:%=verify-opt-%): verify-opt-%: opt-imports
-	node tools/optimized.mjs $(OPT_FORMAT) verify $(OPT_LEVEL) $*
+	$(OPT_TOOL) verify $(OPT_LEVEL) $*
 
 # The file theorems of tests/verified/numerics.txt: each file module proves that the written file
 # holds its module's bytes, with only the three standard axioms.
@@ -201,7 +203,7 @@ cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
 
 opt-check: opt-report cases-opt file-theorems-opt
 	$(LEAN) --run tests/verified/OptimizedEntries.lean $(OPT_DIR)
-	uv run tests/verified/optimized_report.py $(OPT_FORMAT) $(OPT_LEVEL)
+	uv run tests/verified/optimized_report.py $(OPT_ARGS)
 $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 
 # Counts cross LEB128 boundaries independently of the number of declaration groups.
@@ -262,16 +264,16 @@ $(PERF)/process: tests/performance/process.c
 	$(CC) -std=c11 -Wall -Wextra -Werror -O2 $< -o $@
 .PHONY: perf-wasm perf-compare perf-compile perf-validate
 perf-wasm: opt-imports $(OPT_HOST) $(PERF)/process
-	uv run tests/performance/measure.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME)
+	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME)
 perf-compare: opt-imports $(OPT_HOST) $(PERF)/process perf-references
-	uv run tests/performance/measure.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME) --native \
+	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME) --native \
 	  --cc '$(CC)' --cflags '$(PERF_CC)' --rflags '$(PERF_RS)'
 
 # After opt-check for both variants.  Time validation in memory and compilation in fresh processes.
 perf-validate: opt-imports $(OPT_HOST) $(PERF)/process $(PERF)/validate
-	uv run tests/performance/compile.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME) --validate
+	uv run tests/performance/compile.py $(OPT_ARGS) $(WASMTIME) --validate
 perf-compile: opt-imports $(OPT_HOST) $(PERF)/process
-	uv run tests/performance/compile.py $(OPT_FORMAT) $(OPT_LEVEL) $(WASMTIME) --objcopy $(OBJCOPY)
+	uv run tests/performance/compile.py $(OPT_ARGS) $(WASMTIME) --objcopy $(OBJCOPY)
 
 # Compare five completed opt-check runs against the canonical files and cases.
 .PHONY: opt-corpus

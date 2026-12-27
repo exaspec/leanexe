@@ -1,14 +1,16 @@
 # Performance plan
 
-Each experiment compares the time and resources a program needs for a given result on a particular target.  The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  The [execution baseline](performance/baseline.md) compares ten inputs on three CPU types.
+Execution time of the generated program is the first priority.  Peak live memory, allocation traffic, and other runtime costs come next.  File size is secondary.  Measurements distinguish time spent executing the program from validation, compilation, and proof checking.
+
+The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  The [execution baseline](performance/baseline.md) compares ten inputs on three CPU types.
 
 ## One iteration
 
-1. Before implementation, the experiment fixes the workload, target, primary measurement, and limits on other resources.  A second set of inputs and programs tests whether the change applies beyond the development cases.
+1. Before implementation, the experiment fixes the workload, target, unit of work, timing interval, and limits on memory and other resources.  A second set of inputs and programs tests whether the change applies beyond the development cases.
 2. Two measurements of the original artifact estimate variation.  Separate diagnostic runs count executions of the suspected operations and distinguish costs in the algorithm, generated code, storage, and host.
 3. Each candidate changes one cause and preserves the canonical compiler and O0 output.  Acceptance requires a kernel check and an axiom audit of the theorem for the exact artifact.  Tests cover boundaries, traps, and inputs that must take the original path.
 4. Paired runs alternate the order on one core, then repeat on a second machine or core type.  The report includes the raw pairs, median change, spread, largest slowdowns, other resource costs, and results for the held-out programs and applicable corpus.  It names failures and unsupported inputs.
-5. A change qualifies for a target when its benefit repeats beyond measurement variation and meets the chosen limits.  A smaller file may justify a size option even when execution time stays flat.  A proposal to change a default must also account for proof and maintenance costs.
+5. A speedup requires a repeatable reduction in execution time beyond the variation measured on identical files.  The report gives any increase in memory use or allocation counts.  A proposal to change a default must also account for proof and maintenance costs.
 
 ## Comparisons
 
@@ -86,12 +88,11 @@ Each iteration retains a baseline, a separate way to select the candidate, and a
 
 ## Experiments
 
-The [baseline](performance/baseline.md) and [grouping experiment](performance/grouped.md) cover the first two rows.  The [instruction counts](performance/counts.md) identify two costs in the remaining experiments.  At width 768, layer normalization executes 1,179,648 iterations for the mean and variance.  The inner loop of the matrix product reads successive weights 6,144 bytes apart.
+The [baseline](performance/baseline.md) gives execution times for the first comparison.  The [instruction counts](performance/counts.md) identify two sources of repeated work.  At width 768, layer normalization executes 1,179,648 iterations for the mean and variance.  The inner loop of the matrix product reads successive weights 6,144 bytes apart.
 
 | Area | First comparison | Evidence needed to proceed |
 |---|---|---|
 | Execution | Scalar loops, sorting, `linear32`, and `layerNorm32` in Wasmtime and optimized C and Rust.  Reserve the order book, Euler solvers, and learned Poisson solver for application tests. | Matched outputs, repeated measurements across sizes, and a breakdown of host costs. |
-| Wasm size | Group adjacent locals of the same type in the [Wasm code section](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec).  The [canonical encoder](../LeanExe/Encoding/Modules.lean) emits one group per local.  The [decoder](../LeanExe/Encoding/Decode.lean) accepts counts. | Prove equality of decoded modules and check the exact files.  Compare every registered module, including section lengths, validation, load time, and execution. |
 | Repeated work | Compute [layer normalization](../Demos/Gpt32/Program.lean) statistics once per row.  Skip masked attention work when the skipped reads are safe. | Preserve the order of each sum and all observable effects.  Check empty and short inputs, overlapping storage, and the complete inference step. |
 | Native frames | Compare the [AArch64 generator](../LeanExe/A64/Gen.lean) and [x86-64 frame setup](../x86/DirectX86/Frame.lean) with the used-local analysis in [M7](../LeanExe/M7/Gen.lean) and [RV32](../LeanExe/RV32/Gen.lean).  Reserve spill slots according to the calls. | Count entry stores and executed loads.  Prove stack bounds, overflow behavior, calls, returns, and the new layout.  Measure complete functions and images. |
 | Allocation and layout | Generalize [direct output construction](../Verified/Memory/README.md) and buffer reuse.  Compare packed binary32 arrays with the current eight-byte slots. | Prove the ownership, alias, alignment, and memory bounds for the selected interface.  Include conversion and copying costs. |

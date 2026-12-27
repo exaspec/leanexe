@@ -8,7 +8,7 @@ LeanExe compiles programs written in a first-order subset of Lean and proves tha
 
 The optional [WebAssembly optimizer](LeanExe/Optimization/README.md) rewrites function bodies in a compiled module supplied in memory or as a `.wasm` file.  For example, it uses a loop's exit test to eliminate a redundant array bounds check.  Lean proves that the rewrites preserve call results, traps, and effects, then transfers the original call theorems to the optimized module.
 
-The [performance tests](docs/performance.md#wasmtime-baseline) compare execution time, memory use, and file size before and after optimization.  An optional target times C and Rust implementations on the same inputs.  Grouping consecutive Wasm locals of the same type [reduced O2 file size by 18.35%](docs/performance/grouped.md) across 319 modules.  Lean proves that the [optional encoding](LeanExe/Optimization/README.md#grouped-local-declarations) preserves the decoded module.
+The [performance tests](docs/performance.md) measure execution time and [memory use](docs/performance/counts.md).  An optional target times [C and Rust on the same inputs](docs/performance/baseline.md).  In Wasmtime, O2 reduced the time to sort 4,096 words by 8.06% on a Cortex-A725 and increased it by 8.74% on a Cortex-X925.
 
 An [experiment with NoCompiler](docs/nocompiler.md) tested register reuse and shorter constant loads in LeanExe’s AArch64 code.  For 205 distinct function bodies, Lean proved that the original and replacement agree on the specified outputs whenever both runs finish.  The proposed native optimizer would run in a separate, optional package.
 
@@ -328,7 +328,7 @@ USART3 holds one received byte, so each window that runs while bytes may arrive 
 | [WASI design](docs/verified-wasi-design.md) | Reviewed architecture, pinned sources, host assumptions, proof boundaries, acceptance work, and design decisions. |
 | [Removing allocation after Wasm generation](Verified/Memory/README.md) | Verified Wasm rewrites for scalar exports, temporary literals and the RandomHistogram and RandomChoice renderers. |
 | [Verified Wasm instruction optimization](LeanExe/Optimization/README.md) | Optimization levels, instruction rewrites, proof transfer, and [results for all 319 modules](LeanExe/Optimization/corpus.md). |
-| [Performance plan](docs/performance.md) | Execution time, memory, artifact size, and comparisons with C and Rust across targets. |
+| [Performance plan](docs/performance.md) | Execution time, memory use, allocations, and comparisons with C and Rust across targets. |
 | [Wasm-to-C translator design](docs/native-translator.md) | C subset and its Lean semantics, translation, `p.f.native`, translation without the alignment test, trusted base of the native path, and milestones. |
 | [Direct x86-64 code from LeanExe](docs/direct-x86.md) | Compiler, C interface, Linux commands, execution proofs in Rattle, and tests. |
 | [Bare-metal design](docs/native-bare-metal.md) | Generated `main`, whole-program theorem, Rocq step to Asm, startup code, inputs, stack bound, trusted base, and tests. |

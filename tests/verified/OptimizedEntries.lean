@@ -2,7 +2,8 @@ import Lean
 
 /-! Compare the file audits with the source theorems.  Look for the module
 argument in each conclusion independently of the generator's namespace
-filters and argument positions. -/
+filters and argument positions.  During replay, check the artifact type and
+compare each transferred type and proof with the defining import. -/
 
 open Lean
 
@@ -11,16 +12,53 @@ private def specs : Array Name := #[
   `Verified.ImplementsStatic, `Verified.FunSpec, `Verified.Calls, `Verified.Call, `Verified.CallSpec,
   `Wasm.Runs]
 
+private def transferred (src : Name) : Expr → Expr
+  | .forallE n t b bi => .forallE n t (transferred src b) bi
+  | ty => mkAppN ty.getAppFn (ty.getAppArgs.map fun x =>
+      if x.isConstOf src then mkConst `optimized.module else x)
+
+private def checkProof (env : Environment) (mod decl : Name) (uses : List Name) : IO Expr := do
+  let some idx := env.getModuleIdxFor? decl | throw (IO.userError s!"unknown theorem {decl}")
+  unless env.header.moduleNames[idx.toNat]! == mod do
+    throw (IO.userError s!"{decl} does not belong to {mod}")
+  let some (.thmInfo thm) := env.find? decl | throw (IO.userError s!"expected theorem {decl}")
+  let used := thm.value.getUsedConstants
+  for dep in uses do
+    unless used.contains dep do
+      throw (IO.userError s!"{decl} does not use {dep}")
+  return thm.type
+
 def main (args : List String) : IO Unit := do
-  let [dir] := args | throw <| IO.userError "expected the optimized file directory"
+  let dir :: rest := args | throw <| IO.userError "expected the optimized file directory"
   initSearchPath (← findSysroot)
-  let rows := (← IO.FS.lines "tests/verified/modules.txt").map (·.splitOn ":")
-  let modules := (rows.map fun row => row[0]!.toName).toList.eraseDups
-  let env ← importModules (modules.toArray.map ({module := ·})) {}
+  let registry := (← IO.FS.lines "tests/verified/modules.txt").map (·.splitOn ":")
+  let (rows, modules, replay) ← match rest with
+    | [] => pure (registry, (registry.map fun row => row[0]!.toName).toList.eraseDups.toArray, none)
+    | [key, mod] => do
+      let rows := registry.filter fun row => row[2]! == key
+      unless rows.size == 1 do throw (IO.userError s!"expected one registry entry for {key}")
+      pure (rows, #[mod.toName], some mod.toName)
+    | _ => throw (IO.userError "expected DIR [NAME REPLAY_MODULE]")
+  let env ← importModules (modules.map ({module := ·})) {}
   let mut total := 0
   for row in rows do
     let src := row[1]!.toName
     let name := row[2]!
+    let audit ← IO.ofExcept <| Json.parse (← IO.FS.readFile s!"{dir}/{name}.proofs.json")
+    if let some mod := replay then
+      let recipe := (← IO.ofExcept <| audit.getObjValAs? String "recipe").toName
+      let target := mkApp2 (mkConst `LeanExe.Optimization.Recipe.output)
+        (mkConst (`LeanExe.Optimization.Recipe ++ recipe)) (mkConst src)
+      let some dst := env.find? `optimized.module | throw (IO.userError "missing optimized.module")
+      unless dst.value? == some target do throw (IO.userError s!"{name}: wrong recipe or source")
+      let fmt := if (audit.getObjValAs? String "locals").toOption == some "grouped" then
+          `LeanExe.Optimization.OutputFormat.grouped else `LeanExe.Optimization.OutputFormat.canonical
+      let file ← checkProof env mod `optimized.file [`Verified.Memory.certifyWith, `optimized.encoded]
+      let artifact := mkApp4 (mkConst `Verified.Memory.Artifact) (mkConst src)
+        (mkConst `optimized.module) (mkConst `optimized.bytes) (mkConst fmt)
+      unless file == artifact do throw (IO.userError s!"{name}: unexpected file theorem")
+      let _ ← checkProof env mod `optimized.equivalent [`optimized.file]
+      let _ ← checkProof env mod `optimized.implements [`optimized.file, `Verified.Memory.Artifact.implements]
     let some idx := env.getModuleIdxFor? src | throw <| IO.userError s!"unknown source {src}"
     let mut expected := #["file", "equivalent", "implements"]
     for decl in env.header.moduleData[idx.toNat]!.constNames do
@@ -32,13 +70,19 @@ def main (args : List String) : IO Unit := do
       let base := decl.getPrefix
       let label := if base.getPrefix == src.getPrefix then
           s!"{base.getString!}.{decl.getString!}" else decl.getString!
+      if let some mod := replay then
+        let dst := `optimized ++ label.toName
+        let ty ← checkProof env mod dst [decl, `optimized.equivalent]
+        unless ty == transferred src info.type do
+          throw (IO.userError s!"{dst} changed the specification of {decl}")
       expected := expected.push label
       total := total + 1
-    let audit ← IO.ofExcept <| Json.parse (← IO.FS.readFile s!"{dir}/{name}.proofs.json")
     let actual ← IO.ofExcept <| audit.getObjValAs? (Array String) "proofs"
     unless actual.qsort (· < ·) == expected.qsort (· < ·) do
       let missing := expected.filter (!actual.contains ·)
       let extra := actual.filter (!expected.contains ·)
       throw <| IO.userError s!"{name}: expected {expected.size} proofs, got {actual.size}. \
         Missing {missing}, unexpected {extra}"
-  IO.println s!"{dir}: {rows.size} file audits matched {total} named source theorems"
+  match replay with
+  | some mod => IO.println s!"{mod}: checked the file theorem and {total} named transfers"
+  | none => IO.println s!"{dir}: {rows.size} file audits matched {total} named source theorems"

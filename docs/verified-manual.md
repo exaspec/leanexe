@@ -953,6 +953,8 @@ The registry targets below require `make build`.
 | `make file-theorems-opt` | Emit and check the optimized files across the registry |
 | `make cases-opt` | Run the shared cases and coverage check plus Euler, Sums, GPT and line rating on the selected files |
 | `make opt-check` | Run reporting, cases, and proof checking across the registry and compare the records with the files and generated cases |
+| `make opt-replay OPT=2` | Replay the file proofs after `file-theorems-opt` or `opt-check` at the same level and encoding |
+| `make opt-replay-drone OPT=3` | Replay Drone’s existing O3 file proof and audit its dependencies |
 | `make opt-check OPT=runtime` | Check the additional loop and integer call optimizations across the registry |
 | `make runtime-report` | Compare the proofs, execution, and allocations at O2, O3, and runtime and check the three in-memory results against the files |
 | `make opt-check OPT=2 GROUP_LOCALS=1` | Check the same profile and cases with [grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations) in `build/grouped/O2/` |
@@ -992,6 +994,25 @@ Histogram provides `optimized.histogram_callSpec` and GCD provides
 `optimized.gcd_call`.  Other application theorems can use the universal transfer
 directly.
 
+For example, `make file-opt-libsort OPT=runtime` produces `libsort.wasm`.
+A Lean file beside it can combine the decoding equation with the transferred
+[sorting theorem](../Library/Sorting/Insertion/Compiled.lean).  `expected`
+specifies the sorted array, and the bound limits heap growth for the call.
+
+```lean
+import Verified.Memory.Optimized
+import Library.Sorting.Insertion.Compiled
+
+open Library.Sorting.Insertion
+
+optimized_file optimized Library.Sorting.Insertion.compiled.module runtime "libsort.wasm"
+
+theorem sorted_file :
+    ∃ m, Wasm.Encoding.decode optimized.bytes = .ok m ∧
+      Verified.CallSpec m compiled.tables 2 expected compiled.sortInsert.bound :=
+  ⟨optimized.module, optimized.file.decoded, optimized.sortInsert_callSpec⟩
+```
+
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
 two file hashes, the recipe, and the theorem names under `optimized`.
 `make opt-check` also [scans the defining imports](../tests/verified/OptimizedEntries.lean)
@@ -1002,6 +1023,18 @@ generator checks each output function in a separate kernel theorem, proves
 the encoding from its parts, and compares the assembled bytes with the file.
 For a reflected input it uses the original function equalities before
 evaluating the recipe, including its inspections of callees.
+
+`make opt-replay` checks the saved proof text against the registry and recipe,
+then elaborates the proof with a copy of the emitted bytes under a fresh module
+name.  [LeanChecker](../tests/verified/Replay.lean) replays the new declarations
+against the checked imports in a separate process with the same kernel.  The
+[axiom walk](../tests/verified/AllAxioms.lean) starts from every project declaration
+in the resulting environment.  The [transfer check](../tests/verified/OptimizedEntries.lean)
+checks the recipe, the type of `optimized.file`, and the proof dependencies.
+For each named transfer it replaces the source module argument in the original
+conclusion and compares the resulting statement, including the binders, with
+the generated theorem.  The driver checks that the object and the saved inputs
+remain unchanged and prints the Wasm digest and proof count on success.
 
 `make cases-opt` records the shared cases by export in `results.json`.
 `allocations` counts checked allocation expectations.  `allocCount` and

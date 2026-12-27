@@ -43,6 +43,15 @@ test('grouped locals use a separate directory throughout the optimized check', (
   assert.match(full, /optimized_report\.py --group-locals O2/);
 });
 
+test('replay reads every registered proof without regenerating files', () => {
+  for (const [level, grouped] of [['runtime', 0], ['s', 1]]) {
+    const full = plan('opt-replay', 'OPT=' + level, 'GROUP_LOCALS=' + grouped);
+    const action = grouped ? '--group-locals replay' : 'replay';
+    assert.deepEqual(actions(full, action), names.map(name => 'O' + level + ' ' + name).sort());
+    assert.doesNotMatch(full, /tools\/Emit\.lean|\b(emit|verify) O/);
+  }
+});
+
 test('a shard shares its emission and directs cases to the requested level', () => {
   for (const [i, name] of ['poly', ...separate].entries()) {
     const level = ['s', '0', '1', '2', '3'][i % 5];

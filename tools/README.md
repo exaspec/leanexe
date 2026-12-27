@@ -17,6 +17,7 @@ the local rules.  The option `--group-locals` before the profile selects
 for the output.  The [registry driver](optimized.mjs) validates the output, records the
 recipe and file hashes, and generates the [file proof](../docs/verified-manual.md#optimized-wasm).
 It writes `NAME.proofs.json` with the theorem names after the proof and axiom checks pass.
+`make opt-replay-NAME` compares the saved proof input with the registry and checks it in a fresh Lean module.  The [transfer check](../tests/verified/OptimizedEntries.lean) compares the theorem types and proof dependencies with the defining import.
 
 ## Numerical generators and application tools
 

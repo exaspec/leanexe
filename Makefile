@@ -124,6 +124,12 @@ $(VERIFIED:%=file-opt-%): file-opt-%: emit-opt-%
 $(VERIFIED:%=verify-opt-%): verify-opt-%: opt-imports
 	$(OPT_TOOL) verify $(OPT_LEVEL) $*
 
+# After file-theorems-opt.  Replay each generated proof and audit the same object.
+.PHONY: opt-replay $(VERIFIED:%=opt-replay-%)
+opt-replay: $(VERIFIED:%=opt-replay-%)
+$(VERIFIED:%=opt-replay-%): opt-replay-%: opt-imports
+	$(OPT_TOOL) replay $(OPT_LEVEL) $*
+
 # The file theorems of tests/verified/numerics.txt: each file module proves that the written file
 # holds its module's bytes, with only the three standard axioms.
 FILES := $(shell cut -d: -f1 tests/verified/numerics.txt)

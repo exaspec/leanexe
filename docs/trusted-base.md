@@ -38,6 +38,8 @@ Code WASM's theorems are the compiler's generated theorems, such as `compiled.gc
 
 For a canonical file, `NAME_file` and `NAME_file_decode` prove that its bytes equal `encode p.module` and decode to `p.module`.  For an [optimized file](verified-manual.md#optimized-wasm), `optimized.file` proves the corresponding statements for the rewritten module and its [equivalence to the registered module](../LeanExe/Optimization/Bodies.lean).  Both checks rely on `binary_file%` to read the file at elaboration time.
 
+[`make opt-replay`](verified-manual.md#optimized-wasm) elaborates each optimized file proof under a fresh module name.  [LeanChecker](../tests/verified/Replay.lean) replays that module with the same kernel and its existing imports.  The [axiom walk](../tests/verified/AllAxioms.lean) follows dependencies through the imports.  The [transfer check](../tests/verified/OptimizedEntries.lean) compares each transferred statement with its source and checks that the proof uses the source theorem and module equivalence.  `make replay` covers the built project modules.
+
 | Item | What is trusted | How it is checked | Source |
 |---|---|---|---|
 | Items of the module's code | Every row of [code WASM](#wasm-webassembly-modules-of-the-verified-compiler) except emission | As there | Section above |

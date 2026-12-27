@@ -25,21 +25,25 @@ try {
   execFileSync('wasm-tools', ['validate', join(out, 'poly.wasm')]);
   const path = join(out, 'poly.json');
   const row = JSON.parse(readFileSync(path, 'utf8'));
-  const report = () => spawnSync(process.execPath,
+  const run = (action, ...names) => spawnSync(process.execPath,
     [resolve('tools/optimized.mjs'), ...(row.locals === 'grouped' ? ['--group-locals'] : []),
-      'report', row.level], {cwd: root, encoding: 'utf8'});
-  const stale = report();
+      action, row.level, ...names], {cwd: root, encoding: 'utf8'});
+  const stale = run('report');
   assert.equal(stale.status, 1);
   assert.match(stale.stderr, /stale optimization report/);
   row.after.sha256 = createHash('sha256').update(bytes).digest('hex');
   writeFileSync(path, JSON.stringify(row));
-  const forged = report();
+  const forged = run('report');
   assert.equal(forged.status, 0, forged.stderr);
 
   // Replay the generated theorem against the altered literal bytes.
   const check = spawnSync('tests/axioms.sh', [join(out, 'poly.lean')], {encoding: 'utf8'});
   assert.equal(check.status, 1, check.stderr);
   assert.match(check.stdout, /error: Tactic `decide` proved that the proposition\s+\(Wasm\.Encoding\.assemble sections bodies data == bytes\.data\.toList\) = true\s+is false/);
+  writeFileSync(join(out, 'poly.lean'), 'example : True := True.intro\n');
+  const replaced = run('replay', 'poly');
+  assert.equal(replaced.status, 1);
+  assert.match(replaced.stderr, /unexpected proof source/);
   console.log('Rejected stale report and modified valid Wasm with matching report');
 } finally {
   rmSync(root, {recursive: true, force: true});

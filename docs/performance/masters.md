@@ -34,3 +34,25 @@ theorem jumpFile : ∃ m, Wasm.Encoding.decode opt.bytes = .ok m ∧
 ```
 
 The [automatic transfers](../verified-manual.md#optimized-wasm) use the defining import of the compiled module.  A separate import supplies `jump_master` here.  The [comparison with `advance`](jump.md) applies both master theorems to fresh instances and identifies their results for every input.
+
+## Coverage
+
+At [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) a separate check applied both forms of the transfer to all 358 [library master theorems](../../Library/Masters.lean).  The [inventory](masters.csv) gives the source theorem, export, and SHA-256 digest of the runtime file with the standard encoding.  Of the 358 theorems, 346 concern 137 modules in the [registry](../../tests/verified/modules.txt).  The other twelve concern Fma, Uscale, and Kalman.  For those modules the check used [the canonical emitter](../../tools/Emit.lean) and [the Wasm optimizer](../../tools/Optimize.lean).
+
+A scan of 538,049 project declarations looked for the [nine supported conclusions](../../tests/verified/OptimizedEntries.lean) and `Verified.Master`.  Each conclusion had to name the source module directly, after any outer binders.  The automatic inventory for the 319 registered modules contains 18,531 theorems from their defining imports.  The scan found [625 more](external.csv.gz) for 168 of the modules in 215 separate imports.  The separate check supplied those imports and applied the transfer rules to the additional theorems.  For Fma, Uscale, and Kalman it checked 143 transfers from the defining imports and the twelve library master theorems.
+
+| Conclusion | Registered modules, separate imports |
+|---|---:|
+| `Verified.Master` | 360, including the 346 registered library theorems |
+| `Wasm.Runs` | 88 |
+| `LeanExe.Pipeline.ImplementsA` | 74 |
+| `Verified.Call` | 55 |
+| `Verified.CallSpec` | 48 |
+
+Lean checked the proofs, LeanChecker replayed them, and the transitive axiom audit found only `propext`, `Classical.choice`, and `Quot.sound`.  A check of the Lean objects compared each byte literal with the file and located the source theorem and transfer rule in the proof.  It compared each transferred statement with the source after replacing the module argument, including the 805 outer binders of 88 theorems.  For all 372 master theorems the check also inspected the existential conclusion, including the decoding equation and the use of the same witness in the specification.
+
+## Initial memory
+
+For all 322 files, Lean proved readiness and the exact [initial heap allowance](initial.csv).  For each source module the kernel checked that [`Heap.Within`](../../Verified/RuntimeFacts.lean) holds for the proposed byte count and fails for one more byte.  `Artifact.initial` gives readiness and the positive bound on the optimized module.  Equality of the initial stores and `Equivalent.within` transfer the upper limit.  The resulting theorem gives the condition for every requested byte count.
+
+All 322 files start with 16 pages.  The modeled memory cap is 65,535 pages of 65,536 bytes.  In 267 files, including the 17 that differ from O3, the heap pointer starts at 4,096, leaving 4,294,897,664 bytes of possible growth.  In 55 files it starts above constant tables.  The largest initial pointer, 39,424 in `libelementary`, leaves 4,294,862,336 bytes.  A host can impose a lower cap.  Each call still requires its argument representation, separation, domain, and capacity proofs.

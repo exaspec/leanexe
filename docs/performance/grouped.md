@@ -1,6 +1,6 @@
 # Grouped Wasm local declarations
 
-Across the 319 [registered modules](../../tests/verified/modules.txt), grouping adjacent locals of one type reduced O2 output from 2,767,201 to 2,259,409 bytes (18.35%).  Compressing each file with gzip reduced the saving to 19,621 bytes (1.88%).  Wasmtime 44.0.0 generated identical machine code for each O2 pair on x86-64 and AArch64.
+Across the 319 [registered modules](../../tests/verified/modules.txt), grouping adjacent locals of one type reduced O2 output from 2,767,201 to 2,259,409 bytes (18.35%).  Compressing each file with gzip reduced the saving to 19,621 bytes (1.88%).  Wasmtime 44.0.0 generated identical machine code for both encodings [at all five levels](#wasmtime-machine-code) on x86-64 and AArch64.
 
 The [grouped writer](../../LeanExe/Encoding/README.md#grouped-locals) represents a run of equal types by its length and type.  [`Grouped.locals_minimal`](../../LeanExe/Encoding/GroupedSize.lean) proves that this encoding uses the fewest bytes for a fixed sequence of numeric types in LeanExe’s grammar.  The comparison includes padded integers and zero counts.  [`Pass.grouped_size`](../../LeanExe/Optimization/File.lean) proves that when a pass produces a standard file, the grouped writer succeeds with the same decoded module and at most as many bytes.
 
@@ -25,7 +25,28 @@ The [Os selector](../../LeanExe/Optimization/corpus.md#size-selection) still com
 
 O3 added 132 bytes to standard O2 and 133 to grouped O2.  The grouped body of Drone’s `predecessor` grew from 124 to 166 bytes, so its length field needed two bytes.  The standard body lengths of 194 and 236 bytes both needed two.
 
-The Wasmtime images for O2 contained 6,692,864 bytes of `.text` on x86-64 and 22,085,632 on AArch64.  Two sections changed.  The `.wasmtime.addrmap` section kept its length, and `.wasmtime.info` shrank by 392 bytes across 40 files.  Alignment left a net reduction of 376 bytes on x86-64 and 384 on AArch64, with 30 smaller images on each.
+## Wasmtime machine code
+
+The [Wasmtime host](../../hosts/wasmtime-host.c) compiled and serialized both files for every module at every level.  On each architecture, two runs over all 1,595 pairs gave identical `.text` bytes for the two formats.  Only `.wasmtime.addrmap` and `.wasmtime.info` differed.  At O2 the first kept its length and the second shrank by 392 bytes across 40 files on each architecture.  After alignment, 30 serialized images shrank on each architecture, saving 376 bytes in total on x86-64 and 384 on AArch64.
+
+The [per-module measurements](images.csv.gz) use the function sizes in each image’s ELF symbol table.  The table gives totals in bytes across the 319 images.  Application code covers the 7,227 Wasm functions other than `alloc` and `release`.  Host code covers trampolines and Wasmtime built-ins.  The rest of `.text` consists of gaps between symbols and zero padding after the last symbol.  Wasmtime aligned the section to 4 KiB on x86-64 and 64 KiB on AArch64.
+
+| Architecture | Level | Application | Allocator | Host | Outside symbols | Total `.text` |
+|---|---|---:|---:|---:|---:|---:|
+| x86-64 | O0 | 3,497,238 | 459,679 | 2,076,147 | 717,144 | 6,750,208 |
+| x86-64 | O1 | 3,473,012 | 459,679 | 2,076,147 | 712,698 | 6,721,536 |
+| x86-64 | O2 and Os | 3,453,087 | 457,127 | 2,076,147 | 706,503 | 6,692,864 |
+| x86-64 | O3 | 3,453,109 | 457,127 | 2,076,147 | 706,481 | 6,692,864 |
+| AArch64 | O0 | 2,828,840 | 428,736 | 2,004,960 | 16,823,096 | 22,085,632 |
+| AArch64 | O1 | 2,809,332 | 428,736 | 2,004,960 | 16,842,604 | 22,085,632 |
+| AArch64 | O2 and Os | 2,792,824 | 422,356 | 2,004,960 | 16,865,492 | 22,085,632 |
+| AArch64 | O3 | 2,792,828 | 422,356 | 2,004,960 | 16,865,488 | 22,085,632 |
+
+Moving from O0 to O2 reduced application code by 44,151 bytes (1.26%) on x86-64 and 36,016 (1.27%) on AArch64.  O2 shortened 1,370 application functions and lengthened 64 on x86-64.  On AArch64 it shortened 1,016 and lengthened 43.
+
+[O3](../../LeanExe/Optimization/corpus.md#executed-instructions) added 52 bytes to Drone’s standard O2 file while reducing its application code by 72 bytes on x86-64 and 76 on AArch64.  For Histogram, O3 added 80 bytes to the file, 94 to x86-64 code, and 80 to AArch64 code.
+
+The comparison used `LEANEXE_HOST_PARALLEL_COMPILATION=0` and `build/tools/leanexe-wasmtime-host compile INPUT.wasm IMAGE`, then `readelf -SWs IMAGE`.  The symbol ranges were disjoint and contained in `.text`.  The `shorter`, `longer`, and `identical` columns compare application symbols with O0 by function index.  The first two count length changes, and the last counts equal SHA-256 digests.  Wasmtime’s code generation and the measurements are outside the Lean proof.
 
 ## Verification
 

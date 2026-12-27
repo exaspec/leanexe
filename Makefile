@@ -201,6 +201,39 @@ opt-check: opt-report cases-opt file-theorems-opt
 	uv run tests/verified/optimized_report.py $(OPT_LEVEL)
 $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 
+# Prepare checked files and expected results for the performance comparisons on a built tree.
+PERF := build/performance
+PERF_MODULES := lcg xorshift libsort gpt32
+.PHONY: perf-inputs perf-cases
+perf-inputs: $(PERF_MODULES:%=file-%) $(PERF_MODULES:%=opt-check-%) perf-cases
+perf-cases: checked-imports
+	mkdir -p $(PERF)/inputs
+	uv run tests/native/bench_inputs.py $(PERF)/inputs
+	$(LEAN) --run tests/performance/Cases.lean >$(PERF)/cases.txt.tmp
+	mv $(PERF)/cases.txt.tmp $(PERF)/cases.txt
+
+# Optional native comparisons.  Keep the timer and the functions in separate translation units.
+PERF_CC := -std=c11 -Wall -Wextra -Werror -O3 -ffp-contract=off -fno-math-errno
+PERF_RS := --edition=2021 --crate-type=staticlib -C opt-level=3 -C panic=abort
+.PHONY: perf-references
+perf-references:
+	mkdir -p $(PERF)
+	$(CC) $(PERF_CC) -c tests/performance/driver.c -o $(PERF)/driver.o
+	$(CC) $(PERF_CC) $(PERF)/driver.o tests/performance/reference.c -lm -o $(PERF)/c
+	rustc $(PERF_RS) tests/performance/reference.rs -o $(PERF)/reference.a
+	$(CC) $(PERF_CC) $(PERF)/driver.o $(PERF)/reference.a -lm -ldl -lpthread -o $(PERF)/rust
+
+# After perf-inputs at the same OPT.  Run without other jobs on the selected CPU.
+$(PERF)/process: tests/performance/process.c
+	mkdir -p $(PERF)
+	$(CC) -std=c11 -Wall -Wextra -Werror -O2 $< -o $@
+.PHONY: perf-wasm perf-compare
+perf-wasm: opt-imports $(OPT_HOST) $(PERF)/process
+	uv run tests/performance/measure.py $(OPT_LEVEL) $(WASMTIME)
+perf-compare: opt-imports $(OPT_HOST) $(PERF)/process perf-references
+	uv run tests/performance/measure.py $(OPT_LEVEL) $(WASMTIME) --native \
+	  --cc '$(CC)' --cflags '$(PERF_CC)' --rflags '$(PERF_RS)'
+
 # Compare five completed opt-check runs against the canonical files and cases.
 .PHONY: opt-corpus
 opt-corpus: checked-imports

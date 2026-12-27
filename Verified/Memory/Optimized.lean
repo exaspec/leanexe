@@ -2,6 +2,7 @@ module
 
 public import LeanExe.Encoding.Completeness.Into
 public import LeanExe.Optimization.Profile
+public meta import LeanExe.Optimization.Profile
 public import LeanExe.Pipeline.FileBytes
 public import Verified.Memory.Transfer
 public import Verified.StaticImplements
@@ -49,22 +50,31 @@ namespace Verified.Memory
 open LeanExe.Optimization LeanExe.Pipeline Wasm
 
 /-- Pin the optimized module to both its source and the literal file. -/
-structure Artifact (src dst : Module) (file : ByteArray) : Prop where
+structure Artifact (src dst : Module) (file : ByteArray) (fmt : OutputFormat := .canonical) :
+    Prop where
   equivalent : Equivalent src dst
-  encoded : Encoding.encode dst = .ok file
+  encoded : fmt.locals.encode dst = .ok file
   decoded : Encoding.decode file = .ok dst
+
+theorem certifyWith (fmt : OutputFormat) (r : Recipe) (src : Module) (file : ByteArray)
+    (forms : Recipe.Forms src)
+    (limit : ∀ f ∈ src.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
+    (bytes : fmt.locals.encode (r.output src) = .ok file) :
+    Artifact src (r.output src) file fmt := by
+  have eq := r.correct src forms (formsOfModuleBytes (fmt.locals.encode_correct _ _ bytes))
+  exact ⟨eq, bytes, fmt.locals.decode_encode fmt.parses _ _ (localsOfEquivalent eq limit) bytes⟩
 
 theorem certify (r : Recipe) (src : Module) (file : ByteArray)
     (forms : Recipe.Forms src)
     (limit : ∀ f ∈ src.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
     (bytes : Encoding.encode (r.output src) = .ok file) :
-    Artifact src (r.output src) file := by
-  have eq := r.correct src forms (formsOfEncoding bytes)
-  exact ⟨eq, bytes, Encoding.decode_encode _ _ (localsOfEquivalent eq limit) bytes⟩
+    Artifact src (r.output src) file :=
+  certifyWith .canonical r src file forms limit bytes
 
 /-- A proof about the source call applies to the decoded optimized file.
 The postcondition can mention the heap, host state or allocation budget. -/
-theorem Artifact.implements {src dst : Module} {file : ByteArray} (a : Artifact src dst file)
+theorem Artifact.implements {src dst : Module} {file : ByteArray} {fmt : OutputFormat}
+    (a : Artifact src dst file fmt)
     {σ : Type} {env : HostEnv σ} {entry : Nat} {st : Store σ} {args : List Value}
     {post : Store σ → List Value → Prop} {aborts : Bool}
     (h : Runs aborts env src entry st args post) :
@@ -115,12 +125,15 @@ open Lean Elab Command in
 /-- Native evaluation proposes the parts.  Each body proof evaluates the
 recipe on the input module and checks one encoding.  The final comparison
 uses the assembled literal bytes, so it never repeats those evaluations. -/
-private meta def checkEncoding (name src r target bytes : Ident) : CommandElabM Unit := do
+private meta def checkEncoding (name src r target bytes : Ident) (grouped : Bool) :
+    CommandElabM Unit := do
+  let fmt := mkIdent (if grouped then ``OutputFormat.grouped else ``OutputFormat.canonical)
+  let encoder := if grouped then OutputFormat.grouped else OutputFormat.canonical
   let base := (← getCurrNamespace) ++ name.getId
   let source ← resolveGlobalConstNoOverload src
   let parent := source.getPrefix
   let evaluated ← liftTermElabM (Reflect.evalModule (base ++ `module))
-  let .ok (sections, bodies, data) := Encoding.encodeParts evaluated
+  let .ok (sections, bodies, data) := encoder.locals.encodeParts evaluated
     | throwError "optimized_file: cannot encode the result"
   let localId := fun n : Name => mkIdent (name.getId ++ n)
   let sectionsId := localId `sections
@@ -145,28 +158,29 @@ private meta def checkEncoding (name src r target bytes : Ident) : CommandElabM 
     limit ← `(And.right $encoded)
   let out := localId `output
   elabCommand (← `(noncomputable def $out : Wasm.Module := Recipe.output $r $input))
-  let p ← `(fun i : Nat => Wasm.Encoding.funcOk ($out).funcs[i]! ($bodiesId)[i]! = true)
+  let p ← `(fun i : Nat => ($fmt).locals.funcOk ($out).funcs[i]! ($bodiesId)[i]! = true)
   let mut chain ← `(Wasm.Encoding.forall_lt_zero $p)
   for i in [0:bodies.length] do
     let step := localId (Name.mkSimple s!"body_{i}")
     let k := Lean.quote i
     elabCommand (← `(theorem $step :
-        Wasm.Encoding.funcOk ($out).funcs[$k]! ($bodiesId)[$k]! = true := by
-      rw [Wasm.Encoding.funcOk_eq_into]
+        ($fmt).locals.funcOk ($out).funcs[$k]! ($bodiesId)[$k]! = true := by
+      rw [Wasm.Encoding.LocalFormat.funcOk_eq_into]
       decide +kernel))
     chain ← `(Wasm.Encoding.forall_lt_succ (P := $p) (n := $k) $chain $step)
   let encoded := localId `encoded
   elabCommand (← `(theorem $encoded :
-      Wasm.Encoding.encode $out =
+      ($fmt).locals.encode $out =
         .ok ⟨(Wasm.Encoding.assemble $sectionsId $bodiesId $dataId).toArray⟩ ∧
-      ∀ f ∈ ($out).funcs, f.locals.length ≤ Wasm.Encoding.Decoder.maxLocals :=
-    Wasm.Encoding.encode_of_parts $out $sectionsId $bodiesId $dataId
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-      $chain))
-  elabCommand (← `(theorem $(localId `file) : Artifact $src $target $bytes :=
-    certify $r $src $bytes $forms $limit
-      ((congrArg (fun m => Wasm.Encoding.encode (Recipe.output $r m)) $same).trans
-        (encode_eq_of_encoding (And.left $encoded) (by decide +kernel)))))
+      ∀ f ∈ ($out).funcs, f.locals.length ≤ Wasm.Encoding.Decoder.maxLocals := by
+    have count : ($out).funcs.length = ($bodiesId).length := by decide +kernel
+    exact ($fmt).locals.encode_of_parts $out $sectionsId $bodiesId $dataId
+      (by decide +kernel) (by decide +kernel) count (by decide +kernel)
+      (by rw [count]; exact $chain)))
+  elabCommand (← `(theorem $(localId `file) : Artifact $src $target $bytes $fmt :=
+    certifyWith $fmt $r $src $bytes $forms $limit
+      ((congrArg (fun m => ($fmt).locals.encode (Recipe.output $r m)) $same).trans
+        (file_eq_of_result (And.left $encoded) (by decide +kernel)))))
 
 open Lean Meta Elab Command in
 /-- Transfer reflected entry contracts and application theorems defined
@@ -216,12 +230,18 @@ private meta def transferEntries (src out eq : Name) : CommandElabM Unit := do
 
 /-- `optimized_file opt Mod.compiled.module reuse "output.wasm"`
 defines `opt.module`, `opt.bytes` and `opt.file`. The proof checks
-the concrete recipe independently of the emitter and size report. -/
+the concrete recipe independently of the emitter and size report.
+`grouped_file` uses the same recipe and checks grouped local declarations. -/
 syntax (name := optimizedFileCmd) "optimized_file " ident ident ident str : command
+syntax (name := groupedFileCmd) "grouped_file " ident ident ident str : command
 
 open Lean Elab Command in
-@[command_elab optimizedFileCmd] meta def elabOptimizedFile : CommandElab := fun stx => do
-  let `(optimized_file $name $src $recipe $path) := stx | throwUnsupportedSyntax
+@[command_elab optimizedFileCmd, command_elab groupedFileCmd]
+meta def elabOptimizedFile : CommandElab := fun stx => do
+  let (name, src, recipe, path, grouped) ← match stx with
+    | `(optimized_file $name $src $recipe $path) => pure (name, src, recipe, path, false)
+    | `(grouped_file $name $src $recipe $path) => pure (name, src, recipe, path, true)
+    | _ => throwUnsupportedSyntax
   let target := mkIdent (name.getId ++ `module)
   let bytes := mkIdent (name.getId ++ `bytes)
   let file := mkIdent (name.getId ++ `file)
@@ -230,7 +250,7 @@ open Lean Elab Command in
   let r := mkIdent (`LeanExe.Optimization.Recipe ++ recipe.getId)
   elabCommand (← `(def $target : Wasm.Module := Recipe.output $r $src))
   elabCommand (← `(def $bytes : ByteArray := binary_file% $path))
-  checkEncoding name src r target bytes
+  checkEncoding name src r target bytes grouped
   elabCommand (← `(theorem $equivalent : Equivalent $src $target := Artifact.equivalent $file))
   elabCommand (← `(theorem $implements {σ : Type} {env : Wasm.HostEnv σ} {entry : Nat}
       {st : Wasm.Store σ} {args : List Wasm.Value}

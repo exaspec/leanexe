@@ -259,3 +259,11 @@ On the clean [source revision](https://github.com/exaspec/leanexe/commit/dacf4ea
 ### Standalone optimizer build
 
 The [command-line tool](../../tools/Optimize.lean) imports `LeanExe.Optimization.Profile`.  The full build finds that import when it scans all Lean files.  The standalone build omitted it because [proof transfer](Transfer.lean) needs only `LeanExe.Optimization.Advanced`.  I added the profile module to the build and axiom audit in `make opt-verify`.  From an empty project build directory, the target passed the audit of 47,545 project declarations, the execution tests, and the file proofs for Drone, both renderers, and four scalar examples.
+
+### Grouped local declarations
+
+The [binary grammar](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec) bounds the expanded list as well as the count of declarations.  The canonical format satisfies both bounds with one check.  The grouped format checks the expanded length separately.  The proof of [`groups_sum`](../../LeanExe/Encoding/DecodeCorrect/Modules.lean) and equality of the expanded types let both formats share the same parser proof.  Checking a file with two unused local types exchanged confirmed the need to preserve their order.  The altered file passed Wasm validation and decoded to a different module.
+
+I first checked the 319 pairs of O2 files by decoding each grouped file and comparing its canonical encoding with the standard file.  All pairs passed the kernel checks for equal decoded modules and a strict size decrease.  This method used 19,981,108 KiB at peak on `libpoissonlearned`.  For the [integrated check](Optimized.lean) I reused the existing per-function proofs.  The VKB entry on [Wasm rewrites](../../VKB/entries/wasm-local-rewrites/README.md) identified the form check that can use the output's instruction grammar independently of the local declarations.
+
+I also tried a source definition obtained by decoding the LCG file.  The elaborator could not identify the bound `6 + 1` in the chain of body proofs with the length of the decoded function list.  Rewriting the bound with the kernel-checked equality between function count and literal body count fixed the failure for both writers.  The two artifact proofs, their execution theorems, and equality of the decoded modules then passed the axiom check.

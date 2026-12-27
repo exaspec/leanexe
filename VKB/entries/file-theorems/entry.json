@@ -12,6 +12,7 @@
   ],
   "declarations": [
     "LeanExe.Pipeline.elabFileTheorems",
+    "LeanExe.Pipeline.file_eq_of_result",
     "LeanExe.Pipeline.encode_eq_of_encoding",
     "LeanExe.Pipeline.encode_eq_of_toList",
     "LeanExe.Pipeline.decode_eq_of_file",

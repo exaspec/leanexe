@@ -23,6 +23,11 @@
   "declarations": [
     "Verified.Memory.Artifact",
     "Verified.Memory.Artifact.implements",
+    "Verified.Memory.formsOfModuleBytes",
+    "Wasm.Encoding.LocalFormat.funcOk_eq_into",
+    "Wasm.Encoding.LocalFormat.encode_of_parts",
+    "LeanExe.Optimization.OutputFormat.grouped",
+    "LeanExe.Pipeline.file_eq_of_result",
     "Verified.Memory.elabOptimizedFile",
     "Verified.Memory.module_eq_of_code",
     "Wasm.Encoding.funcOk_eq_into",
@@ -72,6 +77,7 @@
   ],
   "examples": [
     "Verified.Memory.certify",
+    "Verified.Memory.certifyWith",
     "LeanExe.Optimization.Level.sizeMinimum",
     "LeanExe.Optimization.Shorten.forward",
     "LeanExe.Optimization.Shorten.branch_false",

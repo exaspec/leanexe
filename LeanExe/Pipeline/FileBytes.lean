@@ -41,15 +41,20 @@ theorem encode_eq_of_toList {m : Wasm.Module} {file : ByteArray}
 `verified_compile` states as `p.encoded`, equal the file's bytes.  The kernel compares two lists of
 literal bytes with `List.beq`, whose recursive call is in tail position, without evaluating the
 encoder. -/
-theorem encode_eq_of_encoding {m : Wasm.Module} {L : List UInt8} {file : ByteArray}
-    (h : Wasm.Encoding.encode m = .ok ⟨L.toArray⟩) (hf : (L == file.data.toList) = true) :
-    Wasm.Encoding.encode m = .ok file := by
+theorem file_eq_of_result {result : Except String ByteArray} {L : List UInt8} {file : ByteArray}
+    (h : result = .ok ⟨L.toArray⟩) (hf : (L == file.data.toList) = true) :
+    result = .ok file := by
   have hL : L = file.data.toList := beq_iff_eq.mp hf
   rw [h]
   congr 1
   apply ByteArray.ext
   apply Array.toList_inj.mp
   simpa using hL
+
+theorem encode_eq_of_encoding {m : Wasm.Module} {L : List UInt8} {file : ByteArray}
+    (h : Wasm.Encoding.encode m = .ok ⟨L.toArray⟩) (hf : (L == file.data.toList) = true) :
+    Wasm.Encoding.encode m = .ok file :=
+  file_eq_of_result h hf
 
 /-- `encode_eq_of_encoding` from an equation of the literal bytes with the file's. -/
 theorem encode_eq_of_encoding_eq {m : Wasm.Module} {L : List UInt8} {file : ByteArray}

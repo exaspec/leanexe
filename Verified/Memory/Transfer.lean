@@ -150,8 +150,8 @@ theorem optimizedFile {source : Module} {output : ByteArray}
     OptimizedFile source output := rewrittenFile simplify forms limit bytes
 
 open Wasm.Encoding in
-private theorem codeForms {data : Spec.Bytes} {fs : List Wasm.Function}
-    (items : Spec.Items (Spec.Sized Spec.CodeBody) data fs) :
+private theorem codeForms {decls : Spec.LocalDecls} {data : Spec.Bytes} {fs : List Wasm.Function}
+    (items : Spec.Items (Spec.Sized (Spec.CodeBodyFor decls)) data fs) :
     ∀ f ∈ fs, checkProgramForm f.body = true := by
   induction items with
   | nil => simp
@@ -167,18 +167,20 @@ private theorem codeForms {data : Spec.Bytes} {fs : List Wasm.Function}
 
 /-- A successful encoding already certifies the form of every output
 body. Recover that evidence instead of computing the rewrite a second time. -/
-theorem formsOfEncoding {m : Module} {bytes : ByteArray}
-    (ok : Encoding.encode m = .ok bytes) :
+theorem formsOfModuleBytes {decls : Encoding.Spec.LocalDecls} {m : Module}
+    {data : Encoding.Spec.Bytes} (h : Encoding.Spec.ModuleBytesFor decls data m) :
     ∀ f ∈ m.funcs, Encoding.checkProgramForm f.body = true := by
-  have h := Encoding.encode_correct m bytes ok
-  unfold Encoding.Encodes at h
-  generalize bytes.data.toList = bs at h
   cases h with
   | intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ codes _ =>
     cases codes with
     | intro _ _ _ _ vec =>
       cases vec with
       | intro _ _ _ _ items => exact codeForms items
+
+theorem formsOfEncoding {m : Module} {bytes : ByteArray}
+    (ok : Encoding.encode m = .ok bytes) :
+    ∀ f ∈ m.funcs, Encoding.checkProgramForm f.body = true :=
+  formsOfModuleBytes (Encoding.encode_correct m bytes ok)
 
 theorem rangeFile {source : Module} {output : ByteArray}
     (forms : ∀ f ∈ source.funcs, Encoding.checkProgramForm f.body = true)

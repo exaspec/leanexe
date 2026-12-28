@@ -6,7 +6,7 @@ Lean checked the exact bytes of all 319 registered modules on AArch64 and x86-64
 
 Each [file proof](../../Verified/Memory/Optimized.lean) combines the correctness theorem for the selected recipe with the decoding theorem for the selected encoding.  For each combination the kernel checked three general theorems per file and 18,531 named transfers from 317 modules.  The [runtime report](runtime.md#proofs-of-the-output) describes the composition and the [separate imports](masters.md) supply additional specifications and initial memory proofs.
 
-At [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) `make opt-replay` on AArch64 checked all 3,828 file proofs again.  The 233,856 axiom reports matched their inventories.  The [previously measured files](grouped.md#replay-of-the-file-proofs) matched all three recorded digests per module.
+At [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) `make opt-replay` on AArch64 checked all 3,828 file proofs again.  The 233,856 axiom reports matched their inventories.  The [previously measured files](grouped.md#replay-of-the-file-proofs) matched all three recorded digests per module.  The x86-64 replay of both runtime encodings matched AArch64 on all 638 file digests, transfer counts, and dependency counts.
 
 The [replay driver](../../tools/optimized.mjs) elaborates each proof under a fresh name.  LeanChecker rechecks the declarations in another process with the same kernel.  The [statement check](../../tests/verified/OptimizedEntries.lean) compares the byte literal, theorem types, and proof dependencies with the file and the source declarations.  The [axiom audit](../../tests/verified/AllAxioms.lean) walks all project declarations in that environment and their dependencies.  The table records their respective counts in `declarations` and `visited`.  These counts agreed for all 1,914 pairs of standard and grouped files.  Every audit found only `propext`, `Classical.choice`, and `Quot.sound`.
 
@@ -23,6 +23,19 @@ Both timed inputs for the [word product](references.md) give zero modulo 2⁶⁴
 | `significant` | 4 | 79 |
 | `nodeCount` | 1 | 17 |
 | `productArray` | 2 | 21 |
+
+## Cost of verification
+
+The [command records](verification.csv) give the revision, elapsed seconds, CPU microseconds, and peak memory and swap in bytes.  Each row covers a separate Linux control group.  The `opt-check` times include emission, proof checking, and execution.  The `opt-replay` times cover elaboration, kernel replay, and the statement and axiom checks.  Other builds ran concurrently, and the number of workers varied.
+
+CPU hours include all processes in the control groups for that row.  Each peak is the largest value recorded for one command.
+
+| Host | Command | Runs | CPU hours | Peak memory GiB | Peak swap GiB |
+|---|---|---:|---:|---:|---:|
+| AArch64 | `opt-check` | 12 | 39.37 | 29.52 | 0.00 |
+| AArch64 | `opt-replay` | 12 | 66.80 | 38.22 | 0.00 |
+| x86-64 | `opt-check` | 12 | 55.15 | 23.78 | 12.09 |
+| x86-64 | `opt-replay` | 2 | 17.79 | 25.51 | 12.42 |
 
 ## Reproduction
 

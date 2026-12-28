@@ -22,6 +22,8 @@ The [execution](grouped-execution.json.gz), [validation](grouped-validate.json.g
 
 The largest execution difference for grouping was +1.00% for sorting 4,096 words on Ryzen.  The two trials gave −0.20% and +1.62%.  With grouping, the change in median peak resident memory of the Wasmtime process ranged from 0 to +152 KiB.  The allocation and free counts matched on every input.
 
+A [second comparison](grouped-references.json.gz) used `make perf-compare OPT=2 GROUP_LOCALS=1` to include the [C and Rust references](references.md) in each round.  Across ten inputs, the median change from standard to grouped O2 was −0.034% on Ryzen, +0.011% on the X925, and +0.004% on the A725.
+
 The execution timer covers a batch of Wasmtime calls after warm-up.  The validation driver times sixteen calls to `wasmtime_module_validate` after one untimed call.  Compilation includes process startup, reading the module, compilation, serialization, and writing the image.  The [benchmark commands](../performance.md#grouped-local-declarations) and the archived records identify the versions, inputs, and run order.  The x86-64 tests used [daf8de6b0](https://github.com/exaspec/leanexe/tree/daf8de6b0787a64d53c2375662dd59b2b7742a0a) and the AArch64 tests [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa).
 
 ```sh

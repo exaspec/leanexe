@@ -22,6 +22,8 @@ LCG measures 1,048,576 steps of the linear congruential generator.  Sort and XOR
 
 The [instruction counts](counts.md#runtime-profile) explain the work removed in each case.  For the LCG, the optimizer replaced two calls per step with arithmetic in the loop.  For the sort, it removed a length load and a check for each of 8,386,560 pairs of indices.  For exclusive or (XOR), it removed one length check per word.
 
+The [comparison with C and Rust](references.md) includes eight exports at two input sizes.  For the 4,096-word sort, runtime took 1.46 to 2.74 times as long as C and 3.06 to 4.21 times as long as Rust.
+
 The [generator comparison](jump.md#timing) measures a different choice available to the caller.  For 1,048,576 steps, the LCG's `jump` export took less than a microsecond on each CPU.  It computes the same result as `advance` by repeated squaring.
 
 ## Process time and memory

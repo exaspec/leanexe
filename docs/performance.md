@@ -25,7 +25,7 @@ The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/
 | What does a device require? | Flash and RAM, worst observed service time, proved instruction bounds, and energy per completed operation where a meter is available.  Include transfers and synchronization in device comparisons. |
 | What does verification cost? | Build and proof time, peak memory, theorem and axiom coverage, and the changes to shared proofs, generators, and target models. |
 
-The C and Rust comparisons use well-formed inputs, the same algorithms, eight-byte slots, wrapping integer arithmetic, and the same floating-point accumulation order.  The native driver allocates the full output with `calloc` inside the timed interval.  The Wasm sort grows its output in stages.  The measurements include these allocation costs and exclude failure cases.
+The [C and Rust comparisons](performance/references.md) use well-formed inputs, the same algorithms, eight-byte slots, wrapping integer arithmetic, and the same floating-point accumulation order.  The native driver allocates the full output with `calloc` inside the timed interval.  The Wasm sort grows its output in stages.  The measurements include these allocation costs and exclude failure cases.
 
 Further comparisons could use each language’s preferred implementation of the specification, compile the references to Wasm for the same engine, or run LeanExe’s translated C under both CompCert and an optimizing C compiler.  Each comparison needs a statement of its input restrictions, error behavior, and ownership rules.
 

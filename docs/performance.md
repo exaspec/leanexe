@@ -29,7 +29,7 @@ The [C and Rust comparisons](performance/references.md) use well-formed inputs, 
 
 Further comparisons could use each language’s preferred implementation of the specification, compile the references to Wasm for the same engine, or run LeanExe’s translated C under both CompCert and an optimizing C compiler.  Each comparison needs a statement of its input restrictions, error behavior, and ownership rules.
 
-Each comparison records the revision, binary and input hashes, expected results, tool versions and flags, CPU model and affinity, clock policy, cache policy, warm-up, and sample order.  The [placement experiment](native-translator.md#benchmark-method) tests sensitivity to native code addresses.  Reports separate kernel calls from complete applications.  Ratios across workloads need the individual results and explicit weights.
+Each comparison records the revision, binary and input hashes, expected results, tool versions and flags, CPU model and affinity, clock policy, cache policy, warm-up, and sample order.  The [AArch64 measurements](performance/placements.md) compare two verified Clight translations across 16 code addresses.  Reports separate kernel calls from complete applications.  Ratios across workloads need the individual results and explicit weights.
 
 ## Wasmtime baseline
 

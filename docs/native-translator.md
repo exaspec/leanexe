@@ -299,6 +299,8 @@ The floating-point operations of the copy and of CompCert rest on N's equations 
 
 ## Benchmark method
 
+The [AArch64 measurements](performance/placements.md) cover both translations at 16 code addresses on the Cortex-X925 and Cortex-A725.  Omitting the alignment test reduced mean execution time for insertion sort by 21.58% and 17.81%, respectively.
+
 Run `make native-placements` from a clean checkout on an idle AArch64 host with
 CompCert 3.18. It runs the normal and aligned placement sweeps in order. Before
 comparing the two means it checks the revision, CPU settings, tool versions, input

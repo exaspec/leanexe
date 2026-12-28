@@ -56,6 +56,30 @@ The [loop analysis](../../LeanExe/Optimization/IntegerLoops.lean) removed an arr
 
 The [batch proofs](batches.md) give heap limits for the entire sequence of warm-up and timed calls.  The [session measurements](reuse.md) compare the costs of loading an input array before each call, each cycle of three calls, or once per process.
 
+## Binary32 loops in Wasmtime
+
+The [host](../../hosts/wasmtime-host.c) enables Cranelift's NaN canonicalization to match [Talos's arithmetic](../trusted-base.md#wasm-webassembly-modules-of-the-verified-compiler).  After each binary32 arithmetic instruction in these loops, Wasmtime 44.0.0 selects the bit pattern `0x7fc00000` if the result is a NaN.  On Ryzen the sequence is `vxorps`, `vmovss`, `vcmpunordps`, and `vpblendvb`.  On both Arm cores it is `fmov`, two `fcmeq` instructions, `and`, `mvn`, and `bsl`.
+
+Each total counts one iteration from the loop test through the branch back to it, with every array index in bounds.  The NaN columns count the instructions in the sequences above.  On each architecture the runtime text section matched the [O2 and O3 text sections](images.csv.gz) for `gpt32`.
+
+| Inner loop | Arithmetic operations | x86-64 total | x86-64 NaN | AArch64 total | AArch64 NaN |
+|---|---:|---:|---:|---:|---:|
+| Mean | 1 | 17 | 4 | 20 | 6 |
+| Variance | 4 | 40 | 16 | 46 | 24 |
+| Dot product | 2 | 33 | 8 | 37 | 12 |
+
+The variance loop reads each element twice and subtracts the mean twice.  Both [native references](references.md) compute the difference once and square it.  The C compiler grouped four subtractions and four multiplications into two vector instructions on each architecture.  Neither reference selects a canonical NaN after each operation.  These counts do not measure the time attributable to any one difference.
+
+A completed normalization at width `d > 0` performs `5d² + 9d` binary32 arithmetic operations, including division and square root.  At width 768 the [count](runtime-counts.csv) was 2,956,032.  Computing the two sums and the scale once per row with the same expressions would take `9d + 5`, or 6,917 operations.  The [proof](../performance.md#experiments) would have to account for intervening writes and the interpreter's fuel limit.
+
+After the [profile comparison](../performance.md#comparing-execution-across-profiles), these commands show the normalization and linear loops, respectively.
+
+```sh
+LEANEXE_HOST_PARALLEL_COMPILATION=0 build/tools/leanexe-wasmtime-host compile build/optimized/Oruntime/gpt32.wasm build/performance/gpt32.cwasm
+objdump -d --no-show-raw-insn --disassemble='wasm[0]::function[4]' build/performance/gpt32.cwasm
+objdump -d --no-show-raw-insn --disassemble='wasm[0]::function[5]' build/performance/gpt32.cwasm
+```
+
 ## Reproduction
 
 After `make perf-inputs OPT=2 GROUP_LOCALS=1`, `make perf-counts OPT=2 GROUP_LOCALS=1` checks the bounds and writes `build/performance/counts-O2-grouped.csv`.  Without grouping it writes `counts-O2.csv` for the standard writer.  The [counter program](../../tests/performance/counts.mjs) produced the combined table on Node 24.13.0 and wasm-tools 1.251.0 after the [corpus checks](grouped.md#reproduction) and `make perf-cases`.

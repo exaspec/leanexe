@@ -2,7 +2,7 @@
 
 On the Ryzen 3 PRO 7330U, the linear congruential generator (LCG) and xorshift took 0.39% and 0.08% longer in Wasmtime than in C for 1,048,576 steps.  The product of 131,072 words took 0.32% longer.  At 4,096 words the product took 6.93% longer.  Insertion sort on 4,096 words took 2.74 times as long as C and 3.47 times as long as Rust.
 
-For layer normalization at width 768, the ratio to C ranged from 2.94 on Ryzen to 9.07 on the Cortex-A725.  At width 128, the Cortex-X925 took 143.53 µs in Wasmtime and 13.98 µs in Rust, a ratio of 10.27.  All three implementations [recompute the mean and variance](counts.md) for each output.
+For layer normalization at width 768, the ratio to C ranged from 2.94 on Ryzen to 9.07 on the Cortex-A725.  At width 128, the Cortex-X925 took 143.53 µs in Wasmtime and 13.98 µs in Rust, a ratio of 10.27.  All three implementations recompute the mean and variance for each output.  Only Wasmtime [canonicalizes NaNs after every arithmetic operation](counts.md#binary32-loops-in-wasmtime).
 
 ## Time per call
 
@@ -35,7 +35,7 @@ Each row gives the larger of two inputs.  The sizes count words, generator steps
 | Norm 768 | X925 | 5,177.4 | 665.9 | 650.5 | 7.78 | 7.96 |
 | Norm 768 | A725 | 8,946.8 | 986.4 | 1,028.2 | 9.07 | 8.70 |
 
-Both native compilers used vector instructions for sum and XOR on x86-64 and AArch64.  Wasmtime emitted scalar instructions for XOR and product.  On x86-64, the Rust binary combined [eight LCG steps per update](jump.md#eight-steps-per-update).  On AArch64, the native binaries set up the multiplier and increment before the loop.  Wasmtime executed eight instructions inside each iteration to construct those constants.
+Both native compilers used vector instructions for sum and XOR on x86-64 and AArch64.  Wasmtime emitted scalar instructions for sum, XOR, and product.  On x86-64, the Rust binary combined [eight LCG steps per update](jump.md#eight-steps-per-update).  On AArch64, the native binaries set up the multiplier and increment before the loop.  Wasmtime executed eight instructions inside each iteration to construct those constants.
 
 The [results for all 16 inputs](direct.csv) give median nanoseconds per call and peak resident memory in KiB for each implementation.  The `q1`, `q2`, and `q3` columns give the quartiles of `100 × (runtime / reference − 1)` for each reference, including O2 and O3.  The trial columns give the two medians separately.  For the X925 sum in the table, the ratio to Rust was 3.73 in the first trial and 4.00 in the second.
 

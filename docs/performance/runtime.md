@@ -1,6 +1,6 @@
 # Runtime profile in Wasmtime
 
-The optional [runtime profile](../../LeanExe/Optimization/README.md#runtime-profile) removes repeated length checks from loops and specializes calls to small integer functions.  Compared with O3, it changed 23 exports in 17 of the 319 registered modules.  The other 302 files matched O3 byte for byte.
+The optional [runtime profile](../../LeanExe/Optimization/README.md#runtime-profile) removes repeated length checks from loops and specializes calls to small integer functions.  Compared with O3, it changed 23 exports in 17 of the 319 [registered modules](#corpus).  The other 302 files matched O3 byte for byte.
 
 On 20 of the 28 inputs to changed exports, runtime took less time than both O2 and O3 in both trials on all three CPUs, beyond the [variation measured on identical files](#timing).  No changed export showed a repeatable increase by the same test.  The [memory measurements](counts.md#runtime-profile) agreed across profiles on every input, including peak live bytes, allocation counts, and heap growth.
 
@@ -91,6 +91,14 @@ The controls compare profiles that emitted identical files for the same input.  
 
 In the [results table](runtime-times.csv), the `repeat` columns use the pooled controls.  The `separate` columns use each trial's controls.  Using separate controls reduces the O2 count by one on both Arm cores and the O3 count by one on the A725.  Both methods identify the same 20 inputs with improvements over both profiles on every CPU.
 
+## Corpus
+
+The [per-module report](runtime.csv) identifies the changed exports among 7,865 functions and gives proof and test counts and the digest of each file.  The loop rule changed 20 exports and the call rule changed three.  For each [encoding](grouped.md), the Wasm files, proof sources, proof inventories, and case results matched byte for byte across x86-64 and AArch64.
+
+For each encoding, Lean checked 319 file theorems, 319 proofs of module equivalence, 319 transfer rules for `Wasm.Runs`, and 18,531 named transfers.  The 19,488 axiom reports contained only `propext`, `Classical.choice`, and `Quot.sound`.  The three general theorems cover `treecopy` and `byhand`, which have no named transfers.  A [separate check](masters.md#coverage) transferred 625 more specifications to the standard runtime files, including all 346 library master theorems for registered modules.
+
+The [case suites](../../LeanExe/Optimization/corpus.md#wasmtime-execution) called 1,870 of 4,355 application exports.  In each run, Wasmtime matched all 346,368 expected outcomes, including 317 traps.  The 346,051 normal returns recorded 3,948,231 allocations and 1,242,666 frees, including argument placement.  Live block counts matched all 298,438 expectations.  Twelve additional [GPT sessions](../../tests/gpt/sessions.sh) recorded 235 allocations and 235 frees.  The results and counts agreed with O2 and O3.
+
 ## Proofs of the output
 
 The [loop rule](../../LeanExe/Optimization/ArrayRange.lean) requires a saved length, a stable pointer, a bound on the index, and a proof that the loop preserves the length in memory.  For insertion sort the O3 analysis stopped at `i32.eqz`.  The [additional instruction proofs](../../LeanExe/Optimization/IntegerLoops.lean) extend the analyses of local variables and the store.
@@ -105,7 +113,9 @@ The proofs use [Talos's Wasm semantics](../trusted-base.md).  The Wasmtime imple
 
 ## Reproduction
 
-The [profile commands](../performance.md#comparing-execution-across-profiles) generate the records.  The [report](../../tests/performance/report.py) reads the compressed archives directly.
+The [optimization commands](../../LeanExe/Optimization/README.md#runtime-profile) check the files and compare O2, O3, and runtime.  `make opt-check OPT=runtime GROUP_LOCALS=1` and `make grouped-report OPT=runtime` add the second encoding.  The standard AArch64 check ran at [5c5ce9b9f](https://github.com/exaspec/leanexe/tree/5c5ce9b9f0153fc9b9224d296ff8226172008c9f).  The grouped check on AArch64 and both x86-64 checks ran at [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa).  The runs used `LC_ALL=en_US.UTF-8` to keep the GPT session files in the same order.
+
+The [profile commands](../performance.md#comparing-execution-across-profiles) generate the timing records.  The [report](../../tests/performance/report.py) reads the compressed archives directly.
 
 ```sh
 uv run tests/performance/report.py --pool --base O3 docs/performance/runtime.json.gz

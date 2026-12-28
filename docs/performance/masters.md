@@ -37,7 +37,7 @@ The [automatic transfers](../verified-manual.md#optimized-wasm) use the defining
 
 ## Coverage
 
-At [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) a separate check applied both forms of the transfer to all 358 [library master theorems](../../Library/Masters.lean).  The [inventory](masters.csv) gives the source theorem, export, and SHA-256 digest of the runtime file with the standard encoding.  Of the 358 theorems, 346 concern 137 modules in the [registry](../../tests/verified/modules.txt).  The other twelve concern Fma, Uscale, and Kalman.  For those modules the check used [the canonical emitter](../../tools/Emit.lean) and [the Wasm optimizer](../../tools/Optimize.lean).
+At [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) Lean checked both transfer rules for all 358 [library master theorems](../../Library/Masters.lean) with each [encoding](grouped.md).  The [inventory](masters.csv) gives the source theorem, export, and SHA-256 digest of the runtime file with the standard encoding.  Of the 358 theorems, 346 concern 137 modules in the [registry](../../tests/verified/modules.txt).  The other twelve concern Fma, Uscale, and Kalman.  For those modules the check used [the canonical emitter](../../tools/Emit.lean) and [the Wasm optimizer](../../tools/Optimize.lean).
 
 A scan of 538,049 project declarations looked for the [nine supported conclusions](../../tests/verified/OptimizedEntries.lean) and `Verified.Master`.  Each conclusion had to name the source module directly, after any outer binders.  The automatic inventory for the 319 registered modules contains 18,531 theorems from their defining imports.  The scan found [625 more](external.csv.gz) for 168 of the modules in 215 separate imports.  The separate check supplied those imports and applied the transfer rules to the additional theorems.  For Fma, Uscale, and Kalman it checked 143 transfers from the defining imports and the twelve library master theorems.
 
@@ -53,6 +53,22 @@ Lean checked the proofs, LeanChecker replayed them, and the transitive axiom aud
 
 ## Initial memory
 
-For all 322 files, Lean proved readiness and the exact [initial heap allowance](initial.csv).  For each source module the kernel checked that [`Heap.Within`](../../Verified/RuntimeFacts.lean) holds for the proposed byte count and fails for one more byte.  `Artifact.initial` gives readiness and the positive bound on the optimized module.  Equality of the initial stores and `Equivalent.within` transfer the upper limit.  The resulting theorem gives the condition for every requested byte count.
+For both encodings of all 322 modules, Lean proved readiness and the exact [initial heap allowance](initial.csv).  For each source module the kernel checked that [`Heap.Within`](../../Verified/RuntimeFacts.lean) holds for the proposed byte count and fails for one more byte.  `Artifact.initial` gives readiness and the positive bound on the optimized module.  Equality of the initial stores and `Equivalent.within` transfer the upper limit.  The resulting theorem gives the condition for every requested byte count.
 
-All 322 files start with 16 pages.  The modeled memory cap is 65,535 pages of 65,536 bytes.  In 267 files, including the 17 that differ from O3, the heap pointer starts at 4,096, leaving 4,294,897,664 bytes of possible growth.  In 55 files it starts above constant tables.  The largest initial pointer, 39,424 in `libelementary`, leaves 4,294,862,336 bytes.  A host can impose a lower cap.  Each call still requires its argument representation, separation, domain, and capacity proofs.
+All 322 modules start with 16 pages.  The modeled memory cap is 65,535 pages of 65,536 bytes.  In 267 modules, including the 17 that differ from O3, the heap pointer starts at 4,096, leaving 4,294,897,664 bytes of possible growth.  In 55 modules it starts above constant tables.  The largest initial pointer, 39,424 in `libelementary`, leaves 4,294,862,336 bytes.  A host can impose a lower cap.  Each call still requires its argument representation, separation, domain, and capacity proofs.
+
+## Reproduction
+
+The [proof archive](specifications.tar.gz) includes the Lean sources, the theorem inventory in `public.csv`, and the initial memory inventory in `startup.csv`.  These commands prepare the registered files and extract the sources in a clean checkout after `make build`.
+
+```sh
+make opt-check OPT=runtime
+make opt-check OPT=runtime GROUP_LOCALS=1
+tar --keep-old-files -xzf docs/performance/specifications.tar.gz
+```
+
+The commands in `tmp/perf/specification-inputs.txt` emit Fma, Uscale, and Kalman and optimize each with both encodings.  `sha256sum --strict --check tmp/perf/specification-inputs.sha256` checks all nine files against the digests from AArch64 and x86-64.
+
+The commands in `tmp/perf/specifications.txt` build and replay four shared modules, then 39 proof modules per encoding.  Each build has a corresponding axiom audit.  The checks compare the transferred statements with their sources and the byte literals with the emitted files.
+
+The two sets of 39 modules gave the same 21,153 axiom reports.  The reports include intermediate lemmas and the proofs generated by `optimized_file` or `grouped_file`.  The `Room` examples prove the initial store result from equivalence for 182 modules.  The `Startup` examples use `Artifact.initial` for all 322.  The [coverage counts](#coverage) refer to distinct source statements.

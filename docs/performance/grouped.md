@@ -104,7 +104,7 @@ A separate [measurement of all 3,190 file proofs](replay.csv.gz) at [daf8de6b0](
 
 The archive records SHA-256 digests of the Wasm file, proof source, and proof inventory.  For each step a monotonic clock measured elapsed milliseconds and Linux `wait4` reported CPU time and peak resident memory.  The table gives CPU time in milliseconds and memory in KiB.  On the GB10 the median CPU times per file were 12.68 s for elaboration, 10.98 s for replay, and 9.10 s for the axiom walk.  Standard O3 on `sgp4box` took the most CPU time for both elaboration (457 s) and replay (302 s).  Its peak resident memory was 22.94 GiB during elaboration and 22.66 GiB during replay.
 
-The current [replay command](../verified-manual.md#optimized-wasm) also compares the byte literal with the Wasm file and checks the theorem statements and their proof dependencies.
+The current [replay command](../verified-manual.md#optimized-wasm) also compares the byte literal with the Wasm file and checks the theorem statements and their proof dependencies.  The [second replay](verification.md) used this command on all six profiles with both encodings.
 
 ## Reproduction
 

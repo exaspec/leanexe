@@ -1,0 +1,47 @@
+# Verification of the optimized Wasm corpus
+
+Lean checked the exact bytes of all 319 registered modules on AArch64 and x86-64 across six profiles and two encodings of local declarations.  The builds agreed byte for byte on the Wasm files, generated proof sources, proof inventories, and execution records.  For each of the 3,828 outputs, the [file table](kernel.csv.gz) gives the axiom report count and SHA-256 digests of the Wasm file, proof source, and inventory.
+
+## Proof checks
+
+Each [file proof](../../Verified/Memory/Optimized.lean) combines the correctness theorem for the selected recipe with the decoding theorem for the selected encoding.  For each combination the kernel checked three general theorems per file and 18,531 named transfers from 317 modules.  The [runtime report](runtime.md#proofs-of-the-output) describes the composition and the [separate imports](masters.md) supply additional specifications and initial memory proofs.
+
+At [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) `make opt-replay` on AArch64 checked all 3,828 file proofs again.  The 233,856 axiom reports matched their inventories.  The [previously measured files](grouped.md#replay-of-the-file-proofs) matched all three recorded digests per module.
+
+The [replay driver](../../tools/optimized.mjs) elaborates each proof under a fresh name.  LeanChecker rechecks the declarations in another process with the same kernel.  The [statement check](../../tests/verified/OptimizedEntries.lean) compares the byte literal, theorem types, and proof dependencies with the file and the source declarations.  The [axiom audit](../../tests/verified/AllAxioms.lean) walks all project declarations in that environment and their dependencies.  The table records their respective counts in `declarations` and `visited`.  These counts agreed for all 1,914 pairs of standard and grouped files.  Every audit found only `propext`, `Classical.choice`, and `Quot.sound`.
+
+The separate [repository check](../../tests/verified/record.py) at [d85b87358](https://github.com/exaspec/leanexe/tree/d85b873584f340167cd8bdbf500fb7ea055d53a5) ran `make check` and replayed 5,030 built modules.  Its axiom walk started at 538,049 project declarations and reached 623,805 constants.  The 319 canonical files and the shared case list matched [the baseline](../../LeanExe/Optimization/corpus.md) byte for byte.  The optimized file checks cover the 318 modules of the [canonical file suite](../../tests/verified/numerics.txt) and the hand-written module `byhand`.
+
+## Execution checks
+
+Each of the 24 [Wasmtime runs](runtime.md#corpus) matched 346,368 expected outcomes, including 317 traps.  The 346,051 normal returns used 3,948,231 allocations and 1,242,666 frees, including argument placement.  All 298,438 live block checks passed.  Twelve GPT sessions per run used another 235 allocations and 235 frees.
+
+Both timed inputs for the [word product](references.md) give zero modulo 2⁶⁴.  The [supplementary cases](edges.tar.gz) use arrays of odd words so every product is odd.  They also vary the position of the highest nonzero digit and the number and lengths of exact cover options.  Each host matched all 375 expected results and allocation counts for every profile and encoding.  The counters recorded one allocation and no frees per call.
+
+| Export | Modules | Cases per module |
+|---|---:|---:|
+| `significant` | 4 | 79 |
+| `nodeCount` | 1 | 17 |
+| `productArray` | 2 | 21 |
+
+## Reproduction
+
+After [a checked build](../verified-manual.md#the-full-check), these commands check both runtime encodings.  The other settings are `OPT=0`, `OPT=1`, `OPT=2`, `OPT=3`, and `OPT=s`.  Each run writes to the same canonical input paths.  The recorded runs used `LC_ALL=en_US.UTF-8` for the order of GPT session files.
+
+```sh
+make opt-check OPT=runtime
+make opt-check OPT=runtime GROUP_LOCALS=1
+make grouped-report OPT=runtime
+make opt-replay OPT=runtime
+make opt-replay OPT=runtime GROUP_LOCALS=1
+```
+
+The supplementary archive contains the Lean generator, case lines, and twelve execution reports.  These commands repeat the cases for the standard runtime encoding and compare the results.
+
+```sh
+tar --keep-old-files -xzf docs/performance/edges.tar.gz
+lake env tests/verified/checked-env.sh lean -j1 --run tmp/perf/edges/Boundary.lean >tmp/perf/edges/recomputed.txt
+cmp tmp/perf/edges/cases.txt tmp/perf/edges/recomputed.txt
+uv run tests/verified/cases.py --wasm-dir build/optimized/Oruntime --precompile --counters --report tmp/perf/edges/new.json <tmp/perf/edges/cases.txt
+cmp tmp/perf/edges/standard-Oruntime.json tmp/perf/edges/new.json
+```

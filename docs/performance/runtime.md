@@ -95,7 +95,7 @@ In the [results table](runtime-times.csv), the `repeat` columns use the pooled c
 
 ## Corpus
 
-The [per-module report](runtime.csv) identifies the changed exports among 7,865 functions and gives proof and test counts and the digest of each file.  The loop rule changed 20 exports and the call rule changed three.  For each [encoding](grouped.md), the Wasm files, proof sources, proof inventories, and case results matched byte for byte across x86-64 and AArch64.
+The [per-module report](runtime.csv) identifies the changed exports among 7,865 functions and gives proof and test counts and the digest of each file.  The loop rule changed 20 exports and the call rule changed three.  For each [encoding](grouped.md), the Wasm files, proof sources, proof inventories, and case results matched byte for byte across x86-64 and AArch64.  The [replay results](verification.md) include all six profiles.
 
 For each encoding, Lean checked 319 file theorems, 319 proofs of module equivalence, 319 transfer rules for `Wasm.Runs`, and 18,531 named transfers.  The 19,488 axiom reports contained only `propext`, `Classical.choice`, and `Quot.sound`.  The three general theorems cover `treecopy` and `byhand`, which have no named transfers.  A [separate check](masters.md#coverage) transferred 625 more specifications to both encodings of the runtime files, including all 346 library master theorems for registered modules.
 

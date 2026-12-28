@@ -4,7 +4,7 @@ Verification of the emitted artifact takes priority over performance.  Each opti
 
 The primary performance measure is execution time of the generated program.  Peak live memory, allocation traffic, and other runtime costs come next.  File size is secondary.  Measurements distinguish time spent executing the program from validation, compilation, and proof checking.
 
-The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  The [execution baseline](performance/baseline.md) compares ten inputs on three CPU types.
+The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  The [execution baseline](performance/baseline.md) compares ten inputs on three CPU types.  [Kernel replay](performance/verification.md) covers every profile and both Wasm encodings.
 
 ## One iteration
 

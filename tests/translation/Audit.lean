@@ -37,16 +37,21 @@ private def runtime (mod : Name) : IO Unit := do
     IO.println s!"{key}: checked runtime, Wasm validity, {count} named transfers, and batch theorem"
 
 private def single (env : Environment) (mod : Name) (name rule : String) : IO Unit := do
-  let goal ← checkProof env mod `optimized.single [`Translation.single]
+  let goal ← checkProof env mod `optimized.single [`Translation.single, `changed, `base.same]
   let m := mkConst `base.module
   let p := mkConst `before
   let q := mkConst `after
   unless goal == mkApp5 (mkConst `Translation.Single) m (mkConst `optimized.module)
       (toExpr name) p q do throw (IO.userError "wrong export or scope")
-  let changed ← checkProof env mod `changed []
-  unless changed == mkApp3 (mkConst `LeanExe.Optimization.Context.Same) m p q do
-    throw (IO.userError "unexpected body theorem")
   let .thmInfo thm ← localDecl env mod `changed | throw (IO.userError "missing body proof")
+  unless thm.type == mkApp3 (mkConst `LeanExe.Optimization.Context.Same) m p q do
+    throw (IO.userError "unexpected body theorem")
+  let edit ← localDecl env mod `change
+  unless edit.value? == some (mkApp4 (mkConst `Translation.replace) m p q (mkConst `changed)) do
+    throw (IO.userError "expected the replacement proved by changed")
+  let _ ← checkProof env mod `optimized.same [`Translation.Single.eq, `optimized.single, `base.same]
+  let _ ← checkProof env mod `optimized.encoded [`optimized.same]
+  let _ ← checkProof env mod `optimized.file [`optimized.encoded]
   let used := thm.value.getUsedConstants
   let found := match rule with
     | "loop-length" => used.contains `Translation.loops

@@ -18,6 +18,8 @@ The driver regenerates the O3 input with canonical local declarations.  The prop
 | `loop-length` | The public loop rule and interval folding produce a body whose instruction encoding must match the proposed one. |
 | `scale-add` | The proof follows both bodies through blocks, loops, and branches.  Each edit replaces multiplication by 2ᵏ + 1 or a call to a matching integer helper with shifts and additions. |
 
+The [initial comparison](../../tests/translation/Inspect.lean) diagnoses changes outside the requested function.  In a test on `calls`, changing the shift count from 2 to 3 passed that check and Wasm validation.  The proof failed at the replacement for the call, where the changed expression multiplied by 9 in place of 5.
+
 The driver constructs the proof from the checkout’s Lean code and treats the proposed bytes as data.  It checks Wasm typing, encoding, and decoding for both files, replays the proofs, audits their axioms, and compares the [named transfers](../../tests/TestSupport/ArtifactAudit.lean) with the specifications in the registered source module.
 
 The driver prints the path of a fresh directory under `build/translation/` containing `Proof.lean`, `base.wasm`, `output.wasm`, and `checked.json`.  The JSON record gives the inputs, hashes, and times for proof checking, replay, and the two audits.  The separate example and timing targets run Wasmtime and check additional specifications for their workloads.

@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 
 from check import BASE, HERE, LEAN, OUT, ROOT, digest, run, verify
@@ -99,7 +100,7 @@ def check(key, export, rule, path):
     base = BASE / f"{key}.wasm"
     if not path.is_file():
         raise ValueError(f"expected a Wasm file at {path}")
-    for target in (base, Path("build/verified") / base.name):
+    for target in (base, base.with_suffix(".json"), Path("build/verified") / base.name):
         if target.exists() and path.samefile(target):
             raise ValueError(f"{target} is an emission target, supply a separate file")
     with TemporaryDirectory(dir=ROOT / "TestSupport", prefix="Translation_") as tmp:
@@ -111,8 +112,7 @@ def check(key, export, rule, path):
                     if k not in ("MAKEFLAGS", "GNUMAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKEFILES", "MAKE")}
         run("make", "OPT=3", "GROUP_LOCALS=0", f"emit-opt-{key}", env=make_env)
         (work / "base.wasm").write_bytes(base.read_bytes())
-        if output.read_bytes() == base.read_bytes():
-            raise ValueError("expected a change to O3")
+        run(*LEAN, "--run", HERE / "Inspect.lean", export, work / "base.wasm", output)
         source = work / "Proof.lean"
         source.write_text(proof_text(module, src, export, rule))
         files = [source, work / "base.wasm", output]
@@ -139,7 +139,12 @@ def main():
     parser.add_argument("rule", choices=RULES)
     parser.add_argument("wasm", type=Path)
     args = parser.parse_args()
-    check(args.module, args.export, args.rule, args.wasm)
+    try:
+        check(args.module, args.export, args.rule, args.wasm)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit(f"{exc.cmd[0]} failed with status {exc.returncode}") from exc
 
 
 if __name__ == "__main__":

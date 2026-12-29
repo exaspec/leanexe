@@ -113,7 +113,8 @@ def main():
     data = OUT / "session.txt"
     groups = references(data)
     here = Path("tests/performance")
-    paths = [data, *groups, OUT / "process", here / "session.py", here / "Session.lean"]
+    paths = [data, *groups, OUT / "process", here / "session.py", here / "Session.lean",
+             Path("tests/TestSupport/WordSession.lean")]
     inputs = {str(p): info(p) for p in paths}
     cases = []
     print("words cycles load process_ms peak_KiB once_change_pct")

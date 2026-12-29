@@ -1,10 +1,10 @@
 # Reusing a word array across Wasm calls
 
-The [word reductions](../../Library/Numerics/Reductions/Word/Master.lean) compute sum and product modulo 2⁶⁴ and bitwise exclusive or.  In the [runtime file](../../LeanExe/Optimization/README.md#runtime-profile), the caller can allocate an input once and pass the same pointer to all three exports, in that order, any number of times.  Lean proves the results, continued ownership of the array, and the exact heap pointer after each cycle.
+The [word reductions](../../Library/Numerics/Reductions/Word/Master.lean) compute sum and product modulo 2⁶⁴ and bitwise exclusive or.  The caller can allocate an input once and pass the same pointer to all three exports, in that order, any number of times.  For any [verified file](../../Verified/Memory/Optimized.lean) of this module, [the shared theorem](../../tests/TestSupport/WordSession.lean) proves the results, continued ownership of the array, and the exact heap pointer after each cycle.
 
 ## Timing
 
-After `make build`, `make perf-session BENCH_CORE=2` checks the standard runtime file for the three exports, replays its generated proofs, and checks the [proof of reuse](../../tests/performance/Session.lean).  `BENCH_CORE` defaults to the first available logical CPU.
+After `make build`, `make perf-session BENCH_CORE=2` checks the [runtime file](../../LeanExe/Optimization/README.md#runtime-profile) for the three exports, replays its generated proofs, and checks the [proof of reuse](../../tests/performance/Session.lean).  `BENCH_CORE` defaults to the first available logical CPU.
 
 The [driver](../../tests/performance/session.py) runs 1, 8, and 32 cycles on arrays of 4,096 and 131,072 words.  Each cycle calls the three exports in order.  The host reads the same file and places a fresh array before each call (`call`), before each cycle (`cycle`), or once at the start (`once`).  A second run of the last script (`repeat`) measures variation.  The host retains every array until exit.  The [batch proofs](batches.md) cover fresh placements before repeated calls to a single export.
 

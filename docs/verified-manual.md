@@ -1021,7 +1021,7 @@ With `import Verified.Memory.Master`, `optimized.file.master source` transfers
 a [master theorem](performance/masters.md) from a separate import to the
 decoded file.  `optimized.equivalent.master source` gives the same specification
 for `optimized.module`.  `optimized.file.initial` transfers the initial readiness
-and heap capacity proofs.  The [session proof](../tests/performance/Session.lean)
+and heap capacity proofs.  The [session proof](../tests/TestSupport/WordSession.lean)
 uses the final store of each call as the initial store of the next.  Each
 cycle computes the sum, product, and bitwise exclusive or of the same input.
 The caller retains ownership of the array, and the heap pointer stays fixed

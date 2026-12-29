@@ -6,6 +6,8 @@ The primary performance measure is execution time of the generated program.  Pea
 
 The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  The [execution baseline](performance/baseline.md) compares ten inputs on three CPU types.  [Kernel replay](performance/verification.md) covers every profile and both Wasm encodings.
 
+[Four examples](performance/translation.md) test private selection of public Wasm rules and a new shift-and-add rule.  The recipient checks the delivered files against O3 using public proofs.
+
 ## One iteration
 
 1. Before implementation, the experiment fixes the workload, target, unit of work, timing interval, and limits on memory and other resources.  A second set of inputs and programs tests whether the change applies beyond the development cases.

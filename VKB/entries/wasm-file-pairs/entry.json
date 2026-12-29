@@ -1,0 +1,39 @@
+{
+  "id": "wasm-file-pairs",
+  "goals": [
+    "Verified.Memory.Artifact src dst output",
+    "LeanExe.Optimization.Context.Same m p q",
+    "Check an externally optimized Wasm file against an O3 file and its source",
+    "Preserve array ownership over a sequence of calls to the decoded file"
+  ],
+  "modules": [
+    "TestSupport.Scale",
+    "TestSupport.WordSession",
+    "TestSupport.ArtifactAudit"
+  ],
+  "declarations": [
+    "LeanExe.Optimization.Context.Same",
+    "LeanExe.Optimization.Context.chain",
+    "LeanExe.Optimization.Context.correct",
+    "LeanExe.Optimization.Equivalent.trans",
+    "Wasm.Encoding.programInto",
+    "Wasm.Encoding.programInto_eq",
+    "Wasm.Encoding.Decoder.instrs_seq",
+    "Translation.replace",
+    "Translation.loops",
+    "Translation.keep",
+    "Translation.nested",
+    "Translation.scaled",
+    "Translation.file",
+    "Verified.Memory.Artifact",
+    "Verified.Memory.Artifact.master",
+    "Verified.Memory.formsOfEncoding",
+    "ArtifactAudit.checkFile",
+    "ArtifactAudit.entries",
+    "ArtifactAudit.checkInstance"
+  ],
+  "examples": [
+    "Translation.called",
+    "Reuse.sessionFor"
+  ]
+}

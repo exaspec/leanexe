@@ -66,6 +66,7 @@ An entry names existing declarations instead of restating them.  When several pr
 | [File theorems](entries/file-theorems/README.md) | Proves that a canonical `.wasm` file holds the encoding of the registered module. |
 | [Wasm local declarations](entries/wasm-local-groups/README.md) | Proves that grouping preserves local indices and bounds the byte length of the vector. |
 | [Wasm instruction rewrites](entries/wasm-local-rewrites/README.md) | Proves a rewrite for all functions, checks optimized bytes one function at a time, and transfers call theorems. |
+| [Externally optimized Wasm files](entries/wasm-file-pairs/README.md) | Composes proofs of individual edits with the input file proof and checks the resulting bytes and specifications. |
 | [Dependencies of a Wasm entry](entries/wasm-entry-dependencies/README.md) | Identifies which parts of the module a function needs when moving it to a new module. |
 | [Reading a byte from a static literal](entries/static-literal-read/README.md) | Proves a load from the literal pool without an allocated buffer. |
 | [Reading a byte from a folded word](entries/short-literal-word/README.md) | Replaces a cyclic lookup in a short byte array with shifts and masking. |

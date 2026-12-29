@@ -1027,6 +1027,12 @@ cycle computes the sum, product, and bitwise exclusive or of the same input.
 The caller retains ownership of the array, and the heap pointer stays fixed
 for any number of cycles.
 
+`make translation-check` checks [externally optimized files](performance/translation.md)
+against the registered source and the O3 file.  Each proof composes the O3
+equivalence with the edits and proves the encoding and decoding equations
+for the supplied bytes.  The recipient can run the check from the public
+checkout.
+
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
 two file hashes, the recipe, and the theorem names under `optimized`.
 `make opt-check` also [scans the defining imports](../tests/verified/OptimizedEntries.lean)

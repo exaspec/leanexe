@@ -4,12 +4,14 @@
     "Verified.Memory.Artifact src dst output",
     "LeanExe.Optimization.Context.Same m p q",
     "Check an externally optimized Wasm file against an O3 file and its source",
-    "Preserve array ownership over a sequence of calls to the decoded file"
+    "Preserve array ownership over a sequence of calls to the decoded file",
+    "Batch.Result bytes name xs tail y count limit"
   ],
   "modules": [
     "TestSupport.Scale",
     "TestSupport.WordSession",
-    "TestSupport.ArtifactAudit"
+    "TestSupport.ArtifactAudit",
+    "TestSupport.TranslationBatches"
   ],
   "declarations": [
     "LeanExe.Optimization.Context.Same",
@@ -30,10 +32,21 @@
     "Verified.Memory.formsOfEncoding",
     "ArtifactAudit.checkFile",
     "ArtifactAudit.entries",
-    "ArtifactAudit.checkInstance"
+    "ArtifactAudit.checkInstance",
+    "Verified.Memory.localsOfEquivalent",
+    "LeanExe.Optimization.Equivalent.heapEntry",
+    "Batch.Result",
+    "Batch.result",
+    "Batch.Args",
+    "Batch.charge",
+    "Batch.words",
+    "Batch.scalar",
+    "Batch.cons"
   ],
   "examples": [
     "Translation.called",
-    "Reuse.sessionFor"
+    "Reuse.sessionFor",
+    "Translation.Bench.reductions",
+    "Translation.Bench.foldRuns"
   ]
 }

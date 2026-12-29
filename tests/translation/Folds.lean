@@ -1,5 +1,5 @@
 import TestSupport.Translation
-import Examples.SumArray.Compiled
+import TestSupport.TranslationBatches
 
 open Wasm LeanExe.Optimization LeanExe.Pipeline Verified Verified.Memory
 open Examples.SumArray
@@ -20,7 +20,17 @@ def optimized.module := Context.result change
 def optimized.bytes : ByteArray := binary_file% "output.wasm"
 
 theorem optimized.file : Artifact compiledFolds.module optimized.module optimized.bytes :=
-  Translation.file base.file change (by decide +kernel) (encode_eq_of_toList (by decide +kernel))
+  Translation.file base.file change compiledFolds.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
 
 #print axioms changed
 transfer_artifact optimized Examples.SumArray.compiledFolds.module
+
+theorem base.batches : Translation.Bench.Folds base.bytes :=
+  Translation.Bench.folds base.file
+
+theorem optimized.batches : Translation.Bench.Folds optimized.bytes :=
+  Translation.Bench.folds optimized.file
+
+#print axioms base.batches
+#print axioms optimized.batches

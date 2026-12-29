@@ -60,11 +60,11 @@ theorem nested {m : Module} {p q t : Program} (h : Context.Same m p q) :
 
 theorem file {src base : Module} {input output : ByteArray}
     (checked : Artifact src base input) (change : Context.Rewrite base)
-    (limit : ∀ f ∈ (Context.result change).funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
+    (limit : ∀ f ∈ src.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals)
     (bytes : Encoding.encode (Context.result change) = .ok output) :
-    Artifact src (Context.result change) output :=
-  ⟨checked.equivalent.trans (Context.correct change (formsOfEncoding bytes)), bytes,
-    Encoding.decode_encode _ _ limit bytes⟩
+    Artifact src (Context.result change) output := by
+  have eq := checked.equivalent.trans (Context.correct change (formsOfEncoding bytes))
+  exact ⟨eq, bytes, Encoding.decode_encode _ _ (localsOfEquivalent eq limit) bytes⟩
 
 #print axioms replace
 #print axioms loops

@@ -4,6 +4,7 @@
 # ///
 """Check public proofs about externally produced Wasm files.  See make translation-check."""
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -15,6 +16,7 @@ from time import monotonic_ns
 HERE = Path("tests/translation")
 ROOT = Path(".lake/build/lib/lean")
 BASE = Path("build/optimized/O3")
+RUNTIME = Path("build/optimized/Oruntime")
 OUT = Path("build/translation")
 CASES = {"Reductions": "libwordreductions", "Folds": "folds", "Inline": "fold", "Combined": "fold"}
 LEAN = ["lean", "-j1", "-s", "65536"]
@@ -35,6 +37,11 @@ def reject(reason, message, *cmd):
     if result.returncode != 1 or not re.search(message, result.stdout, re.S):
         raise RuntimeError(f"{reason}: unexpected exit {result.returncode}\n{result.stdout}")
     print(f"Rejected {reason}", flush=True)
+
+
+def case_lines(key):
+    with (OUT / "cases.txt").open("rb") as cases:
+        return b"".join(line for line in cases if line.startswith(f"{key}|".encode()))
 
 
 def execute(key, directory, work, lines):
@@ -123,9 +130,8 @@ def check(name, key):
         times.update(verify(work, name, audit(work, name, key, output)))
         if name == "Reductions":
             negative(work, name, key, source, output)
-        with (OUT / "cases.txt").open("rb") as cases:
-            lines = b"".join(line for line in cases if line.startswith(f"{key}|".encode()))
         (work / f"{key}.wasm").write_bytes(output.read_bytes())
+        lines = case_lines(key)
         results = execute(key, work, work, lines)
         for folder in (original.parent, BASE):
             if results != execute(key, folder, work, lines):
@@ -135,11 +141,34 @@ def check(name, key):
     return dict(module=key, sha256=hashes, seconds=times, cases=results)
 
 
+def runtime():
+    checked = json.loads((OUT / "checked.json").read_text())
+    keys = sorted(set(CASES.values()))
+    inputs = [HERE / "Runtime.lean", *(RUNTIME / f"{key}.wasm" for key in keys)]
+    hashes = {str(path): digest(path) for path in inputs}
+    with TemporaryDirectory(dir=ROOT / "TestSupport", prefix="Translation_") as tmp:
+        work = Path(tmp)
+        for path in inputs:
+            (work / path.name).write_bytes(path.read_bytes())
+        cmd = [*LEAN, "--run", HERE / "Audit.lean", "--runtime", f"TestSupport.{work.name}.Runtime"]
+        times = verify(work, "Runtime", cmd)
+        cases = {key: execute(key, RUNTIME, work, case_lines(key)) for key in keys}
+    for name, key in CASES.items():
+        if cases[key] != checked[name]["cases"]:
+            raise ValueError(f"{name}: cases or allocation counters differ from runtime")
+    if hashes != {str(path): digest(path) for path in inputs}:
+        raise ValueError("runtime: input changed during checks")
+    return dict(sha256=hashes, seconds=times, cases=cases)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runtime", action="store_true")
+    args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    target = OUT / "checked.json"
+    target = OUT / ("runtime.json" if args.runtime else "checked.json")
     target.unlink(missing_ok=True)
-    records = {name: check(name, key) for name, key in CASES.items()}
+    records = runtime() if args.runtime else {name: check(name, key) for name, key in CASES.items()}
     target.write_text(json.dumps(records, indent=2) + "\n")
     print(target)
 

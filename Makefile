@@ -255,6 +255,17 @@ grouped-report: opt-imports
 
 # Prepare checked files and expected results for the performance comparisons on a built tree.
 PERF := build/performance
+# Check the three runtime files too, then compare the three versions on one idle CPU.
+.PHONY: translation-bench
+translation-bench: translation-check $(PERF)/process $(PERF)/validate
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 $(TRANSLATION_INPUTS:%=emit-opt-%)
+	lake env tests/verified/checked-env.sh uv run tests/translation/check.py --runtime
+	mkdir -p $(PERF)/inputs
+	uv run tests/native/bench_inputs.py $(PERF)/inputs
+	$(LEAN) --run tests/translation/Inputs.lean >build/translation/inputs.txt.tmp
+	mv build/translation/inputs.txt.tmp build/translation/inputs.txt
+	uv run tests/performance/translation.py $(WASMTIME) --objcopy $(OBJCOPY)
+
 PERF_MODULES := lcg xorshift libsort gpt32
 .PHONY: perf-inputs perf-cases
 perf-inputs: $(PERF_MODULES:%=file-%) $(PERF_MODULES:%=opt-check-%) perf-cases

@@ -1,4 +1,5 @@
 import TestSupport.Translation
+import TestSupport.TranslationBatches
 import TestSupport.WordSession
 
 open Wasm LeanExe.Optimization LeanExe.Pipeline Verified Verified.Memory
@@ -20,10 +21,20 @@ def optimized.module := Context.result change
 def optimized.bytes : ByteArray := binary_file% "output.wasm"
 
 theorem optimized.file : Artifact compiled.module optimized.module optimized.bytes :=
-  Translation.file base.file change (by decide +kernel) (encode_eq_of_toList (by decide +kernel))
+  Translation.file base.file change compiled.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
 
 #print axioms changed
 transfer_artifact optimized Library.Numerics.Reductions.Word.compiled.module
+
+theorem base.batches : Translation.Bench.Reductions base.bytes :=
+  Translation.Bench.reductions base.file
+
+theorem optimized.batches : Translation.Bench.Reductions optimized.bytes :=
+  Translation.Bench.reductions optimized.file
+
+#print axioms base.batches
+#print axioms optimized.batches
 
 namespace Supplement
 

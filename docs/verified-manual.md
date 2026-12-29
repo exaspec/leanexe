@@ -1030,8 +1030,10 @@ for any number of cycles.
 `make translation-check` checks [externally optimized files](performance/translation.md)
 against the registered source and the O3 file.  Each proof composes the O3
 equivalence with the edits and proves the encoding and decoding equations
-for the supplied bytes.  The recipient can run the check from the public
-checkout.
+for the supplied bytes.  The public checkout contains all the proofs.
+`make translation-bench` runs that check, verifies the runtime files, and
+compares the three versions on one CPU.  The [batch proofs](performance/batches.md)
+cover argument placement, the return value, and the heap bound for each call.
 
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
 two file hashes, the recipe, and the theorem names under `optimized`.

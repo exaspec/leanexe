@@ -1,5 +1,5 @@
 import TestSupport.Scale
-import Verified.Examples.Fold
+import TestSupport.TranslationBatches
 
 open Wasm LeanExe.Optimization LeanExe.Pipeline Verified Verified.Memory
 open Verified.Examples.Fold
@@ -40,8 +40,18 @@ def optimized.module := Context.result change
 def optimized.bytes : ByteArray := binary_file% "output.wasm"
 
 theorem optimized.file : Artifact compiled.module optimized.module optimized.bytes :=
-  Translation.file base.file change (by decide +kernel) (encode_eq_of_toList (by decide +kernel))
+  Translation.file base.file change compiled.encoded.2
+    (encode_eq_of_toList (by decide +kernel))
 
 #print axioms changed
 #print axioms wordChange
 transfer_artifact optimized Verified.Examples.Fold.compiled.module
+
+theorem base.batches : Translation.Bench.FoldRuns base.bytes :=
+  Translation.Bench.foldRuns base.file
+
+theorem optimized.batches : Translation.Bench.FoldRuns optimized.bytes :=
+  Translation.Bench.foldRuns optimized.file
+
+#print axioms base.batches
+#print axioms optimized.batches

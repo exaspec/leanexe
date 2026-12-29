@@ -69,7 +69,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
   Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
   Verified.Examples.Lines.Optimize Verified.Memory.Optimized Verified.Memory.Master LeanExe.Encoding.GroupedSize \
-  TestSupport.ArtifactAudit TestSupport.Scale TestSupport.WordSession TestSupport.TranslationBatches
+  TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.WordSession TestSupport.TranslationBatches
 verification-record:
 	uv run tests/verified/record.py
 
@@ -215,7 +215,8 @@ $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 
 # On a checked build, verify the four public examples against their O3 inputs.
 TRANSLATION_INPUTS := libwordreductions folds fold
-TRANSLATION_IMPORTS := TestSupport.ArtifactAudit TestSupport.Translation TestSupport.Scale \
+TRANSLATION_RULES := TestSupport.ArtifactAudit TestSupport.Translation TestSupport.Scale
+TRANSLATION_IMPORTS := $(TRANSLATION_RULES) \
   TestSupport.WordSession TestSupport.Batch TestSupport.TranslationBatches
 .PHONY: translation-check
 translation-check: checked-imports $(OPT_HOST)
@@ -225,6 +226,15 @@ translation-check: checked-imports $(OPT_HOST)
 	mkdir -p build/translation
 	$(call case-lines-of,$(sort $(foreach m,$(TRANSLATION_INPUTS),$(call case-generators,$(m)))),build/translation/cases)
 	lake env tests/verified/checked-env.sh uv run tests/translation/check.py
+
+# Check a supplied file against one export of a registered O3 module.
+.PHONY: translation-file
+translation-file: checked-imports
+	$(MAKE) replay-modules REPLAY_MODULES="$(TRANSLATION_RULES) TestSupport.TranslationFile"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(TRANSLATION_RULES) TestSupport.TranslationFile"
+	lake env tests/verified/checked-env.sh uv run tests/translation/file.py -- \
+	  "$${MODULE:?expected MODULE}" "$${EXPORT:?expected EXPORT}" \
+	  "$${RULE:?expected RULE}" "$${WASM:?expected WASM}"
 
 # Counts cross LEB128 boundaries independently of the number of declaration groups.
 .PHONY: grouped-locals

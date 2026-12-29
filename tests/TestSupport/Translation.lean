@@ -77,11 +77,16 @@ end Translation
 end
 
 open Lean Elab Term in
-elab "body_in% " path:str fn:str : term => do
+public meta def Translation.readModule (path : StrLit) : TermElabM Wasm.Module := do
   let some dir := (System.FilePath.mk (← readThe Core.Context).fileName).parent
     | throwError "no containing directory"
   let .ok m := Wasm.Encoding.decode (← IO.FS.readBinFile (dir / path.getString))
     | throwError "cannot decode {path}"
+  return m
+
+open Lean Elab Term in
+elab "body_in% " path:str fn:str : term => do
+  let m ← Translation.readModule path
   let [entry] := m.exports.filter (·.name == fn.getString)
     | throwError "expected one export {fn}"
   unless entry.funcIdx ≥ m.imports.length do throwError "imported function {fn}"
@@ -89,24 +94,31 @@ elab "body_in% " path:str fn:str : term => do
     | throwError "missing function {fn}"
   return toExpr f.body
 
+syntax "transfer_artifact " ident ident (" using " ident)? : command
+
 open Lean Elab Command Wasm LeanExe.Optimization Verified.Memory in
-elab "transfer_artifact " out:ident src:ident : command => do
-  let dst := mkIdent (out.getId ++ `module)
-  let bytes := mkIdent (out.getId ++ `bytes)
-  let file := mkIdent (out.getId ++ `file)
-  let eq := mkIdent (out.getId ++ `equivalent)
-  let runs := mkIdent (out.getId ++ `implements)
-  elabCommand (← `(theorem $eq : Equivalent $src $dst := Artifact.equivalent $file))
-  elabCommand (← `(theorem $runs {σ : Type} {env : Wasm.HostEnv σ} {entry : Nat}
-      {st : Wasm.Store σ} {args : List Wasm.Value}
-      {post : Wasm.Store σ → List Wasm.Value → Prop} {aborts : Bool}
-      (h : Runs aborts env $src entry st args post) :
-      ∃ m, Wasm.Encoding.decode $bytes = .ok m ∧ Runs aborts env m entry st args post :=
-    Artifact.implements $file h))
-  elabCommand (← `(#print axioms $file))
-  elabCommand (← `(#print axioms $eq))
-  elabCommand (← `(#print axioms $runs))
-  Verified.Memory.transferEntries (← resolveGlobalConstNoOverload src)
-    ((← getCurrNamespace) ++ out.getId) ((← getCurrNamespace) ++ eq.getId)
-  Verified.Wasi.Reflect.emitValidity out.getId (← resolveGlobalConstNoOverload dst)
-  elabCommand (← `(#print axioms $(mkIdent (out.getId ++ `validity))))
+elab_rules : command
+  | `(transfer_artifact $out:ident $src:ident $[using $valid]?) => do
+    let dst := mkIdent (out.getId ++ `module)
+    let bytes := mkIdent (out.getId ++ `bytes)
+    let file := mkIdent (out.getId ++ `file)
+    let eq := mkIdent (out.getId ++ `equivalent)
+    let runs := mkIdent (out.getId ++ `implements)
+    elabCommand (← `(theorem $eq : Equivalent $src $dst := Artifact.equivalent $file))
+    elabCommand (← `(theorem $runs {σ : Type} {env : Wasm.HostEnv σ} {entry : Nat}
+        {st : Wasm.Store σ} {args : List Wasm.Value}
+        {post : Wasm.Store σ → List Wasm.Value → Prop} {aborts : Bool}
+        (h : Runs aborts env $src entry st args post) :
+        ∃ m, Wasm.Encoding.decode $bytes = .ok m ∧ Runs aborts env m entry st args post :=
+      Artifact.implements $file h))
+    elabCommand (← `(#print axioms $file))
+    elabCommand (← `(#print axioms $eq))
+    elabCommand (← `(#print axioms $runs))
+    Verified.Memory.transferEntries (← resolveGlobalConstNoOverload src)
+      ((← getCurrNamespace) ++ out.getId) ((← getCurrNamespace) ++ eq.getId)
+    if let some proof := valid then
+      elabCommand (← `(theorem $(mkIdent (out.getId ++ `validity)) :
+          Wasm.Encoding.Spec.Validity.Module $dst := $proof))
+    else
+      Verified.Wasi.Reflect.emitValidity out.getId (← resolveGlobalConstNoOverload dst)
+    elabCommand (← `(#print axioms $(mkIdent (out.getId ++ `validity))))

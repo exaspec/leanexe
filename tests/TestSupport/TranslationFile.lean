@@ -1,6 +1,7 @@
 module
 
 public import TestSupport.Scale
+public meta import Verified.Reflect.WasmToExpr
 
 @[expose] public section
 
@@ -18,7 +19,8 @@ def Single (m n : Module) (name : String) (p q : Program) : Prop :=
 def slot (m : Module) (name : String) : Nat :=
   ((m.exports.find? (·.name == name)).map (·.funcIdx)).getD 0 - m.imports.length
 
-theorem single {m : Module} {name : String} {p q : Program} (h : Context.Same m p q) (i : Nat)
+theorem single {base m : Module} {name : String} {p q : Program}
+    (h : Context.Same base p q) (eq : base = m) (i : Nat)
     (entry : m.exports.filter (fun e => e.name == name || e.funcIdx == i + m.imports.length) =
       [{ name, funcIdx := i + m.imports.length }])
     (hi : i < m.funcs.length)
@@ -27,7 +29,8 @@ theorem single {m : Module} {name : String} {p q : Program} (h : Context.Same m 
     (different : Encoding.programInto p [] ≠ Encoding.programInto q [])
     (unique : ∀ j ∈ List.range m.funcs.length, i ≠ j →
       Encoding.programInto m.funcs[j]!.body [] ≠ Encoding.programInto p []) :
-    Single m (Context.result (replace h)) name p q := by
+    Single base (Context.result (replace h)) name p q := by
+  subst base
   refine ⟨i, m.funcs[i], entry, List.getElem?_eq_getElem hi, before,
     fun e => different (by rw [e]), ?_⟩
   unfold Context.result Change.rewriteBodies
@@ -58,6 +61,42 @@ theorem single {m : Module} {name : String} {p q : Program} (h : Context.Same m 
         rw [dite_eq_right (fun a => ne (eq.trans a.symm))]
     simp only [e, ↓reduceIte, Change.rewriteFunction]
     exact congrArg (fun r => { m.funcs[j] with body := r }) same
+
+def update (m : Module) (name : String) (q : Program) : Module :=
+  let i := slot m name
+  { m with funcs := m.funcs.set i { m.funcs[i]! with body := q } }
+
+theorem Single.eq {m n concrete : Module} {name : String} {p q : Program}
+    (h : Single m n name p q) (e : m = concrete) : n = update concrete name q := by
+  subst concrete
+  obtain ⟨i, f, entry, found, _, _, rfl⟩ := h
+  have only := congrArg (List.find? (fun a : Wasm.Export => a.name == name)) entry
+  have pred : (fun a : Wasm.Export => decide
+      ((a.name == name || a.funcIdx == i + m.imports.length) = true ∧ (a.name == name) = true)) =
+      (fun a => a.name == name) := by
+    funext a
+    cases a.name == name <;> simp
+  simp only [List.find?_filter, pred, List.find?_cons, beq_self_eq_true] at only
+  have index : slot m name = i := by simp [slot, only]
+  simp [update, index, List.getElem!_eq_getElem?_getD, found]
+
+open LeanExe.Pipeline Verified.Memory in
+theorem parts (m : Module) (file : ByteArray) (s b : List (List UInt8)) (d : List UInt8)
+    (rest : Encoding.restOk m s = true) (data : Encoding.dataOk m d = true)
+    (len : m.funcs.length = b.length) (codes : Encoding.codesOk b = true)
+    (ok : ∀ k ∈ List.range m.funcs.length, Encoding.funcOkInto m.funcs[k]! b[k]! = true)
+    (bytes : (Encoding.assemble s b d == file.data.toList) = true) :
+    Encoding.encode m = .ok file ∧
+      ∀ f ∈ m.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals := by
+  have enc := Encoding.encode_of_parts m s b d rest data len codes fun k hk =>
+    (Encoding.funcOk_eq_into _ _).trans (ok k (List.mem_range.mpr hk))
+  exact ⟨file_eq_of_result enc.1 bytes, enc.2⟩
+
+open Verified.Memory in
+theorem identify {src m n : Module} {file : ByteArray} (a : Artifact src m file)
+    (e : Encoding.encode n = .ok file ∧
+      ∀ f ∈ n.funcs, f.locals.length ≤ Encoding.Decoder.maxLocals) : m = n :=
+  Except.ok.inj (a.decoded.symm.trans (Encoding.decode_encode n file e.2 e.1))
 
 namespace Step
 
@@ -122,6 +161,9 @@ macro "prove_scale_add" : tactic =>
     | apply Translation.Step.branch)
 
 #print axioms single
+#print axioms Single.eq
+#print axioms parts
+#print axioms identify
 #print axioms Step.block
 #print axioms Step.loop
 #print axioms Step.branch
@@ -129,3 +171,15 @@ macro "prove_scale_add" : tactic =>
 #print axioms Step.call
 
 end Translation
+
+end
+
+open Lean Elab Term in
+elab "functions_in% " path:str : term => do
+  return toExpr (← Translation.readModule path).funcs
+
+open Lean Elab Term in
+elab "body_bytes_in% " path:str : term => do
+  let .ok (_, b, _) := Wasm.Encoding.encodeParts (← Translation.readModule path)
+    | throwError "cannot encode {path}"
+  return toExpr b

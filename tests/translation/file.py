@@ -13,10 +13,9 @@ from tempfile import TemporaryDirectory
 from check import BASE, HERE, LEAN, OUT, ROOT, digest, run, verify
 
 RULES = {
-    "loop-length": """
-  Translation.loops (bytes := (Encoding.programInto after []).getD [])
+    "loop-length": """exact Translation.loops (bytes := (Encoding.programInto after []).getD [])
     (by decide +kernel) (by decide +kernel)""",
-    "scale-add": " by prove_scale_add",
+    "scale-add": "prove_scale_add",
 }
 
 
@@ -31,29 +30,61 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 20000000
 
 optimized_file base {src} aggressive "base.wasm"
-run_cmd Verified.Wasi.Reflect.emitValidity `base ``base.module
+def base.fixed : Wasm.Module := {{base.module with funcs := functions_in% "base.wasm"}}
+theorem base.same : base.module = base.fixed :=
+  Translation.identify base.file
+    (Translation.parts base.fixed base.bytes base.sections base.bodies base.data
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel))
+
+run_cmd Verified.Wasi.Reflect.emitValidity `base.typed ``base.fixed
+theorem base.validity : Encoding.Spec.Validity.Module base.module := by
+  rw [base.same]
+  exact base.typed.validity
+
+#print axioms base.same
 #print axioms base.validity
 
 def before : Program := body_in% "base.wasm" {name}
 def after : Program := body_in% "output.wasm" {name}
 
-theorem changed : Context.Same base.module before after :={RULES[rule]}
+theorem changed : Context.Same base.module before after := by
+  rw [base.same]
+  {RULES[rule]}
 
 def change := Translation.replace changed
 def optimized.module := Context.result change
 def optimized.bytes : ByteArray := binary_file% "output.wasm"
 
 theorem optimized.single : Translation.Single base.module optimized.module {name} before after :=
-  Translation.single changed (Translation.slot base.module {name}) rfl
+  Translation.single changed base.same (Translation.slot base.fixed {name}) rfl
     (by decide +kernel) rfl (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
+def optimized.fixed := Translation.update base.fixed {name} after
+def optimized.bodies : List (List UInt8) := body_bytes_in% "output.wasm"
+
+theorem optimized.same : optimized.module = optimized.fixed :=
+  optimized.single.eq base.same
+
+theorem optimized.encoded : Encoding.encode optimized.module = .ok optimized.bytes := by
+  rw [optimized.same]
+  exact (Translation.parts optimized.fixed optimized.bytes base.sections optimized.bodies base.data
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)).1
+
 theorem optimized.file : Artifact {src} optimized.module optimized.bytes :=
-  Translation.file base.file change (by decide +kernel)
-    (encode_eq_of_toList (by decide +kernel))
+  Translation.file base.file change (by decide +kernel) optimized.encoded
+
+run_cmd Verified.Wasi.Reflect.emitValidity `optimized.typed ``optimized.fixed
+theorem typed : Encoding.Spec.Validity.Module optimized.module := by
+  rw [optimized.same]
+  exact optimized.typed.validity
 
 #print axioms changed
 #print axioms optimized.single
-transfer_artifact optimized {src}
+#print axioms optimized.same
+#print axioms optimized.encoded
+transfer_artifact optimized {src} using typed
 """
 
 

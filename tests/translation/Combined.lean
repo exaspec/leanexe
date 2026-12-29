@@ -7,6 +7,8 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 20000000
 
 optimized_file base Verified.Examples.Fold.compiled.module aggressive "base.wasm"
+run_cmd Verified.Wasi.Reflect.emitValidity `base ``base.module
+#print axioms base.validity
 
 def before : Program := body_in% "base.wasm" "calls"
 def after : Program := body_in% "output.wasm" "calls"

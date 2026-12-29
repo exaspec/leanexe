@@ -2,7 +2,7 @@
 
 The optimizer rewrites function bodies in a LeanExe Wasm module.  It accepts the compiler's output or the result of [allocation elimination](../../Verified/Memory/README.md), in memory or as a canonical file.  A [proof of equivalence](Bodies.lean) covers every function, including unexported callees.
 
-For an [externally optimized file](../../docs/performance/translation.md), `make translation-check` checks the edits against O3, the encoding, decoding, Wasm typing, and transferred specifications.  The [VKB entry](../../VKB/entries/wasm-file-pairs/README.md) describes the proofs.
+For an [externally optimized file](../../docs/performance/translation.md), `make translation-check` checks the edits against O3, the encoding, decoding, Wasm typing, and transferred specifications.  The [VKB entry](../../VKB/entries/wasm-file-pairs/README.md) describes the proofs.  The [timing comparison](../../docs/performance/translation.md#timing) uses O3 and runtime as baselines.
 
 ## Standard profiles
 

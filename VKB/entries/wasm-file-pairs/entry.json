@@ -34,6 +34,8 @@
     "ArtifactAudit.entries",
     "ArtifactAudit.checkInstance",
     "Verified.Memory.localsOfEquivalent",
+    "Verified.Wasi.Reflect.emitValidity",
+    "Wasm.Encoding.Spec.Validity.Module",
     "LeanExe.Optimization.Equivalent.heapEntry",
     "Batch.Result",
     "Batch.result",

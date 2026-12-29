@@ -343,3 +343,9 @@ The [batch proof](../../tests/TestSupport/Batch.lean) from the [earlier measurem
 I changed `Translation.file` to use the compiler’s proof of the source local count bound.  The composed equivalence preserves every function’s frame.  `localsOfEquivalent` transfers the bound to the new file, saving a second evaluation of the transformed module.
 
 I used the [kernel evaluation entry](../../VKB/entries/kernel-evaluated-definitions/README.md) for the Wasm typing proofs.  The original comparison used `emitValidity` on the four proposed modules.  The [expanded check](../../tests/translation/Audit.lean) requires the same theorem for each O3 and runtime module.  It compares the theorem’s argument with the target in that file’s decoding proof.
+
+### Timing the proposed files
+
+I ran [the benchmark](../../docs/performance/translation.md#execution-results) from clean checkouts without the producer on two Ryzen machines and both core types of the GB10.  All ten file proofs and the calls on all twelve inputs passed on each run.  The two forms of the arithmetic edit both improved on runtime on Ryzen.  Only the direct multiplication in `words` improved on runtime on the X925.  The A725 took longer on both functions.  The time for a fresh process changed less than the time in calls because the host also reads and places each array.
+
+I recompiled the ten files, matched each text section against the benchmark’s hash, and compared the [function bytes](../../docs/performance/translation-code.csv).  The XOR loops in two of the proposed files have the same instructions as in runtime at offsets 32 bytes apart.  The preceding product function differs.  The Ryzen results show a difference in execution time even for those identical bodies.  The measurements of a file therefore need to cover the neighboring functions as well as the edit.

@@ -6,7 +6,7 @@ The primary performance measure is execution time of the generated program.  Pea
 
 The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/tree/f579502b66a163002da2bc3bfe64428d2f52a5ea).  The [Wasm corpus](../LeanExe/Optimization/corpus.md) records size, allocations, proof coverage, and test results across 319 modules.  The [execution baseline](performance/baseline.md) compares ten inputs on three CPU types.  [Kernel replay](performance/verification.md) covers every profile and both Wasm encodings.
 
-[Four examples](performance/translation.md) test private selection of public Wasm rules and a new shift-and-add rule.  The recipient checks the delivered files against O3 using public proofs.  `make translation-bench` compares those files with O3 and runtime, including a second run of O3 to measure variation.  In [two array folds](performance/translation.md#execution-results) the same rule reduced call time on both Ryzen machines.  On the X925 it reduced call time by 34% in one loop and increased it by 35% in the other, relative to runtime.
+[`make translation-file`](performance/translation.md#checking-one-export) checks a proposed change to one export against O3.  The producer can keep its search private.  `make translation-bench` compares [four files](performance/translation.md#examples) with O3 and runtime, including a second run of O3 to measure variation.  In [two array folds](performance/translation.md#execution-results) the same rule reduced call time on both Ryzen machines.  On the X925 it reduced call time by 34% in one loop and increased it by 35% in the other, relative to runtime.
 
 ## One iteration
 

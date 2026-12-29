@@ -2,6 +2,26 @@
 
 A producer can keep its optimizer and its verification knowledge base (VKB) private.  The recipient needs the source declaration, its proofs, the proposed file, and a public proof relating the two.  Comparing the binaries reveals the selected changes.  The proof can disclose an arithmetic identity, an invariant, or an intermediate program.  The search code, discarded candidates, cost model, and measurements can stay with the producer.
 
+## Checking one export
+
+After `make build`, the [single-export check](../../tests/translation/file.py) takes a [registered module name](../../tests/verified/modules.txt), an export, a rule, and a Wasm file.  Both examples use files from the checkout.
+
+```sh
+make translation-file MODULE=folds EXPORT=xorArray RULE=loop-length WASM=tests/translation/Folds.wasm
+make translation-file MODULE=fold EXPORT=calls RULE=scale-add WASM=tests/translation/Inline.wasm
+```
+
+The driver regenerates the O3 input with canonical local declarations.  The proposed file must change one defined function with a unique export and a unique body in that input.  The [scope theorem](../../tests/TestSupport/TranslationFile.lean) specifies the output as the original module with that function’s body replaced.  A change to a second body, a local declaration, an export, or a data segment fails the file check.
+
+| Rule | Check on the selected body |
+|---|---|
+| `loop-length` | The public loop rule and interval folding produce a body whose instruction encoding must match the proposed one. |
+| `scale-add` | The proof follows both bodies through blocks, loops, and branches.  Each edit replaces multiplication by 2ᵏ + 1 or a call to a matching integer helper with shifts and additions. |
+
+The driver constructs the proof from the checkout’s Lean code and treats the proposed bytes as data.  It checks Wasm typing, encoding, and decoding for both files, replays the proofs, audits their axioms, and compares the [named transfers](../../tests/TestSupport/ArtifactAudit.lean) with the specifications in the registered source module.
+
+The driver prints the path of a fresh directory under `build/translation/` containing `Proof.lean`, `base.wasm`, `output.wasm`, and `checked.json`.  The JSON record gives the inputs, hashes, and times for proof checking, replay, and the two audits.  The separate example and timing targets run Wasmtime and check additional specifications for their workloads.
+
 ## Examples
 
 The [public check](../../tests/translation/check.py) starts from a LeanExe checkout and four Wasm files.  After `make build`, `make translation-check` emits the canonical and O3 inputs, checks the proofs, and runs the cases.  The compiler and the built-in profiles retain their existing behavior.

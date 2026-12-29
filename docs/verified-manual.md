@@ -1027,7 +1027,13 @@ cycle computes the sum, product, and bitwise exclusive or of the same input.
 The caller retains ownership of the array, and the heap pointer stays fixed
 for any number of cycles.
 
-`make translation-check` checks [externally optimized files](performance/translation.md)
+`make translation-file MODULE=fold EXPORT=calls RULE=scale-add WASM=tests/translation/Inline.wasm`
+constructs and checks a [proof for one export](performance/translation.md#checking-one-export).
+The driver accepts a Wasm file as data and selects the source and proof code
+from the checkout.  The proof identifies the changed function and preserves
+all other bodies, signatures, locals, and module metadata.
+
+`make translation-check` checks [four external files](performance/translation.md#examples)
 against the registered source and the O3 file.  Each proof composes the O3
 equivalence with the edits and proves the encoding and decoding equations
 for the supplied bytes.  The public checkout contains all the proofs.

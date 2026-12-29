@@ -15,6 +15,8 @@ The [Wasm instruction optimizer](../../LeanExe/Optimization/README.md) can run a
 
 [Transfer of library specifications](Master.lean) uses module equivalence to preserve the result relation, readiness, and heap bound.  `make opt-master` checks the [agreement of two generator exports](../../docs/performance/jump.md) on the decoded files.  In [`make perf-session`](../../docs/performance/reuse.md), the [proof of repeated calls](../../tests/TestSupport/WordSession.lean) combines the transferred bounds with the frame property to prove that the caller retains the same array and the heap pointer stays fixed.  The [batch proof](../../tests/TestSupport/Batch.lean) for [externally optimized files](../../docs/performance/translation.md#timing) accounts for fresh arguments before each call.
 
+For [one proposed edit](../../docs/performance/translation.md#checking-one-export), `make translation-file` checks the change against O3 and transfers the registered source’s call specifications to the supplied Wasm file.  The [scope proof](../../tests/TestSupport/TranslationFile.lean) identifies the one changed function.
+
 ## Running the passes
 
 Run `make mem-verify` from the repository root with the pinned Lean toolchain, Node and wasm-tools. It builds the required modules with kernel checking enabled, checks the two renderers, audits both groups of modules with their imports, then runs the length, literal, file and Arm checks. It also resets a previous fast Lake configuration. The optional Linux x86-64 check uses a separate workspace.

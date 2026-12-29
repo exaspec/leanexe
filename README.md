@@ -10,7 +10,7 @@ The optional [WebAssembly optimizer](LeanExe/Optimization/README.md) rewrites a 
 
 In [Wasmtime tests](docs/performance/runtime.md) on three CPUs, the runtime profile reduced the time to sort 4,096 words by 31% to 40% relative to O3, with unchanged [allocation counts](docs/performance/counts.md#runtime-profile).  The [performance tests](docs/performance.md) also compare [C and Rust](docs/performance/references.md) and measure [array reuse across calls](docs/performance/reuse.md).
 
-In [four examples](docs/performance/translation.md), public Lean proofs transfer the original specifications from O3 to files from an external optimizer.  The files and proofs reveal the edits.  The search can stay private.  Against runtime, a shift and addition in [one array fold](docs/performance/translation.md#execution-results) cut call time by 46% on Ryzen and 34% on the X925, and increased it by 1.5% on the A725.
+An external optimizer can keep its search private.  [`make translation-file`](docs/performance/translation.md#checking-one-export) constructs and checks a public proof for a supported edit to one Wasm export.  The bytes and proof reveal the edit.  In [one array fold](docs/performance/translation.md#execution-results), a shift and addition cut call time relative to the runtime profile by 46% on Ryzen and 34% on the X925, and increased it by 1.5% on the A725.
 
 An [experiment with NoCompiler](docs/nocompiler.md) tested register reuse and shorter constant loads in LeanExe’s AArch64 code.  For 205 distinct function bodies, Lean proved that the original and replacement agree on the specified outputs whenever both runs finish.  The proposed native optimizer would run in a separate, optional package.
 

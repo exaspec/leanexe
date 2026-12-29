@@ -69,7 +69,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
   Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
   Verified.Examples.Lines.Optimize Verified.Memory.Optimized Verified.Memory.Master LeanExe.Encoding.GroupedSize \
-  TestSupport.ArtifactAudit TestSupport.Scale TestSupport.WordSession
+  TestSupport.ArtifactAudit TestSupport.Scale TestSupport.WordSession TestSupport.TranslationBatches
 verification-record:
 	uv run tests/verified/record.py
 
@@ -215,7 +215,8 @@ $(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
 
 # On a checked build, verify the four public examples against their O3 inputs.
 TRANSLATION_INPUTS := libwordreductions folds fold
-TRANSLATION_IMPORTS := TestSupport.ArtifactAudit TestSupport.Translation TestSupport.Scale TestSupport.WordSession
+TRANSLATION_IMPORTS := TestSupport.ArtifactAudit TestSupport.Translation TestSupport.Scale \
+  TestSupport.WordSession TestSupport.Batch TestSupport.TranslationBatches
 .PHONY: translation-check
 translation-check: checked-imports $(OPT_HOST)
 	$(MAKE) OPT=3 GROUP_LOCALS=0 $(TRANSLATION_INPUTS:%=file-%) $(TRANSLATION_INPUTS:%=emit-opt-%)

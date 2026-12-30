@@ -130,6 +130,21 @@ def summary(env, cases):
                            repeatable=min(a, b) > control or max(a, b) < -control)
 
 
+def save(dest, report):
+    env, cases = report["environment"], report["cases"]
+    with Path(f"{dest}.json.gz").open("xb") as out:
+        out.write(gzip.compress(json.dumps(report, separators=(",", ":")).encode(), mtime=0))
+    rows = list(summary(env, cases))
+    with Path(f"{dest}.csv").open("x", newline="") as out:
+        writer = csv.DictWriter(out, fieldnames=rows[0], lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    for r in rows:
+        if r["metric"] == "call_ns" and r["baseline"] == "O3":
+            print(f"{r['case']}  ns/call  " + "  ".join(f"{k} {r[k]:.1f}" for k in LEVELS))
+    print(f"{dest}.json.gz {dest}.csv")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wasmtime", type=Path)
@@ -153,17 +168,7 @@ def main():
     report = dict(environment=env, inputs=inputs, checked=checked, runtime=runtime, cases=cases,
                   modules=modules, objcopy=output(args.objcopy, "--version").splitlines()[0])
     dest = ROOT / f"{env['architecture']}-{core}-{env['start'].replace(':', '')}"
-    with Path(f"{dest}.json.gz").open("xb") as out:
-        out.write(gzip.compress(json.dumps(report, separators=(",", ":")).encode(), mtime=0))
-    rows = list(summary(env, cases))
-    with Path(f"{dest}.csv").open("x", newline="") as out:
-        writer = csv.DictWriter(out, fieldnames=rows[0], lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
-    for r in rows:
-        if r["metric"] == "call_ns" and r["baseline"] == "O3":
-            print(f"{r['case']}  ns/call  " + "  ".join(f"{k} {r[k]:.1f}" for k in LEVELS))
-    print(f"{dest}.json.gz {dest}.csv")
+    save(dest, report)
 
 
 if __name__ == "__main__":

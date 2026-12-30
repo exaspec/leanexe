@@ -277,6 +277,24 @@ translation-bench: translation-check $(PERF)/process $(PERF)/validate
 	mv build/translation/inputs.txt.tmp build/translation/inputs.txt
 	uv run tests/performance/translation.py $(WASMTIME) --objcopy $(OBJCOPY)
 
+# Check the seven single-export files and time the recurrence, scan, and planner.
+TRIAL_MODULES := signed wgsl drone
+TRIAL_IMPORTS := $(TRANSLATION_RULES) TestSupport.TranslationFile TestSupport.Batch TestSupport.TranslationTrials
+TRIAL_DIR := build/translation/trials
+.PHONY: translation-trials
+translation-trials: checked-imports $(OPT_HOST) $(PERF)/process $(PERF)/validate
+	$(MAKE) OPT=3 GROUP_LOCALS=0 $(TRIAL_MODULES:%=file-%) $(TRIAL_MODULES:%=emit-opt-%)
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 $(TRIAL_MODULES:%=file-opt-%)
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 $(TRIAL_MODULES:%=opt-replay-%)
+	$(MAKE) replay-modules REPLAY_MODULES="$(TRIAL_IMPORTS)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(TRIAL_IMPORTS)"
+	mkdir -p $(TRIAL_DIR) $(PERF)/inputs
+	$(call case-lines-of,$(sort $(foreach m,$(TRIAL_MODULES),$(call case-generators,$(m)))),$(TRIAL_DIR)/cases)
+	uv run tests/native/bench_inputs.py $(PERF)/inputs
+	$(LEAN) --run tests/performance/Applications.lean >$(TRIAL_DIR)/applications.txt
+	$(LEAN) --run tests/translation/TrialInputs.lean >$(TRIAL_DIR)/inputs.txt
+	lake env tests/verified/checked-env.sh uv run tests/translation/trials.py $(WASMTIME) --objcopy $(OBJCOPY)
+
 PERF_MODULES := lcg xorshift libsort gpt32
 .PHONY: perf-inputs perf-cases
 perf-inputs: $(PERF_MODULES:%=file-%) $(PERF_MODULES:%=opt-check-%) perf-cases

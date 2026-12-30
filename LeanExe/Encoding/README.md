@@ -11,6 +11,12 @@ meaning of the bytes, and [`RoundTrip.lean`](RoundTrip.lean) relates the two.  T
 compiler checks encoder success when it generates a module and applies
 `decode_encode` in its [bytes theorems](../../Verified/Reflect/Command.lean).
 
+The [Wasm optimizer's file interface](../Optimization/File.lean) requires the
+decoded input to re-encode byte for byte.  This check prevents a rewrite from
+discarding custom sections that the decoder skips.  The [optimized file proof](../../Verified/Memory/Optimized.lean)
+checks the rewritten encoding one function at a time and uses `decode_encode`
+to identify the module that the output bytes represent.
+
 | Theorem | Statement |
 | --- | --- |
 | `encode_correct` | Every successful result satisfies `Encodes` for the input module. |
@@ -70,7 +76,7 @@ requires the export for applications that call WASI.
 
 The encoder retains duplicate and unused type entries and declared function
 type indices.  Function imports select the first matching signature in that
-table.  Each local uses a one-element declaration group.  Memory instructions
+table.  The canonical encoder uses a one-element declaration group for each local.  Memory instructions
 use alignment zero, which is a valid alignment hint for every emitted load and
 store.  Every conditional includes an explicit `else`.  The module contains
 the type, import, function, memory, global, export, and code sections, including
@@ -92,20 +98,38 @@ type, and no offset expression.  Unsupported syntax or inconsistent metadata pro
 an error.  The theorem's subject is the returned Lean byte array.  Running
 those bytes also depends on the external runtime and host environment.
 
+## Grouped locals
+
+The [grouped encoder](Grouped.lean) writes a count and a type for each run of adjacent locals of one type, as specified by the [Wasm code section](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec).  For three `i64` locals followed by one `f32`, the declaration changes from `04 01 7e 01 7e 01 7e 01 7d` to `02 03 7e 01 7d`.
+
+The [module encoder](Modules.lean) takes a `LocalFormat`, a relation between bytes and types with a writer that proves the relation.  `Spec.ModuleBytes` fixes `Vector Local` for the canonical API.  `Grouped.encode` instead uses `Spec.GroupedLocals`, which bounds the expanded count below 2³².  Both formats share the section encoders, the [per-function file proofs](Completeness/Writes.lean), and the [proof about the module parser](DecodeCorrect/Modules.lean).
+
+`Grouped.expand_groups` proves that expansion restores every type at its original index.  `Grouped.parses_locals` connects the bytes to the decoder's `vec localGroup`.  For a module within the 50,000-local limit per function, `Grouped.decode_encode` identifies the decoded bytes of every successful grouped encoding with the same input module.
+
+[`Grouped.locals_minimal`](GroupedSize.lean) proves that the writer emits a shortest vector for the given sequence of numeric types.  The comparison includes zero counts and padded integers.  Combining two adjacent counts can increase the width of a single integer, but [`Size.u32_add`](SizeBound.lean) bounds the width of their sum by their combined widths.
+
+`Grouped.encode_minimal` extends the result to the file when only the local writer varies and its rule implies `Spec.GroupedLocals`.  The proof includes the length fields of the vector, body, and code section.  For every successful canonical encoding, `Grouped.encode_size` proves that grouped encoding succeeds and uses at most as many bytes.  `Grouped.encode_complete` follows for every module satisfying `Ready`.
+
 ## Tests
 
-[`DecodeTest.lean`](../../tests/decoder/DecodeTest.lean) runs the decoder over
-the modules that `wasm-tools json-from-wast` extracts from the official
-WebAssembly testsuite.  Each module in the decoder's subset must decode to the
-module that Talos reads from the text of the same file, and `decode (encode m)`
-must return `m` when `encode m` succeeds.  Each malformed binary must be
-rejected.  The test expects `build/decode-test` to hold the extracted modules of
-the testsuite scripts in the CodeLib checkout.
+`make grouped-locals` checks [local declaration bytes](../../tests/decoder/GroupedLocals.lean) at changes in the encoded width of counts, including a vector of 128 groups.  It exercises the decoder’s local limit and its rejection of a total count of 2³².
+
+On a checked build, `make decoder-round-trips` reads the top-level scripts
+from the WebAssembly testsuite commit pinned by WasmInterpreterLean.
+Lake leaves the [testsuite submodule](../../docs/verified-manual.md#talos-conformance)
+uninitialized.  The first run needs its Git objects.
 
 ```sh
-lake env lean --run tests/decoder/DecodeTest.lean \
-  "$(command -v wasm-tools)" build/decode-test
+git -C .lake/packages/WasmInterpreterLean submodule update --init vendor/testsuite
+make decoder-round-trips
 ```
+
+The [decoder test](../../tests/decoder/DecodeTest.lean) compares each supported
+module with Talos's reading of its text form.  When canonical encoding succeeds,
+[verified module equality](../Optimization/Validate.lean) checks the results of
+decoding both encodings against the original module.  The test reports the byte
+counts and rejects larger grouped files.  It also checks rejection of malformed
+binary modules and counts inputs outside the decoder's subset.
 
 [`tools/Emit.lean`](../../tools/Emit.lean) also checks, for each module it
 writes, that the decoder reads the bytes back as the module.  The tests, such

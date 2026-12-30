@@ -1,0 +1,43 @@
+{
+  "id": "wasm-local-groups",
+  "goals": [
+    "Parses (vec localGroup) bytes gs",
+    "gs.flatMap (fun (n, t) => List.replicate n t) = types",
+    "Minimum byte length over all vectors of local groups with the same expansion",
+    "out.val.length ≤ Size.u32 ts.length + 2 * ts.length",
+    "Preserve the decoded result and bound its size when changing a pass output format"
+  ],
+  "modules": ["LeanExe.Encoding.GroupedSize", "LeanExe.Encoding.Completeness.Writes", "LeanExe.Optimization.File"],
+  "declarations": [
+    "Wasm.Encoding.Spec.GroupedLocals",
+    "Wasm.Encoding.Decoder.ParsesLocals",
+    "Wasm.Encoding.Decoder.groups_sum",
+    "Wasm.Encoding.LocalFormat.decode_encode",
+    "Wasm.Encoding.LocalFormat.encode_of_parts",
+    "Wasm.Encoding.Decoder.parses_unsigned",
+    "Wasm.Encoding.Decoder.parses_valueType",
+    "Wasm.Encoding.Decoder.parses_vec_map",
+    "Wasm.Encoding.vector_produces",
+    "Wasm.Encoding.Grouped.positive",
+    "Wasm.Encoding.Size.u32_mono",
+    "Wasm.Encoding.Size.u32_le",
+    "Wasm.Encoding.Size.u32_add",
+    "Wasm.Encoding.Grouped.of_canonical",
+    "Wasm.Encoding.NoLarger",
+    "Wasm.Encoding.NoLarger.same",
+    "Wasm.Encoding.NoLarger.bind",
+    "Wasm.Encoding.LocalFormat.encode_size",
+    "LeanExe.Optimization.Pass.file_size"
+  ],
+  "examples": [
+    "Wasm.Encoding.Grouped.expand_groups",
+    "Wasm.Encoding.Grouped.parses_entry",
+    "Wasm.Encoding.Grouped.parses_locals",
+    "Wasm.Encoding.Grouped.decode_encode",
+    "Wasm.Encoding.Grouped.locals_minimal",
+    "Wasm.Encoding.Grouped.locals_size",
+    "Wasm.Encoding.Grouped.encode_minimal",
+    "Wasm.Encoding.Grouped.encode_size",
+    "LeanExe.Optimization.Pass.grouped_size"
+  ]
+}

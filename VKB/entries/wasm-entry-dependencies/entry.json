@@ -1,0 +1,26 @@
+{
+  "id": "wasm-entry-dependencies",
+  "goals": [
+    "Wasm.exec fuel m store locals code host = Wasm.exec fuel n store locals code host",
+    "Wasm.CodeNoReturnCall m code",
+    "Moving a WASM entry to a module with fewer functions"
+  ],
+  "modules": [
+    "Verified.ScalarControl",
+    "Verified.ScalarCalls"
+  ],
+  "declarations": [
+    "Wasm.EntryUniform",
+    "Wasm.execOne_loop_succ",
+    "Wasm.exec",
+    "Wasm.run",
+    "Wasm.CodeNoReturnCall",
+    "Wasm.OneUniform.call",
+    "Wasm.OneNoReturnCall.call"
+  ],
+  "examples": [
+    "Wasm.OneUniform.loop",
+    "Wasm.OneNoReturnCall.loop",
+    "Wasm.EntryUniform.of_code"
+  ]
+}

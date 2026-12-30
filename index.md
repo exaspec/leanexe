@@ -13,7 +13,7 @@ The Forms column lists a row's codes in the order of the key below.  When an app
 | WASM | WebAssembly module from the verified compiler, with an execution theorem and, for a `verified_compile` program, allocation-bound, trap-free, and bytes theorems. |
 | MASTER | Master theorem, `Verified.Master`: the export, called from a ready store with room for its bound and on arguments in its domain, returns without a trap a value that meets a specification stated without the program's own definitions.  The row's last column names it first.  Every row of sections 1 to 13 has one, which [the registry](Library/Masters.lean) lists. |
 | SPEC | Specification theorem of an application or an example: a property of its Lean definition or of its module, such as safety, equality with a reference, or an accuracy bound. |
-| WASMF | Emitted `.wasm` file with a file theorem. |
+| WASMF | Canonical `.wasm` file with a file theorem.  The [optimized files](LeanExe/Optimization/corpus.md) have separate proofs for every registered module at all five levels. |
 | C | C file and its native executable, with `p.f.native`, which the native drivers build and run. |
 | CALIGN | C file without the alignment test, with `p.f.nativeAligned`. |
 | METAL | Bare-metal image with a whole-program theorem. |
@@ -782,7 +782,7 @@ Each example of `Examples` has a guide, every one but `PoissonRefine` has a prog
 
 ### 16.2. Verified compiler examples
 
-The fixtures of `Verified/Examples` compile with `verified_compile`, except the WASI fixtures, which compile with `verified_compile_wasi` or, in `WasiCodegen`, from effectful functions written by hand, and the registry entries `Composition`, `OwnedTuples`, `Relocation`, `TailCore`, `TreeCopy`, `TreeCore`, `Tuples`, and the module `byHand` of `Modes`, which are built in the source language or in WebAssembly directly.  The native drivers translate and run the registry entries as well, but no native theorem covers them, and each of them except `byHand` has a file module.  Each `verified_compile` fixture has the bytes theorem `compiled.bytes`, the generated theorem `compiled.f.implements` for each function, and `compiled.f.native` for each function of its translation to C, and the rows name these only through the bytes theorem.
+The fixtures of `Verified/Examples` compile with `verified_compile`, except the WASI fixtures, which compile with `verified_compile_wasi` or, in `WasiCodegen`, from effectful functions written by hand, and the registry entries `Composition`, `OwnedTuples`, `Relocation`, `TailCore`, `TreeCopy`, `TreeCore`, `Tuples`, and the module `byHand` of `Modes`, which are built in the source language or in WebAssembly directly.  The native drivers translate and run the registry entries as well, but no native theorem covers them, and each of them except `byHand` has a canonical file module.  Each `verified_compile` fixture has the bytes theorem `compiled.bytes`, the generated theorem `compiled.f.implements` for each function, and `compiled.f.native` for each function of its translation to C, and the rows name these only through the bytes theorem.
 
 | Entry | Forms | Implementation | Behavior | Theorems, claims, and limits |
 |---|---|---|---|---|

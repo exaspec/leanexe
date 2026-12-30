@@ -64,7 +64,7 @@ theorem functionBody_produces (types : List Wasm.FuncType) (func : Wasm.Function
   obtain ⟨locals, hl, hls⟩ := vector_produces localEntry (fun _ => 2) func.locals
     ready.localCount (fun t member => localEntry_produces t (ready.locals t member))
   obtain ⟨body, hb, hbs⟩ := program_produces func.body ready.body
-  simp only [functionBody, hl, hb, Except.bind, bind]
+  simp only [functionBody, LocalFormat.functionBody, canonical, hl, hb, Except.bind, bind]
   apply sized_produces _ (Size.bodyPayload func) _ ready.bodySize
   simp only [List.length_append, List.length_singleton, hls, hbs, Size.vector,
     List.length_map, sum_const, Size.bodyPayload]
@@ -171,8 +171,9 @@ theorem memoryDecls_form {m : Wasm.Module} (ready : Ready m) :
   obtain ⟨original, hMember, rfl⟩ := member
   exact ⟨rfl, ready.memories original hMember⟩
 
-theorem module_complete (m : Wasm.Module) (ready : Ready m) :
-    ∃ output, module m = .ok output := by
+theorem LocalFormat.module_complete (fmt : LocalFormat) (m : Wasm.Module) (ready : Ready m)
+    (accepted : ∃ out, (vector fmt.functionBody m.funcs >>= sectionBytes 10) = .ok out) :
+    ∃ output, fmt.module m = .ok output := by
   obtain ⟨types, ht⟩ := vectorSection_complete 1 functionType Size.functionType m.types
     ready.typeCount ready.typeSize (fun t member => functionType_produces t (ready.types t member))
   obtain ⟨imports, hi⟩ := vectorSection_complete 2 (importFunction m.types)
@@ -195,19 +196,25 @@ theorem module_complete (m : Wasm.Module) (ready : Ready m) :
     ready.globalCount ready.globalSize (fun d member => global_produces d (ready.globals d member))
   obtain ⟨exports, he⟩ := vectorSection_complete 7 exportEntry Size.exportEntry (Spec.exports m)
     ready.exportCount ready.exportSize (fun e member => exportEntry_produces e (ready.exports e member))
-  obtain ⟨codes, hc⟩ := vectorSection_complete 10 functionBody Size.functionBody m.funcs
-    ready.functionCount ready.codeSize
-    (fun f member => functionBody_produces m.types f (ready.functions f member))
+  obtain ⟨codes, hc⟩ := accepted
   obtain ⟨datas, hd⟩ := dataSection_complete (Spec.dataSegments m) ready.dataCount
     ready.dataSize ready.data
-  simp only [module, shape_produces m ready.shape, ht, hi, hf, htable, hm, hg, he, hc, hd]
+  simp only [LocalFormat.module, shape_produces m ready.shape, ht, hi, hf, htable, hm, hg, he, hc, hd]
   exact ⟨_, rfl⟩
+
+theorem module_complete (m : Wasm.Module) (ready : Ready m) :
+    ∃ output, module m = .ok output :=
+  canonical.module_complete m ready (vectorSection_complete 10 functionBody Size.functionBody
+    m.funcs ready.functionCount ready.codeSize
+    (fun f member => functionBody_produces m.types f (ready.functions f member)))
 
 theorem encode_complete (m : Wasm.Module) (ready : Ready m) :
     ∃ bytes, encode m = .ok bytes ∧ Encodes m bytes := by
   obtain ⟨output, success⟩ := module_complete m ready
   have encoded : encode m = .ok ⟨output.val.toArray⟩ := by
-    simp [encode, success, Except.map]
+    change (module m).map _ = _
+    rw [success]
+    rfl
   exact ⟨_, encoded, encode_correct _ _ encoded⟩
 
 end Wasm.Encoding

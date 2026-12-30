@@ -1080,6 +1080,13 @@ assembles these proofs into the equation for `encode p.module`.  `p.bytes` follo
 `decode_encode`.  Native evaluation supplies the literals, and the kernel
 checks every claim about them.  It checks each function's encoding in a separate theorem.
 
+For [optimized Wasm](../docs/verified-manual.md#optimized-wasm), the command
+[`optimized_file`](Memory/Optimized.lean) uses the `p.code_eq_k` proofs to replace the
+reflected module's entire function list with checked literals before a rewrite inspects
+callees.  The kernel checks each rewritten body's encoding separately and compares the
+assembled bytes with the file.  [Proof transfer](Memory/Transfer.lean) uses module
+equivalence to preserve each call's precondition, postcondition, and heap allowance.
+
 For each source function of the program the reflector also adds `p.f.bound`, the function's allocation
 bound in bytes on the tuple of its arguments, with `Moved α` for an owned parameter of type `α`
 and `Unit` for no parameters, and `p.f.trapFree`.  For a function without paid parameters whose code takes no

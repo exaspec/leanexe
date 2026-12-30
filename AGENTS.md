@@ -14,6 +14,12 @@ Add a reasonable `timeout` to diagnostic commands whose runtime is not intrinsic
 
 Before a merge to main, build the targets that `tools/affected` prints with `lake -R build`, without `-K fast=true`, and run `make file-NAME cases-NAME` for each name that it prints, the axiom walk `make axioms` after `make build`, and `make layout doc-links`.  When `tools/affected` lists a file or Image theorem module among the other affected Lean files, also run the checks among the other checks that elaborate them, such as `make baremetal-a64-images`, `make baremetal-a64-uart`, `tests/baremetal/a64-rcv.sh`, `make m7-image`, `make m7-qemu`, `make m7-board`, and `make linux-a64-elf`.  When `tools/affected` reports `verified-cases` affected, run `make cases` in place of the runs of `make cases-NAME`, since that executable supplies the cases of every name outside `tests/verified/case-generators.txt`.  Periodically, run the full check, `make check`.
 
+## Performance work
+
+Every optimization needs a kernel-checked proof.  Compose the optimization theorems with the source proof and the proof of the exact emitted artifact.  Preserve the original premises, postconditions, and axiom limits.
+
+The [performance plan](docs/performance.md) prioritizes execution time of the verified program, followed by runtime memory use and allocation counts.  File size has low priority.  Report validation, compilation, and proof time separately from execution time.
+
 ## Python Programs
 
 - Run every Python program in this repository with `uv run PATH`, never with `python3` or a hand-made virtual environment.  Each program declares `requires-python = ">=3.12"` and its pinned dependencies in a PEP 723 `# /// script` block, and a new program must do the same.

@@ -2,7 +2,10 @@
   "id": "verified-bound-closed-form",
   "goals": [
     "compiled.f.bound x ≤ c",
+    "heap'.top.toNat ≤ heap.top.toNat + compiled.f.bound x in a measured call",
     "heap.Within store compiled.module (compiled.f.bound x)",
+    "heap.top.toNat + n * (placement + callBound) ≤ limit for repeated calls on fresh arguments",
+    "calls ≤ maxCalls → initial + calls * B ≤ capacity for a fixed growth bound B",
     "Verified.loopCost CA C BA F n i s ≤ _",
     "min unpaid paid ≤ _ in a generated bound",
     "Verified.blockCost n",
@@ -23,6 +26,7 @@
   ],
   "modules": [
     "Verified.BoundFacts",
+    "Verified.Examples.HostArrays",
     "Verified.ChargeFacts",
     "Verified.LoopCostLast",
     "Demos.Slew.Bound",
@@ -36,6 +40,7 @@
     "Examples.Below100.Compiled",
     "Examples.RemoveZero.Compiled",
     "Library.Random.Xorshift.Verified",
+    "Library.Random.Xorshift.Jump",
     "Examples.Lookup.Compiled",
     "Verified.Examples.Forms",
     "Examples.RunningMax.Compiled",
@@ -71,6 +76,12 @@
     "Verified.sumBelow_const",
     "Verified.Call.array",
     "LeanExe.Pipeline.Heap.Within.mono",
+    "Verified.Examples.HostArrays.place_top",
+    "Verified.Examples.HostArrays.place_newArray",
+    "Verified.Examples.HostArrays.memoryCap_congr",
+    "LeanExe.Pipeline.Heap.NewArray.borrowed",
+    "LeanExe.Pipeline.memoryCap_le_of_caps",
+    "Nat.succ_mul",
     "Verified.foldCost",
     "Verified.foldCost_zero",
     "Examples.RunningMax.foldCost_const",
@@ -104,6 +115,7 @@
     "Examples.Below100.compute_bound",
     "Examples.RemoveZero.compute_bound",
     "Library.Random.Xorshift.jump_bound",
+    "Library.Random.Xorshift.jump_eq",
     "Demos.Drone.Verified.drone_trapFree",
     "Examples.Lookup.compute_bound",
     "Verified.Examples.Forms.pair_bound",
@@ -131,5 +143,12 @@
     "Demos.ManifestCheck.parse_bound",
     "Demos.ManifestCheck.parse_loop_size",
     "Demos.Slew.Bound.round_bound"
-  ]
+  ],
+  "unimported": {
+    "tests/performance/Bounds.lean": [
+      "Performance.linear32_bound",
+      "Performance.layerNorm32_bound",
+      "Performance.sortInsert_bound"
+    ]
+  }
 }

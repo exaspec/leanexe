@@ -39,7 +39,12 @@ flowchart TB
     MOD["Wasm.Module in Talos's semantics<br/>WASM: p.f.implements, p.f.bound, p.f.trapFree"]
     MODW["Wasm.Module with WASI Preview 1 imports<br/>WASI: p.f.implements, p.start, p.f.total, p.total"]
     ENC["encode, with decode_encode<br/>tools/Emit.lean writes the file"]
-    WASMF[".wasm file<br/>WASMF: NAME_file, NAME_file_decode<br/>for the modules of the registry"]
+    WASMF["Canonical .wasm file<br/>WASMF: NAME_file, NAME_file_decode<br/>for the file-theorem registry"]
+  end
+
+  subgraph OPTB[" "]
+    OPT["Optional Wasm optimization<br/>In memory or from a file<br/>O0, O1, O2, O3, Os"]
+    OPTF["Optimized .wasm file<br/>WASMF: optimized.file proves equivalence,<br/>encoding, and decoding"]
   end
 
   subgraph A64B["AArch64 back end"]
@@ -76,6 +81,7 @@ flowchart TB
   MOD --> ENC
   MODW --> ENC
   ENC --> WASMF
+  WASMF --> OPT --> OPTF
 
   MOD --> TR --> CL
   CL --> CTXT
@@ -118,6 +124,7 @@ flowchart TB
   XL --> LX86
   XS --> LX86
   WASMF --> WT
+  OPTF --> WT
   WASMF --> JS
   WGM ---> VK
   WGM ---> WEBGPU
@@ -129,5 +136,5 @@ flowchart TB
   classDef run fill:#e9f7ec,stroke:#2e7d3c,color:#111
   class LEAN,ACT,VC,VCW src
   class EXPR,CMD,KSRC ir
-  class CW,CWW,MOD,MODW,ENC,WASMF,XO,XL,XS,TR,CL,BARE,CTXT,CC,ROCQ,GEN,IMG,IMGF,ISLA,M7GEN,M7IMG,M7F,M7ISLA,WG,WGM,PT,PTM,PTXAS,HOST back
+  class CW,CWW,MOD,MODW,ENC,WASMF,OPT,OPTF,XO,XL,XS,TR,CL,BARE,CTXT,CC,ROCQ,GEN,IMG,IMGF,ISLA,M7GEN,M7IMG,M7F,M7ISLA,WG,WGM,PT,PTM,PTXAS,HOST back
   class WT,JS,LX86,LNX,QEMU,NUC,VK,WEBGPU,NV run

@@ -89,6 +89,36 @@ theorem Writes.eq {result : Result relation value} {left right : List UInt8}
   exact hva.symm.trans hvb
 
 /-- The module from the bytes of its sections. -/
+theorem LocalFormat.module_writes (fmt : LocalFormat) (m : Wasm.Module) (hshape : Spec.Shape m)
+    (b1 b2 b3 b5 b6 b7 b10 bd : List UInt8)
+    (h1 : Writes ((vector functionType m.types >>= sectionBytes 1 : Except String _)) b1)
+    (h2 : Writes ((vector (importFunction m.types) m.imports >>= sectionBytes 2 : Except String _)) b2)
+    (h3 : Writes ((vector (functionIndex m.types) m.funcs >>= sectionBytes 3 : Except String _)) b3)
+    (h5 : Writes ((vector memory (Spec.memoryDecls m) >>= sectionBytes 5 : Except String _)) b5)
+    (h6 : Writes ((vector global m.globals >>= sectionBytes 6 : Except String _)) b6)
+    (h7 : Writes ((vector exportEntry (Spec.exports m) >>= sectionBytes 7 : Except String _)) b7)
+    (h10 : Writes ((vector fmt.functionBody m.funcs >>= sectionBytes 10 : Except String _)) b10)
+    (hd : Writes (dataSection (Spec.dataSegments m)) bd) :
+    fmt.encode m = .ok ⟨([0, 97, 115, 109, 1, 0, 0, 0] ++ b1 ++ b2 ++ b3 ++ tableSectionBytes m.tables ++ b5 ++ b6 ++ b7 ++ b10 ++
+      bd).toArray⟩ := by
+  obtain ⟨o1, e1, v1⟩ := h1
+  obtain ⟨o2, e2, v2⟩ := h2
+  obtain ⟨o3, e3, v3⟩ := h3
+  obtain ⟨o4, e4, v4⟩ := tableSection_writes m.tables hshape.tables
+  obtain ⟨o5, e5, v5⟩ := h5
+  obtain ⟨o6, e6, v6⟩ := h6
+  obtain ⟨o7, e7, v7⟩ := h7
+  obtain ⟨o10, e10, v10⟩ := h10
+  obtain ⟨od, ed, vd⟩ := hd
+  have hmod : ∃ out, fmt.module m = .ok out ∧ out.val = [0, 97, 115, 109, 1, 0, 0, 0] ++ o1.val ++
+      o2.val ++ o3.val ++ o4.val ++ o5.val ++ o6.val ++ o7.val ++ o10.val ++ od.val := by
+    simp only [LocalFormat.module, shape_produces m hshape, e1, e2, e3, e4, e5, e6, e7, e10, ed]
+    exact ⟨_, rfl, rfl⟩
+  obtain ⟨out, ho, hov⟩ := hmod
+  unfold LocalFormat.encode
+  rw [ho]
+  simp only [Except.map, hov, v1, v2, v3, v4, v5, v6, v7, v10, vd]
+
 theorem module_writes (m : Wasm.Module) (hshape : Spec.Shape m)
     (b1 b2 b3 b5 b6 b7 b10 bd : List UInt8)
     (h1 : Writes ((vector functionType m.types >>= sectionBytes 1 : Except String _)) b1)
@@ -100,24 +130,8 @@ theorem module_writes (m : Wasm.Module) (hshape : Spec.Shape m)
     (h10 : Writes ((vector functionBody m.funcs >>= sectionBytes 10 : Except String _)) b10)
     (hd : Writes (dataSection (Spec.dataSegments m)) bd) :
     encode m = .ok ⟨([0, 97, 115, 109, 1, 0, 0, 0] ++ b1 ++ b2 ++ b3 ++ tableSectionBytes m.tables ++ b5 ++ b6 ++ b7 ++ b10 ++
-      bd).toArray⟩ := by
-  obtain ⟨o1, e1, v1⟩ := h1
-  obtain ⟨o2, e2, v2⟩ := h2
-  obtain ⟨o3, e3, v3⟩ := h3
-  obtain ⟨o4, e4, v4⟩ := tableSection_writes m.tables hshape.tables
-  obtain ⟨o5, e5, v5⟩ := h5
-  obtain ⟨o6, e6, v6⟩ := h6
-  obtain ⟨o7, e7, v7⟩ := h7
-  obtain ⟨o10, e10, v10⟩ := h10
-  obtain ⟨od, ed, vd⟩ := hd
-  have hmod : ∃ out, module m = .ok out ∧ out.val = [0, 97, 115, 109, 1, 0, 0, 0] ++ o1.val ++
-      o2.val ++ o3.val ++ o4.val ++ o5.val ++ o6.val ++ o7.val ++ o10.val ++ od.val := by
-    simp only [module, shape_produces m hshape, e1, e2, e3, e4, e5, e6, e7, e10, ed]
-    exact ⟨_, rfl, rfl⟩
-  obtain ⟨out, ho, hov⟩ := hmod
-  unfold encode
-  rw [ho]
-  simp only [Except.map, hov, v1, v2, v3, v4, v5, v6, v7, v10, vd]
+      bd).toArray⟩ :=
+  canonical.module_writes m hshape b1 b2 b3 b5 b6 b7 b10 bd h1 h2 h3 h5 h6 h7 h10 hd
 
 /-- `AllWrite` from the facts at each index. -/
 theorem allWrite_of_getElem! [Inhabited α] (encode : (value : α) → Result relation value) :
@@ -141,8 +155,10 @@ theorem forall_lt_succ {P : Nat → Prop} {n : Nat} (h : ∀ k < n, P k) (hn : P
   · exact h' ▸ hn
 
 /-- The claim per function: the body writes `b`, and its locals are within the decoder's limit. -/
-def funcOk (f : Wasm.Function) (b : List UInt8) : Bool :=
-  (functionBody f).toOption.map (·.val) == some b && decide (f.locals.length ≤ Decoder.maxLocals)
+def LocalFormat.funcOk (fmt : LocalFormat) (f : Wasm.Function) (b : List UInt8) : Bool :=
+  (fmt.functionBody f).toOption.map (·.val) == some b && decide (f.locals.length ≤ Decoder.maxLocals)
+
+def funcOk (f : Wasm.Function) (b : List UInt8) : Bool := canonical.funcOk f b
 
 /-- The module shape and section parts.  An optional seventh part holds the table section. -/
 def restOk (m : Wasm.Module) (s : List (List UInt8)) : Bool :=
@@ -184,11 +200,12 @@ theorem shape_of_isOk (m : Wasm.Module) (h : (shape m).isOk = true) : Spec.Shape
 
 /-- **The encoding from its parts**: the claims per function and for the rest of the module give
 the bytes of `encode m` and the bound on the locals that `decode_encode` needs. -/
-theorem encode_of_parts (m : Wasm.Module) (s bodies : List (List UInt8)) (d : List UInt8)
+theorem LocalFormat.encode_of_parts (fmt : LocalFormat) (m : Wasm.Module)
+    (s bodies : List (List UInt8)) (d : List UInt8)
     (hrest : restOk m s = true) (hdata : dataOk m d = true) (hlen : m.funcs.length = bodies.length)
     (hcodes : codesOk bodies = true)
-    (hfun : ∀ k < m.funcs.length, funcOk m.funcs[k]! bodies[k]! = true) :
-    encode m = .ok ⟨(assemble s bodies d).toArray⟩ ∧
+    (hfun : ∀ k < m.funcs.length, fmt.funcOk m.funcs[k]! bodies[k]! = true) :
+    fmt.encode m = .ok ⟨(assemble s bodies d).toArray⟩ ∧
       ∀ f ∈ m.funcs, f.locals.length ≤ Decoder.maxLocals := by
   simp only [restOk, Bool.and_eq_true, beq_iff_eq] at hrest
   obtain ⟨⟨⟨⟨⟨⟨⟨hs, h1⟩, h2⟩, h3⟩, h5⟩, h6⟩, h7⟩, h4⟩ := hrest
@@ -198,19 +215,19 @@ theorem encode_of_parts (m : Wasm.Module) (s bodies : List (List UInt8)) (d : Li
     simpa [dataOk] using hdata
   simp only [codesOk, Bool.and_eq_true, decide_eq_true_eq] at hcodes
   obtain ⟨hn, hp⟩ := hcodes
-  have hw : ∀ k < m.funcs.length, Writes (functionBody m.funcs[k]!) bodies[k]! ∧
+  have hw : ∀ k < m.funcs.length, Writes (fmt.functionBody m.funcs[k]!) bodies[k]! ∧
       m.funcs[k]!.locals.length ≤ Decoder.maxLocals := by
     intro k hk
     have := hfun k hk
-    simp only [funcOk, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at this
+    simp only [LocalFormat.funcOk, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at this
     exact ⟨writes_of_toOption this.1, this.2⟩
-  have hF : AllWrite functionBody m.funcs bodies :=
-    allWrite_of_getElem! functionBody m.funcs bodies hlen (fun k hk => (hw k hk).1)
-  have h10 := section_writes 10 (vector_writes functionBody m.funcs bodies (by omega) hF)
+  have hF : AllWrite fmt.functionBody m.funcs bodies :=
+    allWrite_of_getElem! fmt.functionBody m.funcs bodies hlen (fun k hk => (hw k hk).1)
+  have h10 := section_writes 10 (vector_writes fmt.functionBody m.funcs bodies (by omega) hF)
     (by rw [hlen]; exact hp)
   rw [hlen] at h10
   refine ⟨?_, ?_⟩
-  · have := module_writes m (shape_of_isOk m hs) _ _ _ _ _ _ _ _ (writes_of_toOption h1)
+  · have := fmt.module_writes m (shape_of_isOk m hs) _ _ _ _ _ _ _ _ (writes_of_toOption h1)
       (writes_of_toOption h2) (writes_of_toOption h3) (writes_of_toOption h5)
       (writes_of_toOption h6) (writes_of_toOption h7) h10 (writes_of_toOption hd)
     rw [this, hTableBytes]
@@ -220,9 +237,17 @@ theorem encode_of_parts (m : Wasm.Module) (s bodies : List (List UInt8)) (d : Li
     have := (hw k hk).2
     rwa [getElem!_pos m.funcs k hk] at this
 
+theorem encode_of_parts (m : Wasm.Module) (s bodies : List (List UInt8)) (d : List UInt8)
+    (hrest : restOk m s = true) (hdata : dataOk m d = true) (hlen : m.funcs.length = bodies.length)
+    (hcodes : codesOk bodies = true)
+    (hfun : ∀ k < m.funcs.length, funcOk m.funcs[k]! bodies[k]! = true) :
+    encode m = .ok ⟨(assemble s bodies d).toArray⟩ ∧
+      ∀ f ∈ m.funcs, f.locals.length ≤ Decoder.maxLocals :=
+  canonical.encode_of_parts m s bodies d hrest hdata hlen hcodes hfun
+
 /-- The section parts, function bodies, and data section.  Table-free modules retain six
 section parts.  The application table adds a seventh part. -/
-def encodeParts (m : Wasm.Module) :
+def LocalFormat.encodeParts (fmt : LocalFormat) (m : Wasm.Module) :
     Except String (List (List UInt8) × List (List UInt8) × List UInt8) := do
   let s1 ← (vector functionType m.types : Except String _) >>= sectionBytes 1
   let s2 ← (vector (importFunction m.types) m.imports : Except String _) >>= sectionBytes 2
@@ -231,9 +256,13 @@ def encodeParts (m : Wasm.Module) :
   let s5 ← (vector memory (Spec.memoryDecls m) : Except String _) >>= sectionBytes 5
   let s6 ← (vector global m.globals : Except String _) >>= sectionBytes 6
   let s7 ← (vector exportEntry (Spec.exports m) : Except String _) >>= sectionBytes 7
-  let bodies ← m.funcs.mapM fun f => (functionBody f).map (·.val)
+  let bodies ← m.funcs.mapM fun f => (fmt.functionBody f).map (·.val)
   let d ← dataSection (Spec.dataSegments m)
   pure ([s1.val, s2.val, s3.val, s5.val, s6.val, s7.val] ++
     (if m.tables.isEmpty then [] else [s4.val]), bodies, d.val)
+
+def encodeParts (m : Wasm.Module) :
+    Except String (List (List UInt8) × List (List UInt8) × List UInt8) :=
+  canonical.encodeParts m
 
 end Wasm.Encoding

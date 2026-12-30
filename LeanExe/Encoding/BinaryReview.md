@@ -29,9 +29,11 @@ interpreter resolve the stated discrepancies.  Talos is pinned to
 `87e3aa5e8f6e6f3b3eb5e7e4c5aba43071002d47`.  Lean is pinned to
 `6a10ac8c22beadecabdbb0919c2b50214762f91d`.
 
+The 2026-12-26 review compares the [grouped local declarations](Grouped.lean) with the [code section grammar](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec).  `Spec.CodeBodyFor` and `Spec.ModuleBytesFor` take the local declaration rule as a parameter.  The canonical specification fixes that parameter to `Vector Local`.
+
 The correspondence arguments in this document are a manual specification
 review.  The checked Lean theorems establish correctness relative to
-`Spec.ModuleBytes`.  The [typing review](ValidityReview.md) examines the
+`Spec.ModuleBytes` and `Spec.ModuleBytesFor Spec.GroupedLocals`.  The [typing review](ValidityReview.md) examines the
 additional premises of the validity theorem.
 
 ## Grammar review
@@ -164,7 +166,8 @@ the [official module grammar][modules].
 | Data section | Each segment uses mode `0`, an active segment of memory 0, with the offset as `i32.const` and `end`, then the bytes as a vector.  The memory section contains the declaration without its segments, and the decoder sets the memory's `data` field to the segments. |
 | Type and import sections | Preserve the type table and import order.  Each imported function's selected type index resolves to its recorded signature. |
 | Function and code sections | Both range over `m.funcs` in the same order.  Their counts agree.  Each type index resolves to that function's parameter and result lists. |
-| Locals | Each local forms a group with count one.  Vector count therefore also bounds the expanded local count. |
+| Canonical locals | Each local forms a group with count one.  The vector count also bounds the expanded local count. |
+| Grouped locals | A vector of `u32` counts and numeric value types expands in order to the function's local types.  The vector count and the expanded count each fit in a `u32`. |
 | Function body | Local vector, instruction sequence, `end`, preceded by the exact body byte length. |
 | Exports | Names, kinds, and indices are retained.  The chosen order is function, global, memory, then table exports, preserving order within each list.  The table export uses kind `01`. |
 | Section lengths | Each length counts exactly its payload. |

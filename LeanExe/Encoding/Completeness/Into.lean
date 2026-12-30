@@ -121,16 +121,17 @@ mutual
 end
 
 /-- `functionBody` through `programInto`. -/
-def functionBodyInto (func : Wasm.Function) : Option (List UInt8) := do
-  let locals ← (vector localEntry func.locals).toOption
+def LocalFormat.functionBodyInto (fmt : LocalFormat) (func : Wasm.Function) :
+    Option (List UInt8) := do
+  let locals ← (fmt.write func.locals).toOption
   let payload ← (programInto func.body [0x0b]).map (locals.val ++ ·)
   if payload.length < 2 ^ 32 then some (unsigned 32 payload.length ++ payload) else none
 
-theorem functionBodyInto_eq (func : Wasm.Function) :
-    functionBodyInto func = (functionBody func).toOption.map (·.val) := by
-  unfold functionBodyInto functionBody
+theorem LocalFormat.functionBodyInto_eq (fmt : LocalFormat) (func : Wasm.Function) :
+    fmt.functionBodyInto func = (fmt.functionBody func).toOption.map (·.val) := by
+  unfold LocalFormat.functionBodyInto LocalFormat.functionBody
   rw [programInto_eq]
-  cases hl : vector localEntry func.locals with
+  cases hl : fmt.write func.locals with
   | error e => simp [Except.toOption, bind, Except.bind]
   | ok locals =>
     cases hp : program func.body with
@@ -145,11 +146,24 @@ theorem functionBodyInto_eq (func : Wasm.Function) :
         simp [h, h', bind, Except.bind]
 
 /-- `funcOk` through `functionBodyInto`. -/
-def funcOkInto (f : Wasm.Function) (b : List UInt8) : Bool :=
-  functionBodyInto f == some b && decide (f.locals.length ≤ Decoder.maxLocals)
+def LocalFormat.funcOkInto (fmt : LocalFormat) (f : Wasm.Function) (b : List UInt8) : Bool :=
+  fmt.functionBodyInto f == some b && decide (f.locals.length ≤ Decoder.maxLocals)
 
-theorem funcOk_eq_into (f : Wasm.Function) (b : List UInt8) : funcOk f b = funcOkInto f b := by
-  rw [funcOk, funcOkInto, functionBodyInto_eq]
+theorem LocalFormat.funcOk_eq_into (fmt : LocalFormat) (f : Wasm.Function) (b : List UInt8) :
+    fmt.funcOk f b = fmt.funcOkInto f b := by
+  rw [LocalFormat.funcOk, LocalFormat.funcOkInto, fmt.functionBodyInto_eq]
+
+def functionBodyInto (func : Wasm.Function) : Option (List UInt8) :=
+  canonical.functionBodyInto func
+
+theorem functionBodyInto_eq (func : Wasm.Function) :
+    functionBodyInto func = (functionBody func).toOption.map (·.val) :=
+  canonical.functionBodyInto_eq func
+
+def funcOkInto (f : Wasm.Function) (b : List UInt8) : Bool := canonical.funcOkInto f b
+
+theorem funcOk_eq_into (f : Wasm.Function) (b : List UInt8) : funcOk f b = funcOkInto f b :=
+  canonical.funcOk_eq_into f b
 
 /-- `funcOk` of the function at index `k` of `funcs` from `funcOkInto` of the function `f` at that
 index, so that the kernel evaluates the encoding of `f`, which `verified_compile` states as a

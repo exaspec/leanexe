@@ -8,15 +8,20 @@ public import LeanExe.Encoding.DecodeCorrect.Modules
 
 namespace Wasm.Encoding
 
+theorem LocalFormat.decode_encode (fmt : LocalFormat) (parse : Decoder.ParsesLocals fmt.decls)
+    (m : Wasm.Module) (bytes : ByteArray)
+    (locals : ∀ f ∈ m.funcs, f.locals.length ≤ Decoder.maxLocals)
+    (success : fmt.encode m = .ok bytes) : decode bytes = .ok m := by
+  unfold decode
+  rw [Decoder.moduleParser_run_of_locals parse (fmt.encode_correct m bytes success) locals]
+
 /-- The decoder reads every successful encoding back as the encoded module.  The
 decoder, which the official testsuite exercises, then defines what the encoder's
 output means.  `Decoder.maxLocals` is the decoder's per-function limit on locals. -/
 theorem decode_encode (m : Wasm.Module) (bytes : ByteArray)
     (locals : ∀ f ∈ m.funcs, f.locals.length ≤ Decoder.maxLocals)
-    (success : encode m = .ok bytes) : decode bytes = .ok m := by
-  have hEncodes := encode_correct m bytes success
-  unfold decode
-  rw [Decoder.moduleParser_run hEncodes locals]
+    (success : encode m = .ok bytes) : decode bytes = .ok m :=
+  canonical.decode_encode Decoder.parses_canonical m bytes locals success
 
 /-- `encode` succeeds on `m`, and the decoder reads the bytes back as `m`.  For a
 concrete module, the premise that the encoder's result is `ok` holds by

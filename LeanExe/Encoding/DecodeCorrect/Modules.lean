@@ -67,13 +67,20 @@ theorem parses_vec_map_mem {item : Parser β} {relation : List UInt8 → α → 
       rw [ite_eq_right hNot]
       exact parses_many_map_mem items hItem rest
 
-theorem ones_sum (types : List ValueType) :
-    ((types.map fun type => (1, type)).map (·.1)).sum = types.length := by
-  induction types with
+def ParsesLocals (decls : LocalDecls) : Prop :=
+  ∀ {bytes types}, decls bytes types →
+    ∃ groups, Parses (vec localGroup) bytes groups ∧
+      groups.flatMap (fun (n, t) => List.replicate n t) = types
+
+theorem groups_sum (groups : List (Nat × ValueType)) :
+    (groups.map (·.1)).sum =
+      (groups.flatMap fun (n, t) => List.replicate n t).length := by
+  induction groups with
   | nil => rfl
-  | cons _ _ ih =>
-      simp only [List.map_cons, List.sum_cons, List.length_cons, ih]
-      omega
+  | cons pair rest ih =>
+    rcases pair with ⟨n, t⟩
+    simp only [List.map_cons, List.sum_cons, ih, List.flatMap_cons,
+      List.length_append, List.length_replicate]
 
 theorem ones_flatMap (types : List ValueType) :
     (types.map fun type => (1, type)).flatMap
@@ -84,35 +91,45 @@ theorem ones_flatMap (types : List ValueType) :
       simp only [List.map_cons, List.flatMap_cons, ih]
       rfl
 
-theorem parses_codeBody {bytes : List UInt8} {func : Wasm.Function} (h : CodeBody bytes func)
+theorem ones_sum (types : List ValueType) :
+    ((types.map fun type => (1, type)).map (·.1)).sum = types.length := by
+  rw [groups_sum, ones_flatMap]
+
+theorem parses_canonical : ParsesLocals (Vector Local) := by
+  intro bytes types h
+  exact ⟨_, parses_vec_map (g := fun t => (1, t)) (fun _ _ h => parses_local h)
+    (fun _ _ h => local_nonempty h) h, ones_flatMap types⟩
+
+theorem parses_codeBody {decls : LocalDecls} (parse : ParsesLocals decls)
+    {bytes : List UInt8} {func : Wasm.Function} (h : CodeBodyFor decls bytes func)
     (hLocals : func.locals.length ≤ maxLocals) :
     Parses codeBody bytes (func.locals, func.body) := by
   match h with
   | .intro localBytes instructionBytes func localsEncoding instructionsEncoding =>
-      have hVec := parses_vec_map (g := fun type => (1, type)) (fun _ _ h => parses_local h)
-        (fun _ _ h => local_nonempty h) localsEncoding
+      obtain ⟨gs, hVec, expand⟩ := parse localsEncoding
       have hCount : ¬ 2 ^ 32 ≤ func.locals.length :=
-        Nat.not_le.mpr (vector_length_lt localsEncoding)
+        Nat.not_le.mpr (Nat.lt_of_le_of_lt hLocals (by decide))
       have hLimit : ¬ maxLocals < func.locals.length := Nat.not_lt.mpr hLocals
       unfold codeBody
       rw [List.append_assoc]
       refine Parses.bind hVec ?_
       dsimp only
-      rw [ones_sum, ite_eq_right hCount, ite_eq_right hLimit, ones_flatMap]
+      rw [groups_sum, expand, ite_eq_right hCount, ite_eq_right hLimit]
       refine Parses.remaining fun n hn => ?_
       have hFuel : instructionBytes.length < n := by
         simp only [List.length_append, List.length_singleton] at hn
         omega
       exact Parses.bind_nil (instrs_seq instructionsEncoding n hFuel).1 (Parses.pure' _)
 
-theorem parses_code {bytes : List UInt8} {func : Wasm.Function} (h : Sized CodeBody bytes func)
+theorem parses_code {decls : LocalDecls} (parse : ParsesLocals decls)
+    {bytes : List UInt8} {func : Wasm.Function} (h : Sized (CodeBodyFor decls) bytes func)
     (hLocals : func.locals.length ≤ maxLocals) :
     Parses code bytes (func.locals, func.body) := by
   match h with
   | .intro countBytes body _ count payload =>
       unfold code
       exact Parses.bind (parses_unsigned count 32 (Nat.le_refl _))
-        (parses_within (parses_codeBody payload hLocals))
+        (parses_within (parses_codeBody parse payload hLocals))
 
 theorem sized_nonempty {relation : List UInt8 → α → Prop} {bytes : List UInt8} {value : α}
     (h : Sized relation bytes value) : bytes ≠ [] := by
@@ -361,7 +378,7 @@ theorem sections_prefix_run
         functionSizeEncoding (contents_functions hFunctions)]
       rfl
 
-theorem sections_run {m : Wasm.Module}
+theorem sections_run {decls : LocalDecls} (parse : ParsesLocals decls) {m : Wasm.Module}
     {types imports functions tableBytes memories globals exportBytes codes datas : List UInt8}
     (typeSection : Section 1 (Vector Spec.FuncType) types m.types)
     (importSection : Section 2 (Vector (Import m.types)) imports m.imports)
@@ -370,7 +387,7 @@ theorem sections_run {m : Wasm.Module}
     (memorySection : Section 5 (Vector Memory) memories (memoryDecls m))
     (globalSection : Section 6 (Vector Global) globals m.globals)
     (exportSection : Section 7 (Vector Spec.Export) exportBytes (exports m))
-    (codeSection : Section 10 (Vector (Sized CodeBody)) codes m.funcs)
+    (codeSection : Section 10 (Vector (Sized (CodeBodyFor decls))) codes m.funcs)
     {segments : List DataSegment} (hSegments : dataSegments m = segments)
     (dataSection : DataSection datas segments)
     (hLocals : ∀ f ∈ m.funcs, f.locals.length ≤ maxLocals) (fuel : Nat) :
@@ -393,7 +410,7 @@ theorem sections_run {m : Wasm.Module}
       have hExports := parses_vec_map (g := id) (fun _ _ h => parses_exportEntry h)
         (fun _ _ h => export_nonempty h) exportEncoding
       have hCodes := parses_vec_map_mem (g := fun f => (f.locals, f.body)) codeEncoding
-        (fun _ f hMem h => parses_code h (hLocals f hMem)) (fun _ _ h => sized_nonempty h)
+        (fun _ f hMem h => parses_code parse h (hLocals f hMem)) (fun _ _ h => sized_nonempty h)
       simp only [List.map_id] at hGlobals hExports
       simp only [expected]
       generalize hTables : m.tables = tableDecls at tableSection ⊢
@@ -562,7 +579,8 @@ theorem assemble_expected {m : Wasm.Module} (shape : Shape m) :
     filterMap_pairs_funcs 2 (by decide), filterMap_pairs_funcs 1 (by decide),
     List.append_nil, List.nil_append]
 
-theorem moduleParser_run {bytes : List UInt8} {m : Wasm.Module} (h : ModuleBytes bytes m)
+theorem moduleParser_run_of_locals {decls : LocalDecls} (parse : ParsesLocals decls)
+    {bytes : List UInt8} {m : Wasm.Module} (h : ModuleBytesFor decls bytes m)
     (hLocals : ∀ f ∈ m.funcs, f.locals.length ≤ maxLocals) :
     StateT.run moduleParser bytes = .ok (m, []) := by
   match h with
@@ -581,7 +599,7 @@ theorem moduleParser_run {bytes : List UInt8} {m : Wasm.Module} (h : ModuleBytes
         omega
       obtain ⟨fuel, hFuel⟩ : ∃ fuel, payload.length = fuel + 10 :=
         ⟨_ - 10, (Nat.sub_add_cancel hLength).symm⟩
-      have hSections := sections_run typeSection importSection functionSection tableSection
+      have hSections := sections_run parse typeSection importSection functionSection tableSection
         memorySection globalSection exportSection codeSection rfl dataSection hLocals fuel
       change StateT.run moduleParser
         ([0, 97, 115, 109, 1, 0, 0, 0] ++ types ++ imports ++ functions ++ tableBytes ++
@@ -623,5 +641,10 @@ theorem moduleParser_run {bytes : List UInt8} {m : Wasm.Module} (h : ModuleBytes
           fun funcs => pure (assemble (expected m) funcs)) ([] ++ []) = Except.ok (m, [])
       rw [Parses.run_bind hFunctions, assemble_expected shape]
       rfl
+
+theorem moduleParser_run {bytes : List UInt8} {m : Wasm.Module} (h : ModuleBytes bytes m)
+    (hLocals : ∀ f ∈ m.funcs, f.locals.length ≤ maxLocals) :
+    StateT.run moduleParser bytes = .ok (m, []) :=
+  moduleParser_run_of_locals parses_canonical h hLocals
 
 end Wasm.Encoding.Decoder

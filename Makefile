@@ -38,8 +38,8 @@ CHECK = kalman runner-check float-bits burgers-benchmark clightn references bign
   slew-edges isla m7-isla rv32-isla running-sum running-sumfp pump \
   wasi-process orderbook native-verified native-aligned-verified \
   native-aligned native-run native-bytes native-clight clight-rocq $(BAREMETAL:%=baremetal-%) bignum-calc-bare \
-  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes $(LINUX:%=linux-%) linux-a64-wasi-clocks \
-  $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check bignum-native wgsl ptx gpt32-wasm \
+  bignum-calc-image baremetal-verified m7-qemu m7-board wasi-checks wasi-bytes mem-literals mem-closed mem-arm mem-lines mem-lengths mem-opt $(LINUX:%=linux-%) linux-a64-wasi-clocks \
+  $(WASI:%=wasi-%) wasi-host random-histogram random-choice manifest-check opt-smoke grouped-locals bignum-native wgsl ptx gpt32-wasm \
   gpt32-swiftshader gpt32-llvmpipe gpt32-cuda layout doc-links vkb rocq elementary integration fouriercoeff fftbridge fourierlift fourierfunctional \
   linalgcontraction linalgaffine gausslegendre simpson integration-adaptive linalgchannel linalgchannel32 linalgchannel32host
 check: build
@@ -66,7 +66,11 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Demos.Geolocation.Call Demos.Orbit.GibbsVerified Demos.Orbit.LambertVerified \
   Demos.PassiveSafety.Call Demos.Screening.Call Demos.Sgp4.Verified Demos.Sgp4.BoxVerified \
   Demos.Sgp4.BoxMaster Demos.Sgp4.OmmVerified Demos.Sgp4.OmmMaster Verified.Examples.WasiSysNested \
-  Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs
+  Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
+  Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
+  Verified.Examples.Lines.Optimize Verified.Memory.Optimized Verified.Memory.Master LeanExe.Encoding.GroupedSize \
+  TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.WordSession TestSupport.TranslationBatches \
+  TestSupport.TranslationTrials
 verification-record:
 	uv run tests/verified/record.py
 
@@ -92,6 +96,41 @@ $(VERIFIED:%=emit-%): emit-%:
 	mkdir -p build/verified
 	$(LEAN) --run tools/Emit.lean $$(awk -F: '$$3 == "$*" { print $$1, $$2 }' tests/verified/modules.txt) build/verified/$*.wasm
 	wasm-tools validate build/verified/$*.wasm
+
+# Optimized variants are peers of the canonical files. Every name comes
+# from modules.txt, including modules without a reflected byte theorem.
+OPT ?= 2
+OPT_LEVEL := O$(OPT)
+GROUP_LOCALS ?= 0
+OPT_FORMAT := $(if $(filter 1,$(GROUP_LOCALS)),--group-locals)
+OPT_TOOL := $(strip node tools/optimized.mjs $(OPT_FORMAT))
+OPT_ARGS := $(strip $(OPT_FORMAT) $(OPT_LEVEL))
+OPT_DIR := build/$(if $(OPT_FORMAT),grouped,optimized)/$(OPT_LEVEL)
+.PHONY: emit-opt opt-report file-theorems-opt opt-imports \
+  $(VERIFIED:%=emit-opt-%) $(VERIFIED:%=file-opt-%) $(VERIFIED:%=verify-opt-%)
+opt-imports: checked-imports
+	@case "$(GROUP_LOCALS)" in 0|1) ;; *) echo 'Expected GROUP_LOCALS=0 or 1' >&2; exit 2;; esac
+	@case "$(OPT_LEVEL)" in O0|O1|O2|O3|Os|Oruntime) ;; *) echo 'Expected OPT=0, 1, 2, 3, s or runtime' >&2; exit 2;; esac
+
+emit-opt: $(VERIFIED:%=emit-opt-%)
+$(VERIFIED:%=emit-opt-%): emit-opt-%: opt-imports emit-%
+	$(OPT_TOOL) emit $(OPT_LEVEL) $*
+
+opt-report: emit-opt
+	$(OPT_TOOL) report $(OPT_LEVEL)
+
+# verify-opt-NAME checks an existing artifact without re-emitting it.
+file-theorems-opt: $(VERIFIED:%=file-opt-%)
+$(VERIFIED:%=file-opt-%): file-opt-%: emit-opt-%
+	$(OPT_TOOL) verify $(OPT_LEVEL) $*
+$(VERIFIED:%=verify-opt-%): verify-opt-%: opt-imports
+	$(OPT_TOOL) verify $(OPT_LEVEL) $*
+
+# After file-theorems-opt.  Replay each generated proof and audit the same object.
+.PHONY: opt-replay $(VERIFIED:%=opt-replay-%)
+opt-replay: $(VERIFIED:%=opt-replay-%)
+$(VERIFIED:%=opt-replay-%): opt-replay-%: opt-imports
+	$(OPT_TOOL) replay $(OPT_LEVEL) $*
 
 # The file theorems of tests/verified/numerics.txt: each file module proves that the written file
 # holds its module's bytes, with only the three standard axioms.
@@ -141,6 +180,239 @@ cases-gpt: gpt
 cases-linerating: linerating
 $(patsubst %,cases-%,$(filter-out gpt euler sums linerating,$(VERIFIED))): cases-%: emit-% case-lines-%
 	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | uv run tests/verified/cases.py --precompile
+
+# Sums has both shared cases and the separate Shape suite.
+OPT_CASES := $(filter-out euler gpt linerating,$(VERIFIED))
+OPT_HOST := build/tools/leanexe-wasmtime-host
+.PHONY: cases-opt $(VERIFIED:%=cases-opt-%) opt-check $(VERIFIED:%=opt-check-%)
+.PHONY: module-cases-opt-euler module-cases-opt-sums
+cases-opt: emit-opt case-lines $(OPT_HOST) module-cases-opt-euler module-cases-opt-sums cases-opt-gpt cases-opt-linerating
+	uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile --complete --counters \
+	  --report $(OPT_DIR)/results.json <build/verified/cases.txt
+	node tests/verified/coverage.mjs $(OPT_DIR)
+
+$(OPT_CASES:%=cases-opt-%): cases-opt-%: emit-opt-% case-lines-% $(OPT_HOST)
+	awk -F'|' '$$1 == "$*"' build/verified/cases-$*.txt | \
+	  uv run tests/verified/cases.py --wasm-dir $(OPT_DIR) --precompile
+
+cases-opt-euler: module-cases-opt-euler
+cases-opt-sums: module-cases-opt-sums
+module-cases-opt-euler module-cases-opt-sums: module-cases-opt-%: emit-opt-% module-case-lines $(OPT_HOST)
+	sed -n 's/^$(if $(filter sums,$*),shapes,euler)|//p' build/module-cases.txt | \
+	  tests/verified/calls.sh --counters $(OPT_DIR)/$*.stats $(OPT_HOST) call-stats $(OPT_DIR)/$*.wasm
+cases-opt-gpt: emit-opt-gpt $(OPT_HOST)
+	$(LEAN) --run tests/gpt/Cases.lean 2>$(OPT_DIR)/gpt.err | \
+	  tests/verified/calls.sh --counters $(OPT_DIR)/gpt.stats $(OPT_HOST) call-stats $(OPT_DIR)/gpt.wasm
+	! grep -v -x $(PANICS) $(OPT_DIR)/gpt.err
+	tests/gpt/sessions.sh $(OPT_DIR)/gpt.wasm $(OPT_DIR)/gpt.sessions
+cases-opt-linerating: emit-opt-linerating $(OPT_HOST)
+	uv run tests/linerating/linerating.py --module $(OPT_DIR)/linerating.wasm cases --random 500 \
+	  --counters $(OPT_DIR)/linerating.stats
+
+opt-check: opt-report cases-opt file-theorems-opt
+	$(LEAN) --run tests/verified/OptimizedEntries.lean $(OPT_DIR)
+	uv run tests/verified/optimized_report.py $(OPT_ARGS)
+$(VERIFIED:%=opt-check-%): opt-check-%: file-opt-% cases-opt-%
+
+# On a checked build, verify the four public examples against their O3 inputs.
+TRANSLATION_INPUTS := libwordreductions folds fold
+TRANSLATION_RULES := TestSupport.ArtifactAudit TestSupport.Translation TestSupport.Scale
+TRANSLATION_IMPORTS := $(TRANSLATION_RULES) \
+  TestSupport.WordSession TestSupport.Batch TestSupport.TranslationBatches
+.PHONY: translation-check
+translation-check: checked-imports $(OPT_HOST)
+	$(MAKE) OPT=3 GROUP_LOCALS=0 $(TRANSLATION_INPUTS:%=file-%) $(TRANSLATION_INPUTS:%=emit-opt-%)
+	$(MAKE) replay-modules REPLAY_MODULES="$(TRANSLATION_IMPORTS)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(TRANSLATION_IMPORTS)"
+	mkdir -p build/translation
+	$(call case-lines-of,$(sort $(foreach m,$(TRANSLATION_INPUTS),$(call case-generators,$(m)))),build/translation/cases)
+	lake env tests/verified/checked-env.sh uv run tests/translation/check.py
+
+# Check a supplied file against one export of a registered O3 module.
+.PHONY: translation-file
+translation-file: checked-imports
+	$(MAKE) replay-modules REPLAY_MODULES="$(TRANSLATION_RULES) TestSupport.TranslationFile"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(TRANSLATION_RULES) TestSupport.TranslationFile"
+	lake env tests/verified/checked-env.sh uv run tests/translation/file.py -- \
+	  "$${MODULE:?expected MODULE}" "$${EXPORT:?expected EXPORT}" \
+	  "$${RULE:?expected RULE}" "$${WASM:?expected WASM}"
+
+# Counts cross LEB128 boundaries independently of the number of declaration groups.
+.PHONY: grouped-locals
+grouped-locals: checked-imports
+	$(LEAN) --run tests/decoder/GroupedLocals.lean
+
+# Round trips for both encodings on the same testsuite revision as make talos.
+.PHONY: decoder-round-trips
+decoder-round-trips: checked-imports
+	mkdir -p build
+	d=$$(mktemp -d build/decode-test.XXXXXXXX); trap 'rm -rf -- "$$d"' EXIT; \
+	  talos=.lake/packages/WasmInterpreterLean; \
+	  test -e $$talos/vendor/testsuite/.git || { echo "Run git -C $$talos submodule update --init vendor/testsuite" >&2; exit 1; }; \
+	  rev=$$(git -C $$talos rev-parse HEAD:vendor/testsuite); \
+	  git -C $$talos/vendor/testsuite archive "$$rev" -- ':(glob)*.wast' | tar -x -C "$$d"; \
+	  for f in "$$d"/*.wast; do \
+	    name=$${f##*/}; \
+	    wasm-tools json-from-wast "$$f" --wasm-dir "$$d" -o "$$d/$${name%.wast}.json"; \
+	  done; \
+	  $(LEAN) --run tests/decoder/DecodeTest.lean wasm-tools "$$d"
+
+# Compare the two completed opt-check runs at OPT, with GROUP_LOCALS=0 and 1.
+.PHONY: grouped-report
+grouped-report: opt-imports
+	uv run tests/verified/optimized_report.py --compare-locals $(OPT_LEVEL)
+	$(LEAN) --run tests/verified/OptimizedBodies.lean --group-locals $(OPT_LEVEL) >build/grouped/$(OPT_LEVEL)/bodies.csv.tmp
+	mv build/grouped/$(OPT_LEVEL)/bodies.csv.tmp build/grouped/$(OPT_LEVEL)/bodies.csv
+
+# Prepare checked files and expected results for the performance comparisons on a built tree.
+PERF := build/performance
+# Check the three runtime files too, then compare the three versions on one idle CPU.
+.PHONY: translation-bench
+translation-bench: translation-check $(PERF)/process $(PERF)/validate
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 $(TRANSLATION_INPUTS:%=emit-opt-%)
+	lake env tests/verified/checked-env.sh uv run tests/translation/check.py --runtime
+	mkdir -p $(PERF)/inputs
+	uv run tests/native/bench_inputs.py $(PERF)/inputs
+	$(LEAN) --run tests/translation/Inputs.lean >build/translation/inputs.txt.tmp
+	mv build/translation/inputs.txt.tmp build/translation/inputs.txt
+	uv run tests/performance/translation.py $(WASMTIME) --objcopy $(OBJCOPY)
+
+# Check the seven single-export files and time the recurrence, scan, and planner.
+TRIAL_MODULES := signed wgsl drone
+TRIAL_IMPORTS := $(TRANSLATION_RULES) TestSupport.TranslationFile TestSupport.Batch TestSupport.TranslationTrials
+TRIAL_DIR := build/translation/trials
+.PHONY: translation-trials
+translation-trials: checked-imports $(OPT_HOST) $(PERF)/process $(PERF)/validate
+	$(MAKE) OPT=3 GROUP_LOCALS=0 $(TRIAL_MODULES:%=file-%) $(TRIAL_MODULES:%=emit-opt-%)
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 $(TRIAL_MODULES:%=file-opt-%)
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 $(TRIAL_MODULES:%=opt-replay-%)
+	$(MAKE) replay-modules REPLAY_MODULES="$(TRIAL_IMPORTS)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(TRIAL_IMPORTS)"
+	mkdir -p $(TRIAL_DIR) $(PERF)/inputs
+	$(call case-lines-of,$(sort $(foreach m,$(TRIAL_MODULES),$(call case-generators,$(m)))),$(TRIAL_DIR)/cases)
+	uv run tests/native/bench_inputs.py $(PERF)/inputs
+	$(LEAN) --run tests/performance/Applications.lean >$(TRIAL_DIR)/applications.txt
+	$(LEAN) --run tests/translation/TrialInputs.lean >$(TRIAL_DIR)/inputs.txt
+	lake env tests/verified/checked-env.sh uv run tests/translation/trials.py $(WASMTIME) --objcopy $(OBJCOPY)
+
+PERF_MODULES := lcg xorshift libsort gpt32
+.PHONY: perf-inputs perf-cases
+perf-inputs: $(PERF_MODULES:%=file-%) $(PERF_MODULES:%=opt-check-%) perf-cases
+ifneq ($(OPT_FORMAT),)
+	$(MAKE) GROUP_LOCALS=0 $(PERF_MODULES:%=opt-check-%)
+endif
+perf-cases: checked-imports
+	mkdir -p $(PERF)/inputs
+	uv run tests/native/bench_inputs.py $(PERF)/inputs
+	$(LEAN) --run tests/performance/Cases.lean >$(PERF)/cases.txt.tmp
+	mv $(PERF)/cases.txt.tmp $(PERF)/cases.txt
+
+# After perf-inputs or opt-check.  Check the heap bounds and measure one call per input.
+PERF_COUNTS := $(PERF)/counts-$(OPT_LEVEL)$(if $(OPT_FORMAT),-grouped).csv
+.PHONY: perf-counts
+perf-counts: opt-imports perf-cases
+	tests/axioms.sh tests/performance/Bounds.lean
+	node tests/performance/counts.mjs $(OPT_ARGS) >$(PERF_COUNTS).tmp
+	mv $(PERF_COUNTS).tmp $(PERF_COUNTS)
+
+# Optional native comparisons.  Keep the timer and the functions in separate translation units.
+PERF_CC := -std=c11 -Wall -Wextra -Werror -O3 -ffp-contract=off -fno-math-errno
+PERF_RS := --edition=2021 --crate-type=staticlib -C opt-level=3 -C panic=abort
+.PHONY: perf-references
+perf-references:
+	mkdir -p $(PERF)
+	$(CC) $(PERF_CC) -c tests/performance/driver.c -o $(PERF)/driver.o
+	$(CC) $(PERF_CC) $(PERF)/driver.o tests/performance/reference.c -lm -o $(PERF)/c
+	rustc $(PERF_RS) tests/performance/reference.rs -o $(PERF)/reference.a
+	$(CC) $(PERF_CC) $(PERF)/driver.o $(PERF)/reference.a -lm -ldl -lpthread -o $(PERF)/rust
+
+# After perf-inputs at the same OPT.  Run without other jobs on the selected CPU.
+$(PERF)/process: tests/performance/process.c
+	mkdir -p $(PERF)
+	$(CC) -std=c11 -Wall -Wextra -Werror -O2 $< -o $@
+.PHONY: perf-wasm perf-compare perf-compile perf-validate
+perf-wasm: opt-imports $(OPT_HOST) $(PERF)/process
+	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME)
+perf-compare: opt-imports $(OPT_HOST) $(PERF)/process perf-references
+	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME) --native \
+	  --cc '$(CC)' --cflags '$(PERF_CC)' --rflags '$(PERF_RS)'
+
+# After opt-check at all five levels.  Compare execution against OPT on the same CPU.
+.PHONY: perf-levels
+perf-levels: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
+	$(LEAN) --run tests/performance/Applications.lean >$(PERF)/levels.txt.tmp
+	cat $(PERF)/cases.txt >>$(PERF)/levels.txt.tmp
+	mv $(PERF)/levels.txt.tmp $(PERF)/levels.txt
+	node tests/performance/counts.mjs --levels O0 O1 O2 O3 Os $(filter Oruntime,$(OPT_LEVEL)) >$(PERF)/levels.csv.tmp
+	mv $(PERF)/levels.csv.tmp $(PERF)/levels.csv
+	uv run tests/performance/measure.py $(OPT_ARGS) $(WASMTIME) --levels
+
+# After opt-check at O2, O3, and runtime.  Time the remaining changed exports.
+.PHONY: perf-extra
+perf-extra: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
+	$(LEAN) --run tests/performance/Extra.lean >$(PERF)/extra.txt.tmp
+	mv $(PERF)/extra.txt.tmp $(PERF)/extra.txt
+	node tests/performance/counts.mjs --extra O2 O3 Oruntime >$(PERF)/extra.csv.tmp
+	mv $(PERF)/extra.csv.tmp $(PERF)/extra.csv
+	uv run tests/performance/measure.py $(OPT_FORMAT) Oruntime $(WASMTIME) --extra
+
+# On a checked build, prove reuse of one word array and time complete Wasmtime sessions.
+.PHONY: perf-session
+perf-session: perf-cases $(OPT_HOST) $(PERF)/process
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 file-opt-libwordreductions
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 opt-replay-libwordreductions
+	tests/axioms.sh tests/performance/Session.lean
+	$(LEAN) --run tests/performance/Applications.lean >$(PERF)/session.txt.tmp
+	mv $(PERF)/session.txt.tmp $(PERF)/session.txt
+	uv run tests/performance/session.py $(WASMTIME)
+
+# After opt-check for both variants.  Time validation in memory and compilation in fresh processes.
+perf-validate: opt-imports $(OPT_HOST) $(PERF)/process $(PERF)/validate
+	uv run tests/performance/compile.py $(OPT_ARGS) $(WASMTIME) --validate
+perf-compile: opt-imports $(OPT_HOST) $(PERF)/process
+	uv run tests/performance/compile.py $(OPT_ARGS) $(WASMTIME) --objcopy $(OBJCOPY)
+
+# Compare five completed opt-check runs against the canonical files and cases.
+.PHONY: opt-corpus
+opt-corpus: checked-imports
+	uv run tests/verified/optimized_report.py
+	$(LEAN) --run tests/verified/OptimizedBodies.lean O0 O1 O2 O3 Os >build/optimized/bodies.csv.tmp
+	mv build/optimized/bodies.csv.tmp build/optimized/bodies.csv
+
+# After opt-check at O2, O3 and Oruntime.  Check the proof inventories, cases and in-memory results.
+.PHONY: runtime-report
+runtime-report: checked-imports
+	uv run tests/verified/optimized_report.py O2 O3 Oruntime
+	$(LEAN) --run tests/verified/OptimizedBodies.lean O2 O3 Oruntime >build/optimized/Oruntime/bodies.csv.tmp
+	mv build/optimized/Oruntime/bodies.csv.tmp build/optimized/Oruntime/bodies.csv
+
+# Check both generator specifications on the files for the runtime profile.
+.PHONY: opt-master
+opt-master: checked-imports
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 file-opt-lcg file-opt-xorshift
+	tests/axioms.sh tests/memory/Master.lean
+
+# A smaller gate for make check. Reuse the canonical outputs and the real
+# Wasmtime host. Include a reflected program and a hand-written one.
+OPT_SAMPLE := poly mix loops gcd modes modes_nested byhand drone randomChoice randomHistogram
+.PHONY: opt-smoke opt-smoke-verify grouped-sample
+opt-smoke-verify: $(OPT_HOST)
+	modules=$$(awk -F: 'index(" $(OPT_SAMPLE) ", " " $$3 " ") {print $$1}' tests/verified/modules.txt | sort -u); \
+	lake -R -K leanThreads=1 build Verified.Memory.Optimized $$modules
+	$(MAKE) axioms-modules AUDIT_MODULES=Verified.Memory.Optimized
+	mkdir -p $(OPT_DIR)
+	$(MAKE) opt-smoke $(OPT_SAMPLE:%=file-opt-%) | tee $(OPT_DIR)/smoke.log
+	for proof in poly.implements histogram.trapFree histogram_callSpec pick_callSpec gcd_call; do \
+	  grep -F "'optimized.$$proof' " $(OPT_DIR)/smoke.log >/dev/null; done
+
+grouped-sample: opt-imports emit-poly
+	node tools/optimized.mjs --group-locals emit $(OPT_LEVEL) poly
+	node tools/optimized.mjs --group-locals verify $(OPT_LEVEL) poly
+	node tests/verified/optimized-negative.mjs build/grouped/$(OPT_LEVEL)
+
+opt-smoke: $(OPT_SAMPLE:%=emit-opt-%) file-opt-poly file-opt-byhand $(OPT_HOST) $(if $(OPT_FORMAT),,grouped-sample)
+	node tests/verified/optimized.mjs $(OPT_DIR)
+	node tests/verified/optimized-negative.mjs $(OPT_DIR)
 
 # The numerical functions' accuracy, and the limb arithmetic of the string conversions, in native
 # Lean against references computed with Lean's integers.
@@ -807,7 +1079,7 @@ native-placements:
 
 # Exercise the build, case and coverage drivers with uv, Node and wasm-tools.
 runner-check:
-	node --test tests/verified/coverage.test.mjs
+	node --test tests/verified/coverage.test.mjs tests/verified/optimized.test.mjs
 	uv run clightn/target_test.py
 	uv run tests/baremetal/esp32_negative_test.py
 	uv run tests/native/placements_test.py
@@ -1035,6 +1307,152 @@ wasi-checks:
 	$(LEAN) tests/wasi/Literals.lean
 	tests/axioms.sh tests/decoder/TableProfile.lean
 	for f in tests/wasi/*Axioms.lean tests/wasi/SysInputs.lean tests/wasi/SysEnviron.lean; do $(LEAN) $$f; done
+
+# Focused checked build for the memory pass and the examples used below.
+# Like make build, reset any previous fast configuration before importing proofs.
+MEM_LINES := Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram
+MEM_MODULES := LeanExe.Optimization.Validate Verified.Examples.MemoryLoop Verified.Memory.Correct Verified.Examples.Loops \
+  Demos.Drone.Verified Library.Numerics.Arithmetic.Gcd.Compiled LeanExe.Pipeline.FileBytes \
+  LeanExe.M7.Gen LeanExe.M7.Div LeanExe.A64.Gen LeanExe.Encoding
+.PHONY: mem-verify
+mem-verify:
+	lake -R -K leanThreads=1 build $(MEM_MODULES) $(MEM_LINES)
+	$(MAKE) mem-lines
+	# Keep the demo cores and native backends out of each other's axiom walks.
+	$(MAKE) axioms-modules AUDIT_MODULES="$(MEM_LINES)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(MEM_MODULES)"
+	$(MAKE) mem-lengths mem-literals mem-closed mem-arm
+
+# A caller and its writer change together. Run the pass on the pure core
+# in memory, then on a file, and verify both calls against the existing specs.
+.PHONY: mem-lines
+mem-lines:
+	mkdir -p build/mem-lines
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/LineInputs.lean
+	for name in histogram choice; do \
+	  stem=build/mem-lines/$$name; \
+	  wasm-tools validate $$stem-source.wasm; \
+	  rm -f $$stem.wasm; \
+	  lake env tests/verified/checked-env.sh lean -j1 --run tools/MemLines.lean $$name $$stem-source.wasm $$stem.wasm; \
+	  wasm-tools validate $$stem.wasm; \
+	  cmp $$stem-memory.wasm $$stem.wasm; \
+	done
+	node tests/memory/lines.mjs build/mem-lines
+	tests/axioms.sh tests/memory/Lines.lean
+
+# Compile all supported lengths through the Wasm generator and check the resulting bytes.
+.PHONY: mem-lengths
+mem-lengths:
+	mkdir -p build/mem-lengths
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/Lengths.lean
+	for n in 1 2 3 4 5 6 7 8; do \
+	  wasm-tools validate build/mem-lengths/$$n-source.wasm; \
+	  wasm-tools validate build/mem-lengths/$$n.wasm; \
+	done
+	node tests/memory/packed.mjs build/mem-lengths
+
+# Literal allocation elimination on a compiler-produced file. Needs Node and wasm-tools.
+.PHONY: mem-literals
+mem-literals:
+	mkdir -p build/mem
+	tests/axioms.sh tests/memory/Literals.lean
+	$(LEAN) --run tools/Emit.lean Verified.Examples.Literals Verified.Examples.Literals.compiled.module build/mem/input.wasm
+	rm -f build/mem/optimized.wasm
+	$(LEAN) --run tools/Mem.lean --leanexe-values lookup build/mem/input.wasm build/mem/optimized.wasm
+	wasm-tools validate build/mem/optimized.wasm
+	node tests/memory/lookup.mjs build/mem/input.wasm build/mem/optimized.wasm
+
+# Closed scalar entries. Standalone fixtures need Node only. The file checks
+# use a checked Lean build, Node and wasm-tools.
+.PHONY: mem-standalone mem-closed
+mem-standalone:
+	node tests/memory/fixtures.mjs
+	node tests/memory/packed.mjs
+
+mem-closed: mem-standalone
+	tests/axioms.sh tests/memory/Pass.lean
+	mkdir -p build/mem-closed
+	$(LEAN) --run tools/Emit.lean Demos.Drone.Verified Demos.Drone.Verified.compiled.module build/mem-closed/ceilSqrt-source.wasm
+	$(LEAN) --run tools/Emit.lean Library.Numerics.Arithmetic.Gcd.Compiled Library.Numerics.Arithmetic.Gcd.compiled.module build/mem-closed/gcd-source.wasm
+	$(LEAN) --run tools/Emit.lean Verified.Examples.Loops Verified.Examples.Loops.compiled.module build/mem-closed/fib-source.wasm
+	$(LEAN) --run tools/Emit.lean Verified.Examples.Literals Verified.Examples.Literals.compiled.module build/mem-closed/literals.wasm
+	$(LEAN) --run tools/Emit.lean Verified.Examples.MemoryLoop Verified.Examples.MemoryLoop.compiled.module build/mem-closed/loop-source.wasm
+	rm -f build/mem-closed/ceilSqrt.wasm build/mem-closed/gcd.wasm build/mem-closed/fib.wasm build/mem-closed/loop.wasm
+	for name in ceilSqrt gcd fib; do \
+	  $(LEAN) --run tools/Mem.lean --close $$name build/mem-closed/$$name-source.wasm build/mem-closed/$$name.wasm; \
+	done
+	$(LEAN) --run tools/Mem.lean --pack-loop loop build/mem-closed/literals.wasm build/mem-closed/loop.wasm
+	rm -f build/mem-closed/packed.wasm
+	$(LEAN) --run tools/CloseLiteralLoop.lean build/mem-closed/loop.wasm build/mem-closed/packed.wasm
+	wasm-tools validate build/mem-closed/packed.wasm
+	for name in ceilSqrt gcd fib loop; do wasm-tools validate build/mem-closed/$$name.wasm; done
+	node tests/memory/closed.mjs build/mem-closed
+	tests/axioms.sh tests/memory/Closed.lean
+
+# First check the input artifacts, then certify the optimizer's actual output.
+# The same mem-opt recipe is shared by make check and the focused build.
+.PHONY: opt-verify mem-opt opt-stages
+opt-verify: OPT_MODULES := Verified.Examples.Lines.Optimize LeanExe.Optimization.Profile
+opt-verify:
+	lake -R -K leanThreads=1 build $(MEM_MODULES) $(OPT_MODULES)
+	$(MAKE) axioms-modules AUDIT_MODULES="$(OPT_MODULES)"
+	$(MAKE) mem-opt
+
+OPT_FILES := choice histogram drone ceilSqrt gcd fib loop
+mem-opt: mem-lines mem-closed
+	tests/axioms.sh tests/memory/Peepholes.lean
+	tests/axioms.sh tests/memory/Intervals.lean
+	tests/axioms.sh tests/memory/IntegerCalls.lean
+	tests/axioms.sh tests/memory/Alias.lean
+	mkdir -p build/mem-opt
+	rm -f $(OPT_FILES:%=build/mem-opt/%.wasm)
+	lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean \
+	  build/mem-lines/choice.wasm build/mem-opt/choice.wasm \
+	  build/mem-lines/histogram.wasm build/mem-opt/histogram.wasm \
+	  build/mem-closed/ceilSqrt-source.wasm build/mem-opt/drone.wasm \
+	  $(foreach name,ceilSqrt gcd fib loop,build/mem-closed/$(name).wasm build/mem-opt/$(name).wasm)
+	for name in $(OPT_FILES); do wasm-tools validate build/mem-opt/$$name.wasm; done
+	$(MAKE) opt-stages
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/OptimizeInputs.lean
+	lake env tests/verified/checked-env.sh lean -j1 --run tests/memory/OptimizedBackends.lean
+	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt
+	node tests/memory/lines.mjs build/mem-lines build/mem-opt
+	tests/axioms.sh tests/memory/OptimizedDrone.lean
+	tests/axioms.sh tests/memory/OptimizedLines.lean
+	tests/axioms.sh tests/memory/OptimizedScalar.lean
+
+# Compare cumulative passes with the local rewrites emitted by mem-opt.
+opt-stages:
+	set -e; for stage in bounds loops ranges advanced alias smallest; do \
+	  d=build/mem-$$stage; mkdir -p $$d; \
+	  rm -f $$d/choice.wasm $$d/histogram.wasm $$d/drone.wasm; \
+	  lake env tests/verified/checked-env.sh lean -j1 --run tools/Optimize.lean --$$stage \
+	    build/mem-lines/choice.wasm $$d/choice.wasm \
+	    build/mem-lines/histogram.wasm $$d/histogram.wasm \
+	    build/mem-closed/ceilSqrt-source.wasm $$d/drone.wasm; \
+	  for name in choice histogram drone; do wasm-tools validate $$d/$$name.wasm; done; \
+	done
+	node tests/memory/advanced.mjs build
+	node tests/memory/range-loads.mjs build
+	node tests/memory/aliases.mjs build
+	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-advanced
+	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-smallest
+	node tests/memory/lines.mjs build/mem-lines build/mem-advanced
+	node tests/memory/optimized.mjs build/mem-closed build/mem-lines build/mem-opt build/mem-alias
+	node tests/memory/lines.mjs build/mem-lines build/mem-alias
+
+# In-memory Arm lowering, then an optional x86-64 Linux compile/link/run.
+# The x86 target needs the separate Rattle workspace and a native C compiler.
+.PHONY: mem-arm mem-x86
+mem-arm:
+	$(LEAN) --run tests/memory/Backends.lean
+
+mem-x86: mem-closed
+	cmp lean-toolchain x86/lean-toolchain
+	lake -d x86 -R -K leanThreads=1 build DirectX86.Object
+	$(X86_LEAN) --run x86/Compile.lean build/mem-closed/loop.wasm build/mem-closed/loop.o
+	$(X86_CC) x86/native.c x86/invoke.c build/mem-closed/loop.o -o build/mem-closed/loop-x86
+	result=$$(build/mem-closed/loop-x86 loop 4096) && test "$$result" = 436865
 
 # The byte examples' modules, validated by wasm-tools, in Wasmtime on the byte cases.  Need
 # wasm-tools and the Wasmtime host.
@@ -1389,6 +1807,10 @@ $(WGPU):
 build/tools/leanexe-wasmtime-host: hosts/wasmtime-host.c | $(WASMTIME)
 	cc -std=c11 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
 	  -Wl,-rpath,'$$ORIGIN/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
+$(PERF)/validate: tests/performance/validate.c | $(WASMTIME)
+	mkdir -p $(PERF)
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
+	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
 build/tools/leanexe-webgpu-host: hosts/webgpu-host.c | $(WGPU)
 	cc -std=c11 -Wall -Wextra -Werror -I$(WGPU)/include $< -L$(WGPU)/lib -lwgpu_native \
 	  -Wl,-rpath,'$$ORIGIN/wgpu-native/$(notdir $(WGPU))/lib' -o $@

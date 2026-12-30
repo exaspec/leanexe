@@ -3,7 +3,8 @@
   "goals": [
     "Wasm.Encoding.encode p.module = .ok (binary_file% \"path\")",
     "Wasm.Encoding.decode (binary_file% \"path\") = .ok p.module",
-    "a theorem that an emitted .wasm file holds the encoding of a module"
+    "a theorem that an emitted .wasm file holds the encoding of a module",
+    "Compare a byte literal in a compiled Lean object with the emitted Wasm file"
   ],
   "modules": [
     "LeanExe.Pipeline.FileBytes",
@@ -12,6 +13,7 @@
   ],
   "declarations": [
     "LeanExe.Pipeline.elabFileTheorems",
+    "LeanExe.Pipeline.file_eq_of_result",
     "LeanExe.Pipeline.encode_eq_of_encoding",
     "LeanExe.Pipeline.encode_eq_of_toList",
     "LeanExe.Pipeline.decode_eq_of_file",

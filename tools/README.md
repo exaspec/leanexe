@@ -10,6 +10,17 @@ checks that the parser reads it back.  The
 [compilation procedure](../docs/verified-manual.md#emitting-and-running) gives the build and
 emission commands.  A file theorem identifies the bytes of a particular emitted file.
 
+The [Wasm optimizer](Optimize.lean) takes a [profile](../LeanExe/Optimization/README.md#standard-profiles)
+such as `-O2` or [`-Oruntime`](../LeanExe/Optimization/README.md#runtime-profile), a canonical input file, and a new output path.  Omitting the flag selects
+the local rules.  The option `--group-locals` before the profile selects
+[grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations)
+for the output.  The [registry driver](optimized.mjs) validates the output, records the
+recipe and file hashes, and generates the [file proof](../docs/verified-manual.md#optimized-wasm).
+It writes `NAME.proofs.json` with the theorem names after the proof and axiom checks pass.
+`make opt-replay-NAME` compares the saved proof input with the registry and checks it in a fresh Lean module.  The [replay checks](../tests/TestSupport/ArtifactAudit.lean) compare the byte literal with the Wasm file and the theorem types and proof dependencies with the defining imports.
+
+For an external Wasm file, [the single-export check](../docs/performance/translation.md#checking-one-export) constructs the Lean proof from a registered O3 input and the supplied bytes.  It accepts a loop-length rule and a shift-and-add rule.
+
 ## Numerical generators and application tools
 
 Python programs use `uv run PATH` with the dependencies declared in their script headers.

@@ -17,6 +17,7 @@ These documents describe leanexe's design, its verified compiler and back ends, 
 |---|---|
 | [Verified Compiler Manual](verified-manual.md) | The compiler's one theorem for every program, the `implements` and `trapFree` theorems, the pure dialect, `verified_compile` and its generated theorems, allocation and depth bounds, the Wasmtime and WebGPU hosts, testing, examples, and builds |
 | [Verified Wasm instruction optimization](../LeanExe/Optimization/README.md) | Rewrites on compiled modules, [file proofs and proof transfer](verified-manual.md#optimized-wasm), and [corpus results](../LeanExe/Optimization/corpus.md) at O0, O1, O2, O3, and Os |
+| [Private optimization VKBs for Wasm](performance/optimization-vkb.md) | A worked example of choosing an edit privately and checking the exact Wasm bytes and source specifications in the public checkout |
 | [Verified WASI Manual](wasi.md) | `verified_compile_wasi`: Lean actions compiled to WebAssembly modules that import WASI Preview 1, with proofs that relate the exports' runs to the actions and their ordered I/O effects |
 | [Verified compiler: WASI Preview 1 design](verified-wasi-design.md) | The design behind the WASI manual: the pinned WASI specification, the Lean API, packed memory and the ABI, the observable semantics and host assumptions, and the module construction and its proofs |
 

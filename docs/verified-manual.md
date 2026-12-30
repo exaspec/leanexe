@@ -1032,6 +1032,10 @@ constructs and checks a [proof for one export](performance/translation.md#checki
 The driver accepts a Wasm file as data and selects the source and proof code
 from the checkout.  The proof identifies the changed function and preserves
 all other bodies, signatures, locals, and module metadata.
+The [private optimization VKB guide](performance/optimization-vkb.md) shows how
+an author selects a rewrite and how a recipient verifies and runs the supplied
+file using only LeanExe.  The check saves both Wasm files, `Proof.lean`, and
+`checked.json` in the directory it prints under `build/translation/`.
 
 `make translation-check` checks [four external files](performance/translation.md#examples)
 against the registered source and the O3 file.  Each proof composes the O3
@@ -1046,8 +1050,9 @@ edits and times a signed recurrence, a nested array loop, and the Drone planner.
 It saves the proof source and both Wasm files for each edit under
 `build/translation/trials/`.
 
-After the file check and axiom audit succeed, `NAME.proofs.json` records the
-two file hashes, the recipe, and the theorem names under `optimized`.
+For built-in profiles, a successful file check and axiom audit produce
+`NAME.proofs.json` beside the Wasm file.  It records the two file hashes,
+the recipe, and the theorem names.
 `make opt-check` also [scans the defining imports](../tests/verified/OptimizedEntries.lean)
 for source theorems whose conclusions use one of the supported specifications
 and name the module directly.  It compares the expected names with the file

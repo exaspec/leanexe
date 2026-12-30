@@ -1,6 +1,6 @@
 # Public proofs for externally optimized Wasm files
 
-A producer can keep its optimizer and its verification knowledge base (VKB) private.  The recipient needs the source declaration, its proofs, the proposed file, and a public proof relating the two.  Comparing the binaries reveals the selected changes.  The proof can disclose an arithmetic identity, an invariant, or an intermediate program.  The search code, discarded candidates, cost model, and measurements can stay with the producer.
+A [private optimization VKB](optimization-vkb.md) can guide a producer’s search.  For a supported change to one export, the recipient reconstructs the proof from the proposed bytes and a public checkout.  For a combination of edits, the [examples](#examples) include the public Lean proofs.
 
 ## Checking one export
 
@@ -39,7 +39,7 @@ The first pair uses a [public loop rule](../../LeanExe/Optimization/IntegerLoops
 
 ## What the recipient verifies
 
-1. The [registry](../../tests/verified/modules.txt) identifies the source.  The canonical file theorem identifies its bytes.  The O3 file theorem checks the result of the public recipe on that source.
+1. The [registry](../../tests/verified/modules.txt) identifies the source.  The O3 file theorem checks the public recipe on that source.  The four examples also check the canonical file theorem for the unoptimized bytes.
 2. The [body proofs](../../tests/TestSupport/Translation.lean) use instructions read from both files.  For XOR, equality of two successful instruction encodings identifies the proposed body with the result of the selected rule.  For `words`, the shift proof starts at the body produced by the length rule.  Replacing a body changes every occurrence of that body.  A producer that wants to change only one function needs a unique match or a different proof.
 3. `Context.correct` lifts the edits to the entire module, including internal and recursive calls.  `Equivalent.trans` composes that result with the O3 proof.  The [file theorem](../../Verified/Memory/Optimized.lean) proves that the module encodes to the delivered bytes and that those bytes decode to the same module.  Separate theorems prove Wasm typing for the O3 and proposed modules.
 4. LeanChecker replays each proof in a fresh process with the same Lean kernel.  The [axiom walk](../../tests/verified/AllAxioms.lean) permits only `propext`, `Classical.choice`, and `Quot.sound`.  The [statement check](../../tests/translation/Audit.lean) compares both byte literals with the files and each named specification with its source, preserving the binders, premises, and postcondition.  The [shared audit](../../tests/TestSupport/ArtifactAudit.lean) requires the exact recipe for built-in profiles.

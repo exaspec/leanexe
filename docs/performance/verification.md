@@ -6,7 +6,7 @@ Lean checked the exact bytes of all 319 registered modules on AArch64 and x86-64
 
 Each [file proof](../../Verified/Memory/Optimized.lean) combines the correctness theorem for the selected recipe with the decoding theorem for the selected encoding.  For each combination the kernel checked three general theorems per file and 18,531 named transfers from 317 modules.  The [runtime report](runtime.md#proofs-of-the-output) describes the composition and the [separate imports](masters.md) supply additional specifications and initial memory proofs.
 
-At [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) `make opt-replay` on AArch64 checked all 3,828 file proofs again.  The 233,856 axiom reports matched their inventories.  The [previously measured files](grouped.md#replay-of-the-file-proofs) matched all three recorded digests per module.  The x86-64 replay of both runtime encodings matched AArch64 on all 638 file digests, transfer counts, and dependency counts.
+On AArch64, `make opt-replay` checked all 3,828 file proofs at [cc6d31499](https://github.com/exaspec/leanexe/tree/cc6d3149911af7c40ed4233ec10289af562350aa) and again at [5a6d08830](https://github.com/exaspec/leanexe/tree/5a6d08830f7c289da80c0960721ed1d2d3c8f8a6).  Each replay matched 233,856 axiom reports to the inventories, including 222,372 transfers across the twelve combinations.  The second run reproduced all three digests and both audit counts in each row of the file table.  The 3,190 files in the [earlier replay](grouped.md#replay-of-the-file-proofs) also matched on all three digests.  The x86-64 replay of both runtime encodings matched AArch64 on all 638 file digests, transfer counts, and dependency counts.
 
 The [replay driver](../../tools/optimized.mjs) elaborates each proof under a fresh name.  LeanChecker rechecks the declarations in another process with the same kernel.  The [statement check](../../tests/verified/OptimizedEntries.lean) compares the byte literal, theorem types, and proof dependencies with the file and the source declarations.  The [axiom audit](../../tests/verified/AllAxioms.lean) walks all project declarations in that environment and their dependencies.  The table records their respective counts in `declarations` and `visited`.  These counts agreed for all 1,914 pairs of standard and grouped files.  Every audit found only `propext`, `Classical.choice`, and `Quot.sound`.
 
@@ -20,7 +20,9 @@ The 319 canonical files and the shared case list matched [the baseline](../../Le
 
 ## Execution checks
 
-Each of the 24 [Wasmtime runs](runtime.md#corpus) matched 346,368 expected outcomes, including 317 traps.  The 346,051 normal returns used 3,948,231 allocations and 1,242,666 frees, including argument placement.  All 298,438 live block checks passed.  Twelve GPT sessions per run used another 235 allocations and 235 frees.
+For O0, O1, O2, O3, and Os with standard local declarations, the second AArch64 run reproduced the [original corpus](../../LeanExe/Optimization/corpus.md).  All 1,595 Wasm files, their Lean proof sources and inventories, the shared case list, and the execution and counter records matched the SHA-256 digests archived for [`mem`](https://github.com/exaspec/leanexe/tree/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2).
+
+Each of the 36 [Wasmtime runs](runtime.md#corpus) matched 346,368 expected outcomes, including 317 traps.  The 346,051 normal returns used 3,948,231 allocations and 1,242,666 frees, including argument placement.  All 298,438 live block checks passed.  Twelve GPT sessions per run used another 235 allocations and 235 frees.
 
 Both timed inputs for the [word product](references.md) give zero modulo 2⁶⁴.  The [supplementary cases](edges.tar.gz) use arrays of odd words so every product is odd.  They also vary the position of the highest nonzero digit and the number and lengths of exact cover options.  Each host matched all 375 expected results and allocation counts for every profile and encoding.  The counters recorded one allocation and no frees per call.
 
@@ -34,14 +36,16 @@ Both timed inputs for the [word product](references.md) give zero modulo 2⁶⁴
 
 The [command records](verification.csv) give the revision, elapsed seconds, CPU microseconds, and peak memory and swap in bytes.  Each row covers a separate Linux control group.  The `opt-check` times include emission, proof checking, and execution.  The `opt-replay` times cover elaboration, kernel replay, and the statement and axiom checks.  Other builds ran concurrently, and the number of workers varied.
 
-CPU hours include all processes in the control groups for that row.  Each peak is the largest value recorded for one command.
+CPU hours include all processes in the control groups for that row.  Each peak is the largest value recorded for one command.  The second AArch64 run used `5a6d08830` for all 24 commands.
 
-| Host | Command | Runs | CPU hours | Peak memory GiB | Peak swap GiB |
+| Run | Command | Runs | CPU hours | Peak memory GiB | Peak swap GiB |
 |---|---|---:|---:|---:|---:|
 | AArch64 | `opt-check` | 12 | 39.37 | 29.52 | 0.00 |
 | AArch64 | `opt-replay` | 12 | 66.80 | 38.22 | 0.00 |
 | x86-64 | `opt-check` | 12 | 55.15 | 23.78 | 12.09 |
 | x86-64 | `opt-replay` | 2 | 17.79 | 25.51 | 12.42 |
+| AArch64, second | `opt-check` | 12 | 38.83 | 42.48 | 0.00 |
+| AArch64, second | `opt-replay` | 12 | 67.65 | 49.26 | 0.00 |
 
 ## Reproduction
 

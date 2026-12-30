@@ -1041,6 +1041,11 @@ for the supplied bytes.  The public checkout contains all the proofs.
 compares the three versions on one CPU.  The [batch proofs](performance/batches.md)
 cover argument placement, the return value, and the heap bound for each call.
 
+[`make translation-trials`](performance/trials.md) checks seven single-export
+edits and times a signed recurrence, a nested array loop, and the Drone planner.
+It saves the proof source and both Wasm files for each edit under
+`build/translation/trials/`.
+
 After the file check and axiom audit succeed, `NAME.proofs.json` records the
 two file hashes, the recipe, and the theorem names under `optimized`.
 `make opt-check` also [scans the defining imports](../tests/verified/OptimizedEntries.lean)

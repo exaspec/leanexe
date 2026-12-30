@@ -12,11 +12,20 @@ The [replay driver](../../tools/optimized.mjs) elaborates each proof under a fre
 
 ## Repository check
 
-At [5a6d08830](https://github.com/exaspec/leanexe/tree/5a6d08830f7c289da80c0960721ed1d2d3c8f8a6), [`make verification-record`](../../tests/verified/record.py) ran `make check` on the GB10 and replayed all 4,935 modules in the clean build.  The axiom audit started from 538,250 project declarations and reached 624,030 constants.  It found only the three permitted axioms.  The build log includes a separate report for the dependency example [`CodeLib.IEEE64.arithmetic_examples`](https://github.com/jsmorph/talos/blob/2425580bde9971fd45c7c1a19edfdcc7f22bc701/codelib/CodeLib/IEEE64/Operations.lean#L631).  That example uses `native_decide`.  No audited project declaration depends on it.
+[`make verification-record`](../../tests/verified/record.py) ran `make check` and replayed the checked build on the GB10.  Each run used a clean checkout with a populated build cache.  The second build added one module, [`TestSupport.TranslationTrials`](../../tests/TestSupport/TranslationTrials.lean).  The separate [trial command](trials.md#proofs-and-cases) applies its batch theorems to the seven external files.  The times cover the build, repository tests, and kernel replay.
 
-The earlier [5,030-module replay](https://github.com/exaspec/leanexe/tree/d85b873584f340167cd8bdbf500fb7ea055d53a5) included 102 modules outside the clean build.  The clean build includes seven new support modules for the [external file proofs](translation.md).  A separate checked build and replay of the 102 modules brought the total to 5,037.  The [focused audits](standalone.csv) list the module names and declaration counts for 61 invocations of `make axioms-modules`.  Each row supplies one `AUDIT_MODULES` list because some standalone tests define the same names.  All 61 audits passed.
+| Revision | Modules replayed | Project declarations | Constants reached | Elapsed seconds | Peak memory GiB |
+|---|---:|---:|---:|---:|---:|
+| [5a6d08830](https://github.com/exaspec/leanexe/tree/5a6d08830f7c289da80c0960721ed1d2d3c8f8a6) | 4,935 | 538,250 | 624,030 | 15,806 | 51.49 |
+| [a3727c0c2](https://github.com/exaspec/leanexe/tree/a3727c0c2bb480915d7dad5fe2a16eb37b6dfcd6) | 4,936 | 538,289 | 624,069 | 14,482 | 65.71 |
 
-The 319 canonical files and the shared case list matched [the baseline](../../LeanExe/Optimization/corpus.md) byte for byte.  Both Wasmtime and the native executables passed 336,854 shared cases on 1,775 exports.  The separate aligned native check covered the six modules with alignment proofs and passed 1,024 cases.  The optimized file checks cover the 318 modules of the [canonical file suite](../../tests/verified/numerics.txt) and the hand-written module `byhand`.
+Both axiom audits found only the three permitted axioms.  The build logs include a separate report for the Talos example [`CodeLib.IEEE64.arithmetic_examples`](https://github.com/jsmorph/talos/blob/2425580bde9971fd45c7c1a19edfdcc7f22bc701/codelib/CodeLib/IEEE64/Operations.lean#L631).  That example uses `native_decide`.  No audited project declaration depends on it.
+
+The earlier [5,030-module replay](https://github.com/exaspec/leanexe/tree/d85b873584f340167cd8bdbf500fb7ea055d53a5) included 102 modules outside the default build.  At `5a6d08830` the build included seven new support modules for the [external file proofs](translation.md).  A separate checked build and replay of the 102 modules brought that revision’s total to 5,037.  The [focused audits](standalone.csv) list the modules and declaration counts for 61 invocations of `make axioms-modules`.  Some standalone tests define the same names and need separate imports.  All 61 audits passed.
+
+Both runs in the table reproduced the 319 canonical files and the shared case list from [the baseline](../../LeanExe/Optimization/corpus.md) byte for byte.  Wasmtime and the native executables each passed 336,854 shared cases on 1,775 exports.  The aligned native check passed 1,024 cases on the six modules with alignment proofs.  The optimized file checks cover the 318 modules of the [canonical file suite](../../tests/verified/numerics.txt) and the hand-written module `byhand`.
+
+The file hashes changed for all 325 native executables.  In each ELF file, only two temporary CompCert object names differed in the string table outside the loadable segments.  The generated C, glue code, object files, and loaded bytes matched.
 
 ## Execution checks
 

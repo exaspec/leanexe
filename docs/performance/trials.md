@@ -47,7 +47,14 @@ The [planner](../../Demos/Drone/Program.lean) builds a table of best routes and 
 
 ## Proofs and cases
 
-After `make build`, `make translation-trials BENCH_CORE=2` runs the checks and measures all seven examples on CPU 2.  The [driver](../../tests/translation/trials.py) constructs the proof for each file from the registered source, the O3 input, and the proposed bytes.  The public checkout supplies all proof code.  The [proof archive](trial-proofs.tar.gz) contains the generated `Batch.lean`, `base.wasm`, and `output.wasm` for each edit.  The command reproduces those files under `build/translation/trials/`.
+The [proof archive](trial-proofs.tar.gz) contains `Batch.lean`, `base.wasm`, and `output.wasm` for each edit.  After `make build`, these commands check the archived recurrence proof against both Wasm files in its directory and print the axiom reports.
+
+```sh
+tar --keep-old-files -xzf docs/performance/trial-proofs.tar.gz -C build
+lake env tests/verified/checked-env.sh lean -j1 -s 65536 build/trial-proofs/signed.triple/Batch.lean
+```
+
+`make translation-trials BENCH_CORE=2` regenerates all seven proofs, runs the audits, and times the examples on CPU 2.  The public [driver](../../tests/translation/trials.py) uses the registered source, the O3 input, and the proposed bytes.  It reproduces the archive contents under `build/translation/trials/`.
 
 The kernel checks the O3 recipe, Wasm typing, the edit, and the encoding and decoding equations.  LeanChecker replays the proof.  The [axiom walk](../../tests/verified/AllAxioms.lean) permits only `propext`, `Classical.choice`, and `Quot.sound`.  The [statement check](../../tests/translation/Audit.lean) matches each file’s bytes, the scope of the edit, the transferred statements, and the two batch specifications.  In a separate test I added a premise of `False` to the theorem about the optimized scan.  The theorem passed kernel replay and the axiom audit.  The statement check rejected the extra premise.
 

@@ -23,6 +23,9 @@ private def specifications (env : Environment) (mod ns src : Name) (key : String
       | "libwordreductions" => pure `Translation.Bench.reductions
       | "folds" => pure `Translation.Bench.folds
       | "fold" => pure `Translation.Bench.foldRuns
+      | "signed" => pure `Translation.Trials.signedRuns
+      | "wgsl" => pure `Translation.Trials.scanRuns
+      | "drone" => pure `Translation.Trials.plannerRuns
       | _ => throw (IO.userError s!"no batch specification for {key}")
     checkInstance env mod (ns ++ `batches) lemma (fileArgs ns) [ns ++ `file]
   return (← entries env src ns (some mod)).size

@@ -158,7 +158,7 @@ def timed(cmd, expected, calls, wasm):
     return row
 
 
-def workload(line, files, native, inputs, extra=False):
+def workload(line, files, native, inputs, extra=False, *, counts=None):
     module, export, kind, raw, expected = line.split("|")
     args = raw.split()
     paths = [Path(a.removeprefix("file-u64:")) for a in args if a.startswith("file-u64:")]
@@ -168,7 +168,9 @@ def workload(line, files, native, inputs, extra=False):
     n = paths[0].stat().st_size // 8 if paths else int(args[0].removeprefix("i64:"))
     if extra:
         name = f"{module}.{export}"
-    calls = (EXTRA if extra else CALLS | APPLICATIONS)[name][n]
+    if counts is None:
+        counts = EXTRA if extra else CALLS | APPLICATIONS
+    calls = counts[name][n]
     answer = expected
     if kind == "list:i64,i64,i64":
         a, b, c = expected.split()

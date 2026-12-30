@@ -6,13 +6,15 @@
     "Translation.Single base output name before after",
     "Check an externally optimized Wasm file against an O3 file and its source",
     "Preserve array ownership over a sequence of calls to the decoded file",
-    "Batch.Result bytes name xs tail y count limit"
+    "Batch.Result bytes name xs tail y count limit",
+    "Transfer a batch with a heap precondition and an owned array result"
   ],
   "modules": [
     "TestSupport.TranslationFile",
     "TestSupport.WordSession",
     "TestSupport.ArtifactAudit",
-    "TestSupport.TranslationBatches"
+    "TestSupport.TranslationBatches",
+    "TestSupport.TranslationTrials"
   ],
   "declarations": [
     "LeanExe.Optimization.Context.Same",
@@ -57,12 +59,19 @@
     "Batch.charge",
     "Batch.words",
     "Batch.scalar",
-    "Batch.cons"
+    "Batch.cons",
+    "LeanExe.Optimization.Equivalent.within",
+    "LeanExe.Pipeline.Heap.Within",
+    "Verified.blockCost",
+    "Demos.Drone.Verified.compute_bound"
   ],
   "examples": [
     "Translation.called",
     "Reuse.sessionFor",
     "Translation.Bench.reductions",
-    "Translation.Bench.foldRuns"
+    "Translation.Bench.foldRuns",
+    "Translation.Trials.signedRuns",
+    "Translation.Trials.scanRuns",
+    "Translation.Trials.plannerRuns"
   ]
 }

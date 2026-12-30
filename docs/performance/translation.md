@@ -47,6 +47,28 @@ The first pair uses a [public loop rule](../../LeanExe/Optimization/IntegerLoops
 
 The recipient controls the Lean declarations and proof code that run during elaboration.  A third party can supply Wasm data for a supported proof.  A new proof method requires review of its Lean code.  The [VKB entry](../../VKB/entries/wasm-file-pairs/README.md) describes the reusable steps.  Wasmtime, the host, and the timers run outside Lean.
 
+## Batches with scalar or array results
+
+The [batch theorems](../../tests/TestSupport/TranslationTrials.lean) take a file proof for the corresponding source module.  They apply even when the edited function is a callee of the measured export.  The [six inputs](../../tests/translation/TrialInputs.lean) use a negative seed, two arrays of words, and two terrains from the [planner tests](../../tests/drone/corpus.txt).
+
+| Export | Theorem applied to `optimized.file` | Heap growth allowance per call, including placement |
+|---|---|---:|
+| `signed.triple` | `Translation.Trials.signedRuns` | 0 |
+| `wgsl.wordScan` in Wasm | `Translation.Trials.scanRuns` | 2 × (8n + 56) |
+| `drone.compute` | `Translation.Trials.plannerRuns` | 8n + 56 + 2,251,064 |
+
+Here `n` counts input words.  The scan returns the same number of words.  The planner uses its [uniform bound](../../Demos/Drone/Verified.lean).  Each theorem starts with the heap pointer at 4,096 and includes the warm-up.
+
+For a file from `make translation-file`, importing `TestSupport.TranslationTrials` in the generated proof permits these two additional theorems for the planner.  The [statement check](../../tests/translation/Audit.lean) in batch mode checks both statements and their dependencies.  The single-export check covers the file and its named transfers.
+
+```lean
+theorem base.batches : Translation.Trials.PlannerRuns base.bytes :=
+  Translation.Trials.plannerRuns base.file
+
+theorem optimized.batches : Translation.Trials.PlannerRuns optimized.bytes :=
+  Translation.Trials.plannerRuns optimized.file
+```
+
 ## Test results
 
 The four files differ from the outputs of O0, O1, O2, O3, Os, and runtime for their respective sources.  All 56 named transfers passed.  The two files for `fold` transfer the same 23 source theorems to different outputs.  The 361 cases per version include two expected traps.  The canonical, O3, and proposed files agreed on all results.  Across the 359 normal returns, each version recorded 581 allocations and 152 releases.  The driver compares the counter sequence per export and writes `build/translation/checked.json` after all checks pass.

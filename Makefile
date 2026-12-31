@@ -70,7 +70,9 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
   Verified.Examples.Lines.Optimize Verified.Memory.Optimized Verified.Memory.Master LeanExe.Encoding.GroupedSize \
   TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.WordSession TestSupport.TranslationBatches \
-  TestSupport.TranslationTrials
+  TestSupport.TranslationTrials TestSupport.FftRoundtrip TestSupport.FftPartitions TestSupport.FftVector.Pair \
+  TestSupport.FftExtended.Accuracy TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
+  TestSupport.FftExtended.GeneralAccuracy
 verification-record:
 	uv run tests/verified/record.py
 

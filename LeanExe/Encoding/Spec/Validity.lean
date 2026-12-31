@@ -6,7 +6,7 @@ public import LeanExe.Encoding.Spec.Modules
 
 namespace Wasm.Encoding.Spec.Validity
 
-def Types (types : List Wasm.ValueType) : Prop := ∀ type ∈ types, Numeric type
+def Types (types : List Wasm.ValueType) : Prop := ∀ type ∈ types, ValueForm type
 
 structure Context where
   functions : List Wasm.FuncType
@@ -80,15 +80,21 @@ inductive Binary : Wasm.Instruction → Wasm.ValueType → Wasm.ValueType → Pr
   | f64Sub : Binary .f64Sub .f64 .f64
   | f64Mul : Binary .f64Mul .f64 .f64
   | f64Div : Binary .f64Div .f64 .f64
+  | f64x2Add : Binary (.vBinOp (.fAdd .f64x2)) .v128 .v128
+  | f64x2Sub : Binary (.vBinOp (.fSub .f64x2)) .v128 .v128
+  | f64x2Mul : Binary (.vBinOp (.fMul .f64x2)) .v128 .v128
 
 inductive Load : (UInt32 → Wasm.Instruction) → Wasm.ValueType → Prop
   | i32 : Load .load32 .i32
   | i64 : Load .load64 .i64
+  | v128 : Load .v128Load .v128
+  | v128_64_splat : Load (.v128LoadSplat 64) .v128
   | i32_8 : Load .load8U .i32
 
 inductive Store : (UInt32 → Wasm.Instruction) → Wasm.ValueType → Prop
   | i32 : Store .store32 .i32
   | i64 : Store .store64 .i64
+  | v128 : Store .v128Store .v128
   | i32_8 : Store .store8 .i32
 
 mutual
@@ -98,7 +104,7 @@ mutual
     | unreachable (inputs outputs : List Wasm.ValueType)
         (inTypes : Types inputs) (outTypes : Types outputs) :
         Instruction context .unreachable inputs outputs
-    | drop (numeric : Numeric type) : Instruction context .drop [type] []
+    | drop (supported : ValueForm type) : Instruction context .drop [type] []
     | unary (op : Unary instr input output) : Instruction context instr [input] [output]
     | binary (op : Binary instr input output) : Instruction context instr [input, input] [output]
     | const32 (value : UInt32) : Instruction context (.const value) [] [.i32]

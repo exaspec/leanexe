@@ -36,7 +36,7 @@ theorem types_nil : Spec.Validity.Types [] := by
   cases member
 
 theorem types_cons {type : ValueType} {types : List ValueType}
-    (head : Numeric type) (tail : Spec.Validity.Types types) : Spec.Validity.Types (type :: types) := by
+    (head : ValueForm type) (tail : Spec.Validity.Types types) : Spec.Validity.Types (type :: types) := by
   intro value member
   rcases List.mem_cons.mp member with rfl | member
   · exact head
@@ -158,6 +158,12 @@ def unary? : Wasm.Instruction → Option (Name × ValueType × ValueType)
   | .f64ReinterpretI64 => some (``Spec.Validity.Unary.f64ReinterpretI64, .i64, .f64)
   | _ => none
 
+def vectorBinary? : Wasm.Simd.BinOp → Option (Name × Name)
+  | .fAdd .f64x2 => some (``Spec.Validity.Binary.f64x2Add, ``Wasm.Simd.BinOp.fAdd)
+  | .fSub .f64x2 => some (``Spec.Validity.Binary.f64x2Sub, ``Wasm.Simd.BinOp.fSub)
+  | .fMul .f64x2 => some (``Spec.Validity.Binary.f64x2Mul, ``Wasm.Simd.BinOp.fMul)
+  | _ => none
+
 def binary? : Wasm.Instruction → Option (Name × ValueType × ValueType)
   | .eq => some (``Spec.Validity.Binary.eq, .i32, .i32)
   | .ltU => some (``Spec.Validity.Binary.ltU, .i32, .i32)
@@ -198,6 +204,7 @@ def binary? : Wasm.Instruction → Option (Name × ValueType × ValueType)
   | .f64Sub => some (``Spec.Validity.Binary.f64Sub, .f64, .f64)
   | .f64Mul => some (``Spec.Validity.Binary.f64Mul, .f64, .f64)
   | .f64Div => some (``Spec.Validity.Binary.f64Div, .f64, .f64)
+  | .vBinOp op => (vectorBinary? op).map fun (rule, _) => (rule, .v128, .v128)
   | _ => none
 
 def lookup (label : String) (values : List α) (index : Nat) : Except String α :=
@@ -244,6 +251,9 @@ def atomic (context : Spec.Validity.Context) (instruction : Wasm.Instruction) :
     return ⟨type.params, type.results, .call index type⟩
   | .memorySize => return ⟨[], [.i32], .memory ``Spec.Validity.Instruction.memorySize⟩
   | .memoryGrow => return ⟨[.i32], [.i32], .memory ``Spec.Validity.Instruction.memoryGrow⟩
+  | .v128Load _ => return ⟨[.i32], [.v128], .load ``Spec.Validity.Load.v128⟩
+  | .v128LoadSplat 64 _ => return ⟨[.i32], [.v128], .load ``Spec.Validity.Load.v128_64_splat⟩
+  | .v128Store _ => return ⟨[.i32, .v128], [], .store ``Spec.Validity.Store.v128⟩
   | .load32 _ => return ⟨[.i32], [.i32], .load ``Spec.Validity.Load.i32⟩
   | .load64 _ => return ⟨[.i32], [.i64], .load ``Spec.Validity.Load.i64⟩
   | .load8U _ => return ⟨[.i32], [.i32], .load ``Spec.Validity.Load.i32_8⟩
@@ -308,6 +318,7 @@ def valueTypeExpr : ValueType → MetaM Lean.Expr
   | .i64 => pure (mkConst ``ValueType.i64)
   | .f32 => pure (mkConst ``ValueType.f32)
   | .f64 => pure (mkConst ``ValueType.f64)
+  | .v128 => pure (mkConst ``ValueType.v128)
   | type => throwError "validity proof: unsupported value type {repr type}"
 
 def typesExpr (types : List ValueType) : MetaM Lean.Expr := do
@@ -316,13 +327,13 @@ def typesExpr (types : List ValueType) : MetaM Lean.Expr := do
   return values.foldr (fun value tail => mkApp3 (mkConst ``List.cons [.zero]) type value tail)
     (mkApp (mkConst ``List.nil [.zero]) type)
 
-def numericProof (type : ValueType) : MetaM Lean.Expr := do
-  mkDecideProof (← whnf (← mkAppM ``Numeric #[← valueTypeExpr type]))
+def valueFormProof (type : ValueType) : MetaM Lean.Expr := do
+  mkDecideProof (← whnf (← mkAppM ``ValueForm #[← valueTypeExpr type]))
 
 def typesProof (types : List ValueType) : MetaM Lean.Expr := do
   let mut proof := mkConst ``types_nil
   for type in types.reverse do
-    proof ← mkAppM ``types_cons #[← numericProof type, proof]
+    proof ← mkAppM ``types_cons #[← valueFormProof type, proof]
   return proof
 
 def blockProof (types : List ValueType) : MetaM Lean.Expr := do
@@ -330,7 +341,7 @@ def blockProof (types : List ValueType) : MetaM Lean.Expr := do
   | [] => mkAppM ``BlockForm.empty #[]
   | [type] =>
     let expression ← valueTypeExpr type
-    mkAppM ``BlockForm.value #[expression, ← numericProof type]
+    mkAppM ``BlockForm.value #[expression, ← valueFormProof type]
   | _ => throwError "validity proof: structured control has more than one result"
 
 def ensureType (proof expected : Lean.Expr) : MetaM Lean.Expr := do
@@ -433,11 +444,11 @@ def atomicProof (contextValue : Spec.Validity.Context) (context instruction : Le
     | .load constructor => do
       unless contextValue.hasMemory do throwError "validity proof: load instruction without memory"
       contextConstructor ``Spec.Validity.Instruction.load context
-        #[mkConst constructor, arguments[0]!, ← memoryProof context]
+        #[mkConst constructor, arguments.back!, ← memoryProof context]
     | .store constructor => do
       unless contextValue.hasMemory do throwError "validity proof: store instruction without memory"
       contextConstructor ``Spec.Validity.Instruction.store context
-        #[mkConst constructor, arguments[0]!, ← memoryProof context]
+        #[mkConst constructor, arguments.back!, ← memoryProof context]
     | .branchIf index results =>
       contextConstructor ``Spec.Validity.Instruction.brIf context #[mkNatLit index,
         ← lookupProof context ``Spec.Validity.Context.labels index (← typesExpr results)]
@@ -468,6 +479,11 @@ mutual
   partial def instructionExpr (instruction : Wasm.Instruction) : MetaM Lean.Expr := do
     if let some (name, _, _) := unary? instruction then
       return mkConst (Name.str ``Wasm.Instruction name.getString!)
+    if let .vBinOp op := instruction then
+      let some (_, ctor) := vectorBinary? op
+        | throwError "validity proof: unsupported vector operation {repr op}"
+      return mkApp (mkConst ``Wasm.Instruction.vBinOp)
+        (mkApp (mkConst ctor) (mkConst ``Wasm.Simd.Shape.f64x2))
     if let some (name, _, _) := binary? instruction then
       return mkConst (Name.str ``Wasm.Instruction name.getString!)
     match instruction with
@@ -483,6 +499,10 @@ mutual
     | .constI64 value => return mkApp (mkConst ``Wasm.Instruction.constI64) (toExpr value)
     | .f32Const value => return mkApp (mkConst ``Wasm.Instruction.f32Const) (toExpr value)
     | .f64Const value => return mkApp (mkConst ``Wasm.Instruction.f64Const) (toExpr value)
+    | .v128Load offset => return mkApp (mkConst ``Wasm.Instruction.v128Load) (toExpr offset)
+    | .v128LoadSplat 64 offset =>
+        return mkApp2 (mkConst ``Wasm.Instruction.v128LoadSplat) (mkNatLit 64) (toExpr offset)
+    | .v128Store offset => return mkApp (mkConst ``Wasm.Instruction.v128Store) (toExpr offset)
     | .load32 offset => return mkApp (mkConst ``Wasm.Instruction.load32) (toExpr offset)
     | .load64 offset => return mkApp (mkConst ``Wasm.Instruction.load64) (toExpr offset)
     | .load8U offset => return mkApp (mkConst ``Wasm.Instruction.load8U) (toExpr offset)
@@ -564,7 +584,7 @@ partial def program (contextValue : Spec.Validity.Context) (context : Lean.Expr)
           | throwError "validity proof: drop has no operand"
         let stackPrefix := inputs.dropLast
         let proof ← contextConstructor ``Spec.Validity.Instruction.drop context
-          #[← numericProof type]
+          #[← valueFormProof type]
         let proof ← ensureType proof (← instructionType context head [type] [])
         pure (stackPrefix, ← frameProof context head proof stackPrefix [type] [])
       | .block parameters results body parameterTypes resultTypes => do

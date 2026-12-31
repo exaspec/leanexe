@@ -68,16 +68,16 @@ theorem sum_const (values : List α) (n : Nat) :
   | nil => simp
   | cons head tail ih => simp [ih, Nat.mul_add, Nat.add_comm]
 
-theorem valueType_produces (type : Wasm.ValueType) (numeric : Numeric type) :
+theorem valueType_produces (type : Wasm.ValueType) (supported : ValueForm type) :
     Produces (valueType type) 1 := by
-  rcases numeric with h | h | h | h <;> subst type <;> exact ⟨_, rfl, rfl⟩
+  rcases supported with (h | h | h | h) | h <;> subst type <;> exact ⟨_, rfl, rfl⟩
 
 theorem blockType_produces (types : List Wasm.ValueType) (form : BlockForm types) :
     Produces (blockType types) 1 := by
   cases form with
   | empty => exact ⟨_, rfl, rfl⟩
-  | value type numeric =>
-      obtain ⟨encoded, he, hes⟩ := valueType_produces type numeric
+  | value type supported =>
+      obtain ⟨encoded, he, hes⟩ := valueType_produces type supported
       simp only [Produces, blockType, he]
       exact ⟨_, rfl, hes⟩
 

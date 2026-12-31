@@ -74,6 +74,9 @@ mutual
     | i32TruncSatF32S : InstructionForm .i32TruncSatF32S
     | i64TruncSatF32U : InstructionForm .i64TruncSatF32U
     | i64TruncSatF64U : InstructionForm .i64TruncSatF64U
+    | f64x2Add : InstructionForm (.vBinOp (.fAdd .f64x2))
+    | f64x2Sub : InstructionForm (.vBinOp (.fSub .f64x2))
+    | f64x2Mul : InstructionForm (.vBinOp (.fMul .f64x2))
     | memorySize : InstructionForm .memorySize
     | memoryGrow : InstructionForm .memoryGrow
     | br (index : Nat) (bound : index < 2 ^ 32) : InstructionForm (.br index)
@@ -90,6 +93,9 @@ mutual
     | store32 (offset : UInt32) : InstructionForm (.store32 offset)
     | store64 (offset : UInt32) : InstructionForm (.store64 offset)
     | store8 (offset : UInt32) : InstructionForm (.store8 offset)
+    | v128Load (offset : UInt32) : InstructionForm (.v128Load offset)
+    | v128Load64Splat (offset : UInt32) : InstructionForm (.v128LoadSplat 64 offset)
+    | v128Store (offset : UInt32) : InstructionForm (.v128Store offset)
     | const32 (value : UInt32) : InstructionForm (.const value)
     | const64 (value : UInt64) : InstructionForm (.constI64 value)
     | constF64 (value : UInt64) : InstructionForm (.f64Const value)
@@ -129,6 +135,9 @@ mutual
     | .i32TruncSatF32S => 2
     | .i64TruncSatF32U => 2
     | .i64TruncSatF64U => 2
+    | .vBinOp (.fAdd .f64x2) => 3
+    | .vBinOp (.fSub .f64x2) => 3
+    | .vBinOp (.fMul .f64x2) => 3
     | .memorySize => 2
     | .memoryGrow => 2
     | .const value => 1 + s32 value
@@ -149,6 +158,9 @@ mutual
     | .store32 offset => 2 + u32 offset.toNat
     | .store64 offset => 2 + u32 offset.toNat
     | .store8 offset => 2 + u32 offset.toNat
+    | .v128Load offset => 3 + u32 offset.toNat
+    | .v128LoadSplat 64 offset => 3 + u32 offset.toNat
+    | .v128Store offset => 3 + u32 offset.toNat
     | .block _ _ body _ _ | .loop _ _ body _ _ => 3 + program body
     | .iff _ _ thenBody elseBody _ _ => 4 + program thenBody + program elseBody
     | _ => 1
@@ -197,15 +209,15 @@ def exportEntry (entry : UInt8 × String × Nat) : Nat :=
 end Size
 
 structure TypeReady (type : Wasm.FuncType) : Prop where
-  params : ∀ t ∈ type.params, Numeric t
-  results : ∀ t ∈ type.results, Numeric t
+  params : ∀ t ∈ type.params, ValueForm t
+  results : ∀ t ∈ type.results, ValueForm t
   paramCount : type.params.length < 2 ^ 32
   resultCount : type.results.length < 2 ^ 32
 
 structure FunctionReady (types : List Wasm.FuncType) (func : Wasm.Function) : Prop where
   typeIndex : ∃ index, func.typeIdx = some index ∧ types[index]? = some (Spec.signature func) ∧
     index < 2 ^ 32
-  locals : ∀ t ∈ func.locals, Numeric t
+  locals : ∀ t ∈ func.locals, ValueForm t
   localCount : func.locals.length < 2 ^ 32
   body : ProgramForm func.body
   bodySize : Size.bodyPayload func < 2 ^ 32

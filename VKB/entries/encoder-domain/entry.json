@@ -5,7 +5,9 @@
     "verified_compile: the module does not encode",
     "a Talos instruction in emitted code, such as load16U, load8UI64, load16UI64, or load32UI64",
     "Wasm.Encoding.ProgramForm code as a premise of a proof over pure code in a WASI module",
-    "a two-byte field loaded without i32.load16_u"
+    "a two-byte field loaded without i32.load16_u",
+    "A 0xfd vector instruction with a u32 subopcode and a separate memory alignment",
+    "A v128 local or block result in a checked binary"
   ],
   "modules": [
     "LeanExe.Encoding.Domain",
@@ -14,7 +16,9 @@
     "Verified.Wasi.ReflectEncoding",
     "Verified.Wasi.PurePrefix",
     "Verified.Wasi.SysRecordCall",
-    "Verified.Wasi.Source"
+    "Verified.Wasi.Source",
+    "LeanExe.Encoding.DecodeCorrect.Instructions",
+    "LeanExe.Encoding.ValidityProof"
   ],
   "declarations": [
     "Wasm.Instruction",
@@ -28,7 +32,13 @@
     "Wasm.Encoding.decode",
     "Verified.Wasi.Reflect.emitEncoding",
     "Verified.Wasi.PureTransport.wp_prefix_with",
-    "Verified.Wasi.Command.sys"
+    "Verified.Wasi.Command.sys",
+    "Wasm.Encoding.ValueForm",
+    "Wasm.Encoding.Spec.MemoryOp",
+    "Wasm.Encoding.Decoder.vectorOp",
+    "Wasm.Encoding.Decoder.parses_vector",
+    "Wasm.Encoding.Decoder.parses_vector_memory",
+    "Wasm.Encoding.Decoder.parses_vector_binary"
   ],
   "examples": [
     "Verified.Wasi.fieldLoadCode",

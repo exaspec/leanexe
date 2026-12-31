@@ -1307,7 +1307,7 @@ rv32-qemu: $(RV32Q:%=rv32-qemu-%)
 $(RV32Q:%=rv32-qemu-%): rv32-qemu-%:
 	tests/baremetal/rv32-qemu.sh $*
 
-# The WASI layer's checks that elaborate, the decoder's table profile with only the three standard
+# The WASI layer's checks that elaborate, the decoder tests with only the three standard
 # axioms, and the axiom files of tests/wasi, each of which fails to elaborate when a theorem it names
 # is missing or uses another axiom.
 wasi-checks:
@@ -1321,6 +1321,7 @@ wasi-checks:
 	$(LEAN) tests/wasi/Bytes.lean
 	$(LEAN) tests/wasi/Literals.lean
 	tests/axioms.sh tests/decoder/TableProfile.lean
+	tests/axioms.sh tests/decoder/Simd.lean
 	for f in tests/wasi/*Axioms.lean tests/wasi/SysInputs.lean tests/wasi/SysEnviron.lean; do $(LEAN) $$f; done
 
 # Focused checked build for the memory pass and the examples used below.

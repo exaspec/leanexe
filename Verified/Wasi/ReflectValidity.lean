@@ -82,7 +82,7 @@ meta def emitValidity (target : Name) (moduleName : Name) : CommandElabM Unit :=
     elabCommand (← `(theorem $(ids[1]!) : ($moduleId).types[$(Lean.quote typeIndex)]? =
         some (Wasm.Encoding.Spec.signature $literalFunction) := by decide +kernel))
     elabCommand (← `(theorem $(ids[2]!) : Wasm.Encoding.Spec.Validity.Types ($literalFunction).locals :=
-      by unfold Wasm.Encoding.Spec.Validity.Types Wasm.Encoding.Numeric; decide +kernel))
+      by unfold Wasm.Encoding.Spec.Validity.Types Wasm.Encoding.ValueForm Wasm.Encoding.Numeric; decide +kernel))
     elabCommand (← `(theorem $(ids[3]!) :
         ($literalFunction).params.length + ($literalFunction).locals.length < 2 ^ 32 := by decide +kernel))
     for field in [4:8] do
@@ -125,7 +125,7 @@ meta def emitValidity (target : Name) (moduleName : Name) : CommandElabM Unit :=
   elabCommand (← `(set_option maxRecDepth 100000 in
     theorem $validityId : Wasm.Encoding.Spec.Validity.Module $moduleId :=
       { shape := Wasm.Encoding.shape_of_isOk $moduleId (by decide +kernel)
-        types := by unfold Wasm.Encoding.Spec.Validity.Types Wasm.Encoding.Numeric; decide +kernel
+        types := by unfold Wasm.Encoding.Spec.Validity.Types Wasm.Encoding.ValueForm Wasm.Encoding.Numeric; decide +kernel
         imports := Wasm.Encoding.ValidityProof.checkImports_sound (by decide +kernel)
         functions := Wasm.Encoding.ValidityProof.functions_of_indices $moduleId
           (by rw [$countId:ident]; exact $chain)

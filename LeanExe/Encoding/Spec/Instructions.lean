@@ -72,6 +72,9 @@ inductive Plain : Bytes → Wasm.Instruction → Prop
   | i32TruncSatF32S : Plain [0xfc, 0x00] .i32TruncSatF32S
   | i64TruncSatF32U : Plain [0xfc, 0x05] .i64TruncSatF32U
   | i64TruncSatF64U : Plain [0xfc, 0x07] .i64TruncSatF64U
+  | f64x2Add : Plain [0xfd, 0xf0, 0x01] (.vBinOp (.fAdd .f64x2))
+  | f64x2Sub : Plain [0xfd, 0xf1, 0x01] (.vBinOp (.fSub .f64x2))
+  | f64x2Mul : Plain [0xfd, 0xf2, 0x01] (.vBinOp (.fMul .f64x2))
   | memorySize : Plain [0x3f, 0x00] .memorySize
   | memoryGrow : Plain [0x40, 0x00] .memoryGrow
 
@@ -85,13 +88,16 @@ inductive IndexOp : UInt8 → (Nat → Wasm.Instruction) → Prop
   | globalGet : IndexOp 0x23 .globalGet
   | globalSet : IndexOp 0x24 .globalSet
 
-inductive MemoryOp : UInt8 → Nat → (UInt32 → Wasm.Instruction) → Prop
-  | load32 : MemoryOp 0x28 2 .load32
-  | load64 : MemoryOp 0x29 3 .load64
-  | load8U : MemoryOp 0x2d 0 .load8U
-  | store32 : MemoryOp 0x36 2 .store32
-  | store64 : MemoryOp 0x37 3 .store64
-  | store8 : MemoryOp 0x3a 0 .store8
+inductive MemoryOp : Bytes → Nat → (UInt32 → Wasm.Instruction) → Prop
+  | load32 : MemoryOp [0x28] 2 .load32
+  | load64 : MemoryOp [0x29] 3 .load64
+  | load8U : MemoryOp [0x2d] 0 .load8U
+  | store32 : MemoryOp [0x36] 2 .store32
+  | store64 : MemoryOp [0x37] 3 .store64
+  | store8 : MemoryOp [0x3a] 0 .store8
+  | v128Load : MemoryOp [0xfd, 0x00] 4 .v128Load
+  | v128Load64Splat : MemoryOp [0xfd, 0x0a] 3 (.v128LoadSplat 64)
+  | v128Store : MemoryOp [0xfd, 0x0b] 4 .v128Store
 
 inductive MemArg (maxAlignment : Nat) : Bytes → UInt32 → Prop
   | intro (alignBytes offsetBytes : Bytes) (alignment : Nat) (offset : UInt32)
@@ -116,10 +122,10 @@ mutual
         (bytes : Bytes) (rule : IndexOp opcode make)
         (immediate : Unsigned 32 bytes index) :
         Instr (opcode :: bytes) (make index)
-    | memory (opcode : UInt8) (maxAlignment : Nat) (make : UInt32 → Wasm.Instruction)
+    | memory (opcode : Bytes) (maxAlignment : Nat) (make : UInt32 → Wasm.Instruction)
         (offset : UInt32) (bytes : Bytes) (rule : MemoryOp opcode maxAlignment make)
         (immediate : MemArg maxAlignment bytes offset) :
-        Instr (opcode :: bytes) (make offset)
+        Instr (opcode ++ bytes) (make offset)
     | const32 (bytes : Bytes) (value : UInt32)
         (immediate : Signed 32 bytes value.toBitVec.toInt) :
         Instr (0x41 :: bytes) (.const value)

@@ -21,6 +21,11 @@ The 2026-11-08 review adds `i64.lt_s : [i64, i64] -> [i32]`,
 `i64.le_s : [i64, i64] -> [i32]`, and `i64.shr_s : [i64, i64] -> [i64]` under the
 [rendered comparison and binary operator rules][current-instructions].
 
+The 2026-12-31 review covers `v128` and the [vector operations](https://webassembly.github.io/spec/core/valid/instructions.html#vector-instructions)
+and [memory accesses](https://webassembly.github.io/spec/core/valid/instructions.html#memory-instructions)
+in the [SIMD test](../../tests/decoder/Simd.lean).  `ValueForm` admits a
+numeric type or `v128` for each parameter, result, local, and block result.
+
 The comparison uses the official [instruction rules][instructions], [type
 rules][types], and [module rules][modules] at revision
 `608711107b7f1edb13efd57b7d79b49477462d36`.  The [binary
@@ -38,10 +43,9 @@ The Lean typing lists place the stack top at the right.  Thus a store consumes
 stack has a separate representation.  This predicate classifies instruction
 sequences, so its list order follows the WASM type rules.
 
-The module premises make every function parameter and result numeric: a
-defined function's declared type index resolves to its signature, while each
-import's signature occurs in the validated type table.  Local types are
-numeric by a separate premise.  `GlobalReady` fixes each global's declared
+Each defined function's type index resolves to its signature, and each
+import's signature occurs in the validated type table.  A separate premise
+checks the local types.  `GlobalReady` fixes each global's declared
 type to its integer initializer type.  Consequently, the fallback in
 `globalTypes` is unreachable for a module satisfying the predicate.
 
@@ -50,12 +54,12 @@ before declared locals.  It includes the function's result list as label
 zero and as the return type.  Structured controls prepend their label,
 preserving depth-zero lookup for the innermost control.
 
-Numeric locals have default values.  The official Core 3 initialization
+Numeric and vector locals have default values.  The official Core 3 initialization
 state is therefore `SET` for every local on function entry and throughout
 execution.  Local assignment leaves that state set.  This justifies using
 one fixed local-type context in `Program.cons`.
 
-### Scalar, variable, and memory rules
+### Scalar, vector, variable, and memory rules
 
 Each entry of `Unary`, `Binary`, `Load`, and `Store` was compared with its
 official instruction family.  The complete opcode inventory appears in the
@@ -64,12 +68,13 @@ binary review.
 | Lean rule or family | Stack typing |
 | --- | --- |
 | `nop` | `[] -> []`. |
-| `unreachable` | Any numeric input stack to any numeric output stack. |
-| `drop` | `[t] -> []` for numeric `t`. |
+| `unreachable` | Any supported input stack to any supported output stack. |
+| `drop` | `[t] -> []` for any `t` satisfying `ValueForm`. |
 | Integer constants | `[] -> [i32]` or `[] -> [i64]`. |
 | Float constants | `[] -> [f32]` or `[] -> [f64]`, as the official rule `C \|- CONST nt c_nt : eps -> nt` gives (2026-10-03). |
 | Integer comparisons and `eqz` | Consume the stated integer type and produce `i32`.  Binary comparisons consume two operands. |
 | Integer binary arithmetic | `[iN, iN] -> [iN]`, for the declared width. |
+| Vector arithmetic | `f64x2.add`, `f64x2.sub`, and `f64x2.mul` take `[v128, v128]` and return `[v128]`. |
 | Float binary arithmetic | `[fN, fN] -> [fN]`. |
 | Float unary arithmetic | `[fN] -> [fN]` for `f32.nearest`, `f32.sqrt`, `f32.abs`, `f64.sqrt`, and `f64.abs`. |
 | Float comparisons | `[fN, fN] -> [i32]` for `eq`, `lt`, and `le` at both widths. |
@@ -82,7 +87,7 @@ binary review.
 | `localGet`, `localSet`, `localTee` | Require a successful local lookup and use exactly that local's type. |
 | `globalGet`, `globalSet` | Require a successful global lookup.  Assignment additionally requires mutability. |
 | `call` | Requires a function lookup and consumes its parameters in declaration order, producing its results in declaration order. |
-| Loads | Require memory and consume an `i32` address.  Results are `i32`, `i64`, and `i32` for the three load forms. |
+| Loads | Require memory and consume an `i32` address.  Scalar loads produce `i32` or `i64`.  Both `v128.load` and `v128.load64_splat` produce `v128`. |
 | Stores | Require memory and consume an `i32` address followed by the value of the declared type. |
 | `memorySize`, `memoryGrow` | Require memory and have types `[] -> [i32]` and `[i32] -> [i32]`. |
 
@@ -101,20 +106,20 @@ official memory-instruction rules.
 | `iff` | Consumes `i32`.  Both branches start with an empty operand stack and must produce the same declared results.  The label's type is those results. |
 | `br` | Lookup fixes the target result list.  Those values must be on top of the input stack.  Extra values below them are discarded by the branch.  Its output stack is polymorphic. |
 | `brIf` | Consumes the condition above the target values.  The fall-through stack retains those values. |
-| `ret` | Requires the function results on top of the input stack, with arbitrary numeric values below them and arbitrary numeric output types. |
-| `frame` | Adds the same numeric prefix below the consumed and produced values.  The official sequence-framing rule derives this for the single-instruction sequence. |
-| `Program.nil` | Frame the official empty-sequence rule with the stated numeric type list. |
+| `ret` | Requires the function results on top of the input stack, with arbitrary supported values below them and arbitrary supported output types. |
+| `frame` | Adds the same stack prefix below the consumed and produced values.  The official sequence-framing rule derives this for the single-instruction sequence. |
+| `Program.nil` | Frame the official empty-sequence rule with the stated type list. |
 | `Program.cons` | Compose the head and tail derivations at their common intermediate stack. |
 
 The restriction to zero control parameters and at most one control result
 comes from `BlockForm`.  Function results may contain several values, including
-mixed numeric types.  Function-label branches and returns retain the complete
+mixed types.  Function-label branches and returns retain the complete
 result list.
 
 A structural induction on `Instruction` and `Program` supplies the manual
 correspondence argument.  Its target for an instruction is an official
 single-instruction sequence judgment, allowing the `frame` case.  The
-induction keeps the numeric-context conditions.  The control cases preserve
+induction keeps the context conditions.  The control cases preserve
 them when adding labels, and local assignment preserves initialization.  Each
 other case uses the corresponding official rule in the tables above.
 
@@ -125,8 +130,8 @@ rule and its declaration rules.
 
 | Premise | Obligation discharged |
 | --- | --- |
-| `shape` | Selects the module components represented by the binary grammar and fixes canonical scalar type metadata. |
-| `types` | Makes all parameter and result types valid numeric types.  With canonical metadata, each type is a valid singleton final function subtype. |
+| `shape` | Selects the module components represented by the binary grammar and fixes canonical type metadata. |
+| `types` | Makes all parameter and result types valid numeric or vector types.  With canonical metadata, each type is a valid singleton final function subtype. |
 | `imports` | Provides an existing type for every imported function signature.  The encoding derivation supplies the chosen index and the two names. |
 | `functions` | Relates each declared type index to the function signature, validates local types, bounds the combined parameter/local count, and types the body from an empty stack to the declared results. |
 | `memories` | Requires 32-bit memory, minimum at most 65,536 pages, and any maximum between the minimum and 65,536.  Each data segment refers to memory 0 at a constant offset. |
@@ -156,7 +161,7 @@ division is sufficient for `ValidBinary` as defined in the
 
 ## Restrictions and theorem consequences
 
-The predicates describe the chosen scalar representation.  They require
+The predicates describe the chosen representation.  They require
 explicit function type indices, canonical type metadata and integer global
 initializers, active data segments at constant offsets in memory 0, zero
 control parameters, and zero or one control result.  `Function` additionally requires parameters plus locals to
@@ -167,7 +172,7 @@ The checked validity theorem has the required implication under those
 premises: `Ready m` establishes successful encoding, and an input validity
 proof establishes `ValidBinary` for the result.  The reviewed binary grammar
 and typing rules justify interpreting that conclusion as a valid encoding of
-the represented scalar module.
+the represented module.
 
 For behavioral composition, the proof witnesses the represented module with
 the original `m`.  Instantiating `property` with a Talos execution theorem retains

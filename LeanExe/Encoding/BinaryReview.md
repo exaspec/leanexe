@@ -22,6 +22,13 @@ the table export, and the profile check of `Shape`.  The 2026-11-08 review adds
 inventory to 88 forms, which match the [rendered numeric instruction
 grammar][current-instructions].
 
+The 2026-12-31 review covers `v128` in [value and block types][types] and
+six [vector instructions][instructions].  Opcode `fd` precedes a `u32`.
+For `f64x2.add`, `f64x2.sub`, and `f64x2.mul`, the integers 240, 241, and
+242 each take two bytes in shortest form.  The [decoder test](../../tests/decoder/Simd.lean)
+also checks a padded encoding of 240, the maximum memory32 offset,
+malformed integers, and invalid alignment and offset values.
+
 The comparison uses WebAssembly 3.0, dated 2026-09-21, and its [specification
 source at revision 608711107b7f1edb13efd57b7d79b49477462d36][spec].  The [dated
 Core 2 specification][core2], Unicode 17.0, and the official reference
@@ -79,8 +86,8 @@ The [type rules](Spec/Types.lean) were compared with [binary types][types].
 
 | Rule | Correspondence |
 | --- | --- |
-| `ValType` | `7f`, `7e`, `7d`, and `7c` encode `i32`, `i64`, `f32`, and `f64`. |
-| `BlockType` | `40` denotes no parameters or results.  A numeric type byte denotes no parameters and one result. |
+| `ValType` | `7f`, `7e`, `7d`, `7c`, and `7b` encode `i32`, `i64`, `f32`, `f64`, and `v128`. |
+| `BlockType` | `40` denotes no parameters or results.  A numeric or vector type byte denotes no parameters and one result. |
 | `FuncType` | `60`, parameter vector, result vector.  Result order and multiple function results are preserved. |
 | `Limits` | Flags `00` and `01` select 32-bit memory with a minimum and an optional maximum. |
 | `Memory` | Fixes `is64 = false` and empty data in the memory-section record.  The data section encodes the segments separately. |
@@ -102,10 +109,10 @@ evaluation therefore yields the recorded initial value.
 
 ### Instructions
 
-All 88 instruction forms in the [instruction rules](Spec/Instructions.lean)
+All 94 instruction forms in the [instruction rules](Spec/Instructions.lean)
 were compared with the [official instruction grammar][instructions] and its
-[rendered rules][current-instructions]: 67 `Plain` rules, eight indexed rules,
-six memory rules, four constants, and three
+[rendered rules][current-instructions]: 70 `Plain` rules, eight indexed rules,
+nine memory rules, four constants, and three
 structured controls.  Hexadecimal byte mappings are listed below.  Names are
 WASM instruction names, with a common type prefix shown once per group.
 
@@ -118,6 +125,8 @@ WASM instruction names, with a common type prefix shown once per group.
 | `i64` arithmetic | `add=7c`, `sub=7d`, `mul=7e`, `div_u=80`, `rem_u=82`, `and=83`, `or=84`, `xor=85`, `shl=86`, `shr_s=87`, `shr_u=88` |
 | `f32` operations | `eq=5b`, `lt=5d`, `le=5f`, `abs=8b`, `nearest=90`, `sqrt=91`, `add=92`, `sub=93`, `mul=94`, `div=95` |
 | `f64` operations | `eq=61`, `lt=63`, `le=65`, `abs=99`, `sqrt=9f`, `add=a0`, `sub=a1`, `mul=a2`, `div=a3` |
+| `f64x2` operations | `add=fd f0 01`, `sub=fd f1 01`, `mul=fd f2 01` |
+| `v128` memory access | `load=fd 00`, `load64_splat=fd 0a`, `store=fd 0b`, each followed by `memarg` |
 | Integer conversion | `i32.wrap_i64=a7`, `i64.extend_i32_u=ad`, `i32.extend8_s=c0` |
 | Numeric conversion | `f32.convert_i32_s=b2`, `f32.convert_i64_u=b5`, `f32.demote_f64=b6`, `f64.convert_i64_u=ba`, `f64.promote_f32=bb`, `i32.trunc_sat_f32_s=fc 00`, `i64.trunc_sat_f32_u=fc 05`, `i64.trunc_sat_f64_u=fc 07` |
 | Reinterpretation | `i32.reinterpret_f32=bc`, `i64.reinterpret_f64=bd`, `f32.reinterpret_i32=be`, `f64.reinterpret_i64=bf` |
@@ -140,8 +149,9 @@ Indexed immediates use `u32`.  In `fc 00`, `fc 05`, and `fc 07`, the second byte
 unsigned subopcode zero, five, or seven.  The trailing zero in `memory.size` and `memory.grow` encodes
 memory index zero.
 
-For loads and stores, alignment exponents are bounded by 2, 3, or 0 for
-four-byte, eight-byte, or one-byte accesses.  These bounds satisfy
+For loads and stores, the maximum alignment exponents are 0, 2, 3, and 4 for
+accesses of 1, 4, 8, and 16 bytes.  `v128.load64_splat` reads eight
+bytes and copies that value to both lanes.  These bounds satisfy
 `2^alignment <= accessBytes` and keep the explicit-memory flag clear.
 Offsets preserve the `UInt32` value.  The encoder chooses alignment zero.
 Talos records the offset and operates on memory zero.  WASM alignment is a
@@ -167,7 +177,7 @@ the [official module grammar][modules].
 | Type and import sections | Preserve the type table and import order.  Each imported function's selected type index resolves to its recorded signature. |
 | Function and code sections | Both range over `m.funcs` in the same order.  Their counts agree.  Each type index resolves to that function's parameter and result lists. |
 | Canonical locals | Each local forms a group with count one.  The vector count also bounds the expanded local count. |
-| Grouped locals | A vector of `u32` counts and numeric value types expands in order to the function's local types.  The vector count and the expanded count each fit in a `u32`. |
+| Grouped locals | A vector of `u32` counts and numeric or vector value types expands in order to the function's local types.  The vector count and the expanded count each fit in a `u32`. |
 | Function body | Local vector, instruction sequence, `end`, preceded by the exact body byte length. |
 | Exports | Names, kinds, and indices are retained.  The chosen order is function, global, memory, then table exports, preserving order within each list.  The table export uses kind `01`. |
 | Section lengths | Each length counts exactly its payload. |

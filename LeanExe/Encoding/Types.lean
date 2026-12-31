@@ -13,6 +13,7 @@ def valueType : (type : Wasm.ValueType) → Result Spec.ValType type
   | .i64 => .ok ⟨[0x7e], .i64⟩
   | .f32 => .ok ⟨[0x7d], .f32⟩
   | .f64 => .ok ⟨[0x7c], .f64⟩
+  | .v128 => .ok ⟨[0x7b], .v128⟩
   | _ => .error "value type is outside LeanExe's emitted WASM"
 
 def blockType : (types : List Wasm.ValueType) → Result Spec.BlockType types

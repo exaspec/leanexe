@@ -14,14 +14,14 @@ theorem indexInstruction_produces (opcode : UInt8) (make : Nat → Wasm.Instruct
   refine ⟨_, rfl, ?_⟩
   simp [hes, Nat.add_comm]
 
-theorem memoryInstruction_produces (opcode : UInt8) (alignment : Nat)
+theorem memoryInstruction_produces (opcode : Spec.Bytes) (alignment : Nat)
     (make : UInt32 → Wasm.Instruction) (rule : Spec.MemoryOp opcode alignment make)
     (offset : UInt32) :
-    Produces (memoryInstruction opcode alignment make rule offset) (2 + Size.u32 offset.toNat) := by
+    Produces (memoryInstruction opcode alignment make rule offset) (opcode.length + 1 + Size.u32 offset.toNat) := by
   obtain ⟨encoded, he, hes⟩ := u32_produces offset.toNat offset.toNat_lt
   simp only [Produces, memoryInstruction, he]
   refine ⟨_, rfl, ?_⟩
-  simp only [List.length_cons, List.length_append, hes,
+  simp only [List.length_append, hes,
     show (unsigned 32 0).length = 1 from rfl]
   omega
 
@@ -41,6 +41,7 @@ mutual
     | f64Sub | f64Mul | f64Div | wrapI64 | extendUI32 | f32ConvertI32S
     | f32DemoteF64 | f64PromoteF32 | i32ReinterpretF32
     | i64ReinterpretF64 | f32ReinterpretI32 | f64ReinterpretI64
+    | f64x2Add | f64x2Sub | f64x2Mul
     | extend8S | i32TruncSatF32S | memorySize | memoryGrow =>
         simp only [Produces, instruction, Size.instruction]
         exact ⟨_, rfl, rfl⟩
@@ -69,23 +70,32 @@ mutual
         simpa only [instruction, Size.instruction] using
           indexInstruction_produces 0x24 .globalSet .globalSet index bound
     | load32 offset =>
-        simpa only [instruction, Size.instruction] using
-          memoryInstruction_produces 0x28 2 .load32 .load32 offset
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0x28] 2 .load32 .load32 offset
     | load64 offset =>
-        simpa only [instruction, Size.instruction] using
-          memoryInstruction_produces 0x29 3 .load64 .load64 offset
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0x29] 3 .load64 .load64 offset
     | load8U offset =>
-        simpa only [instruction, Size.instruction] using
-          memoryInstruction_produces 0x2d 0 .load8U .load8U offset
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0x2d] 0 .load8U .load8U offset
     | store32 offset =>
-        simpa only [instruction, Size.instruction] using
-          memoryInstruction_produces 0x36 2 .store32 .store32 offset
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0x36] 2 .store32 .store32 offset
     | store64 offset =>
-        simpa only [instruction, Size.instruction] using
-          memoryInstruction_produces 0x37 3 .store64 .store64 offset
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0x37] 3 .store64 .store64 offset
     | store8 offset =>
-        simpa only [instruction, Size.instruction] using
-          memoryInstruction_produces 0x3a 0 .store8 .store8 offset
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0x3a] 0 .store8 .store8 offset
+    | v128Load offset =>
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0xfd, 0x00] 4 .v128Load .v128Load offset
+    | v128Load64Splat offset =>
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0xfd, 0x0a] 3 (.v128LoadSplat 64) .v128Load64Splat offset
+    | v128Store offset =>
+        simpa only [instruction, Size.instruction, List.length_cons, List.length_nil, Nat.reduceAdd] using
+          memoryInstruction_produces [0xfd, 0x0b] 4 .v128Store .v128Store offset
     | const32 value =>
         simp only [Produces, instruction]
         refine ⟨_, rfl, ?_⟩

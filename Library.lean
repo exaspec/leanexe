@@ -412,7 +412,7 @@ public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact
 public import Library.Numerics.Fourier.Fft.ExactInverse
 public import Library.Numerics.Fourier.Fft.BatchRound
-public import Library.Numerics.Fourier.Fft.Arbitrary
+public import Library.Numerics.Fourier.Fft.Mixed
 public import Library.Numerics.Fourier.Fft.RealBins
 public import Library.Numerics.Fourier.Fft.Permutation
 public import Library.Numerics.Fourier.Fft.Scatter

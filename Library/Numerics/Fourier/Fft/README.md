@@ -27,6 +27,12 @@ The following proofs give equations for algorithms over exact values.  The binar
 
 [The row-major implementation](Rectangle.lean) composes two `fftBatch` calls with two transposes of interleaved arrays.  `Rectangle.pass` proves the bound for every nonempty result of `Rectangle.both` on an input of the specified shape.  `Rectangle.complete` proves that finite input with `M ≤ 2^997` gives a result the same size as the input.  Both results concern the Lean composition.
 
+## Mixed radices
+
+For `n = a b` with `a > 0` and `b = 2^m`, [the mixed-radix transform](MixedProgram.lean) transposes the samples into `a` rows, one for each residue class modulo `a`.  A single batch computes their length-`b` FFTs.  [The factorization](MixedExact.lean) expresses each output bin `k` as a sum of `a` products.  Each product uses bin `k mod b` of row `r` and entry `r k mod n` of the phase table.  The final sums cost `a n` complex products, so this method suits small `a`.
+
+[The correctness proof](Mixed.lean) derives the shape and finiteness of every nonempty result of `Mixed.transform xs a b` for arrays shorter than `2^64` floats.  Write `S = Σ ‖xⱼ‖` and `u = 2⁻⁵³`.  The [product errors](MixedBound.lean) in one bin sum to at most `T = (36 m + 32) u S + n / 2^1071`.  [Accumulation](Accumulation.lean) gives a final complex error at most `T + 3 a u (S + T)`.  Finite inputs of the specified shape with `n ≤ 2^27` and `S ≤ 2^969` pass both the input and batch tests.
+
 ## Arbitrary lengths
 
 [The binary64 Bluestein transform](Bluestein.lean) uses the least power of two `N` with `N ≥ 2 n − 1`.  The [phase calculation](Phase.lean) reduces `j²` modulo `2 n` as an integer, then reflects the angle into a half-turn.  The first `n` phases multiply the input and output.  The same array supplies the conjugate convolution kernel.
@@ -174,7 +180,7 @@ The batches' time per signal, against one call of `fft` or `ifft`, shows the sav
 
 ## Limits and follow-on
 
-The largest measured component errors in the table were `0.56u` at `n = 8` and `3.07u` at `n = 1024`, against the `15u` proved by `twiddle_half`.  The programs reject every input with a NaN or an infinity and every input of mass above `2^1000`, where an intermediate value could overflow, so that data of larger magnitude needs scaling before the call; the rounding of the test may also reject a mass between `2^1000 - 2^981` and `2^1000`.  The program computes its `n/2` factors on every call, with the trigonometric routines of the Fourier family, and it accepts powers of two only.
+The largest measured component errors in the table were `0.56u` at `n = 8` and `3.07u` at `n = 1024`, against the `15u` proved by `twiddle_half`.  The programs reject every input with a NaN or an infinity and every input of mass above `2^1000`, where an intermediate value could overflow, so that data of larger magnitude needs scaling before the call; the rounding of the test may also reject a mass between `2^1000 - 2^981` and `2^1000`.  The `fft` export computes its `n/2` factors on every call, with the trigonometric routines of the Fourier family, and it accepts powers of two only.
 
 The test of `ifft` applies the bound to the spectrum, whose mass is `2^m` times that of the signal for an impulse, so that `ifft` rejects the spectra of some signals that `fft` accepts.  The signals of a batch share one length, and one signal that fails the test makes the whole batch return the empty array.  `ifftBatch` tests the mass of each spectrum, so that it can reject the output of `fftBatch` on signals that `fftBatch` accepted, as `ifft` can for `fft`.  `Exact.dftRing_inversion` assumes `-1 ≠ 1`, which is unnecessary in characteristic 2, where the premise forces both sides to 0.  A bridge from the discrete transform to the Fourier coefficients of a continuum function, with its error, is a separate theorem, which [the bridge to Fourier coefficients](../Bridge/README.md) provides for periodic functions with a bounded second derivative.
 

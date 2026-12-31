@@ -7,12 +7,14 @@
     "the inversion of the discrete Fourier transform over the reals",
     "‖fft m x k - fft m y k‖ ≤ ∑ j ∈ range (2 ^ m), ‖x j - y j‖",
     "propagate a complex error through conjugation, a half-sum, and multiplication by a phase",
-    "bound the error in ifftBatch (fftBatch xs) separately for each signal"
+    "bound the error in ifftBatch (fftBatch xs) separately for each signal",
+    "bound a sum of complex products with different input magnitudes and rounding errors"
   ],
   "modules": [
     "Library.Numerics.Fourier.RoundTrip",
     "Library.Numerics.Fourier.Fft.BatchRound",
-    "Library.Numerics.Fourier.Fft.RealBins"
+    "Library.Numerics.Fourier.Fft.RealBins",
+    "Library.Numerics.Fourier.Fft.Mixed"
   ],
   "declarations": [
     "Library.Numerics.Fourier.dft_spec",
@@ -41,7 +43,11 @@
     "Library.Numerics.Fourier.Fft.inverseRadius_le",
     "Library.Numerics.Fourier.Fft.roundtrip_ready",
     "Library.Numerics.Fourier.Fft.Rectangle.forward_block",
-    "Library.Numerics.Fourier.Fft.Rectangle.inverse_block"
+    "Library.Numerics.Fourier.Fft.Rectangle.inverse_block",
+    "Library.Numerics.Fourier.Fft.accumulate_approx",
+    "Library.Numerics.Fourier.Fft.Mixed.masses",
+    "Library.Numerics.Fourier.Fft.Mixed.product_total",
+    "Library.Numerics.Fourier.Fft.Mixed.combine_result"
   ],
   "examples": [
     "Library.Numerics.Fourier.inverse_dft",
@@ -54,6 +60,8 @@
     "Library.Numerics.Fourier.Fft.Packed.recover_sound",
     "Library.Numerics.Fourier.Fft.Packed.recover_complete",
     "Library.Numerics.Fourier.Fft.roundtrip_complete",
-    "Library.Numerics.Fourier.Fft.Rectangle.batch_roundtrip"
+    "Library.Numerics.Fourier.Fft.Rectangle.batch_roundtrip",
+    "Library.Numerics.Fourier.Fft.Mixed.sound",
+    "Library.Numerics.Fourier.Fft.Mixed.complete"
   ]
 }

@@ -26,7 +26,8 @@ open Library.Numerics.Float64.Trig (invPi halfPi)
   let bi := z[(2 * l + 1).toNat]!
   let u := even ar ai br bi
   let v := odd ar ai br bi
-  rotateAdd u v (twiddleWith inv half (2 * n) k) last
+  let t := twiddleWith inv half (2 * n) k
+  rotateAdd u v t last
 
 /-- The bins from DC through Nyquist, in order. -/
 def recover (inv half : Array UInt64) (z : Array Float) : Array Float :=

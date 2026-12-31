@@ -56,13 +56,7 @@ theorem safe {xs : Array Float} {m : ℕ} (hm : m ≤ 28)
     rw [← mass_total]
     apply (mass_total_le _ _).trans
     simpa [partMass, samples, sum_add_distrib] using hM
-  have him : (m : ℝ) ≤ 28 := by exact_mod_cast hm
-  have hpow : (2 : ℝ) ^ m ≤ 2 ^ 28 := pow_le_pow_right₀ (by norm_num) hm
-  have hr : radius xs m ≤ 2 ^ 960 := by
-    unfold radius
-    refine le_trans (b := (28 : ℝ) * (36 / 2 ^ 53) * (2 ^ 1000) + 2 ^ 28 / 2 ^ 1072) ?_ (by norm_num)
-    exact add_le_add (mul_le_mul (mul_le_mul_of_nonneg_right him (by positivity))
-      hu (by positivity) (by positivity)) (div_le_div_of_nonneg_right hpow (by positivity))
+  have hr := radius_le hm hu
   dsimp only [error, halfError]
   constructor <;> linarith
 

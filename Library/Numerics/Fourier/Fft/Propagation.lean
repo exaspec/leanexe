@@ -28,6 +28,15 @@ theorem Exact.fft_diff (m : ℕ) (x y : ℕ → ℂ) (k : ℕ) (hk : k < 2 ^ m) 
 noncomputable def radius (xs : Array Float) (m : ℕ) : ℝ :=
   m * (36 / 2 ^ 53) * (∑ j ∈ range (2 ^ m), ‖sig xs j‖) + 2 ^ m / 2 ^ 1072
 
+theorem radius_le {m : ℕ} {xs : Array Float} (hm : m ≤ 28)
+    (hM : (∑ j ∈ range (2 ^ m), ‖sig xs j‖) ≤ 2 ^ 1000) : radius xs m ≤ 2 ^ 960 := by
+  have h : (m : ℝ) ≤ 28 := by exact_mod_cast hm
+  have p : (2 : ℝ) ^ m ≤ 2 ^ 28 := pow_le_pow_right₀ (by norm_num) hm
+  unfold radius
+  refine le_trans (b := (28 : ℝ) * (36 / 2 ^ 53) * (2 ^ 1000) + 2 ^ 28 / 2 ^ 1072) ?_ (by norm_num)
+  exact add_le_add (mul_le_mul (mul_le_mul_of_nonneg_right h (by positivity))
+    hM (by positivity) (by positivity)) (div_le_div_of_nonneg_right p (by positivity))
+
 structure ApproxAt (xs : Array Float) (k : ℕ) (x : ℂ) (E : ℝ) : Prop where
   re : Finite xs[2 * k]!.toBits
   im : Finite xs[2 * k + 1]!.toBits

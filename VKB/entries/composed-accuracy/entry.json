@@ -6,11 +6,12 @@
     "∑ k ∈ Finset.range n, Real.cos (2 * Real.pi * k * ((j : ℝ) - m) / n) = if j = m then n else 0",
     "the inversion of the discrete Fourier transform over the reals",
     "‖fft m x k - fft m y k‖ ≤ ∑ j ∈ range (2 ^ m), ‖x j - y j‖",
-    "propagate a complex error through conjugation, a half-sum, and multiplication by a phase"
+    "propagate a complex error through conjugation, a half-sum, and multiplication by a phase",
+    "bound the error in ifftBatch (fftBatch xs) separately for each signal"
   ],
   "modules": [
     "Library.Numerics.Fourier.RoundTrip",
-    "Library.Numerics.Fourier.Fft.Rectangle",
+    "Library.Numerics.Fourier.Fft.BatchRound",
     "Library.Numerics.Fourier.Fft.RealBins"
   ],
   "declarations": [
@@ -34,7 +35,13 @@
     "Library.Numerics.Fourier.Fft.Packed.unpack",
     "Library.Numerics.Fourier.Fft.Packed.spectra",
     "Library.Numerics.Fourier.Fft.rotateAdd_approx",
-    "Library.Numerics.Fourier.Fft.pairs_approx"
+    "Library.Numerics.Fourier.Fft.pairs_approx",
+    "Library.Numerics.Fourier.Fft.divide_pair",
+    "Library.Numerics.Fourier.Fft.ifft_propagate",
+    "Library.Numerics.Fourier.Fft.inverseRadius_le",
+    "Library.Numerics.Fourier.Fft.roundtrip_ready",
+    "Library.Numerics.Fourier.Fft.Rectangle.forward_block",
+    "Library.Numerics.Fourier.Fft.Rectangle.inverse_block"
   ],
   "examples": [
     "Library.Numerics.Fourier.inverse_dft",
@@ -45,6 +52,8 @@
     "Library.Numerics.Fourier.Fft.Rectangle.pass",
     "Library.Numerics.Fourier.Fft.Rectangle.complete",
     "Library.Numerics.Fourier.Fft.Packed.recover_sound",
-    "Library.Numerics.Fourier.Fft.Packed.recover_complete"
+    "Library.Numerics.Fourier.Fft.Packed.recover_complete",
+    "Library.Numerics.Fourier.Fft.roundtrip_complete",
+    "Library.Numerics.Fourier.Fft.Rectangle.batch_roundtrip"
   ]
 }

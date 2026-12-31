@@ -411,7 +411,7 @@ public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact
 public import Library.Numerics.Fourier.Fft.ExactInverse
-public import Library.Numerics.Fourier.Fft.Rectangle
+public import Library.Numerics.Fourier.Fft.BatchRound
 public import Library.Numerics.Fourier.Fft.Chirp
 public import Library.Numerics.Fourier.Fft.RealBins
 public import Library.Numerics.Fourier.Fft.Permutation

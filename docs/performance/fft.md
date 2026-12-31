@@ -77,7 +77,9 @@ The table gives elapsed seconds on a GB10 and a Ryzen 3 PRO 7330U.  Proof time i
 
 Across 319 O3 modules, three FFT rules in the [private optimization VKB](optimization-vkb.md) matched nine times in three functions of one module.  The search produced 15 variants of the FFT file.  Each passed kernel replay, the axiom audit, the four export specifications, 64 proof transfers, and a repeated-call proof.  All 2,970 Wasmtime cases and 2,970 allocation checks matched O3.  After the SIMD extension, the same checks reproduced the file digests and execution records.  The search code, proposed files, and individual records stay in the private repository.
 
-The timing experiment used five variants for single transforms.  Each of two comparisons included O3 and three variants, with one variant in both comparisons.  Each comparison ran all 24 orders at six lengths from 64 to 65,536, in both directions.  Each row summarizes 72 comparisons of median call times, including the repeated variant.  Positive percentages mean less time than O3.  The median change in peak process resident memory was zero on every CPU.
+A separate search of the six optional files found ten matches in eight functions across the four [extended modules](fft-extended.md).  Of the five distinct body encodings, one also occurred among the original FFT matches.  The static call graph connects each of the thirteen transform entry points to a matching function.  The [paired scalar and SIMD modules](fft-simd.md) had no matches.
+
+The timing experiment used five variants of the original FFT file for single transforms.  Each of two comparisons included O3 and three variants, with one variant in both comparisons.  Each comparison ran all 24 orders at six lengths from 64 to 65,536, in both directions.  Each row summarizes 72 comparisons of median call times, including the repeated variant.  Positive percentages mean less time than O3.  The median change in peak process resident memory was zero on every CPU.
 
 | CPU | Faster than O3 | Median time saved | Range of time saved |
 | --- | ---: | ---: | ---: |

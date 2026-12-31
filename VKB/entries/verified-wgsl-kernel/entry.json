@@ -6,7 +6,9 @@
     "LeanExe.WGSL.Dispatch.Meets d out",
     "Verified.PTX.LaunchSeq m args n ys blocks block value",
     "Verified.PTX.LaunchMeets m args n ys blocks block value",
-    "Demos.Gpt32.Backend D"
+    "Demos.Gpt32.Backend D",
+    "(String.fromUTF8? bytes).bind LeanExe.WGSL.Module.parse = some m",
+    "(String.fromUTF8? bytes).bind LeanExe.PTX.Module.parse = some m"
   ],
   "modules": [
     "Verified.WGSL.Compile",
@@ -23,7 +25,8 @@
     "Demos.Gpt32.VerifiedHost",
     "Demos.Gpt32.VerifiedPtxHost",
     "Verified.Examples.WgslProof",
-    "Verified.Examples.Ptx"
+    "Verified.Examples.Ptx",
+    "TestSupport.FftDevice.File"
   ],
   "declarations": [
     "Verified.WGSL.compile",
@@ -52,7 +55,11 @@
     "Verified.Kernel.binOp",
     "Verified.Kernel.cmpExpr",
     "LeanExe.WGSL.Module.invokeE",
-    "LeanExe.PTX.Stmt.exec"
+    "LeanExe.PTX.Stmt.exec",
+    "LeanExe.WGSL.Module.parse_print_of_wfb",
+    "LeanExe.PTX.Module.parse_print",
+    "Wasm.Encoding.Decoder.fromUTF8?_toUTF8",
+    "Library.Numerics.Fourier.Fft.Device.print_bytes"
   ],
   "examples": [
     "Examples.Binary32.scale32_dispatch",
@@ -69,6 +76,19 @@
     "Demos.Gpt32.Verified.apply_dispatch",
     "Demos.Gpt32.VerifiedPtx.apply_launch",
     "Demos.Gpt32.Verified.generate_host",
-    "Demos.Gpt32.VerifiedPtx.generate_host"
-  ]
+    "Demos.Gpt32.VerifiedPtx.generate_host",
+    "Library.Numerics.Fourier.Fft.Device.coordinates",
+    "Library.Numerics.Fourier.Fft.Device.scaled_eq",
+    "Library.Numerics.Fourier.Fft.Device.move_eq",
+    "Library.Numerics.Fourier.Fft.Device.web_meets",
+    "Library.Numerics.Fourier.Fft.Device.ptx_launch",
+    "Library.Numerics.Fourier.Fft.Device.web_file",
+    "Library.Numerics.Fourier.Fft.Device.ptx_file"
+  ],
+  "unimported": {
+    "tests/fft/TransposeFiles.lean": [
+      "web.file",
+      "ptx.file"
+    ]
+  }
 }

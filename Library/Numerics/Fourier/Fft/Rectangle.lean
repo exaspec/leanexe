@@ -24,17 +24,17 @@ theorem size {xs : Array Float} (hs : xs.size < 2 ^ 64) (h w : UInt64) :
     (transpose h w xs).size = xs.size := by
   rw [transpose, build_size, size_toUInt64 xs hs]
 
-theorem get {xs : Array Float} {h w : ℕ} (sz : xs.size = 2 * w * h)
-    (hs : xs.size < 2 ^ 64) {i j e : ℕ} (hi : i < h) (hj : j < w) (he : e < 2) :
-    (transpose (UInt64.ofNat h) (UInt64.ofNat w) xs)[2 * h * j + (2 * i + e)]! =
-      xs[2 * w * i + (2 * j + e)]! := by
+theorem source_index {h w i j e : ℕ} (hs : 2 * w * h < 2 ^ 64)
+    (hi : i < h) (hj : j < w) (he : e < 2) :
+    let k := UInt64.ofNat (2 * h * j + (2 * i + e))
+    let row := k / 2 % UInt64.ofNat h
+    let col := k / 2 / UInt64.ofNat h
+    (2 * UInt64.ofNat w * row + (2 * col + k % 2)).toNat = 2 * w * i + (2 * j + e) := by
   let k := 2 * h * j + (2 * i + e)
-  have lt : k < xs.size := by rw [sz, mul_right_comm]; exact bounded hj hi he
-  have hw : 2 * w ≤ xs.size := by
-    rw [sz]
-    exact Nat.le_mul_of_pos_right _ (by omega)
-  have hh : 2 * h ≤ xs.size := by
-    rw [sz, mul_right_comm]
+  have lt : k < 2 * w * h := by rw [mul_right_comm]; exact bounded hj hi he
+  have hw : 2 * w ≤ 2 * w * h := Nat.le_mul_of_pos_right _ (by omega)
+  have hh : 2 * h ≤ 2 * w * h := by
+    rw [mul_right_comm]
     exact Nat.le_mul_of_pos_right _ (by omega)
   have hq : k / 2 = h * j + i := by unfold k; rw [mul_assoc]; omega
   have hr : k % 2 = e := by unfold k; rw [mul_assoc]; omega
@@ -43,13 +43,23 @@ theorem get {xs : Array Float} {h w : ℕ} (sz : xs.size = 2 * w * h)
   have hd : (h * j + i) / h = j := by
     rw [Nat.add_comm, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hi, zero_add]
   have add := bounded hi hj he
-  rw [transpose, build_get (m := k) (by rw [size_toUInt64 xs hs]; exact lt)]
+  change (2 * UInt64.ofNat w * (UInt64.ofNat k / 2 % UInt64.ofNat h) +
+    (2 * (UInt64.ofNat k / 2 / UInt64.ofNat h) + UInt64.ofNat k % 2)).toNat = _
   simp only [UInt64.toNat_add, UInt64.toNat_mul, UInt64.toNat_mod, UInt64.toNat_div,
     toNat_ofNat_lt (k := k) (by omega), toNat_ofNat_lt (k := h) (by omega),
     toNat_ofNat_lt (k := w) (by omega), UInt64.reduceToNat, hq, hr, hm, hd]
-  congr 1
   rw [Nat.mod_eq_of_lt (show 2 * w < 2 ^ 64 by omega)]
   omega
+
+theorem get {xs : Array Float} {h w : ℕ} (sz : xs.size = 2 * w * h)
+    (hs : xs.size < 2 ^ 64) {i j e : ℕ} (hi : i < h) (hj : j < w) (he : e < 2) :
+    (transpose (UInt64.ofNat h) (UInt64.ofNat w) xs)[2 * h * j + (2 * i + e)]! =
+      xs[2 * w * i + (2 * j + e)]! := by
+  let k := 2 * h * j + (2 * i + e)
+  have lt : k < xs.size := by rw [sz, mul_right_comm]; exact bounded hj hi he
+  have fit : 2 * w * h < 2 ^ 64 := sz ▸ hs
+  rw [transpose, build_get (m := k) (by rw [size_toUInt64 xs hs]; exact lt)]
+  exact congrArg (fun m : ℕ => xs[m]!) (source_index fit hi hj he)
 
 def accepted (xs : Array Float) (m b : ℕ) : Prop :=
   ∀ c < b, massOk xs (UInt64.ofNat (2 * 2 ^ m * c)) (UInt64.ofNat (2 * 2 ^ m)) = true

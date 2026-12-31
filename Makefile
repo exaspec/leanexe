@@ -72,7 +72,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.WordSession TestSupport.TranslationBatches \
   TestSupport.TranslationTrials TestSupport.FftRoundtrip TestSupport.FftPartitions TestSupport.FftVector.Pair \
   TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
-  TestSupport.FftExtended.GeneralAccuracy
+  TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File
 verification-record:
 	uv run tests/verified/record.py
 
@@ -399,6 +399,19 @@ fft-simd-inputs: checked-imports
 
 fft-simd fft-simd-bench: fft-simd-files fft-simd-inputs build/fft/simd $(OPT_HOST) $(PERF)/process
 	uv run tests/fft/simd.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-simd-bench,$@),--bench)
+
+# Prove the UTF-8, parsing, and memory-model statements without a device.
+FFT_TRANSPOSE := $(addprefix TestSupport.FftDevice.,Kernels Execution WellFormed File) TestSupport.ArtifactAudit
+.PHONY: fft-transpose-files
+fft-transpose-files: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tools/EmitWgsl.lean TestSupport.FftDevice.Kernels \
+	  Library.Numerics.Fourier.Fft.Device.webTranspose build/fft/move.wgsl
+	$(LEAN) --run tools/EmitPtx.lean TestSupport.FftDevice.Kernels \
+	  Library.Numerics.Fourier.Fft.Device.ptxTranspose build/fft/move.ptx
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_TRANSPOSE)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_TRANSPOSE)"
+	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Transpose
 
 # Compare complete row partitions in one, two, and four Wasmtime instances.
 .PHONY: fft-workers-inputs fft-workers

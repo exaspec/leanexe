@@ -411,6 +411,10 @@ public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact
 public import Library.Numerics.Fourier.Fft.ExactInverse
+public import Library.Numerics.Fourier.Fft.Factor
+public import Library.Numerics.Fourier.Fft.Chirp
+public import Library.Numerics.Fourier.Fft.Real
+public import Library.Numerics.Fourier.Fft.Partition
 public import Library.Numerics.Fourier.Spectral.Example
 public import Library.Numerics.Fourier.Layer.Cells
 public import Library.Numerics.Fourier.Layer.Accepted

@@ -8,6 +8,19 @@ The fast Fourier transform evaluates discrete convolutions, such as the average 
 
 The [Fourier family](../README.md) computes the transform directly, with `n²` complex products.  This directory distinguishes three objects.  The exact transform `X_k` of a signal of complex numbers is the specification.  The exact radix-2 algorithm, over the complex numbers and over every commutative ring with a suitable root of unity, computes `X_k` with `n log₂ n / 2` butterflies, and `Exact.radix2_eq_dftRing` and `Exact.fft_eq_dft` prove it equal to the transform, with the bit-reversal permutation, the butterflies of each stage, and each butterfly's table index fixed by the definitions.  The compiled binary64 program follows those definitions, and `fft_master` bounds the distance from its floats to the parts of `X_k` under the module's execution semantics.  The directory also holds the inverse transform, exact and in binary64, the round trips in both, and batched forms of the binary64 transform and its inverse.
 
+## Transform identities and parallel evaluation
+
+The following proofs give equations for algorithms over exact values.  The binary64 exports covered by the [execution theorems](#theorems) are `fft`, `ifft`, `fftBatch`, and `ifftBatch`.
+
+| Computation | Result |
+|---|---|
+| [Mixed radices](Factor.lean) | `Exact.mixed_radix` factors a transform of length `a b` into transforms of length `b` on the residue classes modulo `a`, phase multiplication, and transforms of length `a`. |
+| [Arbitrary lengths](Chirp.lean) | `Exact.cyclic` identifies the inverse transform of a product with circular convolution.  `Exact.bluestein_eq` uses two forward FFTs and one inverse of length `2^m ≥ 2 n − 1` for the DFT of length `n`. |
+| [Real samples](Real.lean) | `Exact.unpack_fft` recovers the spectra of two real signals from one complex FFT.  `Exact.packed_real` pairs even and odd samples for a real transform of length `2 n` using a complex FFT of length `n`. |
+| [Rectangular arrays](Factor.lean) | `Exact.fft2_eq` proves the double sum for a row pass followed by a column pass.  `Exact.ifft2_fft2` and `Exact.fft2_ifft2` prove both inverse identities. |
+
+[The stage partition](Partition.lean) assigns a butterfly to each block and offset.  `Partition.bounded`, `Partition.disjoint`, and `Partition.cover` prove that each output coordinate has one writer.  `Partition.coordinates` identifies the four results with the original binary64 operations in their original order.  A parallel implementation also needs a proof of its memory accesses and synchronization between stages.
+
 ## Specification and algorithm
 
 For `n = 2^m`, the transform of `x₀, …, x_(n-1)` is `X_k = Σ_(j<n) x_j e^(-2πijk/n)` for `0 ≤ k < n`: the negative sign in the exponent, no normalization, and the outputs in natural order.  These are the conventions of `Library.Numerics.Fourier.dft`, and `Library.Numerics.Fourier.Fft.Exact.dft` states them over `ℂ`.  `Exact.dft_re` and `Exact.dft_im` write the parts of `X_k` as the cosine and sine sums that `Library.Numerics.Fourier.dft_master` uses, `Σ_j (a_j cos θ_jk + b_j sin θ_jk)` and `Σ_j (b_j cos θ_jk - a_j sin θ_jk)` with `x_j = a_j + i b_j` and `θ_jk = 2πjk/n`.

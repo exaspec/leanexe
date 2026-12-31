@@ -35,9 +35,23 @@ def recover (inv half : Array UInt64) (z : Array Float) : Array Float :=
   if n == 0 then #[]
   else buildPairs (n + 1) (fun j => frequency inv half z n j)
 
-private theorem index (w : UInt64) (hw : w.toNat < 2 ^ 62) :
+theorem index (w : UInt64) (hw : w.toNat < 2 ^ 62) :
     (2 * w).toNat = 2 * w.toNat ∧ (2 * w + 1).toNat = 2 * w.toNat + 1 := by
   rw [UInt64.toNat_add, UInt64.toNat_mul]
+  simp only [UInt64.reduceToNat]
+  omega
+
+theorem twiddle_get {m k : ℕ} {n u : UInt64} (hm : m < 28)
+    (hn : n.toNat = 2 ^ m) (hu : u.toNat = k) (hk : k < 2^m) :
+    (table (m+1))[k]! = twiddleWith invPi halfPi (2*n) u := by
+  have hp : 2 ^ m < 2 ^ 28 := Nat.pow_lt_pow_right (by decide) hm
+  have un : u = UInt64.ofNat k := UInt64.toNat_inj.mp (by rw [hu, toNat_ofNat_lt (by omega)])
+  have tn : 2 * n = UInt64.ofNat (2 ^ (m + 1)) := by
+    apply UInt64.toNat_inj.mp
+    rw [(index n (by omega)).1, hn, pow_succ', toNat_ofNat_lt (by omega)]
+  rw [un, tn]
+  apply build_get
+  rw [UInt64.toNat_div, pow_succ', toNat_ofNat_lt (by omega)]
   simp only [UInt64.reduceToNat]
   omega
 
@@ -67,16 +81,7 @@ theorem frequency_eq (z : Array Float) {n j : UInt64} {m k e : ℕ} (hm : m < 28
   have hl := Exact.lag_lt (by positivity : 0 < 2 ^ m) hk
   have ai := index u (by omega)
   have bi := index v (by omega)
-  have ht : (table (m+1))[k]! = twiddleWith invPi halfPi (2 * n) u := by
-    have un : u = UInt64.ofNat k := UInt64.toNat_inj.mp (by rw [hu, toNat_ofNat_lt (by omega)])
-    have tn : 2 * n = UInt64.ofNat (2 ^ (m + 1)) := by
-      apply UInt64.toNat_inj.mp
-      rw [(index n (by omega)).1, hn, pow_succ', toNat_ofNat_lt (by omega)]
-    rw [un, tn]
-    apply build_get
-    rw [UInt64.toNat_div, pow_succ', toNat_ofNat_lt (by omega)]
-    simp only [UInt64.reduceToNat]
-    omega
+  have ht := twiddle_get hm hn hu hk
   simp only [frequency, last]
   change rotateAdd
     (even z[(2*u).toNat]! z[(2*u+1).toNat]! z[(2*v).toNat]! z[(2*v+1).toNat]!)

@@ -55,6 +55,10 @@ A signal of `2 n` real samples occupies the same array as `n` complex samples.  
 
 `Packed.recover_sound` proves finiteness and a bound in the complex modulus for every bin of a nonempty result on fewer than `2^29` input floats.  `Packed.recover_complete` proves the output length for finite inputs of the specified shape with sum of magnitudes at most `2^1000 − 2^981`.  [The array proof](Pairs.lean) relates each pair of writes to a single evaluation of the bin.
 
+[The inverse](Restore.lean) takes the same `n + 1` bins.  For each `k < n` it combines `k` with the conjugate of `n − k`, reverses the rotation, and forms a bin of the packed spectrum.  A length-`n` inverse gives `2 n` real samples in their original order.  The [exact proof](Hermitian.lean) and [binary64 proof](RestoreSound.lean) identify these samples with the inverse of the Hermitian extension when the DC and Nyquist bins are real.  For general complex endpoints, `Packed.restore_sound` specifies the inverse of [the packed spectrum](Repack.lean).
+
+[The round-trip theorem](RealRound.lean) covers finite inputs with `m < 28` and `n S ≤ 2^995`, where `S` is the sum of absolute sample values.  It proves acceptance and bounds the error in each pair of samples.  [The reconstruction bound](JoinTotal.lean) counts each bin at most twice.  The two Lean functions share the compiled transforms’ implementation of the complex FFT.  The Wasm module still exports the four complex transforms.
+
 ## Specification and algorithm
 
 For `n = 2^m`, the transform of `x₀, …, x_(n-1)` is `X_k = Σ_(j<n) x_j e^(-2πijk/n)` for `0 ≤ k < n`: the negative sign in the exponent, no normalization, and the outputs in natural order.  These are the conventions of `Library.Numerics.Fourier.dft`, and `Library.Numerics.Fourier.Fft.Exact.dft` states them over `ℂ`.  `Exact.dft_re` and `Exact.dft_im` write the parts of `X_k` as the cosine and sine sums that `Library.Numerics.Fourier.dft_master` uses, `Σ_j (a_j cos θ_jk + b_j sin θ_jk)` and `Σ_j (b_j cos θ_jk - a_j sin θ_jk)` with `x_j = a_j + i b_j` and `θ_jk = 2πjk/n`.

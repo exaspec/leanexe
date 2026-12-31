@@ -46,17 +46,21 @@ theorem mass_bound {xs : Array Float} {m : ℕ} (hm : m ≤ 28)
   rw [sz, mass_pairs] at s
   simpa [partMass, samples, sum_add_distrib] using s
 
+theorem radius_bound {xs : Array Float} {m : ℕ} (hm : m ≤ 28)
+    (hM : partMass xs m 0 + partMass xs m 1 ≤ 2 ^ 1000) : radius xs m ≤ 2^960 := by
+  have hu : (∑ j ∈ range (2 ^ m), ‖sig xs j‖) ≤ 2 ^ 1000 := by
+    rw [← mass_total]
+    apply (mass_total_le _ _).trans
+    simpa [partMass, samples, sum_add_distrib] using hM
+  exact radius_le hm hu
+
 theorem safe {xs : Array Float} {m : ℕ} (hm : m ≤ 28)
     (hM : partMass xs m 0 + partMass xs m 1 ≤ 2 ^ 1000) :
     let M := partMass xs m 0 + partMass xs m 1
     let E := radius xs m
     let d := error M E
     M + E ≤ 2 ^ 1001 ∧ partMass xs m 0 + d + (partMass xs m 1 + d) ≤ 2 ^ 1001 := by
-  have hu : (∑ j ∈ range (2 ^ m), ‖sig xs j‖) ≤ 2 ^ 1000 := by
-    rw [← mass_total]
-    apply (mass_total_le _ _).trans
-    simpa [partMass, samples, sum_add_distrib] using hM
-  have hr := radius_le hm hu
+  have hr := radius_bound hm hM
   dsimp only [error, halfError]
   constructor <;> linarith
 

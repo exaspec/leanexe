@@ -127,12 +127,11 @@ theorem fits {xs : Array Float} {a b : ℕ} (ha : a ≤ 28) (hb : b ≤ 28)
   rw [sz, ← pow_succ', ← pow_add]
   exact Nat.pow_lt_pow_right (by decide) (by omega)
 
-theorem accept_signal (xs : Array Float) {m : ℕ} (hm : m ≤ 28) (sz : xs.size = 2 * 2 ^ m)
-    (fin : ∀ j < 2 ^ m, Finite xs[2 * j]!.toBits ∧ Finite xs[2*j + 1]!.toBits)
-    (mass : ∑ j ∈ range (2 ^ m), ‖sig xs j‖ ≤ 2 ^ 998) :
+theorem accept_length (xs : Array Float) {n : ℕ} (hn : n ≤ 2^28) (sz : xs.size = 2 * n)
+    (fin : ∀ j < n, Finite xs[2 * j]!.toBits ∧ Finite xs[2*j + 1]!.toBits)
+    (mass : ∑ j ∈ range n, ‖sig xs j‖ ≤ 2 ^ 998) :
     massOk xs 0 xs.size.toUInt64 = true := by
-  have hp : 2 ^ m ≤ 2 ^ 28 := Nat.pow_le_pow_right (by decide) hm
-  have hw : xs.size.toUInt64 = UInt64.ofNat (2 * 2 ^ m) := by rw [sz]
+  have hw : xs.size.toUInt64 = UInt64.ofNat (2 * n) := by rw [sz]
   rw [hw]
   apply massOk_complete xs 0 _ (by omega) (by omega)
   · intro i hi
@@ -142,12 +141,29 @@ theorem accept_signal (xs : Array Float) {m : ℕ} (hm : m ≤ 28) (sz : xs.size
     · rwa [← h] at r
     · rwa [← h] at j
   · rw [mass_pairs]
-    apply le_trans (b := 2 * ∑ j ∈ range (2 ^ m), ‖sig xs j‖)
+    apply le_trans (b := 2 * ∑ j ∈ range n, ‖sig xs j‖)
     · rw [mul_sum]
       refine sum_le_sum fun i _ => ?_
       rw [two_mul ‖sig xs i‖, zero_add]
       exact add_le_add (Complex.abs_re_le_norm (sig xs i)) (Complex.abs_im_le_norm (sig xs i))
     · linarith
+
+theorem accepted_length {xs : Array Float} {n : ℕ} (sz : xs.size = 2*n) (hn : n ≤ 2^28)
+    (ok : massOk xs 0 xs.size.toUInt64 = true) :
+    (∀ v ∈ xs, Finite v.toBits) ∧ ∑ j ∈ range n, ‖sig xs j‖ ≤ 2^1000 := by
+  have e : xs.size.toUInt64 = UInt64.ofNat (2*n) := by rw [sz]
+  rw [e] at ok
+  obtain ⟨hf, hg⟩ := massOk_sound xs 0 (2*n) (by omega) (by omega) ok
+  rw [mass_pairs] at hg
+  refine ⟨forall_mem_of_get _ (by rw [sz]; exact hf), ?_⟩
+  apply le_trans _ hg
+  exact sum_le_sum fun j _ => by rw [zero_add]; exact Complex.norm_le_abs_re_add_abs_im _
+
+theorem accept_signal (xs : Array Float) {m : ℕ} (hm : m ≤ 28) (sz : xs.size = 2 * 2 ^ m)
+    (fin : ∀ j < 2 ^ m, Finite xs[2 * j]!.toBits ∧ Finite xs[2*j + 1]!.toBits)
+    (mass : ∑ j ∈ range (2 ^ m), ‖sig xs j‖ ≤ 2 ^ 998) :
+    massOk xs 0 xs.size.toUInt64 = true :=
+  accept_length xs (Nat.pow_le_pow_right (by decide) hm) sz fin mass
 
 theorem accept_rows {xs : Array Float} {m b : ℕ} (hm : m ≤ 28)
     (sz : xs.size = 2 * 2 ^ m * b) (hs : xs.size < 2 ^ 62)

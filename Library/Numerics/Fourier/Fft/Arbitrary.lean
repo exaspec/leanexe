@@ -75,26 +75,9 @@ theorem mass_test {xs : Array Float} {n : ℕ} (sz : xs.size = 2*n) (hs : n ≤ 
       massOk xs 0 xs.size.toUInt64 = true) ∧
     (massOk xs 0 xs.size.toUInt64 = true →
       (∀ v ∈ xs, Finite v.toBits) ∧ magnitude xs n ≤ 2 ^ 1000) := by
-  have e : xs.size.toUInt64 = UInt64.ofNat (2*n) := by rw [sz]
-  rw [e]
-  constructor
-  · intro fin mass
-    apply massOk_complete xs 0 (2*n) (by omega) (by omega)
-    · exact fun j _ => Reductions.Binary64.finite_get _ fin _
-    · rw [mass_pairs]
-      apply le_trans (b := 2 * magnitude xs n)
-      · rw [magnitude, mul_sum]
-        refine sum_le_sum fun j _ => ?_
-        rw [two_mul ‖sig xs j‖, zero_add]
-        exact add_le_add (Complex.abs_re_le_norm (sig xs j)) (Complex.abs_im_le_norm (sig xs j))
-      · linarith
-  · intro ok
-    obtain ⟨hf, hg⟩ := massOk_sound xs 0 (2*n) (by omega) (by omega) ok
-    rw [mass_pairs] at hg
-    refine ⟨forall_mem_of_get _ (by rw [sz]; exact hf), ?_⟩
-    unfold magnitude
-    apply le_trans _ hg
-    exact sum_le_sum fun j _ => by rw [zero_add]; exact Complex.norm_le_abs_re_add_abs_im _
+  refine ⟨fun fin mass => Rectangle.accept_length xs (by omega) sz (fun _ _ =>
+    ⟨Reductions.Binary64.finite_get _ fin _, Reductions.Binary64.finite_get _ fin _⟩)
+    (mass.trans (by norm_num)), Rectangle.accepted_length sz (by omega)⟩
 
 theorem accepted {xs : Array Float} {n : ℕ} (hn : 0 < n) (hs : n ≤ 2 ^ 27)
     (sz : xs.size = 2*n) (ok : massOk xs 0 xs.size.toUInt64 = true) :

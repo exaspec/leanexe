@@ -3,11 +3,14 @@
   "goals": [
     "ifft m (fun l => fft m x l * fft m y l) k = ∑ j ∈ range (2 ^ m), x j * y (lag (2 ^ m) k j)",
     "conj (fft m x (lag (2 ^ m) 0 k)) = fft m (fun j => conj (x j)) k",
-    "bound the size and rounding error of products of FFT spectra before a circular convolution"
+    "bound the size and rounding error of products of FFT spectra before a circular convolution",
+    "Reconstruct two real samples per complex inverse output from a Hermitian half spectrum",
+    "Bound rounding error by the total mass of reflected bins"
   ],
   "modules": [
     "Library.Numerics.Fourier.Fft.Real",
-    "Library.Numerics.Fourier.Fft.Arbitrary"
+    "Library.Numerics.Fourier.Fft.Arbitrary",
+    "Library.Numerics.Fourier.Fft.RealRound"
   ],
   "declarations": [
     "Library.Numerics.Fourier.Fft.Exact.lag",
@@ -22,13 +25,22 @@
     "Library.Numerics.Fourier.Fft.Total.backward",
     "Library.Numerics.Fourier.Fft.Uniform.total",
     "Library.Numerics.Fourier.Fft.PairApprox.mul",
-    "Library.Numerics.Fourier.Fft.Phase.chirp_approx"
+    "Library.Numerics.Fourier.Fft.Phase.chirp_approx",
+    "Library.Numerics.Fourier.Fft.Exact.repack_fft",
+    "Library.Numerics.Fourier.Fft.Exact.Hermitian.inverse",
+    "Library.Numerics.Fourier.Fft.Packed.half_norms",
+    "Library.Numerics.Fourier.Fft.Packed.reflected_sum",
+    "Library.Numerics.Fourier.Fft.Packed.rejoin_total",
+    "Library.Numerics.Fourier.Fft.Packed.restore_complete",
+    "Library.Numerics.Fourier.Fft.Packed.sample_error"
   ],
   "examples": [
     "Library.Numerics.Fourier.Fft.Exact.bluestein_eq",
     "Library.Numerics.Fourier.Fft.Exact.unpack_fft",
     "Library.Numerics.Fourier.Fft.Bluestein.spectral",
     "Library.Numerics.Fourier.Fft.Bluestein.sound",
-    "Library.Numerics.Fourier.Fft.Bluestein.complete"
+    "Library.Numerics.Fourier.Fft.Bluestein.complete",
+    "Library.Numerics.Fourier.Fft.Packed.restore_sound",
+    "Library.Numerics.Fourier.Fft.Packed.roundtrip"
   ]
 }

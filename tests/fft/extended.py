@@ -31,6 +31,7 @@ def unpack(data, size):
 class Module:
     def __init__(self, path, group):
         self.path = path
+        self.pairs = {}
         self.wasm = path / (group + ".cwasm")
         output(HOST, "compile", GROUPS[group][group.lower()], self.wasm)
 
@@ -48,6 +49,45 @@ class Module:
         value = result.read_bytes()
         result.unlink()
         return value
+
+    def direct(self, forward, inverse, x, y, z, cost, stats, *, shape=(), plan=None):
+        n = len(x)//2
+        limit = 4288 + 16*n + 56 + cost
+        if limit > 65536*65535:
+            raise ValueError((forward, n, limit))
+        source = self.path / "source"
+        source.write_bytes(pack(x))
+        commands, expected = [], []
+        if plan is not None:
+            commands.extend([f"arg-u64 {n}", "call prepare 1", "keep 2 result:0",
+                             f"save-u64 result:0 {self.path}/prepared"])
+            expected.append(("prepared", plan))
+        commands.append(f"file-u64 0 {source}")
+        for i, (name, value) in enumerate(((forward, y), (inverse, z))):
+            if plan is not None:
+                commands.append("arg-ptr 2")
+            commands.append(f"arg-ptr {i}")
+            commands.extend(f"arg-u64 {v}" for v in shape)
+            commands.extend([f"call {name} 1", f"save-u64 result:0 {self.path}/{name}"])
+            expected.append((name, value if isinstance(value, bytes) else pack(value)))
+            if i == 0:
+                commands.append("keep 1 result:0")
+        commands.extend(["stats", "memory-size", "done"])
+        lines = subprocess.check_output([HOST, "session", self.wasm], text=True,
+                                        input="\n".join(commands) + "\n").splitlines()
+        if len(lines) != 2*len(expected)+2:
+            raise ValueError((forward, n, lines))
+        for i, (name, value) in enumerate(expected):
+            file = self.path / name
+            if (not lines[2*i].startswith("results ") or lines[2*i+1] != f"saved {len(value)//8}"
+                    or file.read_bytes() != value):
+                raise ValueError(f"direct and reloaded results differ for {name}, n={n}, shape={shape}")
+            file.unlink()
+        tag, memory = lines[-1].split()
+        if (lines[-2] != f"stats {stats[0]} {stats[1]}" or tag != "memory-size"
+                or int(memory) > max(16, (limit+65535)//65536)*65536):
+            raise ValueError((forward, n, shape, lines[-2:]))
+        self.pairs[forward] = self.pairs.get(forward, 0) + 1
 
     def reject(self, name, *args):
         if self.call(name, *args):
@@ -137,8 +177,12 @@ def plans(module):
             held(module, name, n, plan, xs, ys)
             outputs.append(ys)
         for x, y, z in zip(xs, *outputs, strict=True):
-            mass, _ = exact.modulus_sum(x)
+            mass, upper = exact.modulus_sum(x)
+            if upper > 2**970:
+                raise ValueError("plan input exceeds the round-trip bound")
             w = module.call("unPlanned", plan, y)
+            module.direct("grouped", "unGrouped", x, y, w, 96*n+392, (8, 5))
+            module.direct("planned", "unPlanned", x, y, w, 96*n+336, (7, 3), plan=plan)
             results.check(x, unpack(y, 2*n), unpack(z, 2*n), unpack(w, 2*n),
                           36*m*U*mass + Q(n, 2**1072),
                           (36*m+3)*U*mass/n + Q(1, 2**1071),
@@ -213,6 +257,7 @@ def real(module):
         mass = sum(abs(Q(v)) for v in x)
         if n*mass <= 2**995:
             y = unpack(module.call("inverseReal", z), 2*n)
+            module.direct("real", "inverseReal", x, z, y, 128*n+520, (10, 7))
             limit = inverse_bound(n, (n+1)*mass, bound)
             for i in range(0, 2*n, 2):
                 results.record("round", limit, Q(y[i])-Q(x[i]), Q(y[i+1])-Q(x[i+1]))
@@ -246,7 +291,9 @@ def rectangle(module):
                 return (36*a+3)*U*(m/w+t)/h + Q(1, 2**1071) + t/h
 
             for x in signals(n, rng):
-                mass, _ = exact.modulus_sum(x)
+                mass, upper = exact.modulus_sum(x)
+                if n*upper > 2**993:
+                    raise ValueError("matrix input exceeds the round-trip bound")
                 row = 36*b*U*mass + Q(n, 2**1072)
                 bound = 36*a*U*(mass+row) + Q(h, 2**1072) + row
                 data = module.call("rowsCols", x, a, b)
@@ -255,6 +302,9 @@ def rectangle(module):
                 y = unpack(data, 2*n)
                 z = unpack(module.call("undoRows", x, a, b), 2*n)
                 t = unpack(module.call("undoRows", y, a, b), 2*n)
+                cost = 2*(64*n + 40*(h+w) + 560)
+                for name in ("rectangle", "rowsCols"):
+                    module.direct(name, "undoRows", x, y, t, cost, (21, 18), shape=(a, b))
                 results.check(x, y, z, t, bound, backward(mass, Q(0)), backward(n*mass, n*bound), w)
     for name in ("rectangle", "rowsCols", "undoRows"):
         for a, b, x in [(0, 0, []), (0, 0, [1.]), (0, 0, [0., math.inf]), (0, 0, [math.nan, 0.]),
@@ -314,6 +364,13 @@ def general(module):
             w = trip = None
             if n*upper <= 2**968:
                 w = unpack(module.call(back, y, *shape), 2*n)
+                if mixed:
+                    cost = 2*(64*n + 40*shape[1] + 392)
+                    module.direct(name, back, x, y, w, cost, (15, 12), shape=shape)
+                else:
+                    pad = 1 << (2*n-2).bit_length()
+                    cost = 2*(184*pad + 16*n + 784)
+                    module.direct(name, back, x, y, w, cost, (29, 26))
                 t = n*(mass+e)
                 trip = e + inverse_error(n, t, general_error(n, t, shape))
             results.check(x, y, z, w, e, inverse_error(n, mass, e), trip)
@@ -332,7 +389,10 @@ def main():
     with TemporaryDirectory(dir=OUT) as tmp:
         for name, test in (("Plans", plans), ("Real", real), ("Rectangle", rectangle),
                            ("General", general)):
-            test(Module(Path(tmp), name))
+            module = Module(Path(tmp), name)
+            test(module)
+            for export, count in module.pairs.items():
+                print(f"{export} checked {count} direct round trips")
     if before != {group: checked(group) for group in PROGRAMS}:
         raise ValueError("an FFT file changed during execution")
 

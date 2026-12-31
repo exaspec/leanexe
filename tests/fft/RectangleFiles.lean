@@ -17,8 +17,11 @@ theorem o3.rectangleCorrect : Extended.RectangleAccuracy o3.bytes := Extended.re
 
 theorem o3.inverseAccurate : Extended.RectangleInverse o3.bytes := Extended.inverseAccurate o3.file
 
+theorem o3.rectangleDirect : Extended.RectangleDirect o3.bytes := Extended.rectangleDirect o3.file
+
 #print axioms o3.validity
 #print axioms o3.file
 #print axioms o3.rectangleRuns
 #print axioms o3.rectangleCorrect
 #print axioms o3.inverseAccurate
+#print axioms o3.rectangleDirect

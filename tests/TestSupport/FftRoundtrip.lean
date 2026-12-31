@@ -30,24 +30,25 @@ private theorem preserve {src dst : Module} (eq : Equivalent src dst) {idx : ℕ
     fun _ _ ⟨last, done, own, caps, keep, rise⟩ => ⟨last, done, own, caps, keep, caps, rise⟩
 
 /-- The caller passes the first result pointer to the inverse in the same instance. -/
-def Pair (dst : Module) (tables : List (Array UInt64)) (fw inv : ℕ)
-    (front : List Value) (limit : ℕ) (post : Array Float → Prop) (env : HostEnv Unit)
-    (h : Heap) (s : Store Unit) (p : UInt64) : Prop :=
-  Runs false env dst fw s (front ++ [Value.i64 p]).reverse fun mid values =>
+def PairWith (dst : Module) (tables : List (Array UInt64)) (fw inv : ℕ)
+    (args : UInt64 → List Value) (limit : ℕ) (post : Array Float → Array Float → Prop)
+    (env : HostEnv Unit) (h : Heap) (s : Store Unit) (p : UInt64) : Prop :=
+  Runs false env dst fw s (args p).reverse fun mid values =>
     ∃ (g : Heap) (q : UInt64) (ys : Array Float), values.reverse = [Value.i64 q] ∧
       g.Owned mid q (ys.map Float.toBits) ∧ Ready dst tables g mid ∧
       g.top.toNat ≤ h.top.toNat + limit ∧
-      Runs false env dst inv mid (front ++ [Value.i64 q]).reverse fun last output =>
+      Runs false env dst inv mid (args q).reverse fun last output =>
         ∃ (l : Heap) (z : Array Float), Represent.owned l last output.reverse z ∧
-          Ready dst tables l last ∧ l.top.toNat ≤ h.top.toNat + limit ∧ post z
+          Ready dst tables l last ∧ l.top.toNat ≤ h.top.toNat + limit ∧ post ys z
 
-def Calls (dst : Module) (tables : List (Array UInt64)) (fw inv : ℕ)
-    (xs : Array Float) (front : List Value) (limit : ℕ) (post : Array Float → Prop) : Prop :=
+def CallsWith (dst : Module) (tables : List (Array UInt64)) (fw inv : ℕ)
+    (xs : Array Float) (args : UInt64 → List Value) (limit : ℕ)
+    (post : Array Float → Array Float → Prop) : Prop :=
   ∀ (env : HostEnv Unit) (h : Heap) (s : Store Unit) (p : UInt64), Ready dst tables h s →
     h.Borrowed s p (xs.map Float.toBits) → h.Within s dst limit →
-    Pair dst tables fw inv front limit post env h s p
+    PairWith dst tables fw inv args limit post env h s p
 
-private theorem chain {src dst : Module} (eq : Equivalent src dst) {tables : List (Array UInt64)}
+theorem chain {src dst : Module} (eq : Equivalent src dst) {tables : List (Array UInt64)}
     {α : Type} [Represent α] {fw inv : ℕ} {f g : α → Array Float} {ts : List (UInt64 × Array UInt64)}
     {F G : α → ℕ}
     (forward : ImplementsTables false src fw f ts (fun x h s => h.Within s src (F x))
@@ -55,14 +56,15 @@ private theorem chain {src dst : Module} (eq : Equivalent src dst) {tables : Lis
     (inverse : ImplementsTables false src inv g ts (fun x h s => h.Within s src (G x))
       (fun x h _ h' _ => h'.top.toNat ≤ h.top.toNat + G x))
     (lookup : ∀ t ∈ ts, ∃ i, ∃ hi : i < tables.length, t = (tableAddr tables i, tables[i]))
-    (arg : Array Float → α) (front : List Value)
+    (arg : Array Float → α) (params : UInt64 → List Value)
     (borrow : ∀ (h : Heap) (s : Store Unit) p (xs : Array Float),
       h.Borrowed s p (xs.map Float.toBits) →
-        Represent.borrowed h s (front ++ [Value.i64 p]) (arg xs) ∧
-          Represent.moves s (front ++ [Value.i64 p]) (arg xs) = [])
-    (xs : Array Float) {limit : ℕ} {post : Array Float → Prop}
+        Represent.borrowed h s (params p) (arg xs) ∧
+          Represent.moves s (params p) (arg xs) = [])
+    (xs : Array Float) {limit : ℕ} {post : Array Float → Array Float → Prop}
     (fit : F (arg xs) + G (arg (f (arg xs))) ≤ limit)
-    (correct : post (g (arg (f (arg xs))))) : Calls dst tables fw inv xs front limit post := by
+    (correct : post (f (arg xs)) (g (arg (f (arg xs))))) :
+    CallsWith dst tables fw inv xs params limit post := by
   intro env h s p ready input space
   have room : h.Within s dst (F (arg xs)) := by unfold Heap.Within at space ⊢; omega
   obtain ⟨args, moves⟩ := borrow _ _ _ _ input
@@ -80,29 +82,30 @@ private theorem chain {src dst : Module} (eq : Equivalent src dst) {tables : Lis
   rintro last output ⟨l, result, done, _, _, _, _, used⟩
   exact ⟨l, _, result, done, by omega, correct⟩
 
-def Checked (dst : Module) (fw inv : ℕ) (xs : Array Float) (front : List Value)
-    (limit : ℕ) (post : Array Float → Prop) : Prop :=
-  Calls dst compiled.tables fw inv xs front limit post ∧
-  (4288 + (8 * xs.size + 56) + limit ≤ 65536 * 65535 →
-    ∀ env : HostEnv Unit, Batch.Load dst env [xs.map Float.toBits] (initialHeap compiled.tables)
+def CheckedWith (dst : Module) (tables : List (Array UInt64)) (base : ℕ)
+    (fw inv : ℕ) (xs : Array Float) (args : UInt64 → List Value)
+    (limit : ℕ) (post : Array Float → Array Float → Prop) : Prop :=
+  CallsWith dst tables fw inv xs args limit post ∧
+  (base + (8 * xs.size + 56) + limit ≤ 65536 * 65535 →
+    ∀ env : HostEnv Unit, Batch.Load dst env [xs.map Float.toBits] (initialHeap tables)
       dst.initialStore fun h s vs =>
-        ∃ p : UInt64, vs = [.i64 p] ∧ h.top.toNat ≤ 4288 + (8 * xs.size + 56) ∧
-          Pair dst compiled.tables fw inv front limit post env h s p)
+        ∃ p : UInt64, vs = [.i64 p] ∧ h.top.toNat ≤ base + (8 * xs.size + 56) ∧
+          PairWith dst tables fw inv args limit post env h s p)
 
-private theorem fromInitial {dst : Module} (eq : Equivalent compiled.module dst)
-    {fw inv : ℕ} {xs : Array Float} {front : List Value} {limit : ℕ} {post : Array Float → Prop}
-    (run : Calls dst compiled.tables fw inv xs front limit post) :
-    Checked dst fw inv xs front limit post := by
+theorem fromInitialWith {src dst : Module} (eq : Equivalent src dst)
+    (rt : Verified.Runtime src) {tables : List (Array UInt64)}
+    (ready : Ready src tables (initialHeap tables) src.initialStore)
+    {start : ℕ} (base : (initialHeap tables).top.toNat = start)
+    (pages : (src.initialStore : Store Unit).memoryCap src 0 = 65535)
+    {fw inv : ℕ} {xs : Array Float} {args : UInt64 → List Value}
+    {limit : ℕ} {post : Array Float → Array Float → Prop}
+    (run : CallsWith dst tables fw inv xs args limit post) :
+    CheckedWith dst tables start fw inv xs args limit post := by
   refine ⟨run, fun space env => ?_⟩
-  have rt : Verified.Runtime compiled.module := ⟨rfl, rfl, rfl, rfl⟩
-  have ready : Ready compiled.module compiled.tables (initialHeap compiled.tables)
-      compiled.module.initialStore := Ready.initial rfl compiled.initial
-  have base : (initialHeap compiled.tables).top.toNat = 4288 := by decide +kernel
-  have cap : (compiled.module.initialStore : Store Unit).memoryCap dst 0 = 65535 := by
-    have same : (compiled.module.initialStore : Store Unit).memoryCap compiled.module 0 =
-        (compiled.module.initialStore : Store Unit).memoryCap dst 0 := by rw [← eq.metadata]; rfl
-    rw [← same]
-    decide +kernel
+  have cap : (src.initialStore : Store Unit).memoryCap dst 0 = 65535 := by
+    have same : (src.initialStore : Store Unit).memoryCap src 0 =
+        (src.initialStore : Store Unit).memoryCap dst 0 := by rw [← eq.metadata]; rfl
+    exact same.symm.trans pages
   rw [← eq.initialStore]
   apply Batch.load eq rt env _ _ _ ready.1 cap.le
   · unfold Heap.Within
@@ -120,6 +123,26 @@ private theorem fromInitial {dst : Module} (eq : Equivalent compiled.module dst)
     unfold Heap.Within
     rw [pages]
     omega
+
+def Pair (dst : Module) (tables : List (Array UInt64)) (fw inv : ℕ)
+    (front : List Value) (limit : ℕ) (post : Array Float → Prop) :=
+  PairWith dst tables fw inv (fun p => front ++ [Value.i64 p]) limit (fun _ => post)
+
+def Calls (dst : Module) (tables : List (Array UInt64)) (fw inv : ℕ)
+    (xs : Array Float) (front : List Value) (limit : ℕ) (post : Array Float → Prop) : Prop :=
+  CallsWith dst tables fw inv xs (fun p => front ++ [Value.i64 p]) limit (fun _ => post)
+
+def Checked (dst : Module) (fw inv : ℕ) (xs : Array Float) (front : List Value)
+    (limit : ℕ) (post : Array Float → Prop) : Prop :=
+  CheckedWith dst compiled.tables 4288 fw inv xs (fun p => front ++ [Value.i64 p]) limit
+    (fun _ => post)
+
+private theorem fromInitial {dst : Module} (eq : Equivalent compiled.module dst)
+    {fw inv : ℕ} {xs : Array Float} {front : List Value} {limit : ℕ} {post : Array Float → Prop}
+    (run : Calls dst compiled.tables fw inv xs front limit post) :
+    Checked dst fw inv xs front limit post := by
+  exact fromInitialWith eq ⟨rfl, rfl, rfl, rfl⟩ (Ready.initial rfl compiled.initial)
+    (by decide +kernel) (by decide +kernel) run
 
 set_option exponentiation.threshold 4096
 
@@ -147,7 +170,7 @@ private theorem signal {dst : Module} (eq : Equivalent compiled.module dst) {m :
   apply fromInitial eq
   refine chain (F := compiled.fft.bound) (G := compiled.ifft.bound) eq
     compiled.fft.trapFree compiled.ifft.trapFree (tables_at [0, 1] (by decide) rfl)
-    id [] (fun _ _ p _ hp => ⟨⟨p, rfl, hp⟩, rfl⟩) xs ?_ (roundtrip_complete _ _ sz hm fin small)
+    id (fun p => [.i64 p]) (fun _ _ p _ hp => ⟨⟨p, rfl, hp⟩, rfl⟩) xs ?_ (roundtrip_complete _ _ sz hm fin small)
   change compiled.fft.bound xs + compiled.ifft.bound (fft xs) ≤ _
   rw [fft_bound xs m sz (by omega) ok, ifft_bound (fft xs) m sy (by omega) back]
   omega
@@ -163,7 +186,7 @@ private theorem rows {dst : Module} (eq : Equivalent compiled.module dst) {m : �
   apply fromInitial eq
   refine chain (F := compiled.fftBatch.bound) (G := compiled.ifftBatch.bound) eq
     compiled.fftBatch.trapFree compiled.ifftBatch.trapFree (tables_at [0, 1] (by decide) rfl)
-    (fun x => (n, x)) [.i64 n] ?_ xs ?_ (Rectangle.batch_roundtrip hm hb sz hs fin small)
+    (fun x => (n, x)) (fun p => [.i64 n, .i64 p]) ?_ xs ?_ (Rectangle.batch_roundtrip hm hb sz hs fin small)
   · intro h s p x hp
     exact ⟨⟨[.i64 n], [.i64 p], rfl, rfl, p, rfl, hp⟩, rfl⟩
   · change compiled.fftBatch.bound (n, xs) + compiled.ifftBatch.bound (n, y) ≤ _

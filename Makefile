@@ -71,7 +71,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Verified.Examples.Lines.Optimize Verified.Memory.Optimized Verified.Memory.Master LeanExe.Encoding.GroupedSize \
   TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.WordSession TestSupport.TranslationBatches \
   TestSupport.TranslationTrials TestSupport.FftRoundtrip TestSupport.FftPartitions TestSupport.FftVector.Pair \
-  TestSupport.FftExtended.Accuracy TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
+  TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
   TestSupport.FftExtended.GeneralAccuracy
 verification-record:
 	uv run tests/verified/record.py
@@ -401,9 +401,10 @@ fft-simd fft-simd-bench: fft-simd-files fft-simd-inputs build/fft/simd $(OPT_HOS
 	uv run tests/fft/simd.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-simd-bench,$@),--bench)
 
 # On a checked tree, prove the optional O3 FFT files and compare them with direct sums.
-FFT_EXTENDED := $(addprefix Library.Numerics.Fourier.Fft.,Extended.Algorithms MixedProgram Extended.Program) \
-  $(addprefix TestSupport.FftExtended.,Compiled Correct Packed Axes Dual \
-  Budget Hold Session RealBudget AxesBound AxesBudget AxesProof AxesInverse RealAccuracy Accuracy \
+FFT_EXTENDED := $(FFT_PROOFS) \
+  $(addprefix Library.Numerics.Fourier.Fft.,Extended.Algorithms MixedProgram Extended.Program) \
+  $(addprefix TestSupport.FftExtended.,Direct Compiled Correct Packed Axes Dual \
+  Budget Hold Session RealBudget AxesBound AxesBudget AxesProof AxesInverse RealAccuracy Accuracy PlanRound \
   GeneralCorrect GeneralInverse GeneralBounds GeneralBudget GeneralAccuracy) TestSupport.ArtifactAudit
 FFT_GROUPS := fft-file-Plans fft-file-Real fft-file-Rectangle fft-file-General
 

@@ -32,15 +32,26 @@ def realPair (xs : Array Float) : Array Float :=
 
 The [plan](../../Library/Numerics/Fourier/Fft/Plan.lean) has `2n` words.  The first half holds the bit-reversal permutation.  The second holds real and imaginary components of twiddle factors.  The proof requires the exact result of `prepare(n)`.  The transform checks the plan length and trusts its contents.  The [session theorem](../../tests/TestSupport/FftExtended/Session.lean) covers one constructor call and a list of inputs of this length in either direction.  Each step preserves ownership and the contents of the plan.
 
-For example, `make fft-extended-inputs` writes a 4,096-point complex input with zero imaginary parts.  The Wasmtime host accepts files of little-endian 64-bit words.  These commands use one plan for the forward and inverse calls.
+For example, `make fft-extended-inputs` writes a 4,096-point complex input with zero imaginary parts.  The Wasmtime host accepts files of little-endian 64-bit words.  This session passes the plan and the intermediate spectrum by address.
 
 ```sh
-build/tools/leanexe-wasmtime-host call build/fft/plans.wasm prepare \
-  file-u64:build/fft/p.bin i64:4096
-build/tools/leanexe-wasmtime-host call build/fft/plans.wasm planned \
-  file-u64:build/fft/y.bin file-u64:build/fft/p.bin file-u64:build/fft/extended/padded-4096.bin
-build/tools/leanexe-wasmtime-host call build/fft/plans.wasm unPlanned \
-  file-u64:build/fft/z.bin file-u64:build/fft/p.bin file-u64:build/fft/y.bin
+build/tools/leanexe-wasmtime-host session build/fft/plans.wasm <<'END'
+arg-u64 4096
+call prepare 1
+keep 0 result:0
+file-u64 1 build/fft/extended/padded-4096.bin
+arg-ptr 0
+arg-ptr 1
+call planned 1
+keep 2 result:0
+arg-ptr 0
+arg-ptr 2
+call unPlanned 1
+save-u64 result:0 build/fft/z.bin
+stats
+memory-size
+done
+END
 ```
 
 `real.wasm` stores bins zero through Nyquist.  Real DC and Nyquist bins give the inverse of the Hermitian extension.  [The inverse proof](../../Library/Numerics/Fourier/Fft/RestoreSound.lean) also defines the result for complex endpoints.  In `rectangle.wasm` the arguments are exponents.  In `general.wasm` the mixed-radix arguments are factors.  The [mixed implementation](../../Library/Numerics/Fourier/Fft/MixedProgram.lean) combines length-`b` transforms using a direct sum of `a` terms per output.  Bluestein uses a convolution of length `N`, the least power of two at least `2n − 1`.
@@ -62,18 +73,26 @@ The limits below count bytes from address zero.  The batch theorem requires `428
 
 Retaining the plan in the instance gives the limit `4288 + 16n + 56 + c(64n + 224)` for construction and `c` transforms.  The two directions use the same plan.  The [ownership proof](../../tests/TestSupport/FftExtended/Hold.lean) keeps it separate from each result.
 
-For finite inputs let `S` sum the magnitudes of the complex points or the absolute values of the real samples.  The following conditions suffice for acceptance and a round-trip error bound.  The file theorems cover separate batches with the forward result as the inverse input.
+The [two-call proof](../../tests/TestSupport/FftExtended/Direct.lean) starts with a borrowed input in a ready instance, or places the input in a fresh instance.  The inverse reads the forward result from the address returned by the first call.  Both calls receive the same dimensions.  [The three-call proof](../../tests/TestSupport/FftExtended/PlanRound.lean) starts with `prepare` and retains ownership of the plan through both calls.
 
-| File | Sufficient condition | Error measure |
-| --- | --- | --- |
-| [Plans](../../tests/TestSupport/FftExtended/Accuracy.lean) | Both arrays pass `massOk` | Complex modulus at each point |
-| [Real](../../tests/TestSupport/FftExtended/RealAccuracy.lean) | `n S ≤ 2^995` | Euclidean norm for each consecutive pair of samples |
-| [Rectangle](../../tests/TestSupport/FftExtended/AxesProof.lean) | `2^(a+b) S ≤ 2^993` | Complex modulus at each row and column |
-| [General](../../tests/TestSupport/FftExtended/GeneralAccuracy.lean) | `n S ≤ 2^968` | Complex modulus at each point |
+The table gives sufficient conditions for finite inputs.  Let `S` sum the magnitudes of the complex points or the absolute values of the real samples.  For real data `n` denotes half the number of samples.  The matrix has `h = 2^a` rows, `w = 2^b` columns, and `n = hw` points.  Adding 4,288 bytes to the last column gives the fresh-instance bound including placement.  The total must fit within 65,535 pages.
+
+| Direct round trip | Condition | Error measure | Bytes above 4,288 |
+| --- | --- | --- | ---: |
+| [Grouped](../../tests/TestSupport/FftExtended/Accuracy.lean) | `S ≤ 2^970` | Complex modulus at each point | `112n + 448` |
+| [Retained plan](../../tests/TestSupport/FftExtended/PlanRound.lean) | `S ≤ 2^970` | Complex modulus at each point | `112n + 392` |
+| [Real](../../tests/TestSupport/FftExtended/RealAccuracy.lean) | `n S ≤ 2^995` | Euclidean norm for each consecutive pair of samples | `144n + 576` |
+| [Both rectangular paths](../../tests/TestSupport/FftExtended/AxesProof.lean) | `n S ≤ 2^993` | Complex modulus at each row and column | `144n + 80(h + w) + 1176` |
+| [Bluestein](../../tests/TestSupport/FftExtended/GeneralAccuracy.lean) | `n S ≤ 2^968` | Complex modulus at each point | `368N + 48n + 1624` |
+| [Mixed radix](../../tests/TestSupport/FftExtended/GeneralAccuracy.lean) | `n S ≤ 2^968` | Complex modulus at each point | `144n + 80b + 840` |
+
+The separate batch proofs allow the host to reload the intermediate result.  For `planned` and `unPlanned`, the batch accuracy theorem requires that both inputs pass `massOk`.
 
 ## Execution tests
 
 [The test](../../tests/fft/extended.py) encloses the direct forward and inverse sums using [rational trigonometric intervals](../../tests/fft/check.py).  It checks each output against the appropriate numerical bound and each round trip against the original input.  Tests include subnormals, signed zeros, large exponents, malformed shapes, and nonfinite inputs.  The plan test compares results bit for bit across grouped execution, a plan passed as an argument, and a retained plan used on ten successive inputs.
+
+Across 2,107 direct round trips, the two result arrays agreed bit for bit with separate calls that reload the spectrum.  Each session also met the allocation, release, and page checks.  The direct counts were 90 per plan path, 88 for real signals, 390 per rectangular path, 439 for Bluestein, and 620 for mixed radix.
 
 | Method | Forward bins | Inverse points | Round-trip points or sample pairs | Upper bound on the largest error-to-bound ratio |
 | --- | ---: | ---: | ---: | ---: |

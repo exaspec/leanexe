@@ -47,6 +47,28 @@ theorem input {src m : Module} (eq : Equivalent src m) (rt : Verified.Runtime sr
   exact ⟨(place h s xs).ptr, rfl, step (place h s xs) (place_newArray ready fits size)
     (place_top fits size)⟩
 
+/-- Borrow a plan and a signal.  The next call may reuse both the plan and the result pointer. -/
+theorem invoke {src m : Module} (eq : Equivalent src m)
+    {idx : Nat} {g : Array UInt64 × Array Float → Array Float}
+    {B : Array UInt64 × Array Float → Nat}
+    (call : ImplementsA false src idx g (fun x h s => h.Within s src (B x))
+      (fun x h _ h' _ => h'.top.toNat ≤ h.top.toNat + B x))
+    (env : HostEnv Unit) {h : Heap} {s : Store Unit} {ptr p : UInt64}
+    {plan : Array UInt64} {x : Array Float} (ready : h.At s)
+    (held : h.Owned s ptr plan) (arg : h.Borrowed s p (x.map Float.toBits))
+    (cap : s.memoryCap m 0 ≤ 65535) (room : h.Within s m (B (plan, x))) :
+    Runs false env m idx s [.i64 p, .i64 ptr] fun final vals =>
+      ∃ last : Heap, last.At final ∧ last.top.toNat ≤ h.top.toNat + B (plan, x) ∧
+        last.Owned final ptr plan ∧ Represent.owned last final vals.reverse (g (plan, x)) ∧
+        Represent.outside final vals.reverse (g (plan, x)) (block s ptr) ∧
+        final.memoryCaps = s.memoryCaps := by
+  have args : Represent.borrowed h s [.i64 ptr, .i64 p] (plan, x) :=
+    ⟨[.i64 ptr], [.i64 p], rfl, ⟨ptr, rfl, held.borrowed⟩, ⟨p, rfl, arg⟩⟩
+  refine (eq.heapEntry call env _ _ _ _ ready ((eq.within _ _ _).mpr room) args Separate.nil cap).mono ?_
+  rintro final vals ⟨last, done, result, caps, frame, growth⟩
+  obtain ⟨bytes, region, apart⟩ := frame _ held.region (by simp [block]) Apart.nil
+  exact ⟨last, done, growth, (held.keepIn done bytes region).1, result, apart, caps⟩
+
 theorem calls {src m : Module} (eq : Equivalent src m) (rt : Verified.Runtime src)
     {idx : Nat} {g : Array UInt64 × Array Float → Array Float}
     {B : Array UInt64 × Array Float → Nat}
@@ -70,26 +92,21 @@ theorem calls {src m : Module} (eq : Equivalent src m) (rt : Verified.Runtime sr
     intro a loaded top
     rw [Array.size_map] at top
     have owned := (loaded.ownedKeep _ _ held).1
-    have fits : a.heap.Within a.store src (B (plan, x)) := by
-      rw [eq.within]
+    have fits : a.heap.Within a.store m (B (plan, x)) := by
       unfold Heap.Within
       rw [memoryCap_congr loaded.caps]
       omega
-    have args : Represent.borrowed a.heap a.store [.i64 ptr, .i64 a.ptr] (plan,x) :=
-      ⟨[.i64 ptr], [.i64 a.ptr], rfl, ⟨ptr, rfl, owned.borrowed⟩,
-        ⟨a.ptr, rfl, loaded.owned.borrowed⟩⟩
     have cap' := memoryCap_le_of_caps loaded.caps cap
-    refine ⟨by omega, owned, (eq.heapEntry call env _ _ _ _ loaded.at_ fits args
-      Separate.nil cap').mono ?_⟩
-    rintro final vals ⟨last, done, result, caps, frame, growth⟩
-    obtain ⟨bytes, region, apart⟩ := frame _ owned.region (by simp [block]) Apart.nil
-    have keep := (owned.keepIn done bytes region).1
+    refine ⟨by omega, owned, (invoke eq call env loaded.at_ owned
+      (x := x) loaded.owned.borrowed cap' fits).mono ?_⟩
+    rintro final vals ⟨last, done, growth, keep, result, apart, caps⟩
     rw [value] at result apart
     exact ⟨last, done, by omega, keep, result, apart,
       ih done keep (memoryCap_le_of_caps caps cap')
         (by rw [memoryCap_congr (caps.trans loaded.caps)]; exact room) (by omega)
         fun y hy => spec y (List.mem_cons_of_mem _ hy)⟩
 
+#print axioms invoke
 #print axioms calls
 
 end Library.Numerics.Fourier.Fft.Held

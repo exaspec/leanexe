@@ -33,7 +33,7 @@ private theorem ready {n : ℕ} {M E : ℝ} (cap : n ≤ 2 ^ 27) (small : n * M 
   have nr : (n : ℝ) ≤ 2 ^ 27 := by exact_mod_cast cap
   linarith only [small, nr, mul_le_mul_of_nonneg_left h (Nat.cast_nonneg (α := ℝ) n)]
 
-private theorem input_small {n : ℕ} {M : ℝ} (hn : 0 < n) (pos : 0 ≤ M)
+theorem input_small {n : ℕ} {M : ℝ} (hn : 0 < n) (pos : 0 ≤ M)
     (small : n * M ≤ 2 ^ 968) : M ≤ 2 ^ 969 :=
   le_trans (le_mul_of_one_le_left pos (show (1 : ℝ) ≤ n by exact_mod_cast hn))
     (small.trans (by norm_num))

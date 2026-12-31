@@ -6,22 +6,28 @@ private def expected : String → Option (Name × List Name)
   | "Plans" => some (`Extended.compiled.module,
       [`Extended.runs,
        `Extended.accurate,
-       `Held.session])
+       `Held.session,
+       `Extended.groupedDirect,
+       `Held.planDirect])
   | "Real" => some (`Extended.packed.module,
       [`Extended.realRuns,
        `Extended.restoreRuns,
-       `Extended.realRoundtrip])
+       `Extended.realRoundtrip,
+       `Extended.realDirect])
   | "Rectangle" => some (`Extended.axes.module,
       [`Extended.rectangleRuns,
        `Extended.rectangleCorrect,
-       `Extended.inverseAccurate])
+       `Extended.inverseAccurate,
+       `Extended.rectangleDirect])
   | "General" => some (`Extended.dual.module,
       [`Extended.General.arbitrary,
        `Extended.General.mixed,
        `Extended.General.blue_accuracy,
        `Extended.General.mixed_accuracy,
        `Extended.General.blue_roundtrip,
-       `Extended.General.mixed_roundtrip])
+       `Extended.General.mixed_roundtrip,
+       `Extended.General.blue_direct,
+       `Extended.General.mixed_direct])
   | _ => none
 
 def main (args : List String) : IO Unit := do

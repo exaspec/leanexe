@@ -17,8 +17,11 @@ theorem o3.restoreRuns : Extended.RestoreCalls o3.bytes := Extended.restoreRuns 
 
 theorem o3.realRoundtrip : Extended.RealRound o3.bytes := Extended.realRoundtrip o3.file
 
+theorem o3.realDirect : Extended.RealDirect o3.bytes := Extended.realDirect o3.file
+
 #print axioms o3.validity
 #print axioms o3.file
 #print axioms o3.realRuns
 #print axioms o3.restoreRuns
 #print axioms o3.realRoundtrip
+#print axioms o3.realDirect

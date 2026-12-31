@@ -47,16 +47,11 @@ theorem inverse_block {xs : Array Float} {m b : ℕ} (hm : m ≤ 28)
     rw [blockOf_size] at hj
     rw [blockOf_get _ _ _ _ hj, ifftBatch_eq _ _ _ (by omega) sz hs ok i hi j hj]
 
-/-- The error in each row depends only on that row, for any positive batch size. -/
-theorem batch_roundtrip {xs : Array Float} {m b : ℕ} (hm : m ≤ 28) (hb : 0 < b)
+theorem batch_ready {xs : Array Float} {m b : ℕ} (hm : m ≤ 28) (hb : 0 < b)
     (sz : xs.size = 2 * 2 ^ m * b) (hs : xs.size < 2 ^ 62) (fin : ∀ v ∈ xs, Finite v.toBits)
     (small : ∀ i < b, (∑ j ∈ range (2 ^ m), ‖sig (blockOf xs (2 ^ m) i) j‖) ≤ 2 ^ 970) :
-    let n := UInt64.ofNat (2 ^ m)
-    let out := ifftBatch n (fftBatch n xs)
-    out.size = xs.size ∧ ∀ i < b, ∀ k < 2 ^ m,
-      let x := blockOf xs (2 ^ m) i
-      ApproxAt (blockOf out (2 ^ m) i) k (sig x k)
-        ((72 * m + 4) / 2 ^ 53 * (∑ j ∈ range (2 ^ m), ‖sig x j‖) + 2 ^ m / 2 ^ 1070) := by
+    let y := fftBatch (UInt64.ofNat (2 ^ m)) xs
+    accepted xs m b ∧ y.size = xs.size ∧ accepted y m b := by
   let n := UInt64.ofNat (2 ^ m)
   let y := fftBatch n xs
   have row (i : ℕ) : ∀ v ∈ blockOf xs (2 ^ m) i, Finite v.toBits := by
@@ -76,12 +71,32 @@ theorem batch_roundtrip {xs : Array Float} {m b : ℕ} (hm : m ≤ 28) (hb : 0 <
     intro i hi
     rw [show blockOf y (2 ^ m) i = _ from forward_block hm sz hs ok i hi]
     exact (ready i hi).2
+  exact ⟨ok, sy, back⟩
+
+/-- The error in each row depends only on that row, for any positive batch size. -/
+theorem batch_roundtrip {xs : Array Float} {m b : ℕ} (hm : m ≤ 28) (hb : 0 < b)
+    (sz : xs.size = 2 * 2 ^ m * b) (hs : xs.size < 2 ^ 62) (fin : ∀ v ∈ xs, Finite v.toBits)
+    (small : ∀ i < b, (∑ j ∈ range (2 ^ m), ‖sig (blockOf xs (2 ^ m) i) j‖) ≤ 2 ^ 970) :
+    let n := UInt64.ofNat (2 ^ m)
+    let out := ifftBatch n (fftBatch n xs)
+    out.size = xs.size ∧ ∀ i < b, ∀ k < 2 ^ m,
+      let x := blockOf xs (2 ^ m) i
+      ApproxAt (blockOf out (2 ^ m) i) k (sig x k)
+        ((72 * m + 4) / 2 ^ 53 * (∑ j ∈ range (2 ^ m), ‖sig x j‖) + 2 ^ m / 2 ^ 1070) := by
+  let n := UInt64.ofNat (2 ^ m)
+  let y := fftBatch n xs
+  obtain ⟨ok, sy, back⟩ := batch_ready hm hb sz hs fin small
+  have sy' : y.size = 2 * 2 ^ m * b := sy.trans sz
+  have ys : y.size < 2 ^ 62 := lt_of_eq_of_lt sy hs
   refine ⟨(ifftBatch_get _ _ _ (by omega) sy' ys hb back).1.trans sy, ?_⟩
   intro i hi k hk
   rw [inverse_block hm sy' ys back i hi,
     show blockOf y (2 ^ m) i = _ from forward_block hm sz hs ok i hi]
-  exact roundtrip_radius _ _ (blockOf_size xs _ i) hm (ready i hi).1 (ready i hi).2 k hk
+  have accept := (accepted_iff sy' ys).mp back i hi
+  rw [show blockOf y (2 ^ m) i = _ from forward_block hm sz hs ok i hi] at accept
+  exact roundtrip_radius _ _ (blockOf_size xs _ i) hm ((accepted_iff sz hs).mp ok i hi) accept k hk
 
+#print axioms batch_ready
 #print axioms batch_roundtrip
 
 end Rectangle

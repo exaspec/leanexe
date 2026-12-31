@@ -16,7 +16,11 @@ a multiple of 2^-200; the sums are interval sums of exact products of the inputs
 values are, with these factors.  For a part y of a result and the enclosure [L, H] of the exact
 part, max(y - L, H - y) bounds the error from above.
 
-Fails when that bound exceeds the bound of fft_master, m (5 / 2^49) M + 2^m / 2^1072 with
+The complex error test compares the sum of the squared coordinate errors with the squared
+radius from fft_radius, inverseRadius_le, or roundtrip_complete.  Integer square roots give a
+lower bound on each input modulus for the radius and an upper bound for the round-trip premise.
+
+Fails when a coordinate error exceeds the bound of fft_master, m (5 / 2^49) M + 2^m / 2^1072 with
 M = sum_j (|a_j| + |b_j|), or of ifft_master, (m (5 / 2^49) + 2^-52) M / 2^m + 2^-1071; when the
 round trip ifft (fft xs) differs from xs by more than the bound of ifft_fft_error,
 (m (5 / 2^47) + 2^-50) M + 2^m / 2^1069, for a signal with M <= 2^970; when a signal of finite
@@ -32,6 +36,7 @@ call of fft, ifft, and dft in the host for powers of two, with the time of the m
 instantiation apart; and the time per signal of fftBatch and ifftBatch against that of fft and
 ifft.
 Usage: uv run tests/fft/check.py HOST FFT FOURIER."""
+import math
 import random
 import struct
 import subprocess
@@ -57,6 +62,16 @@ def scaled(x: float) -> int:
     f = Fraction(x) * 2**1074
     assert f.denominator == 1
     return f.numerator
+
+
+def modulus_sum(parts: list[float]) -> tuple[Fraction, Fraction]:
+    lower = upper = 0
+    for i in range(0, len(parts), 2):
+        square = scaled(parts[i])**2 + scaled(parts[i + 1])**2
+        root = math.isqrt(square)
+        lower += root
+        upper += root + (root**2 < square)
+    return Fraction(lower, 2**1074), Fraction(upper, 2**1074)
 
 
 def alternating(first: Fraction, ratio, terms: int) -> tuple[Fraction, Fraction]:
@@ -181,13 +196,13 @@ class Host:
     """Calls of the exports, with each array passed and returned through a file of little-endian
     words, on the modules that the host compiles once to files with the suffix .cwasm."""
 
-    def __init__(self, host: str, fft: str, fourier: str):
+    def __init__(self, directory: str, host: str, fft: str, fourier: str):
         self.host = host
         self.fft = str(Path(fft).with_suffix(".cwasm"))
         self.fourier = str(Path(fourier).with_suffix(".cwasm"))
         subprocess.run([host, "compile", fft, self.fft], check=True)
         subprocess.run([host, "compile", fourier, self.fourier], check=True)
-        self.dir = tempfile.mkdtemp()
+        self.dir = directory
 
     def arg(self, parts: list[float]) -> str:
         path = f"{self.dir}/in"
@@ -207,6 +222,21 @@ class Host:
                         self.arg(parts)], capture_output=True, check=True)
         data = Path(out).read_bytes()
         return [struct.unpack("<d", data[i:i + 8])[0] for i in range(0, len(data), 8)]
+
+    def roundtrip(self, parts: list[float], width: int | None = None) -> list[float]:
+        source, result = Path(self.dir, "in"), Path(self.dir, "pair")
+        source.write_bytes(struct.pack(f"<{len(parts)}d", *parts))
+        forward, inverse = ("fft", "ifft") if width is None else ("fftBatch", "ifftBatch")
+        size = [] if width is None else [f"arg-u64 {width}"]
+        script = [f"file-u64 0 {source}", *size, "arg-ptr 0", f"call {forward} 1",
+                  "keep 1 result:0", *size, "arg-ptr 1", f"call {inverse} 1",
+                  f"save-u64 result:0 {result}", "stats", "done"]
+        log = subprocess.run([self.host, "session", self.fft], input="\n".join(script) + "\n",
+                             capture_output=True, check=True, text=True).stdout.splitlines()
+        expected = "stats 8 5" if width is None else "stats 9 6"
+        if len(log) != 4 or log[2:] != [f"saved {len(parts)}", expected]:
+            raise ValueError(f"{forward} followed by {inverse} returned {log}")
+        return list(struct.unpack(f"<{len(parts)}d", result.read_bytes()))
 
     def bench_batch(self, name: str, n: int, parts: list[float], seconds: int) -> float:
         out = subprocess.run([self.host, "bench", self.fft, str(seconds), "100000", name,
@@ -260,11 +290,11 @@ def signals(rng: random.Random) -> list[tuple[str, list[float]]]:
         edge = 2.0 ** (999 - m) - 2.0 ** (980 - m)
         out.append((f"mass 2^1000 - 2^981, m = {m}",
                     [edge if i % 3 else -edge for i in range(2 * 2**m)]))
+    out.append(("S below and M above 2^970", [5 * 2.0**966] * 4))
     return out
 
 
-def main() -> None:
-    host = Host(*sys.argv[1:4])
+def check(host: Host) -> None:
     rng = random.Random(20261204)
     corpus = signals(rng)
     failures = 0
@@ -276,6 +306,7 @@ def main() -> None:
     iratio, iworst = Fraction(0), ""
     trip: dict[int, Fraction] = {}
     tratio, tworst, tcount = Fraction(0), "", 0
+    largest_square = {}
     for label, parts in corpus:
         n = len(parts) // 2
         m = n.bit_length() - 1
@@ -291,17 +322,32 @@ def main() -> None:
             print(f"FAIL {label}: a result has the wrong length or a nonfinite part")
             failures += 1
             continue
+        lower, upper = modulus_sum(parts)
+        radii = {
+            "fft": 36 * m * U * lower + Fraction(n, 2**1072),
+            "ifft": (36 * m + 3) * U * lower / n + Fraction(1, 2**1071),
+            "round trip": (72 * m + 4) * U * lower + Fraction(n, 2**1070),
+        }
+
+        def check_radius(name: str, k: int, re: Fraction, im: Fraction) -> None:
+            square = (re**2 + im**2) / radii[name]**2
+            if square > 1:
+                raise ValueError(f"{label}, {name}, bin {k} exceeds the complex error bound")
+            largest_square[name] = max(largest_square.get(name, 0), square)
+
         ef = ed = ei = Fraction(0)
         for k, (rl, rh, il, ih, pl, ph, ql, qh) in enumerate(enclosure(parts)):
-            for v, w, lo, hi in ((y[2 * k], z[2 * k], rl, rh), (y[2 * k + 1], z[2 * k + 1], il, ih)):
-                e = error(v, lo, hi)
+            forward = error(y[2 * k], rl, rh), error(y[2 * k + 1], il, ih)
+            backward = error_div(yi[2 * k], pl, ph, n), error_div(yi[2 * k + 1], ql, qh, n)
+            check_radius("fft", k, *forward)
+            check_radius("ifft", k, *backward)
+            for e, w, lo, hi in ((forward[0], z[2 * k], rl, rh), (forward[1], z[2 * k + 1], il, ih)):
                 if e > bound:
                     print(f"FAIL {label}: part of X_{k} off by {float(e)}, bound {float(bound)}")
                     failures += 1
                 ef, ed = max(ef, e), max(ed, error(w, lo, hi))
                 count += 1
-            for v, lo, hi in ((yi[2 * k], pl, ph), (yi[2 * k + 1], ql, qh)):
-                e = error_div(v, lo, hi, n)
+            for e in backward:
                 if e > ibound:
                     print(f"FAIL {label}: part of the inverse at {k} off by {float(e)}, "
                           f"bound {float(ibound)}")
@@ -309,18 +355,27 @@ def main() -> None:
                 ei = max(ei, e)
         if ei / ibound > iratio:
             iratio, iworst = ei / ibound, label
-        if mass <= 2**970:
+        if min(mass, upper) <= 2**970:
             back = host.call(host.fft, "ifft", y)
-            tbound = (m * Fraction(5, 2**47) + Fraction(1, 2**50)) * mass + Fraction(2**m, 2**1069)
-            et = max(abs(Fraction(u) - Fraction(v)) for u, v in zip(back, parts))
-            if et > tbound or len(back) != 2 * n:
-                print(f"FAIL {label}: the round trip is off by {float(et)}, bound {float(tbound)}")
-                failures += 1
-            tcount += 1
-            if et / tbound > tratio:
-                tratio, tworst = et / tbound, label
-            if mass and not label.startswith("subnormal"):
-                trip[m] = max(trip.get(m, Fraction(0)), et / (U * mass))
+            direct = host.roundtrip(parts)
+            if [bits(x) for x in direct] != [bits(x) for x in back]:
+                raise ValueError(f"{label}, direct and reloaded round trips differ")
+            if len(back) != len(parts):
+                raise ValueError(f"{label}, wrong round-trip length {len(back)}")
+            for k in range(n):
+                check_radius("round trip", k, Fraction(back[2 * k]) - Fraction(parts[2 * k]),
+                             Fraction(back[2 * k + 1]) - Fraction(parts[2 * k + 1]))
+            if mass <= 2**970:
+                tbound = (m * Fraction(5, 2**47) + Fraction(1, 2**50)) * mass + Fraction(2**m, 2**1069)
+                et = max(abs(Fraction(u) - Fraction(v)) for u, v in zip(back, parts))
+                if et > tbound:
+                    print(f"FAIL {label}: the round trip is off by {float(et)}, bound {float(tbound)}")
+                    failures += 1
+                tcount += 1
+                if et / tbound > tratio:
+                    tratio, tworst = et / tbound, label
+                if mass and not label.startswith("subnormal"):
+                    trip[m] = max(trip.get(m, Fraction(0)), et / (U * mass))
         if mass and not label.startswith("subnormal"):
             inverse[m] = max(inverse.get(m, Fraction(0)), ei / (U * mass / n))
         if bound and ef / bound > ratio:
@@ -334,6 +389,8 @@ def main() -> None:
           f"the largest error is {float(ratio):.2e} of the bound, on the signal {worst}"
           if failures == 0
           else f"{failures} failures")
+    for name, square in largest_square.items():
+        print(f"{name} maximum complex error / radius {math.sqrt(square):.6f}")
     print("m   largest fft error / (u M)   largest dft error / (u M)")
     for m in sorted(normal):
         f, d = normal[m]
@@ -356,7 +413,9 @@ def main() -> None:
                 w = Fraction(v) * 2**SCALE
                 largest = max(largest, max(w - lo, hi - w) / 2**SCALE)
         print(f"the table's factors for n = {n}: largest error {float(largest * 2**53):.2f} u, "
-              f"against 2^-48 = 32 u of twiddle_spec")
+              f"against 15 u of twiddle_half")
+        if largest > 15 * U:
+            raise ValueError(f"twiddle error exceeds 15 u at n = {n}")
     rejected = [[], [1.0], [1.0, 2.0, 3.0], [0.5] * 6, [0.5] * 10, [0.5] * 24, [0.25] * 9]
     for parts in rejected:
         for name in ("fft", "ifft"):
@@ -400,6 +459,11 @@ def main() -> None:
                 print(f"FAIL: {name} with n = {n} and {b} signals differs from {single} of each "
                       f"signal")
                 failures += 1
+        joined = [x for sig in signal_list for x in sig]
+        direct = host.roundtrip(joined, n)
+        separate = host.batch("ifftBatch", n, host.batch("fftBatch", n, joined))
+        if [bits(x) for x in direct] != [bits(x) for x in separate]:
+            raise ValueError(f"direct and reloaded round trips differ at width {n}, rows {b}")
         batches += 1
     for n, length in ((8, 0), (8, 20), (6, 24), (0, 4), (3, 6), (16, 33)):
         accepted = n > 0 and n & (n - 1) == 0 and length % (2 * n) == 0 and length > 0
@@ -457,4 +521,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with tempfile.TemporaryDirectory() as directory:
+        check(Host(directory, *sys.argv[1:4]))

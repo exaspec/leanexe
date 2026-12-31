@@ -19,7 +19,7 @@ The table gives microseconds per call at 4,096 complex values.  Each change is t
 
 The [full table](fft.csv) includes all 36 cases, the minimum and maximum paired changes, and resident memory for all three files.  One 64-point canonical forward batch on Ryzen took 14.52 ms, compared with its median of 9.75 ms.  The range includes that round.  The [raw measurements](fft.json.gz) include every batch and the checksums of the inputs and results.  A separate call with input placement recorded four allocations and two releases forward and five allocations and three releases inverse, for all sizes and files.
 
-The checked files came from the same run on Arm.  The three file proofs took 312 s together, replay took 279 s, and the axiom walk took 8 s.  Both hosts used Wasmtime 44.0.0.  The Arm measurements used CPUs 19 and 0 on one machine with the performance governor.  The Ryzen measurements used CPU 2 on another machine with the powersave governor.
+The baseline files came from the same run on Arm.  The three file proofs took 312 s together, replay took 279 s, and the axiom walk took 8 s.  Both hosts used Wasmtime 44.0.0.  The Arm measurements used CPUs 19 and 0 on one machine with the performance governor.  The Ryzen measurements used CPU 2 on another machine with the powersave governor.
 
 ## Workload
 
@@ -40,6 +40,17 @@ The checked files came from the same run on Arm.  The three file proofs took 312
 
 ## Proof
 
-[The file proofs](../../tests/fft/Files.lean) check decoding, the selected optimization recipe, validity, and the results of all calls on each file.  [The checker](../../tests/fft/files.py) replays the declarations with Lean's kernel and audits the axioms of the declarations and their imports.  The driver checks the digests before and after measurement.
+[The file proofs](../../tests/fft/Files.lean) check decoding, the selected optimization recipe, validity, and the results of all calls on each file.  [The checker](../../tests/fft/files.py) replays the declarations with Lean's kernel and audits their axioms and those of their imports.  [The statement check](../../tests/fft/Audit.lean) compares the byte constants with the files, identifies the source module and recipe, and checks each theorem against its specification.  The driver checks the digests before and after measurement.
 
 [The batch proof](../../tests/TestSupport/FftTiming.lean) composes the file theorem with the allocation and call proofs.  It preserves the trigonometric tables across calls.  For any input of `2 n` floats, `n = 2^m`, `m ≤ 28`, the heap starts at 4,288 bytes and grows by at most `72 n + 280` bytes per call including input placement.  The proof requires the sum to fit within 65,535 Wasm pages.  Each call returns the specified Lean result, including rejection.  The proof covers the warm-up and every timed call.  The host, timer, and Wasmtime execution engine remain outside the theorem.
+
+[The precision proof](../../tests/TestSupport/FftPrecision.lean) gives a `Verified.Master` statement for each of the four exports of every decoded module.  It identifies the result for every input and bounds the complex error relative to the mathematical DFT or inverse DFT for each nonempty result.  For a batch the bound uses each signal's own magnitude.
+
+[The round-trip proof](../../tests/TestSupport/FftRoundtrip.lean) passes the result pointer from `fft` to `ifft`, or from `fftBatch` to `ifftBatch`, in one instance.  For each finite signal of length `n = 2^m`, `m ≤ 28`, with `S = Σ ‖xⱼ‖ ≤ 2^970`, both calls succeed given room for their allocations.  Each complex output differs from its input by at most `(72 m + 4) 2⁻⁵³ S + n / 2^1070`.  The proof covers a borrowed input in any ready instance and a fresh instance starting with the trigonometric tables.  The byte bounds include array headers.
+
+| Calls | Additional heap with input in memory | Total from a fresh instance |
+|---|---:|---:|
+| Single signal | `96 n + 392` | `112 n + 4,736` |
+| Batch of `b > 0` signals | `32 n b + 80 n + 448` | `48 n b + 80 n + 4,792` |
+
+The fresh-instance total must fit within 65,535 pages.  The bounds concern the Wasm heap.  They exclude host memory and round up the table size at `n = 1`.

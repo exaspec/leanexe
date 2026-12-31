@@ -27,7 +27,8 @@
     "∀ k, heap.Within store m k ↔ k ≤ n in the decoded module's initial store",
     "command.start at the initial store with a native executable's cap",
     "a size premise of an equation over LeanExe.Bytes in a call theorem",
-    "Verified.CallSpec compiled.module compiled.tables k f B for f : Float → β, with an f64 argument that is a NaN other than 0x7FF8000000000000"
+    "Verified.CallSpec compiled.module compiled.tables k f B for f : Float → β, with an f64 argument that is a NaN other than 0x7FF8000000000000",
+    "A pair of Wasm calls in one instance where the second borrows the first result and the pair has a single heap bound"
   ],
   "modules": [
     "Library.Numerics.Float64.Bessel.BesselBytes",
@@ -69,7 +70,8 @@
     "Demos.RandomChoice.Compiled",
     "Demos.RandomChoice.Budget",
     "Verified.Examples.Floats",
-    "Verified.Examples.Floats32"
+    "Verified.Examples.Floats32",
+    "TestSupport.FftRoundtrip"
   ],
   "declarations": [
     "Verified.tables_at",
@@ -120,7 +122,10 @@
     "Verified.ToFloat.code",
     "Verified.ToFloat32.code",
     "LeanExe.ProofKit.F64Bits.toBits_ofBits",
-    "LeanExe.ProofKit.F32Bits.toBits_ofBits"
+    "LeanExe.ProofKit.F32Bits.toBits_ofBits",
+    "LeanExe.Optimization.Equivalent.tableEntry",
+    "LeanExe.Pipeline.Heap.Owned.borrowed",
+    "Verified.Examples.HostArrays.memoryCap_congr"
   ],
   "examples": [
     "Library.Numerics.Float64.Bessel.BesselBytes.y0_entry_call",
@@ -175,7 +180,9 @@
     "Verified.Examples.Floats.ofBits",
     "Verified.Examples.Floats32.ofBits",
     "Verified.Examples.Floats.compiled.ofBits.pure",
-    "Verified.Examples.Floats32.compiled.ofBits.pure"
+    "Verified.Examples.Floats32.compiled.ofBits.pure",
+    "FftBench.Roundtrip.holds",
+    "FftBench.Precision.holds"
   ],
   "unimported": {
     "Demos/Screening/Call.lean": [

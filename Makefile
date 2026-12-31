@@ -357,12 +357,13 @@ perf-extra: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
 	uv run tests/performance/measure.py $(OPT_FORMAT) Oruntime $(WASMTIME) --extra
 
 # On a checked build, prove all calls on the exact FFT files before timing them.
+FFT_PROOFS = TestSupport.Batch TestSupport.FftTiming TestSupport.FftPrecision TestSupport.FftRoundtrip
 .PHONY: fft-files fft-bench
 fft-files: checked-imports
 	$(MAKE) OPT=3 GROUP_LOCALS=0 emit-opt-fft
 	$(MAKE) OPT=runtime GROUP_LOCALS=0 emit-opt-fft
-	$(MAKE) replay-modules REPLAY_MODULES="TestSupport.Batch TestSupport.FftTiming"
-	$(MAKE) axioms-modules AUDIT_MODULES="TestSupport.Batch TestSupport.FftTiming"
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_PROOFS)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_PROOFS)"
 	lake env tests/verified/checked-env.sh uv run tests/fft/files.py
 	$(LEAN) --run tests/fft/Inputs.lean >build/fft/inputs.txt.tmp
 	mv build/fft/inputs.txt.tmp build/fft/inputs.txt

@@ -10,7 +10,8 @@
     "bound the error in ifftBatch (fftBatch xs) separately for each signal",
     "bound a sum of complex products with different input magnitudes and rounding errors",
     "Control error through a multidimensional transform whose inverse applies the axes in a different order",
-    "prove inverse (forward xs) approximates xs using a monotone error bound for forward"
+    "prove inverse (forward xs) approximates xs using a monotone error bound for forward",
+    "Acceptance of all rows of a forward transform and of the resulting input to its inverse"
   ],
   "modules": [
     "Library.Numerics.Fourier.RoundTrip",
@@ -59,7 +60,8 @@
     "Library.Numerics.Fourier.Fft.Exact.dftRing_inversion_of_order",
     "Library.Numerics.Fourier.Fft.Exact.inverse_diff",
     "Library.Numerics.Fourier.Fft.Reflection.normalize_result",
-    "Library.Numerics.Fourier.Fft.roundError"
+    "Library.Numerics.Fourier.Fft.roundError",
+    "Library.Numerics.Fourier.Fft.Rectangle.batch_ready"
   ],
   "examples": [
     "Library.Numerics.Fourier.inverse_dft",

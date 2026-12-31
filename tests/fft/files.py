@@ -10,7 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path("tests").resolve()))
-from translation.check import BASE, ROOT, RUNTIME, digest, verify
+from translation.check import BASE, LEAN, ROOT, RUNTIME, digest, verify
 
 OUT = Path("build/fft")
 FILES = {"canonical": Path("build/verified/fft.wasm"), "o3": BASE / "fft.wasm",
@@ -28,7 +28,9 @@ def main():
         work = Path(tmp)
         for name, path in inputs.items():
             (work / name).write_bytes(path.read_bytes())
-        seconds = verify(work, "Files")
+        audit = [*LEAN, "--run", "tests/fft/Audit.lean", f"TestSupport.{work.name}.Files",
+                 FILES["canonical"], FILES["o3"], FILES["runtime"]]
+        seconds = verify(work, "Files", audit)
         for name, path in inputs.items():
             if digest(work / name) != hashes[name] or digest(path) != hashes[name]:
                 raise ValueError(f"{name} changed during verification")

@@ -30,6 +30,8 @@ The proof covers arbitrary sequences of valid requests sharing one plan.  Each c
 
 The [checker](../../tests/fft/modules.py) replays the declarations in the Lean kernel and audits the axioms of the proofs and their imports.  [The statement check](../../tests/fft/SimdAudit.lean) compares the byte literals with the files and checks the two execution statements and the O3 recipe and batch theorem.  The proofs use Talos's Wasm semantics.  The C host, Wasmtime, and the timing code receive execution tests.
 
+In a test at [6b7ef3653](https://github.com/exaspec/leanexe/tree/6b7ef365379dedcbd0f3bf2628ded5b41ae4bd67), changing `0xf2` to `0xf1` at offset 144 of `paired.wasm` replaced the first `f64x2.mul` with `f64x2.sub`.  The altered 683-byte file passed `wasm-tools validate`.  The statement check identified the changed byte, and Lean rejected the encoding equality `paired.encoded` when checking the altered file.
+
 ## Measurement
 
 [The benchmark](../../tests/fft/simd.py) tests both directions and direct round trips at all powers of two from 1 through 65,536.  It checks the packed input, compares every word of both prepared results with Lean, checks the plan after each call or round trip, and checks the memory outside the buffers.  The O3 host records allocation and release counts in a separate call and returns the last timed result for comparison.  [The batch proof](../../tests/TestSupport/FftPartitions.lean) covers its warm-up and timed calls with an upper bound of `4288 + (calls + 1)(104n + 280)` bytes.

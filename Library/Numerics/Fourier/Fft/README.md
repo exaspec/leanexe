@@ -23,6 +23,8 @@ The following proofs give equations for algorithms over exact values.  The binar
 
 [The permutation proof](Permutation.lean) derives the reversal of index `i` from the reversal of `⌊i/2⌋`.  The loop fills a table in `n` steps.  Each step reads at most one earlier entry.
 
+[Error propagation](Propagation.lean) gives a bound in the complex modulus for a rectangular array of `2^a` rows and `2^b` columns.  Put `u = 2⁻⁵³`, and let `M` be the sum of the moduli of the input samples.  With `D = 36 b u M + 2^(a+b) / 2^1072`, the error at each output is at most `D + 36 a u (M + D) + 2^a / 2^1072`.  The theorem `fft2_input_error` assumes that the binary64 row and column calls pass their magnitude tests and the columns contain the corresponding row outputs.  It holds for `a, b ≤ 28`.
+
 ## Specification and algorithm
 
 For `n = 2^m`, the transform of `x₀, …, x_(n-1)` is `X_k = Σ_(j<n) x_j e^(-2πijk/n)` for `0 ≤ k < n`: the negative sign in the exponent, no normalization, and the outputs in natural order.  These are the conventions of `Library.Numerics.Fourier.dft`, and `Library.Numerics.Fourier.Fft.Exact.dft` states them over `ℂ`.  `Exact.dft_re` and `Exact.dft_im` write the parts of `X_k` as the cosine and sine sums that `Library.Numerics.Fourier.dft_master` uses, `Σ_j (a_j cos θ_jk + b_j sin θ_jk)` and `Σ_j (b_j cos θ_jk - a_j sin θ_jk)` with `x_j = a_j + i b_j` and `θ_jk = 2πjk/n`.

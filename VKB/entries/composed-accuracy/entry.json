@@ -4,10 +4,12 @@
     "|value (g (f xs))[i]!.toBits - value xs[i]!.toBits| ≤ B for two numerical functions with master theorems",
     "Verified.Master m tables name B D R used in a theorem about a composition of exports",
     "∑ k ∈ Finset.range n, Real.cos (2 * Real.pi * k * ((j : ℝ) - m) / n) = if j = m then n else 0",
-    "the inversion of the discrete Fourier transform over the reals"
+    "the inversion of the discrete Fourier transform over the reals",
+    "‖fft m x k - fft m y k‖ ≤ ∑ j ∈ range (2 ^ m), ‖x j - y j‖"
   ],
   "modules": [
-    "Library.Numerics.Fourier.RoundTrip"
+    "Library.Numerics.Fourier.RoundTrip",
+    "Library.Numerics.Fourier.Fft.Propagation"
   ],
   "declarations": [
     "Library.Numerics.Fourier.dft_spec",
@@ -18,12 +20,18 @@
     "Library.Numerics.Fourier.sum_cos_sin",
     "Library.Numerics.Fourier.inversion",
     "Library.Numerics.Fourier.abs_sum_trig",
-    "Library.Numerics.Fourier.roundtrip_real"
+    "Library.Numerics.Fourier.roundtrip_real",
+    "Library.Numerics.Fourier.Fft.Exact.transform_diff",
+    "Library.Numerics.Fourier.Fft.Exact.fft_diff",
+    "Library.Numerics.Fourier.Fft.ApproxAt.transfer",
+    "Library.Numerics.Fourier.Fft.fft_propagate",
+    "Library.Numerics.Fourier.Fft.rectangle_radius_le"
   ],
   "examples": [
     "Library.Numerics.Fourier.inverse_dft",
     "Library.Numerics.Fourier.dft_master",
     "Library.Numerics.Fourier.inverse_master",
-    "Library.Numerics.Fourier.powerSpectrum_master"
+    "Library.Numerics.Fourier.powerSpectrum_master",
+    "Library.Numerics.Fourier.Fft.fft2_input_error"
   ]
 }

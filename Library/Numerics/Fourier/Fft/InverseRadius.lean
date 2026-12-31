@@ -1,6 +1,6 @@
 module
 
-public import Library.Numerics.Fourier.Fft.Inverse
+public import Library.Numerics.Fourier.Fft.InverseBatch
 public import Library.Numerics.Fourier.Fft.Unpack
 
 @[expose] public section
@@ -86,22 +86,11 @@ private theorem inverse_get {m : ℕ} {xs : Array Float} (hm : m ≤ 28)
     let n := (UInt64.ofNat (2 ^ m)).toFloat
     ((ifft xs)[2*k]!, (ifft xs)[2*k+1]!) = (z[2*k]! / n, -z[2*k+1]! / n) := by
   have hp : 2 ^ m ≤ 2 ^ 28 := Nat.pow_le_pow_right (by decide) hm
-  have hys : (core (Fft.conj xs) m).size = 2 * 2 ^ m := by
-    rw [core, bufs_size _ _ _ (by rw [copy, build_size]), two_pow_toNat _ (by omega)]
-  have hfft : coreWith Float64.Trig.invPi Float64.Trig.halfPi
-      (Fft.conj xs) (UInt64.ofNat (2 ^ m)) (UInt64.ofNat m) = core (Fft.conj xs) m := by
-    rw [coreWith_eq _ _ _ m (by omega)]; rfl
-  have hlg := (loop_map (core (Fft.conj xs) m) (fun i y => if i % 2 == 0 then
-      y / (UInt64.ofNat (2 ^ m)).toFloat
-      else -y / (UInt64.ofNat (2 ^ m)).toFloat) (by omega)).2
-  have test (i : ℕ) (hi : i < 2 ^ 63) : (UInt64.ofNat i % 2 == 0) = true ↔ i % 2 = 0 := by
-    rw [beq_iff_eq, ← UInt64.toNat_inj, UInt64.toNat_mod, toNat_ofNat_lt (by omega)]
-    rfl
+  have h := (ifft_get xs m sz (by omega) ok).2
   dsimp only
-  rw [ifft, ifftWith_accepted _ _ xs m sz (by omega) ok, hfft,
-    hlg (2 * k) (by omega), hlg (2 * k + 1) (by omega),
-    ite_eq_left ((test _ (by omega)).mpr (by omega)),
-    ite_eq_right (mt (test _ (by omega)).mp (by omega))]
+  rw [h _ (by omega), h _ (by omega), even_beq _ (by omega), even_beq _ (by omega)]
+  simp only [decide_eq_true_eq, ite_eq_left (show 2*k % 2 = 0 by omega),
+    ite_eq_right (show ¬ (2*k+1) % 2 = 0 by omega)]
 
 theorem ifft_radius (xs : Array Float) (m : ℕ) (sz : xs.size = 2 * 2 ^ m) (hm : m ≤ 28)
     (ok : massOk xs 0 xs.size.toUInt64 = true) (k : ℕ) (hk : k < 2 ^ m) :

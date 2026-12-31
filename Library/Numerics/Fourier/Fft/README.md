@@ -21,11 +21,17 @@ The following proofs give equations for algorithms over exact values.  The binar
 
 [The stage partition](Partition.lean) assigns a butterfly to each block and offset.  `Partition.bounded`, `Partition.disjoint`, and `Partition.cover` prove that each output coordinate has one writer.  `Partition.coordinates` identifies the four results with the original binary64 operations in their original order.  [The grouped loop](Workers.lean) computes the product once per butterfly.  [The loop proof](Scatter.lean) establishes equality with the original stage for any order of the workers that covers the stage, then proves equality of the two complete cores.  A parallel implementation also needs a proof of its memory accesses and synchronization between stages.
 
+[The batched loop proof](BatchStages.lean) tracks both buffers through every stage.  The second buffer becomes the destination for the next stage.  For arrays of fewer than `2^62` floats, [the forward and inverse batch theorems](BatchWorkers.lean) prove equality with the original programs on accepted and rejected inputs.
+
 [The permutation proof](Permutation.lean) derives the reversal of index `i` from the reversal of `⌊i/2⌋`.  The loop fills a table in `n` steps.  Each step reads at most one earlier entry.
+
+## Rectangular transforms
 
 [Error propagation](Propagation.lean) gives a bound in the complex modulus for a rectangular array of `2^a` rows and `2^b` columns.  Put `u = 2⁻⁵³`, and let `M` be the sum of the moduli of the input samples.  With `D = 36 b u M + 2^(a+b) / 2^1072`, the error at each output is at most `D + 36 a u (M + D) + 2^a / 2^1072`.  The theorem `fft2_input_error` assumes that the binary64 row and column calls pass their magnitude tests and the columns contain the corresponding row outputs.  It holds for `a, b ≤ 28`.
 
-[The row-major implementation](Rectangle.lean) composes two `fftBatch` calls with two transposes of interleaved arrays.  `Rectangle.pass` proves the bound for every nonempty result of `Rectangle.both` on an input of the specified shape.  `Rectangle.complete` proves that finite input with `M ≤ 2^997` gives a result the same size as the input.  Both results concern the Lean composition.
+[The row-major implementation](Rectangle.lean) composes two `fftBatch` calls with two transposes of interleaved arrays.  `Rectangle.pass` proves the bound for every nonempty result of `Rectangle.both` on an input of the specified shape.  `Rectangle.complete` proves that finite input with `M ≤ 2^997` gives a result the same size as the input.  [The inverse](InverseAxes.lean) also processes rows first.  `Exact.inverse_axes` proves that interchanging the two sums preserves the exact inverse.  The error proof follows the order of the floating-point operations.
+
+For the inverse, [the input theorem](Backward.lean) allows an error on each row.  The division by each axis length scales the sum of the errors from the preceding pass.  `Rectangle.inverse_complete` bounds the result for finite spectra of mass at most `2^996` and for any finite spectrum that gives a nonempty result.  [The round-trip theorem](RoundAxes.lean) proves that `Rectangle.backward` applied to `Rectangle.both` recovers each sample to within `Rectangle.roundBound` when the input is finite and `2^(a+b) M ≤ 2^993`.  The bound depends on the input and the shape alone.  These results concern the Lean functions.
 
 ## Mixed radices
 

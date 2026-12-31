@@ -18,7 +18,8 @@
     "LeanExe.loop n x (fun _ s => f s) = f^[n.toNat] x",
     "Nat.fold (min N (j + 1)) (fun i _ s => F i s) init",
     "an unrolled chain of if k < n then step else r equal to LeanExe.loop (min n K)",
-    "Inv … bs.length (program …) for a loop whose word count N has N.toNat = bs.length"
+    "Inv … bs.length (program …) for a loop whose word count N has N.toNat = bs.length",
+    "Show that two loops agree when their steps agree under an invariant of the buffers"
   ],
   "modules": [
     "LeanExe.Dialect.Lemmas",
@@ -48,7 +49,8 @@
     "Demos.PassiveSafety.Soundness",
     "Demos.Screening.Cover",
     "Demos.OrderBook.RefineChains",
-    "TestSupport.Dialect.RepeatWhile"
+    "TestSupport.Dialect.RepeatWhile",
+    "Library.Numerics.Fourier.Fft.BatchWorkers"
   ],
   "declarations": [
     "LeanExe.Dialect.repeatWhile_induction",
@@ -80,7 +82,10 @@
     "Library.Hashing.Crc.Bitwise.fold_min_succ",
     "Library.Hashing.Crc.Bitwise.regIf_fold",
     "Demos.PassiveSafety.PosInv",
-    "Demos.Screening.loop_cover"
+    "Demos.Screening.loop_cover",
+    "Library.Numerics.Fourier.Fft.Partition.loop_rel",
+    "Library.Numerics.Fourier.Fft.Partition.stage_pair",
+    "Library.Numerics.Fourier.Fft.Partition.process_eq"
   ],
   "examples": [
     "Library.Arrays.Search.firstZero_cases",
@@ -107,6 +112,8 @@
     "Library.Random.Xorshift.advance_eq_iterate",
     "Library.Hashing.Crc.Bitwise.crc32Word_eq",
     "Demos.PassiveSafety.positionI_encloses",
-    "TestSupport.Dialect.RepeatWhile.addUntil_ge"
+    "TestSupport.Dialect.RepeatWhile.addUntil_ge",
+    "Library.Numerics.Fourier.Fft.Partition.forward_eq",
+    "Library.Numerics.Fourier.Fft.Partition.inverse_eq"
   ]
 }

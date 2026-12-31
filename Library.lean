@@ -411,11 +411,11 @@ public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact
 public import Library.Numerics.Fourier.Fft.ExactInverse
-public import Library.Numerics.Fourier.Fft.BatchRound
+public import Library.Numerics.Fourier.Fft.RoundAxes
 public import Library.Numerics.Fourier.Fft.Mixed
 public import Library.Numerics.Fourier.Fft.RealBins
 public import Library.Numerics.Fourier.Fft.Permutation
-public import Library.Numerics.Fourier.Fft.Scatter
+public import Library.Numerics.Fourier.Fft.BatchWorkers
 public import Library.Numerics.Fourier.Spectral.Example
 public import Library.Numerics.Fourier.Layer.Cells
 public import Library.Numerics.Fourier.Layer.Accepted

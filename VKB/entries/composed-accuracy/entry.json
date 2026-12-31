@@ -8,13 +8,15 @@
     "‖fft m x k - fft m y k‖ ≤ ∑ j ∈ range (2 ^ m), ‖x j - y j‖",
     "propagate a complex error through conjugation, a half-sum, and multiplication by a phase",
     "bound the error in ifftBatch (fftBatch xs) separately for each signal",
-    "bound a sum of complex products with different input magnitudes and rounding errors"
+    "bound a sum of complex products with different input magnitudes and rounding errors",
+    "Control error through a multidimensional transform whose inverse applies the axes in a different order"
   ],
   "modules": [
     "Library.Numerics.Fourier.RoundTrip",
     "Library.Numerics.Fourier.Fft.BatchRound",
     "Library.Numerics.Fourier.Fft.RealBins",
-    "Library.Numerics.Fourier.Fft.Mixed"
+    "Library.Numerics.Fourier.Fft.Mixed",
+    "Library.Numerics.Fourier.Fft.RoundAxes"
   ],
   "declarations": [
     "Library.Numerics.Fourier.dft_spec",
@@ -47,7 +49,10 @@
     "Library.Numerics.Fourier.Fft.accumulate_approx",
     "Library.Numerics.Fourier.Fft.Mixed.masses",
     "Library.Numerics.Fourier.Fft.Mixed.product_total",
-    "Library.Numerics.Fourier.Fft.Mixed.combine_result"
+    "Library.Numerics.Fourier.Fft.Mixed.combine_result",
+    "Library.Numerics.Fourier.Fft.Exact.inverse_axes",
+    "Library.Numerics.Fourier.Fft.Rectangle.inverse_input",
+    "Library.Numerics.Fourier.Fft.Rectangle.inverse_pass"
   ],
   "examples": [
     "Library.Numerics.Fourier.inverse_dft",
@@ -62,6 +67,7 @@
     "Library.Numerics.Fourier.Fft.roundtrip_complete",
     "Library.Numerics.Fourier.Fft.Rectangle.batch_roundtrip",
     "Library.Numerics.Fourier.Fft.Mixed.sound",
-    "Library.Numerics.Fourier.Fft.Mixed.complete"
+    "Library.Numerics.Fourier.Fft.Mixed.complete",
+    "Library.Numerics.Fourier.Fft.Rectangle.roundtrip"
   ]
 }

@@ -1,7 +1,7 @@
 module
 
 public import Library.Numerics.Fourier.Fft.InverseBatch
-public import Library.Numerics.Fourier.Fft.Unpack
+public import Library.Numerics.Fourier.Fft.Normalize
 
 @[expose] public section
 
@@ -51,33 +51,11 @@ theorem divide_pair {a b : Float} {z : ℂ} {m : ℕ} {M E : ℝ} (hm : m ≤ 28
     rw [hw] at t
     push_cast at t
     exact t
-  have hb : ‖cpx a b‖ ≤ M + E :=
-    (norm_le_norm_add_norm_sub z _).trans (add_le_add hz (by rw [norm_sub_rev]; exact h.2.2))
-  have pos : (0 : ℝ) < 2 ^ m := by positivity
-  have max : (M + E) / 2 ^ m < 2 ^ 1022 := by
-    rw [div_lt_iff₀ pos]
-    have h1 : (1 : ℝ) ≤ 2 ^ m := one_le_pow₀ (by norm_num)
-    linarith
-  have div {x : Float} {v : ℝ} (hv : FApprox x v 0) (le : |v| ≤ M + E) :
-      FApprox (x / n) (v / 2 ^ m) ((M + E) / 2 ^ m / 2 ^ 53 + 1 / 2 ^ 1075) := by
-    have t := fapprox_div hv ne (M + E) (2 ^ m) le (by rw [abs_of_pos pos]) pos
-      ((M + E) / 2 ^ m) (by simp) max
-    simpa using t
-  have ha : FApprox a (cpx a b).re 0 := ⟨h.1, by rw [cpx_re]; simp⟩
-  have hi : FApprox b (cpx a b).im 0 := ⟨h.2.1, by rw [cpx_im]; simp⟩
-  have r := div ha ((Complex.abs_re_le_norm _).trans hb)
-  have i := div (fapprox_neg hi) (by rw [abs_neg]; exact (Complex.abs_im_le_norm _).trans hb)
-  have both : PairApprox (a/n, -b/n) (conj (cpx a b) / 2 ^ m)
-      (2 * ((M + E) / 2 ^ m / 2 ^ 53 + 1 / 2 ^ 1075)) := by
-    rw [show (2 : ℂ) ^ m = ((2 ^ m : ℝ) : ℂ) by push_cast; rfl]
-    apply PairApprox.of_coordinates
-    · rw [Complex.div_ofReal_re, Complex.conj_re]
-      exact r
-    · rw [Complex.div_ofReal_im, Complex.conj_im]
-      exact i
-  apply both.transfer
-  rw [← sub_div, ← map_sub, norm_div, Complex.norm_conj, norm_pow, Complex.norm_ofNat]
-  exact div_le_div_of_nonneg_right h.2.2 pos.le
+  have result := PairApprox.divide (a := a) (b := -b) (z := conj z)
+    h.conjugate (by rw [Complex.norm_conj]; exact hz)
+    (safe.trans (by norm_num : (2 : ℝ)^1001 ≤ 2^1002)) ne (one_le_pow₀ (by norm_num))
+  rw [show (2 : ℂ) ^ m = ((2 ^ m : ℝ) : ℂ) by push_cast; rfl]
+  exact result
 
 private theorem inverse_get {m : ℕ} {xs : Array Float} (hm : m ≤ 28)
     (sz : xs.size = 2 * 2 ^ m) (ok : massOk xs 0 xs.size.toUInt64 = true)

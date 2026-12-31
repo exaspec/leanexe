@@ -412,7 +412,7 @@ public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact
 public import Library.Numerics.Fourier.Fft.ExactInverse
 public import Library.Numerics.Fourier.Fft.RoundAxes
-public import Library.Numerics.Fourier.Fft.Mixed
+public import Library.Numerics.Fourier.Fft.GeneralRound
 public import Library.Numerics.Fourier.Fft.RealRound
 public import Library.Numerics.Fourier.Fft.PlanProof
 public import Library.Numerics.Fourier.Fft.BatchWorkers

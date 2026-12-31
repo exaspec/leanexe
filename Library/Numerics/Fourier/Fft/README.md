@@ -53,6 +53,21 @@ For `n = a b` with `a > 0` and `b = 2^m`, [the mixed-radix transform](MixedProgr
 
 [The composition lemmas](Vector.lean) propagate sums of errors to bounds on individual bins.  The [initial multiplication](ChirpProduct.lean) contributes at most `31 u S + N / 2^1072` in total, where `u = 2⁻⁵³`.  The final error includes the sum of the errors in the `N` spectral products.  Its dependence on the padded length makes it less precise than the radix-2 bound.
 
+## Inversion for general lengths
+
+[The field identity](ExactInverse.lean) requires a root of order `n` and its reciprocal.  Over the complex numbers, [the inverse](GeneralInverse.lean) of the length-`n` DFT has a positive exponent and divides by `n`.  It equals the forward transform at index `−k mod n`, divided by `n`.  [The normalization loop](Reflection.lean) swaps and scales each pair once.  The zero bin and the middle bin for even `n` map to themselves.
+
+[The forward error bounds](GeneralError.lean) apply to accepted signals of lengths `1 ≤ n ≤ 2^27`.  They use the complex modulus, `S = Σ ‖xⱼ‖`, and `u = 2⁻⁵³`.
+
+| Method | Length | Upper bound on the error in one bin |
+| --- | --- | --- |
+| Mixed radix | `n = a 2^m` | `(36 m + 3 a + 33) u S + n / 2^1070` |
+| Bluestein | `N = 2^m ≥ 2 n − 1`, least such power | `(108 m + 101) u N S + N² / 2^1069` |
+
+[The inverse theorems](ArbitraryInverse.lean) for `Mixed.inverse` and `Bluestein.inverse` give the same acceptance conditions as their respective forward transforms.  For forward error `E`, [division](Normalize.lean) gives the inverse error bound `B(S,E) = (E + 2 u (S + E)) / n + 2⁻¹⁰⁷⁴`.
+
+[The round-trip theorems](GeneralRound.lean) guarantee a finite result for each position of a finite input of the specified shape when `n S ≤ 2^968`.  For a forward bound `E(S)`, the computed spectrum has mass at most `T = n (S + E(S))`.  The error at each sample is at most `B(T,E(T)) + E(S)`.  Both proofs use the estimates before the simplifications in the table.
+
 ## Real inputs
 
 A signal of `2 n` real samples occupies the same array as `n` complex samples.  The real and imaginary parts hold its even and odd samples.  For `n = 2^m`, [the recovery step](RealBins.lean) reads two bins of the length-`n` FFT at indices `k` and `−k mod n`.  [Their half-sum and rotated half-difference](Unpack.lean) recover the two real spectra.  [One butterfly](RealError.lean) combines them into a bin of the length-`2 n` DFT.  The output includes DC and Nyquist, in `2 (n + 1)` floats.

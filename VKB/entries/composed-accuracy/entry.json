@@ -9,14 +9,16 @@
     "propagate a complex error through conjugation, a half-sum, and multiplication by a phase",
     "bound the error in ifftBatch (fftBatch xs) separately for each signal",
     "bound a sum of complex products with different input magnitudes and rounding errors",
-    "Control error through a multidimensional transform whose inverse applies the axes in a different order"
+    "Control error through a multidimensional transform whose inverse applies the axes in a different order",
+    "prove inverse (forward xs) approximates xs using a monotone error bound for forward"
   ],
   "modules": [
     "Library.Numerics.Fourier.RoundTrip",
     "Library.Numerics.Fourier.Fft.BatchRound",
     "Library.Numerics.Fourier.Fft.RealBins",
     "Library.Numerics.Fourier.Fft.Mixed",
-    "Library.Numerics.Fourier.Fft.RoundAxes"
+    "Library.Numerics.Fourier.Fft.RoundAxes",
+    "Library.Numerics.Fourier.Fft.GeneralRound"
   ],
   "declarations": [
     "Library.Numerics.Fourier.dft_spec",
@@ -52,7 +54,12 @@
     "Library.Numerics.Fourier.Fft.Mixed.combine_result",
     "Library.Numerics.Fourier.Fft.Exact.inverse_axes",
     "Library.Numerics.Fourier.Fft.Rectangle.inverse_input",
-    "Library.Numerics.Fourier.Fft.Rectangle.inverse_pass"
+    "Library.Numerics.Fourier.Fft.Rectangle.inverse_pass",
+    "Library.Numerics.Fourier.Fft.Uniform.roundtrip",
+    "Library.Numerics.Fourier.Fft.Exact.dftRing_inversion_of_order",
+    "Library.Numerics.Fourier.Fft.Exact.inverse_diff",
+    "Library.Numerics.Fourier.Fft.Reflection.normalize_result",
+    "Library.Numerics.Fourier.Fft.roundError"
   ],
   "examples": [
     "Library.Numerics.Fourier.inverse_dft",
@@ -68,6 +75,8 @@
     "Library.Numerics.Fourier.Fft.Rectangle.batch_roundtrip",
     "Library.Numerics.Fourier.Fft.Mixed.sound",
     "Library.Numerics.Fourier.Fft.Mixed.complete",
-    "Library.Numerics.Fourier.Fft.Rectangle.roundtrip"
+    "Library.Numerics.Fourier.Fft.Rectangle.roundtrip",
+    "Library.Numerics.Fourier.Fft.Bluestein.roundtrip",
+    "Library.Numerics.Fourier.Fft.Mixed.roundtrip"
   ]
 }

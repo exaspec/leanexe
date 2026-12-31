@@ -1,0 +1,42 @@
+{
+  "id": "wasm-simd-pair",
+  "goals": [
+    "Wasm.Simd.toLanes 64 (pair a b) = [a.toNat, b.toNat]",
+    "Wasm.Simd.zipLanes 64 (f64LaneBin f) (pair a b) (pair c d) = pair (f a c) (f b d)",
+    "Wasm.wp m (.v128Store off :: rest) Q st stack env",
+    "FftVector.HasButterfly m",
+    "FftVector.Frame P first last"
+  ],
+  "modules": [
+    "TestSupport.FftVector.Pair"
+  ],
+  "declarations": [
+    "FftVector.pair",
+    "FftVector.to_pair",
+    "FftVector.of_pair",
+    "FftVector.zip_pair",
+    "FftVector.lanes",
+    "FftVector.add",
+    "FftVector.sub",
+    "FftVector.mul",
+    "FftVector.binary",
+    "FftVector.load",
+    "FftVector.splat",
+    "FftVector.store",
+    "FftVector.Image.word64",
+    "FftVector.Image.word32",
+    "FftVector.HasButterfly",
+    "FftVector.counted",
+    "FftVector.AtWorker.advance",
+    "LeanExe.ProofKit.Memory.WritesRange"
+  ],
+  "examples": [
+    "FftVector.Plan.installed",
+    "FftVector.Plan.load_ready",
+    "FftVector.wp_butterfly",
+    "FftVector.vector_code",
+    "FftVector.Scalar.compatible",
+    "FftVector.stages_core",
+    "FftVector.verify"
+  ]
+}

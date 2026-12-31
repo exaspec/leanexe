@@ -38,7 +38,7 @@ def checkProof (env : Environment) (mod decl : Name) (uses : List Name) : IO Exp
       throw (IO.userError s!"{decl} does not use {dep}")
   return thm.type
 
-private def checkBytes (env : Environment) (mod ns : Name) (path : String) : IO Unit := do
+def checkBytes (env : Environment) (mod ns : Name) (path : String) : IO Unit := do
   let some lit := (← localDecl env mod (ns ++ `bytes)).value?
     | throw (IO.userError s!"expected a definition of {ns}.bytes")
   let some (_, values) := (lit.app1? ``ByteArray.mk).bind Expr.arrayLit?

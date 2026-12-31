@@ -28,6 +28,7 @@ An entry names existing declarations instead of restating them.  When several pr
 | [Translating and rounding a time polynomial](entries/time-polynomial-shift/README.md) | Bounds coefficient changes and jumps between intervals. |
 | [Programs over `Int64`](entries/signed-int64/README.md) | Proves `Int64` programs against specifications over the integers or WebAssembly's signed conversions, and runs them on the A64 and M7 back ends. |
 | [Signed quantities as `Int64` values](entries/signed-integer-values/README.md) | Writes signed exponents and differences as `Int64` and proves their integers, comparisons, and exact conversions to binary64. |
+| [Two binary64 lanes in Wasm](entries/wasm-simd-pair/README.md) | Proves the same effect for vector and scalar arithmetic and shares the proof of the surrounding loops. |
 | [Packed bytes](entries/packed-bytes/README.md) | Recovers a byte from an array that packs eight bytes into each word. |
 | [Functions over `LeanExe.Bytes` as functions over lists](entries/bytes-as-lists/README.md) | States the bytes of a buffer as `Array.toList` of its array and proves reads and builds of literal buffers against lists. |
 | [Byte buffers in words](entries/byte-buffer-passes/README.md) | Keeps a buffer of bytes in a step's words and proves straight-line passes over it, which a static cost bounds, against folds over lists. |

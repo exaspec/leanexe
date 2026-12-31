@@ -220,51 +220,60 @@ theorem twoPi_close : |(7074237752028440 / 2 ^ 50 : ℝ) - 2 * Real.pi| ≤ 1 / 
   rw [abs_le]
   constructor <;> norm_num <;> linarith
 
-/-- The rounded angle `6.283185307179586 ⊗ (m ⊘ n)` lies within `19 · 2 ^ -53 + 2 ^ -1072` of
-`2 π m / n` for `m < n ≤ 2 ^ 53`. -/
-theorem angle_error (n m : UInt64) (hn0 : 0 < n.toNat) (hmn : m.toNat < n.toNat)
-    (hn : n.toNat ≤ 2 ^ 53) :
+/-- A bound on the fraction of a turn controls both roundings and the error in `2π`. -/
+theorem angle_error_of_ratio (n m : UInt64) (hn0 : 0 < n.toNat) (hmn : m.toNat < n.toNat)
+    (hn : n.toNat ≤ 2 ^ 53) (r : ℝ) (hr₀ : 1 / 2 ≤ r) (hr₁ : r ≤ 1)
+    (hr : (m.toNat : ℝ) / n.toNat ≤ r) :
     FApprox (6.283185307179586 * (m.toFloat / n.toFloat)) (2 * Real.pi * m.toNat / n.toNat)
-      (19 / 2 ^ 53 + 1 / 2 ^ 1072) := by
+      (19 * r / 2 ^ 53 + 1 / 2 ^ 1072) := by
   have hm := toFloat_exact m (by omega)
   have hnf := toFloat_exact n hn
   have hnr : (0 : ℝ) < n.toNat := by exact_mod_cast hn0
   have hmr : (0 : ℝ) ≤ m.toNat := by positivity
-  have hmn' : (m.toNat : ℝ) ≤ n.toNat := by exact_mod_cast hmn.le
+  have hρ : |(m.toNat : ℝ) / n.toNat| ≤ r := by
+    rw [abs_of_nonneg (by positivity)]
+    exact hr
   have hq := fapprox_div hm hnf (m.toNat : ℝ) (n.toNat : ℝ) (by rw [abs_of_nonneg hmr])
-    (by rw [abs_of_pos hnr]) hnr 1 (by rw [sub_zero, add_zero, div_le_one hnr]; exact hmn')
-    (by norm_num)
+    (by rw [abs_of_pos hnr]) hnr r (by rw [sub_zero, add_zero]; exact hr)
+    (by linarith)
   have hq' : FApprox (m.toFloat / n.toFloat) ((m.toNat : ℝ) / n.toNat)
-      (1 / 2 ^ 53 + 1 / 2 ^ 1075) := hq.mono (le_of_eq (by simp))
+      (r / 2 ^ 53 + 1 / 2 ^ 1075) := hq.mono (le_of_eq (by simp))
   have hc : FApprox (6.283185307179586 : Float) (7074237752028440 / 2 ^ 50) 0 := by
     have := approx_self _ (show CodeLib.IEEE64.Finite (6.283185307179586 : Float).toBits by
       rw [twoPi_bits]; unfold CodeLib.IEEE64.Finite; decide)
     rw [twoPi_value] at this
     exact this
-  have hρ : |(m.toNat : ℝ) / n.toNat| ≤ 1 := by
-    rw [abs_of_nonneg (by positivity), div_le_one hnr]; exact hmn'
-  have hp := fapprox_mul hc hq' 7 1 (by norm_num) hρ 8 (by norm_num) (by norm_num)
+  have hp := fapprox_mul hc hq' 7 r (by norm_num) hρ (8 * r)
+    (by linarith) (by linarith)
   have hp' : FApprox (6.283185307179586 * (m.toFloat / n.toFloat))
-      (7074237752028440 / 2 ^ 50 * ((m.toNat : ℝ) / n.toNat)) (15 / 2 ^ 53 + 8 / 2 ^ 1075) :=
+      (7074237752028440 / 2 ^ 50 * ((m.toNat : ℝ) / n.toNat)) (15 * r / 2 ^ 53 + 8 / 2 ^ 1075) :=
     hp.mono (le_of_eq (by ring))
   refine ⟨hp'.1, ?_⟩
   have hd : |(7074237752028440 / 2 ^ 50 : ℝ) * ((m.toNat : ℝ) / n.toNat) -
-      2 * Real.pi * m.toNat / n.toNat| ≤ 1 / 2 ^ 51 := by
+      2 * Real.pi * m.toNat / n.toNat| ≤ 1 / 2 ^ 51 * r := by
     rw [show (7074237752028440 / 2 ^ 50 : ℝ) * ((m.toNat : ℝ) / n.toNat) -
         2 * Real.pi * m.toNat / n.toNat =
         ((7074237752028440 / 2 ^ 50 : ℝ) - 2 * Real.pi) * ((m.toNat : ℝ) / n.toNat) by ring,
       abs_mul]
-    calc |(7074237752028440 / 2 ^ 50 : ℝ) - 2 * Real.pi| * |(m.toNat : ℝ) / n.toNat|
-        ≤ 1 / 2 ^ 51 * 1 := mul_le_mul twoPi_close hρ (abs_nonneg _) (by norm_num)
-      _ = 1 / 2 ^ 51 := by ring
+    exact mul_le_mul twoPi_close hρ (abs_nonneg _) (by norm_num)
   calc |value (6.283185307179586 * (m.toFloat / n.toFloat)).toBits -
         2 * Real.pi * m.toNat / n.toNat|
       ≤ |value (6.283185307179586 * (m.toFloat / n.toFloat)).toBits -
           7074237752028440 / 2 ^ 50 * ((m.toNat : ℝ) / n.toNat)| +
         |(7074237752028440 / 2 ^ 50 : ℝ) * ((m.toNat : ℝ) / n.toNat) -
           2 * Real.pi * m.toNat / n.toNat| := abs_sub_le _ _ _
-    _ ≤ (15 / 2 ^ 53 + 8 / 2 ^ 1075) + 1 / 2 ^ 51 := add_le_add hp'.2 hd
-    _ ≤ 19 / 2 ^ 53 + 1 / 2 ^ 1072 := by norm_num
+    _ ≤ (15 * r / 2 ^ 53 + 8 / 2 ^ 1075) + 1 / 2 ^ 51 * r := add_le_add hp'.2 hd
+    _ = 19 * r / 2 ^ 53 + 1 / 2 ^ 1072 := by ring
+
+/-- The rounded angle `6.283185307179586 ⊗ (m ⊘ n)` lies within `19 · 2 ^ -53 + 2 ^ -1072` of
+`2 π m / n` for `m < n ≤ 2 ^ 53`. -/
+theorem angle_error (n m : UInt64) (hn0 : 0 < n.toNat) (hmn : m.toNat < n.toNat)
+    (hn : n.toNat ≤ 2 ^ 53) :
+    FApprox (6.283185307179586 * (m.toFloat / n.toFloat)) (2 * Real.pi * m.toNat / n.toNat)
+      (19 / 2 ^ 53 + 1 / 2 ^ 1072) := by
+  have hnr : (0 : ℝ) < n.toNat := by exact_mod_cast hn0
+  have hr : (m.toNat : ℝ) / n.toNat ≤ 1 := (div_le_one hnr).mpr (by exact_mod_cast hmn.le)
+  simpa only [mul_one] using angle_error_of_ratio n m hn0 hmn hn 1 (by norm_num) le_rfl hr
 
 /-! ### The twiddle -/
 
@@ -272,14 +281,12 @@ theorem twiddle_eq (n m : UInt64) :
     twiddle n m = (Library.Numerics.Float64.Trig.cos (6.283185307179586 * (m.toFloat / n.toFloat)),
       Library.Numerics.Float64.Trig.sin (6.283185307179586 * (m.toFloat / n.toFloat))) := rfl
 
-/-- `twiddle n m` for `0 ≤ m < n ≤ 2 ^ 53`: two finite floats within `2 ^ -48` of
-`cos (2 π m / n)` and `sin (2 π m / n)`. -/
-theorem twiddle_spec (n m : UInt64) (hn0 : 0 < n.toNat) (hmn : m.toNat < n.toNat)
-    (hn : n.toNat ≤ 2 ^ 53) :
+theorem twiddle_of_angle (n m : UInt64) {δ ε : ℝ}
+    (ha : FApprox (6.283185307179586 * (m.toFloat / n.toFloat))
+      (2 * Real.pi * m.toNat / n.toNat) δ) (hb : 5 / 2 ^ 53 + δ ≤ ε) :
     Finite (twiddle n m).1.toBits ∧ Finite (twiddle n m).2.toBits ∧
-      |value (twiddle n m).1.toBits - Real.cos (2 * Real.pi * m.toNat / n.toNat)| ≤ 1 / 2 ^ 48 ∧
-      |value (twiddle n m).2.toBits - Real.sin (2 * Real.pi * m.toNat / n.toNat)| ≤ 1 / 2 ^ 48 := by
-  have ha := angle_error n m hn0 hmn hn
+      |value (twiddle n m).1.toBits - Real.cos (2 * Real.pi * m.toNat / n.toNat)| ≤ ε ∧
+      |value (twiddle n m).2.toBits - Real.sin (2 * Real.pi * m.toNat / n.toNat)| ≤ ε := by
   set θ := 6.283185307179586 * (m.toFloat / n.toFloat)
   have hc := Library.Numerics.Float64.Trig.TrigSinCos.cos_within θ ha.1
   have hs := Library.Numerics.Float64.Trig.TrigSinCos.sin_within θ ha.1
@@ -288,17 +295,39 @@ theorem twiddle_spec (n m : UInt64) (hn0 : 0 < n.toNat) (hmn : m.toNat < n.toNat
   have hcl := Real.abs_cos_sub_cos_le (value θ.toBits) (2 * Real.pi * m.toNat / n.toNat)
   have hsl := Real.abs_sin_sub_sin_le (value θ.toBits) (2 * Real.pi * m.toNat / n.toNat)
   have hθ := ha.2
-  have hb : (5 : ℝ) / 2 ^ 53 + (19 / 2 ^ 53 + 1 / 2 ^ 1072) ≤ 1 / 2 ^ 48 := by norm_num
   rw [twiddle_eq]
   refine ⟨finite_of_within _ _ hc (Real.abs_cos_le_one _),
     finite_of_within _ _ hs (Real.abs_sin_le_one _), ?_, ?_⟩
   · calc _ ≤ |value (Library.Numerics.Float64.Trig.cos θ).toBits - Real.cos (value θ.toBits)| +
           |Real.cos (value θ.toBits) - Real.cos (2 * Real.pi * m.toNat / n.toNat)| :=
           abs_sub_le _ _ _
-      _ ≤ 1 / 2 ^ 48 := by linarith
+      _ ≤ ε := by linarith
   · calc _ ≤ |value (Library.Numerics.Float64.Trig.sin θ).toBits - Real.sin (value θ.toBits)| +
           |Real.sin (value θ.toBits) - Real.sin (2 * Real.pi * m.toNat / n.toNat)| :=
           abs_sub_le _ _ _
-      _ ≤ 1 / 2 ^ 48 := by linarith
+      _ ≤ ε := by linarith
+
+/-- `twiddle n m` for `0 ≤ m < n ≤ 2 ^ 53`: two finite floats within `2 ^ -48` of
+`cos (2 π m / n)` and `sin (2 π m / n)`. -/
+theorem twiddle_spec (n m : UInt64) (hn0 : 0 < n.toNat) (hmn : m.toNat < n.toNat)
+    (hn : n.toNat ≤ 2 ^ 53) :
+    Finite (twiddle n m).1.toBits ∧ Finite (twiddle n m).2.toBits ∧
+      |value (twiddle n m).1.toBits - Real.cos (2 * Real.pi * m.toNat / n.toNat)| ≤ 1 / 2 ^ 48 ∧
+      |value (twiddle n m).2.toBits - Real.sin (2 * Real.pi * m.toNat / n.toNat)| ≤ 1 / 2 ^ 48 := by
+  exact twiddle_of_angle n m (angle_error n m hn0 hmn hn) (by norm_num)
+
+/-- The radix-2 table uses at most half a turn. -/
+theorem twiddle_half (n m : UInt64) (hn0 : 0 < n.toNat) (hm : 2 * m.toNat ≤ n.toNat)
+    (hn : n.toNat ≤ 2 ^ 53) :
+    Finite (twiddle n m).1.toBits ∧ Finite (twiddle n m).2.toBits ∧
+      |value (twiddle n m).1.toBits - Real.cos (2 * Real.pi * m.toNat / n.toNat)| ≤ 15 / 2 ^ 53 ∧
+      |value (twiddle n m).2.toBits - Real.sin (2 * Real.pi * m.toNat / n.toNat)| ≤ 15 / 2 ^ 53 := by
+  have hr : (m.toNat : ℝ) / n.toNat ≤ 1 / 2 := by
+    rw [div_le_div_iff₀ (by exact_mod_cast hn0) (by norm_num), one_mul, mul_comm]
+    exact_mod_cast hm
+  exact twiddle_of_angle n m (angle_error_of_ratio n m hn0 (by omega) hn (1/2) le_rfl
+    (by norm_num) hr) (by norm_num)
+
+#print axioms twiddle_half
 
 end Library.Numerics.Fourier

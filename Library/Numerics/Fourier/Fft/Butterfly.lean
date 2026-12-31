@@ -74,23 +74,33 @@ theorem dot2 (a b c d : Float) (V C : ℝ) (ha : Finite a.toBits) (hb : Finite b
     have := abs_sub (value a.toBits * value c.toBits) (value b.toBits * value d.toBits)
     linarith
 
-/-- One butterfly.  For finite floats `u = cpx ar ai` and `v = cpx vr vi` within `EU` and `EV` of
-`U` and `V`, with `‖U‖ ≤ mU` and `‖V‖ ≤ mV`, and a factor `cpx c (-sn)` whose parts lie within
-`2 ^ -48` of those of `W`, `‖W‖ = 1`, the rounded `u + w v` for `e = 0` and `u - w v` for `e = 1`
-are finite and lie within
-`EU + (1 + 2 ^ -47) EV + mV / 2 ^ 47 + (2 (mU + EU) + 13 (mV + EV)) / 2 ^ 53 + 7 / 2 ^ 1075`
-of `U + (-1) ^ e W V`. -/
-theorem butterfly (ar ai vr vi c sn : Float) (U V W : ℂ) (EU EV mU mV : ℝ) (e : ℕ) (he : e < 2)
+/-- A bound on both coordinates gives a bound on the complex error. -/
+theorem factor_norm {c sn : Float} {W : ℂ} {ε δ : ℝ}
+    (hc : FApprox c W.re ε) (hs : FApprox sn (-W.im) ε)
+    (hδ : 0 ≤ δ) (h : 2 * ε ^ 2 ≤ δ ^ 2) :
+    ‖(⟨value c.toBits, -value sn.toBits⟩ : ℂ) - W‖ ≤ δ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) hδ, Complex.sq_norm, Complex.normSq_apply, ← sq, ← sq]
+  change (value c.toBits - W.re) ^ 2 + (-value sn.toBits - W.im) ^ 2 ≤ _
+  rw [show -value sn.toBits - W.im = -(value sn.toBits - -W.im) by ring, neg_sq]
+  have hε := (abs_nonneg _).trans hc.2
+  have hr := (sq_le_sq₀ (abs_nonneg _) hε).mpr hc.2
+  have hi := (sq_le_sq₀ (abs_nonneg _) hε).mpr hs.2
+  rw [sq_abs] at hr hi
+  linarith
+
+/-- The modulus error `δ` of the factor enters the propagated error once. -/
+theorem butterfly_of_norm (ar ai vr vi c sn : Float) (U V W : ℂ) (EU EV mU mV : ℝ) (e : ℕ) (he : e < 2)
     (har : Finite ar.toBits) (hai : Finite ai.toBits) (hvr : Finite vr.toBits)
     (hvi : Finite vi.toBits) (hc : FApprox c W.re (1 / 2 ^ 48)) (hs : FApprox sn (-W.im) (1 / 2 ^ 48))
     (hW : ‖W‖ = 1) (hU : ‖cpx ar ai - U‖ ≤ EU) (hV : ‖cpx vr vi - V‖ ≤ EV) (hUm : ‖U‖ ≤ mU)
-    (hVm : ‖V‖ ≤ mV) (hbig : mU + EU + (mV + EV) ≤ 2 ^ 1001) :
+    (hVm : ‖V‖ ≤ mV) (hbig : mU + EU + (mV + EV) ≤ 2 ^ 1001)
+    (δ : ℝ) (hWd : ‖(⟨value c.toBits, -value sn.toBits⟩ : ℂ) - W‖ ≤ δ) :
     Finite (if e = 0 then ar + (vr * c + vi * sn) else ar - (vr * c + vi * sn)).toBits ∧
       Finite (if e = 0 then ai + (vi * c - vr * sn) else ai - (vi * c - vr * sn)).toBits ∧
       ‖cpx (if e = 0 then ar + (vr * c + vi * sn) else ar - (vr * c + vi * sn))
           (if e = 0 then ai + (vi * c - vr * sn) else ai - (vi * c - vr * sn)) -
         (U + (-1) ^ e * W * V)‖ ≤
-        EU + (1 + 1 / 2 ^ 47) * EV + mV / 2 ^ 47 + (2 * (mU + EU) + 13 * (mV + EV)) / 2 ^ 53 +
+        EU + (1 + δ) * EV + mV * δ + (2 * (mU + EU) + 13 * (mV + EV)) / 2 ^ 53 +
           7 / 2 ^ 1075 := by
   have hEU : 0 ≤ EU := (norm_nonneg _).trans hU
   have hEV : 0 ≤ EV := (norm_nonneg _).trans hV
@@ -176,16 +186,7 @@ theorem butterfly (ar ai vr vi c sn : Float) (U V W : ℂ) (EU EV mU mV : ℝ) (
     linarith
   -- the exact part
   set W' : ℂ := ⟨value c.toBits, -value sn.toBits⟩ with hW'
-  have hWd : ‖W' - W‖ ≤ 1 / 2 ^ 47 := by
-    refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-    have h1 : (W' - W).re = value c.toBits - W.re := rfl
-    have h2 : (W' - W).im = -(value sn.toBits - -W.im) := by
-      show -value sn.toBits - W.im = _; ring
-    rw [h1, h2, abs_neg]
-    have := hc.2; have := hs.2
-    have : (1 : ℝ) / 2 ^ 48 + 1 / 2 ^ 48 = 1 / 2 ^ 47 := by norm_num
-    linarith
-  have hW'n : ‖W'‖ ≤ 1 + 1 / 2 ^ 47 := by
+  have hW'n : ‖W'‖ ≤ 1 + δ := by
     have := norm_le_norm_add_norm_sub' W' W
     linarith
   have hprod : cpx vr vi * W' = ⟨yr, yi⟩ := by
@@ -194,7 +195,7 @@ theorem butterfly (ar ai vr vi c sn : Float) (U V W : ℂ) (EU EV mU mV : ℝ) (
     · simp only [Complex.mul_im, cpx_re, cpx_im, hW', hyid]; ring
   have hσ : ‖((-1 : ℂ) ^ e)‖ = 1 := by simp
   have hexact : ‖(cpx ar ai + (-1) ^ e * (cpx vr vi * W')) - (U + (-1) ^ e * W * V)‖ ≤
-      EU + (1 + 1 / 2 ^ 47) * EV + mV / 2 ^ 47 := by
+      EU + (1 + δ) * EV + mV * δ := by
     have hsplit : (cpx ar ai + (-1) ^ e * (cpx vr vi * W')) - (U + (-1) ^ e * W * V) =
         (cpx ar ai - U) + (-1) ^ e * ((cpx vr vi - V) * W' + V * (W' - W)) := by ring
     rw [hsplit]
@@ -202,9 +203,9 @@ theorem butterfly (ar ai vr vi c sn : Float) (U V W : ℂ) (EU EV mU mV : ℝ) (
     rw [norm_mul, hσ, one_mul] at h0
     have h3 := norm_add_le ((cpx vr vi - V) * W') (V * (W' - W))
     rw [norm_mul, norm_mul] at h3
-    have h1 : ‖cpx vr vi - V‖ * ‖W'‖ ≤ EV * (1 + 1 / 2 ^ 47) :=
+    have h1 : ‖cpx vr vi - V‖ * ‖W'‖ ≤ EV * (1 + δ) :=
       mul_le_mul hV hW'n (norm_nonneg _) hEV
-    have h2 : ‖V‖ * ‖W' - W‖ ≤ mV * (1 / 2 ^ 47) :=
+    have h2 : ‖V‖ * ‖W' - W‖ ≤ mV * δ :=
       mul_le_mul hVm hWd (norm_nonneg _) hmV
     linarith
   rw [hprod] at hexact
@@ -245,5 +246,31 @@ theorem butterfly (ar ai vr vi c sn : Float) (U V W : ℂ) (EU EV mU mV : ℝ) (
       (cpx (ar - (vr * c + vi * sn)) (ai - (vi * c - vr * sn))) (cpx ar ai + -⟨yr, yi⟩)
       (U + -(W * V))
     linarith
+
+/-- One butterfly.  For finite floats `u = cpx ar ai` and `v = cpx vr vi` within `EU` and `EV` of
+`U` and `V`, with `‖U‖ ≤ mU` and `‖V‖ ≤ mV`, and a factor `cpx c (-sn)` whose parts lie within
+`2 ^ -48` of those of `W`, `‖W‖ = 1`, the rounded `u + w v` for `e = 0` and `u - w v` for `e = 1`
+are finite and lie within
+`EU + (1 + 2 ^ -47) EV + mV / 2 ^ 47 + (2 (mU + EU) + 13 (mV + EV)) / 2 ^ 53 + 7 / 2 ^ 1075`
+of `U + (-1) ^ e W V`. -/
+theorem butterfly (ar ai vr vi c sn : Float) (U V W : ℂ) (EU EV mU mV : ℝ) (e : ℕ) (he : e < 2)
+    (har : Finite ar.toBits) (hai : Finite ai.toBits) (hvr : Finite vr.toBits)
+    (hvi : Finite vi.toBits) (hc : FApprox c W.re (1 / 2 ^ 48)) (hs : FApprox sn (-W.im) (1 / 2 ^ 48))
+    (hW : ‖W‖ = 1) (hU : ‖cpx ar ai - U‖ ≤ EU) (hV : ‖cpx vr vi - V‖ ≤ EV) (hUm : ‖U‖ ≤ mU)
+    (hVm : ‖V‖ ≤ mV) (hbig : mU + EU + (mV + EV) ≤ 2 ^ 1001) :
+    Finite (if e = 0 then ar + (vr * c + vi * sn) else ar - (vr * c + vi * sn)).toBits ∧
+      Finite (if e = 0 then ai + (vi * c - vr * sn) else ai - (vi * c - vr * sn)).toBits ∧
+      ‖cpx (if e = 0 then ar + (vr * c + vi * sn) else ar - (vr * c + vi * sn))
+          (if e = 0 then ai + (vi * c - vr * sn) else ai - (vi * c - vr * sn)) -
+        (U + (-1) ^ e * W * V)‖ ≤
+        EU + (1 + 1 / 2 ^ 47) * EV + mV / 2 ^ 47 + (2 * (mU + EU) + 13 * (mV + EV)) / 2 ^ 53 +
+          7 / 2 ^ 1075 := by
+  have hd := factor_norm (δ := 1 / 2 ^ 47) hc hs (by norm_num) (by norm_num)
+  simpa only [show mV / 2 ^ 47 = mV * (1 / 2 ^ 47) by ring] using
+    butterfly_of_norm ar ai vr vi c sn U V W EU EV mU mV e he har hai hvr hvi hc hs
+      hW hU hV hUm hVm hbig _ hd
+
+#print axioms butterfly_of_norm
+#print axioms butterfly
 
 end Library.Numerics.Fourier.Fft

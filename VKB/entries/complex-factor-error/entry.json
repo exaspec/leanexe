@@ -1,0 +1,20 @@
+{
+  "id": "complex-factor-error",
+  "goals": [
+    "FApprox (c * (m.toFloat / n.toFloat)) (2 * Real.pi * m.toNat / n.toNat) δ",
+    "‖(⟨value c.toBits, -value sn.toBits⟩ : ℂ) - W‖ ≤ δ",
+    "‖z * w - Z * W‖ ≤ E"
+  ],
+  "modules": ["Library.Numerics.Fourier.Fft.Error"],
+  "declarations": [
+    "Library.Numerics.Fourier.angle_error_of_ratio",
+    "Library.Numerics.Fourier.twiddle_of_angle",
+    "Library.Numerics.Fourier.twiddle_half",
+    "Library.Numerics.Fourier.Fft.factor_norm",
+    "Library.Numerics.Fourier.Fft.butterfly_of_norm"
+  ],
+  "examples": [
+    "Library.Numerics.Fourier.Fft.table_approx_tight",
+    "Library.Numerics.Fourier.Fft.stage_error"
+  ]
+}

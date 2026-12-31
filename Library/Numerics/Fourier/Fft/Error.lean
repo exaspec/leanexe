@@ -16,9 +16,9 @@ one stage later (`mass_succ`).
 
 `stage_error` is the induction over the stages: after `s` stages every position of block `b` is a
 pair of finite floats within `((1 + κ) ^ s - 1) mass b + 7 ((2 (1 + κ)) ^ s - 1) / 2 ^ 1075` of
-the exact value, with `κ = 77 / 2 ^ 53`.  Each stage applies `butterfly` with the twiddle's error
-`2 ^ -48` per part of `twiddle_spec`, so that `κ = 2 ^ -47 + 13 / 2 ^ 53`: the factor's error in
-the modulus and the rounding.  `fft_error` states the result for the last stage, with the bound
+the exact value, with `κ = 35 / 2 ^ 53`.  The half-turn table has error at most 15 units of
+roundoff per coordinate, so the modulus error is at most 22 units.  The arithmetic adds at most
+13 units.  `fft_error` states the result for the last stage, with the bound
 written as `m (5 / 2 ^ 49) M + n / 2 ^ 1072` for `M = Σ_j (|a_j| + |b_j|)`.
 -/
 
@@ -123,7 +123,7 @@ theorem mass_total_le (xs : Array Float) (m : ℕ) :
 /-! ### The bounds of the stages -/
 
 /-- The growth of the relative error per stage. -/
-noncomputable def kappa : ℝ := 77 / 2 ^ 53
+noncomputable def kappa : ℝ := 35 / 2 ^ 53
 
 /-- The relative error after `s` stages, `(1 + κ) ^ s - 1`. -/
 noncomputable def relErr (s : ℕ) : ℝ := (1 + kappa) ^ s - 1
@@ -154,24 +154,28 @@ theorem absErr_succ (s : ℕ) : 2 * (1 + kappa) * absErr s + 7 / 2 ^ 1075 ≤ ab
   have : (0 : ℝ) ≤ 14 / 2 ^ 1075 * kappa := by positivity
   linarith
 
-/-- `(1 + κ) ^ s - 1 ≤ 80 s / 2 ^ 53` for `s ≤ 64`. -/
-theorem relErr_le (s : ℕ) (hs : s ≤ 64) : relErr s ≤ 80 * s / 2 ^ 53 := by
-  have h1 : 1 + kappa ≤ (1 + 1 / 2 ^ 53 : ℝ) ^ 77 := by
-    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ 1 / 2 ^ 53 by norm_num) 77
+/-- `(1 + κ) ^ s - 1 ≤ 36 s / 2 ^ 53` for `s ≤ 64`. -/
+theorem relErr_le_tight (s : ℕ) (hs : s ≤ 64) : relErr s ≤ 36 * s / 2 ^ 53 := by
+  have h1 : 1 + kappa ≤ (1 + 1 / 2 ^ 53 : ℝ) ^ 35 := by
+    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ 1 / 2 ^ 53 by norm_num) 35
     unfold kappa
     norm_num at this ⊢
-  have h2 : (1 + kappa) ^ s ≤ (1 + 1 / 2 ^ 53 : ℝ) ^ (77 * s) := by
+  have h2 : (1 + kappa) ^ s ≤ (1 + 1 / 2 ^ 53 : ℝ) ^ (35 * s) := by
     rw [pow_mul]
     exact pow_le_pow_left₀ (by unfold kappa; positivity) h1 s
   have hs' : (s : ℝ) ≤ 64 := by exact_mod_cast hs
-  have h3 := Library.Numerics.Reductions.SumError.gamma_pow 53 (77 * s) (by push_cast; linarith)
-  have h4 : ((77 * s : ℕ) : ℝ) / (2 ^ 53 - ((77 * s : ℕ) : ℝ)) ≤ 80 * s / 2 ^ 53 := by
+  have h3 := Library.Numerics.Reductions.SumError.gamma_pow 53 (35 * s) (by push_cast; linarith)
+  have h4 : ((35 * s : ℕ) : ℝ) / (2 ^ 53 - ((35 * s : ℕ) : ℝ)) ≤ 36 * s / 2 ^ 53 := by
     push_cast
     have hs0 : (0 : ℝ) ≤ s := Nat.cast_nonneg s
     rw [div_le_div_iff₀ (by linarith) (by positivity)]
     nlinarith
   unfold relErr
   linarith
+
+theorem relErr_le (s : ℕ) (hs : s ≤ 64) : relErr s ≤ 80 * s / 2 ^ 53 := by
+  have := relErr_le_tight s hs
+  linarith [Nat.cast_nonneg (α := ℝ) s]
 
 theorem kappa_le : kappa ≤ 1 := by unfold kappa; norm_num
 
@@ -187,7 +191,7 @@ theorem absErr_le (s : ℕ) (hs : s ≤ 64) : absErr s ≤ 1 := by
 
 /-- One stage of the recurrence of the bounds. -/
 theorem step_bound (E H mU mV err : ℝ) (hE : 0 ≤ E) (hH : 0 ≤ H) (hmU : 0 ≤ mU) (hmV : 0 ≤ mV)
-    (h : err ≤ (E * mU + H) + (1 + 1 / 2 ^ 47) * (E * mV + H) + mV / 2 ^ 47 +
+    (h : err ≤ (E * mU + H) + (1 + 22 / 2 ^ 53) * (E * mV + H) + mV * (22 / 2 ^ 53) +
       (2 * (mU + (E * mU + H)) + 13 * (mV + (E * mV + H))) / 2 ^ 53 + 7 / 2 ^ 1075) :
     err ≤ ((1 + kappa) * E + kappa) * (mU + mV) + (2 * (1 + kappa) * H + 7 / 2 ^ 1075) := by
   unfold kappa
@@ -195,36 +199,42 @@ theorem step_bound (E H mU mV err : ℝ) (hE : 0 ≤ E) (hH : 0 ≤ H) (hmU : 0 
   have h2 := mul_nonneg hE hmV
   linarith
 
-/-- The bound after `m ≤ 28` stages in the form of `fft_error`. -/
-theorem final_bound (m : ℕ) (hm : m ≤ 28) (Mx M : ℝ) (hMx : 0 ≤ Mx) (hM : Mx ≤ M) :
-    relErr m * Mx + absErr m ≤ m * (5 / 2 ^ 49) * M + 2 ^ m / 2 ^ 1072 := by
-  have h1 := relErr_le m (by omega)
+/-- The bound after `m ≤ 28` stages using the half-turn table. -/
+theorem final_bound_tight (m : ℕ) (hm : m ≤ 28) (Mx M : ℝ) (hMx : 0 ≤ Mx) (hM : Mx ≤ M) :
+    relErr m * Mx + absErr m ≤ m * (36 / 2 ^ 53) * M + 2 ^ m / 2 ^ 1072 := by
+  have h1 := relErr_le_tight m (by omega)
   have hm' : (m : ℝ) ≤ 28 := by exact_mod_cast hm
   have hr0 := relErr_nonneg m
-  have e1 : relErr m * Mx ≤ m * (5 / 2 ^ 49) * M := by
-    calc relErr m * Mx ≤ (80 * m / 2 ^ 53) * Mx := mul_le_mul_of_nonneg_right h1 hMx
-      _ = m * (5 / 2 ^ 49) * Mx := by ring
-      _ ≤ m * (5 / 2 ^ 49) * M := mul_le_mul_of_nonneg_left hM (by positivity)
+  have e1 : relErr m * Mx ≤ m * (36 / 2 ^ 53) * M := by
+    calc relErr m * Mx ≤ (36 * m / 2 ^ 53) * Mx := mul_le_mul_of_nonneg_right h1 hMx
+      _ = m * (36 / 2 ^ 53) * Mx := by ring
+      _ ≤ m * (36 / 2 ^ 53) * M := mul_le_mul_of_nonneg_left hM (by positivity)
   have e2 : absErr m ≤ 2 ^ m / 2 ^ 1072 := by
     unfold absErr
-    have hp : (1 + kappa) ^ m ≤ 1 + 80 * 28 / 2 ^ 53 := by
+    have hp : (1 + kappa) ^ m ≤ 1 + 36 * 28 / 2 ^ 53 := by
       unfold relErr at h1
-      have : 80 * (m : ℝ) / 2 ^ 53 ≤ 80 * 28 / 2 ^ 53 := by
+      have : 36 * (m : ℝ) / 2 ^ 53 ≤ 36 * 28 / 2 ^ 53 := by
         apply div_le_div_of_nonneg_right _ (by positivity); linarith
       linarith
     have h2m : (0 : ℝ) < 2 ^ m := by positivity
     rw [mul_pow]
-    have : (2 : ℝ) ^ m * (1 + kappa) ^ m ≤ 2 ^ m * (1 + 80 * 28 / 2 ^ 53) :=
+    have : (2 : ℝ) ^ m * (1 + kappa) ^ m ≤ 2 ^ m * (1 + 36 * 28 / 2 ^ 53) :=
       mul_le_mul_of_nonneg_left hp h2m.le
-    have : (7 : ℝ) / 2 ^ 1075 * (1 + 80 * 28 / 2 ^ 53) ≤ 1 / 2 ^ 1072 := by norm_num
+    have : (7 : ℝ) / 2 ^ 1075 * (1 + 36 * 28 / 2 ^ 53) ≤ 1 / 2 ^ 1072 := by norm_num
     have h3 : (7 : ℝ) / 2 ^ 1075 * (2 ^ m * (1 + kappa) ^ m - 1) ≤
-        7 / 2 ^ 1075 * (2 ^ m * (1 + 80 * 28 / 2 ^ 53)) := by
+        7 / 2 ^ 1075 * (2 ^ m * (1 + 36 * 28 / 2 ^ 53)) := by
       apply mul_le_mul_of_nonneg_left _ (by positivity); linarith
-    calc _ ≤ 7 / 2 ^ 1075 * (2 ^ m * (1 + 80 * 28 / 2 ^ 53)) := h3
-      _ = 2 ^ m * (7 / 2 ^ 1075 * (1 + 80 * 28 / 2 ^ 53)) := by ring
+    calc _ ≤ 7 / 2 ^ 1075 * (2 ^ m * (1 + 36 * 28 / 2 ^ 53)) := h3
+      _ = 2 ^ m * (7 / 2 ^ 1075 * (1 + 36 * 28 / 2 ^ 53)) := by ring
       _ ≤ 2 ^ m * (1 / 2 ^ 1072) := mul_le_mul_of_nonneg_left this h2m.le
       _ = 2 ^ m / 2 ^ 1072 := by ring
   linarith
+
+theorem final_bound (m : ℕ) (hm : m ≤ 28) (Mx M : ℝ) (hMx : 0 ≤ Mx) (hM : Mx ≤ M) :
+    relErr m * Mx + absErr m ≤ m * (5 / 2 ^ 49) * M + 2 ^ m / 2 ^ 1072 := by
+  refine (final_bound_tight m hm Mx M hMx hM).trans (add_le_add ?_ le_rfl)
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (by norm_num)
+    (Nat.cast_nonneg m)) (hMx.trans hM)
 
 /-! ### The stages of `fft` -/
 
@@ -256,9 +266,9 @@ theorem two_pow_toNat (m : ℕ) (hm : m < 62) :
 
 /-- The table entry `t < 2 ^ m / 2` approximates the parts of `Exact.twiddle m t` as
 `cpx c (-s)`. -/
-theorem table_approx (m t : ℕ) (hm : m ≤ 28) (ht : t < 2 ^ m / 2) :
-    FApprox (table m)[t]!.1 (Exact.twiddle m t).re (1 / 2 ^ 48) ∧
-      FApprox (table m)[t]!.2 (-(Exact.twiddle m t).im) (1 / 2 ^ 48) := by
+theorem table_approx_tight (m t : ℕ) (hm : m ≤ 28) (ht : t < 2 ^ m / 2) :
+    FApprox (table m)[t]!.1 (Exact.twiddle m t).re (15 / 2 ^ 53) ∧
+      FApprox (table m)[t]!.2 (-(Exact.twiddle m t).im) (15 / 2 ^ 53) := by
   have hp : 2 ^ m ≤ 2 ^ 28 := Nat.pow_le_pow_right (by norm_num) hm
   have hn : (UInt64.ofNat (2 ^ m)).toNat = 2 ^ m := toNat_ofNat_lt (by omega)
   have hh : (UInt64.ofNat (2 ^ m) / 2).toNat = 2 ^ m / 2 := by
@@ -266,11 +276,17 @@ theorem table_approx (m t : ℕ) (hm : m ≤ 28) (ht : t < 2 ^ m / 2) :
   have htt : (UInt64.ofNat t).toNat = t := toNat_ofNat_lt (by omega)
   have hget : (table m)[t]! = Library.Numerics.Fourier.twiddle (UInt64.ofNat (2 ^ m)) (UInt64.ofNat t) :=
     build_get (by rw [hh]; exact ht)
-  obtain ⟨f1, f2, b1, b2⟩ := Library.Numerics.Fourier.twiddle_spec (UInt64.ofNat (2 ^ m))
+  obtain ⟨f1, f2, b1, b2⟩ := Library.Numerics.Fourier.twiddle_half (UInt64.ofNat (2 ^ m))
     (UInt64.ofNat t) (by rw [hn]; positivity) (by rw [hn, htt]; omega) (by rw [hn]; omega)
   rw [hn, htt, show ((2 ^ m : ℕ) : ℝ) = (2 : ℝ) ^ m by push_cast; ring] at b1 b2
   rw [hget, twiddle_re, twiddle_im, neg_neg]
   exact ⟨⟨f1, b1⟩, ⟨f2, b2⟩⟩
+
+theorem table_approx (m t : ℕ) (hm : m ≤ 28) (ht : t < 2 ^ m / 2) :
+    FApprox (table m)[t]!.1 (Exact.twiddle m t).re (1 / 2 ^ 48) ∧
+      FApprox (table m)[t]!.2 (-(Exact.twiddle m t).im) (1 / 2 ^ 48) := by
+  obtain ⟨hc, hs⟩ := table_approx_tight m t hm ht
+  exact ⟨hc.mono (by norm_num), hs.mono (by norm_num)⟩
 
 /-- After `s` stages, every position of block `b` holds two finite floats within
 `relErr s * mass b + absErr s` of the exact value of `Exact.stages`. -/
@@ -357,7 +373,7 @@ theorem stage_error (xs : Array Float) (m : ℕ) (hm : m ≤ 28) (hf : ∀ v ∈
       rw [show 2 ^ (d + s + 1) = 2 ^ (d + s) * 2 by ring, Nat.mul_div_cancel _ (by norm_num),
         pow_add, mul_comm (2 ^ d)]
       exact Nat.mul_lt_mul_of_pos_right hK (by positivity)
-    obtain ⟨hc, hsn⟩ := table_approx (d + s + 1) (K * 2 ^ d) hm hKd
+    obtain ⟨hc, hsn⟩ := table_approx_tight (d + s + 1) (K * 2 ^ d) hm hKd
     -- the masses
     have hms := mass_succ (sig xs) (d + s + 1) s B (by omega)
     have hmtot := mass_le (sig xs) (d + s + 1) d (s + 1) B (by omega)
@@ -380,8 +396,9 @@ theorem stage_error (xs : Array Float) (m : ℕ) (hm : m ≤ 28) (hf : ∀ v ∈
       have h1 : relErr s * mU ≤ mU / 2 := by nlinarith
       have h2 : relErr s * mV ≤ mV / 2 := by nlinarith
       linarith
-    obtain ⟨f0, f1, herr⟩ := butterfly _ _ _ _ _ _ _ _ _ _ _ mU mV e he fu0 fu1 fv0 fv1 hc hsn
-      (norm_twiddle _ _) hu hv hmU hmV hbig
+    have hd := factor_norm (δ := 22 / 2 ^ 53) hc hsn (by norm_num) (by norm_num)
+    obtain ⟨f0, f1, herr⟩ := butterfly_of_norm _ _ _ _ _ _ _ _ _ _ _ mU mV e he fu0 fu1 fv0 fv1
+      (hc.mono (by norm_num)) (hsn.mono (by norm_num)) (norm_twiddle _ _) hu hv hmU hmV hbig _ hd
     refine ⟨f0, f1, ?_⟩
     have hstep := step_bound (relErr s) (absErr s) mU mV _ hr0 ha0 hmU0 hmV0 herr
     rw [relErr_succ, hms]
@@ -516,5 +533,9 @@ theorem fft_error (xs : Array Float) (hs : xs.size < 2 ^ 30) (hne : fft xs ≠ #
   refine ⟨m, hsz, hf, hM, ?_⟩
   rw [he]
   exact core_error xs m hm hf hM
+
+#print axioms stage_error
+#print axioms final_bound_tight
+#print axioms fft_error
 
 end Library.Numerics.Fourier.Fft

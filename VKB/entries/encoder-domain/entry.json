@@ -22,7 +22,8 @@
     "LeanExe.Encoding.ValidityProof",
     "Verified.Wasi.PureInstructionsBasic",
     "Verified.Wasi.PureInstructionsFloat",
-    "Verified.Wasi.PureInstructionsMemory"
+    "Verified.Wasi.PureInstructionsMemory",
+    "Verified.Wasi.ProcessCompact"
   ],
   "declarations": [
     "Wasm.Instruction",
@@ -51,6 +52,7 @@
   "examples": [
     "Verified.Wasi.fieldLoadCode",
     "Verified.Wasi.littleEndian_read16",
-    "Verified.Wasi.wp_field_load"
+    "Verified.Wasi.wp_field_load",
+    "Verified.Wasi.copyCostCode_form"
   ]
 }

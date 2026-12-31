@@ -407,8 +407,8 @@ theorem copyCostCode_form : (t : Ty) → t.compactable = true → (loc : Nat) �
         (.cons _ _ (.const64 8) (.cons _ _ .divUI64 (.cons _ _ (.const64 8) (.cons _ _ .mulI64
           (.cons _ _ (.const64 48) (.cons _ _ .addI64 .nil))))))))
     exact .cons _ _ (.localGet (loc + 1) (by omega)) (.cons _ _ .eqzI64
-      (.cons _ _ (.iff [.i64] _ _ (.value .i64 (.inr (.inl rfl))) (.cons _ _ (.const64 0) .nil) body)
-        .nil))
+      (.cons _ _ (.iff [.i64] _ _ (.value .i64 (by simp [Encoding.ValueForm, Encoding.Numeric]))
+        (.cons _ _ (.const64 0) .nil) body) .nil))
   | .pair a b, compactable, loc, bound => by
     obtain ⟨ha, hb⟩ := Ty.compactable_pair compactable
     simp only [Ty.width] at bound

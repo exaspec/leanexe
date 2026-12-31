@@ -2,6 +2,25 @@
 
 `make fft-bench FFT_CPU=2` on a checked Linux build compares the [binary64 forward and inverse transforms](../../Library/Numerics/Fourier/Fft/README.md) in Wasmtime.  Omitting `FFT_CPU` selects the first available CPU.  The test runs on one logical CPU and needs that CPU and its sibling idle.  `make fft-files` runs the proof and input steps alone.
 
+## Baseline
+
+At [7cda36f38](https://github.com/exaspec/leanexe/tree/7cda36f389a8c255f214bc1adcdcaf3fb4ab068b), O3 reduced median paired call time by 11.6% to 14.0% on the Ryzen 3 PRO 7330U, 1.5% to 2.2% on the Cortex-X925, and 6.6% to 10.2% on the Cortex-A725.  O3 and the runtime profile produced identical Wasm.  The largest absolute difference in median paired times between these two runs of the same file was 0.351%.
+
+The table gives microseconds per call at 4,096 complex values.  Each change is the median of the twelve percentage changes relative to canonical, computed within each round.  The peak RSS column gives the median process peak for the O3 batches of 32 calls plus warm-up.
+
+| CPU | Export | Canonical | O3 | Runtime | O3 change | O3 peak RSS (KiB) |
+|---|---|---:|---:|---:|---:|---:|
+| Ryzen | `fft` | 954.90 | 821.20 | 821.46 | -14.02% | 12,548 |
+| Ryzen | `ifft` | 991.92 | 858.43 | 857.24 | -13.46% | 12,682 |
+| X925 | `fft` | 761.76 | 745.82 | 745.95 | -2.15% | 14,098 |
+| X925 | `ifft` | 798.51 | 783.54 | 783.28 | -1.86% | 13,978 |
+| A725 | `fft` | 1981.98 | 1781.86 | 1781.96 | -10.09% | 13,948 |
+| A725 | `ifft` | 2037.50 | 1833.77 | 1833.30 | -9.96% | 14,108 |
+
+The [full table](fft.csv) includes all 36 cases, the minimum and maximum paired changes, and resident memory for all three files.  One 64-point canonical forward batch on Ryzen took 14.52 ms, compared with its median of 9.75 ms.  The range includes that round.  The [raw measurements](fft.json.gz) include every batch and the checksums of the inputs and results.  A separate call with input placement recorded four allocations and two releases forward and five allocations and three releases inverse, for all sizes and files.
+
+The checked files came from the same run on Arm.  The three file proofs took 312 s together, replay took 279 s, and the axiom walk took 8 s.  Both hosts used Wasmtime 44.0.0.  The Arm measurements used CPUs 19 and 0 on one machine with the performance governor.  The Ryzen measurements used CPU 2 on another machine with the powersave governor.
+
 ## Workload
 
 [The generator](../../tests/fft/Inputs.lean) writes the interleaved binary64 words of one complex signal per length, with seed 945076.  Both directions read the same signal.  The forward transform uses a negative exponent.  The inverse uses a positive exponent and divides by the length.

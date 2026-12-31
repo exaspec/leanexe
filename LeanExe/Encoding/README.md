@@ -137,6 +137,19 @@ decoding both encodings against the original module.  The test reports the byte
 counts and rejects larger grouped files.  It also checks rejection of malformed
 binary modules and counts inputs outside the decoder's subset.
 
+On AArch64 and x86-64, `wasm-tools` 1.251.0 extracted 2,214 valid modules
+from the 257 top-level scripts at [testsuite revision 9233a0a8](https://github.com/WebAssembly/testsuite/tree/9233a0a8d5920a8d32358ee915a3662ff3385029).
+At [6b7ef3653](https://github.com/exaspec/leanexe/tree/6b7ef365379dedcbd0f3bf2628ded5b41ae4bd67),
+the decoder accepted 726, up from [713 with the scalar profile](../../docs/performance/grouped.md#verification).
+All 726 matched Talos's text decoder and round-tripped through both writers.
+The binary decoder rejected 679 malformed modules.  It classified 1,488 valid
+and 32 malformed modules as outside its subset.
+
+[The SIMD proofs](../../tests/decoder/Simd.lean) check literal instruction
+bytes, module validity, and a round trip with vector parameters, locals, and
+results.  They cover padded and malformed subopcodes, the maximum 32-bit
+offset, and alignment limits.
+
 [`tools/Emit.lean`](../../tools/Emit.lean) also checks, for each module it
 writes, that the decoder reads the bytes back as the module.  The tests, such
 as `make cases`, run the written files in Wasmtime.

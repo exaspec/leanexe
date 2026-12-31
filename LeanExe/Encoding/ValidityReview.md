@@ -4,8 +4,8 @@
 
 The review of 2026-09-27 covered [the validity predicate](Spec/Validity.lean),
 together with the binary premises in `ValidBinary`.  For an encoding derivation and
-contexts supplied by a module satisfying `Spec.Validity.Module`, each Lean
-typing constructor has a derivation under the official scalar WASM rules.
+contexts supplied by a module satisfying `Spec.Validity.Module`, the typing
+constructors in that revision have derivations under the scalar Wasm rules.
 The module conditions supply the required context, declaration, and export
 checks.  The conditions are sufficient for the selected binary forms.
 
@@ -204,6 +204,13 @@ The 2026-11-08 review of the signed `i64` forms covers this revision:
 
 ```text
 1b4c83cb37c49176a049ac7ef3839ddc5a39526b854de34de2ae4463ad06274f  Spec/Validity.lean
+```
+
+The 2026-12-31 SIMD review covers the following revision and the
+[value types](BinaryReview.md#reviewed-source-identity) in `Spec/Types.lean`.
+
+```text
+4e0b256dda5092c688be948c8140524d01100aeae98ac60bc1cfed4c4be7a064  Spec/Validity.lean
 ```
 
 [instructions]:

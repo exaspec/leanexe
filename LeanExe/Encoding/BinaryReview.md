@@ -4,10 +4,9 @@
 
 The first review, on 2026-09-27, covered the binary specification modules, their
 use by `encode_correct` and `encode_complete`, and their correspondence with the
-pinned Talos syntax.  The reviewed grammar selects permitted encodings for its scalar
-WASM domain.  The integer, opcode, control, section, and field checks below
-support that conclusion.  The reference snapshot contains the discrepancies
-recorded under [Reference discrepancies](#reference-discrepancies).
+pinned Talos syntax.  The reviewed encodings of scalar instructions satisfy the
+binary grammar subject to the resolutions of the
+[reference discrepancies](#reference-discrepancies).
 
 The 2026-10-17 review covers 83 instruction forms and active data
 segments.  It compares the added binary64 comparisons, absolute value,
@@ -23,7 +22,8 @@ inventory to 88 forms, which match the [rendered numeric instruction
 grammar][current-instructions].
 
 The 2026-12-31 review covers `v128` in [value and block types][types] and
-six [vector instructions][instructions].  Opcode `fd` precedes a `u32`.
+six [vector instructions][instructions], bringing the inventory to 94 forms.
+Opcode `fd` precedes a `u32`.
 For `f64x2.add`, `f64x2.sub`, and `f64x2.mul`, the integers 240, 241, and
 242 each take two bytes in shortest form.  The [decoder test](../../tests/decoder/Simd.lean)
 also checks a padded encoding of 240, the maximum memory32 offset,
@@ -32,9 +32,11 @@ malformed integers, and invalid alignment and offset values.
 The comparison uses WebAssembly 3.0, dated 2026-09-21, and its [specification
 source at revision 608711107b7f1edb13efd57b7d79b49477462d36][spec].  The [dated
 Core 2 specification][core2], Unicode 17.0, and the official reference
-interpreter resolve the stated discrepancies.  Talos is pinned to
-`87e3aa5e8f6e6f3b3eb5e7e4c5aba43071002d47`.  Lean is pinned to
-`6a10ac8c22beadecabdbb0919c2b50214762f91d`.
+interpreter resolve the stated discrepancies.  The scalar review recorded
+Talos `87e3aa5e8f6e6f3b3eb5e7e4c5aba43071002d47` and Lean
+`6a10ac8c22beadecabdbb0919c2b50214762f91d`.  The SIMD checks used Talos
+`2425580bde9971fd45c7c1a19edfdcc7f22bc701` and Lean 4.36.0
+(`611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`).
 
 The 2026-12-26 review compares the [grouped local declarations](Grouped.lean) with the [code section grammar](https://webassembly.github.io/spec/core/binary/modules.html#binary-codesec).  `Spec.CodeBodyFor` and `Spec.ModuleBytesFor` take the local declaration rule as a parameter.  The canonical specification fixes that parameter to `Vector Local`.
 
@@ -196,7 +198,7 @@ Every field of the pinned Talos module record is accounted for.
 
 Declared function type indices remain unchanged.  An imported function has
 names and a signature in Talos, so the binary rule permits any matching type
-index.  The encoder chooses the first.  Each such choice has the same numeric
+index.  The encoder chooses the first.  All matching indices have the same
 parameter and result types.  Function indices include imports before defined
 functions throughout the module.
 
@@ -239,6 +241,13 @@ The 2026-11-08 review of the signed `i64` forms covers this revision of the inst
 
 ```text
 266478863f07d34f1579541bb632a85db6b0e1d1a1fda7c382e2e55264a6757a  Spec/Instructions.lean
+```
+
+The 2026-12-31 review covers these revisions of the type and instruction rules.
+
+```text
+047d15f6b7a10b7f178b0389b44cf3dc180410961138a842f787fe47801247f1  Spec/Types.lean
+e3e2d8a36040c62777cfdfb51b667f7507d5cd98b68af7af1b0d6b5399119f12  Spec/Instructions.lean
 ```
 
 [spec]:

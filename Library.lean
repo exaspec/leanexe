@@ -413,7 +413,7 @@ public import Library.Numerics.Fourier.Fft.Exact
 public import Library.Numerics.Fourier.Fft.ExactInverse
 public import Library.Numerics.Fourier.Fft.Rectangle
 public import Library.Numerics.Fourier.Fft.Chirp
-public import Library.Numerics.Fourier.Fft.Real
+public import Library.Numerics.Fourier.Fft.RealBins
 public import Library.Numerics.Fourier.Fft.Permutation
 public import Library.Numerics.Fourier.Fft.Scatter
 public import Library.Numerics.Fourier.Spectral.Example

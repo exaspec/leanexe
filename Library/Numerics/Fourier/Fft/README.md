@@ -27,6 +27,12 @@ The following proofs give equations for algorithms over exact values.  The binar
 
 [The row-major implementation](Rectangle.lean) composes two `fftBatch` calls with two transposes of interleaved arrays.  `Rectangle.pass` proves the bound for every nonempty result of `Rectangle.both` on an input of the specified shape.  `Rectangle.complete` proves that finite input with `M ≤ 2^997` gives a result the same size as the input.  Both results concern the Lean composition.
 
+## Real inputs
+
+A signal of `2 n` real samples occupies the same array as `n` complex samples.  The real and imaginary parts hold its even and odd samples.  For `n = 2^m`, [the recovery step](RealBins.lean) reads two bins of the length-`n` FFT at indices `k` and `−k mod n`.  [Their half-sum and rotated half-difference](Unpack.lean) recover the two real spectra.  [One butterfly](RealError.lean) combines them into a bin of the length-`2 n` DFT.  The output includes DC and Nyquist, in `2 (n + 1)` floats.
+
+`Packed.recover_sound` proves finiteness and a bound in the complex modulus for every bin of a nonempty result on fewer than `2^29` input floats.  `Packed.recover_complete` proves the output length for finite inputs of the specified shape with sum of magnitudes at most `2^1000 − 2^981`.  [The array proof](Pairs.lean) relates each pair of writes to a single evaluation of the bin.
+
 ## Specification and algorithm
 
 For `n = 2^m`, the transform of `x₀, …, x_(n-1)` is `X_k = Σ_(j<n) x_j e^(-2πijk/n)` for `0 ≤ k < n`: the negative sign in the exponent, no normalization, and the outputs in natural order.  These are the conventions of `Library.Numerics.Fourier.dft`, and `Library.Numerics.Fourier.Fft.Exact.dft` states them over `ℂ`.  `Exact.dft_re` and `Exact.dft_im` write the parts of `X_k` as the cosine and sine sums that `Library.Numerics.Fourier.dft_master` uses, `Σ_j (a_j cos θ_jk + b_j sin θ_jk)` and `Σ_j (b_j cos θ_jk - a_j sin θ_jk)` with `x_j = a_j + i b_j` and `θ_jk = 2πjk/n`.

@@ -9,7 +9,7 @@
   ],
   "modules": [
     "Library.Numerics.Fourier.RoundTrip",
-    "Library.Numerics.Fourier.Fft.Propagation"
+    "Library.Numerics.Fourier.Fft.Rectangle"
   ],
   "declarations": [
     "Library.Numerics.Fourier.dft_spec",
@@ -25,13 +25,17 @@
     "Library.Numerics.Fourier.Fft.Exact.fft_diff",
     "Library.Numerics.Fourier.Fft.ApproxAt.transfer",
     "Library.Numerics.Fourier.Fft.fft_propagate",
-    "Library.Numerics.Fourier.Fft.rectangle_radius_le"
+    "Library.Numerics.Fourier.Fft.rectangle_radius_le",
+    "Library.Numerics.Fourier.Fft.Rectangle.column",
+    "Library.Numerics.Fourier.Fft.Rectangle.move"
   ],
   "examples": [
     "Library.Numerics.Fourier.inverse_dft",
     "Library.Numerics.Fourier.dft_master",
     "Library.Numerics.Fourier.inverse_master",
     "Library.Numerics.Fourier.powerSpectrum_master",
-    "Library.Numerics.Fourier.Fft.fft2_input_error"
+    "Library.Numerics.Fourier.Fft.fft2_input_error",
+    "Library.Numerics.Fourier.Fft.Rectangle.pass",
+    "Library.Numerics.Fourier.Fft.Rectangle.complete"
   ]
 }

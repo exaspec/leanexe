@@ -7,7 +7,8 @@
     "Wasm.Encoding.ProgramForm code as a premise of a proof over pure code in a WASI module",
     "a two-byte field loaded without i32.load16_u",
     "A 0xfd vector instruction with a u32 subopcode and a separate memory alignment",
-    "A v128 local or block result in a checked binary"
+    "A v128 local or block result in a checked binary",
+    "New cases of Verified.Wasi.PureTransport.atomic_cases after extending InstructionForm"
   ],
   "modules": [
     "LeanExe.Encoding.Domain",
@@ -18,7 +19,10 @@
     "Verified.Wasi.SysRecordCall",
     "Verified.Wasi.Source",
     "LeanExe.Encoding.DecodeCorrect.Instructions",
-    "LeanExe.Encoding.ValidityProof"
+    "LeanExe.Encoding.ValidityProof",
+    "Verified.Wasi.PureInstructionsBasic",
+    "Verified.Wasi.PureInstructionsFloat",
+    "Verified.Wasi.PureInstructionsMemory"
   ],
   "declarations": [
     "Wasm.Instruction",
@@ -38,7 +42,11 @@
     "Wasm.Encoding.Decoder.vectorOp",
     "Wasm.Encoding.Decoder.parses_vector",
     "Wasm.Encoding.Decoder.parses_vector_memory",
-    "Wasm.Encoding.Decoder.parses_vector_binary"
+    "Wasm.Encoding.Decoder.parses_vector_binary",
+    "Verified.Wasi.PureTransport.atomic_cases",
+    "Verified.Wasi.PureTransport.state_cases",
+    "Verified.Wasi.PureTransport.float_transport",
+    "Verified.Wasi.PureTransport.memory_transport"
   ],
   "examples": [
     "Verified.Wasi.fieldLoadCode",

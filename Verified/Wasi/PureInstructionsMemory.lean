@@ -31,4 +31,15 @@ theorem memory_transport {World : Type} (source target : Module)
   case store8 offset =>
     exact store8_transport source target offset fuel initial world locals sourceHost targetHost
 
+  all_goals
+    cases fuel with
+    | zero => simp only [execOne.eq_def, liftContinuation, NoReturnCall, and_self]
+    | succ fuel =>
+      constructor
+      · simp only [execOne.eq_def]
+        repeat' first | rfl | contradiction | split
+      · apply (noReturnCall_iff_flag _).2
+        simp only [execOne.eq_def]
+        repeat' first | rfl | split
+
 end Verified.Wasi.PureTransport

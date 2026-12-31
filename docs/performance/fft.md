@@ -2,6 +2,8 @@
 
 `make fft-bench FFT_CPU=2` on a checked Linux build compares the [binary64 forward and inverse transforms](../../Library/Numerics/Fourier/Fft/README.md) in Wasmtime.  Omitting `FFT_CPU` selects the first available CPU.  The test runs on one logical CPU and needs that CPU and its sibling idle.  `make fft-files` runs the proof and input steps alone.
 
+[The paired Wasm implementation](fft-simd.md) compares O3 with scalar and SIMD butterflies on two rows sharing a plan.
+
 ## Baseline
 
 At [7cda36f38](https://github.com/exaspec/leanexe/tree/7cda36f389a8c255f214bc1adcdcaf3fb4ab068b), O3 reduced median paired call time by 11.6% to 14.0% on the Ryzen 3 PRO 7330U, 1.5% to 2.2% on the Cortex-X925, and 6.6% to 10.2% on the Cortex-A725.  O3 and the runtime profile produced identical Wasm.  The largest absolute difference in median paired times between these two runs of the same file was 0.351%.

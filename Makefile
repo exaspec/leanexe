@@ -371,6 +371,33 @@ fft-files: checked-imports
 fft-bench: fft-files $(OPT_HOST) $(PERF)/process
 	uv run tests/fft/time_fft.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU))
 
+# Optional FFT files and timing runs on a checked tree.
+FFT_VECTOR := $(addprefix TestSupport.FftVector.,Lanes Butterfly Program Layout Invariant Stages \
+  Permutation Plan Scalar Conjugate Inverse Payload Setup Pair)
+FFT_CALLS := TestSupport.FftArguments TestSupport.FftPartitions
+FFT_SIMD_PROOFS := $(FFT_VECTOR) $(FFT_CALLS) TestSupport.ArtifactAudit
+
+.PHONY: fft-simd-files
+fft-simd-files: checked-imports
+	$(MAKE) OPT=3 GROUP_LOCALS=0 emit-opt-fft
+	mkdir -p build/fft
+	$(LEAN) --run tools/Emit.lean TestSupport.FftVector.Inverse FftVector.paired build/fft/paired.wasm
+	$(LEAN) --run tools/Emit.lean TestSupport.FftVector.Inverse FftVector.scalar build/fft/scalar.wasm
+	wasm-tools validate build/fft/paired.wasm
+	wasm-tools validate build/fft/scalar.wasm
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_SIMD_PROOFS)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_SIMD_PROOFS)"
+	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Simd
+
+.PHONY: fft-simd-inputs fft-simd fft-simd-bench
+fft-simd-inputs: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tests/fft/SimdInputs.lean >build/fft/simd-inputs.txt.tmp
+	mv build/fft/simd-inputs.txt.tmp build/fft/simd-inputs.txt
+
+fft-simd fft-simd-bench: fft-simd-files fft-simd-inputs build/fft/simd $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/simd.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-simd-bench,$@),--bench)
+
 # On a checked build, prove reuse of one word array and time complete Wasmtime sessions.
 .PHONY: perf-session
 perf-session: perf-cases $(OPT_HOST) $(PERF)/process
@@ -1826,6 +1853,10 @@ build/tools/leanexe-wasmtime-host: hosts/wasmtime-host.c | $(WASMTIME)
 $(PERF)/validate: tests/performance/validate.c | $(WASMTIME)
 	mkdir -p $(PERF)
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
+	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
+build/fft/simd: tests/fft/simd.c Makefile | $(WASMTIME)
+	mkdir -p build/fft
+	$(CC) -std=c11 -O3 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
 	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
 build/tools/leanexe-webgpu-host: hosts/webgpu-host.c | $(WGPU)
 	cc -std=c11 -Wall -Wextra -Werror -I$(WGPU)/include $< -L$(WGPU)/lib -lwgpu_native \

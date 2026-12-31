@@ -8,6 +8,8 @@ The fast Fourier transform evaluates discrete convolutions, such as the average 
 
 The [Fourier family](../README.md) computes the transform directly, with `n²` complex products.  This directory distinguishes three objects.  The exact transform `X_k` of a signal of complex numbers is the specification.  The exact radix-2 algorithm, over the complex numbers and over every commutative ring with a suitable root of unity, computes `X_k` with `n log₂ n / 2` butterflies, and `Exact.radix2_eq_dftRing` and `Exact.fft_eq_dft` prove it equal to the transform, with the bit-reversal permutation, the butterflies of each stage, and each butterfly's table index fixed by the definitions.  The compiled binary64 program follows those definitions, and `fft_master` bounds the distance from its floats to the parts of `X_k` under the module's execution semantics.  The directory also holds the inverse transform, exact and in binary64, the round trips in both, and batched forms of the binary64 transform and its inverse.
 
+[The paired Wasm implementation](../../../../docs/performance/fft-simd.md) transforms two rows in place with one twiddle table and permutation.  The scalar and SIMD file proofs share the loop and numerical arguments.
+
 ## Transform identities and parallel evaluation
 
 The following proofs give equations for algorithms over exact values.  The binary64 exports covered by the [execution theorems](#theorems) are `fft`, `ifft`, `fftBatch`, and `ifftBatch`.

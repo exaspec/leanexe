@@ -10,10 +10,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from files import FILES, LEAN, OUT, ROOT, digest, verify
+from translation.check import run
 
 HERE = Path("tests/fft")
 SIMD = {"paired": OUT / "paired.wasm", "scalar": OUT / "scalar.wasm", "o3": FILES["o3"]}
-GROUPS = {"Simd": SIMD}
+PROGRAMS = {"Plans": ("Compiled", "compiled"),
+            "Real": ("Packed", "packed"),
+            "Rectangle": ("Axes", "axes"),
+            "General": ("Dual", "dual")}
+GROUPS = {k: {k.lower(): OUT / f"{k.lower()}.wasm"} for k in PROGRAMS}
+GROUPS["Simd"] = SIMD
 
 
 def hashes(group):
@@ -28,20 +34,36 @@ def checked(group):
     return actual
 
 
+def emit(group, path):
+    module, program = PROGRAMS[group]
+    with TemporaryDirectory(dir=OUT) as tmp:
+        original = Path(tmp) / "original.wasm"
+        source = f"Library.Numerics.Fourier.Fft.Extended.{program}.module"
+        run(*LEAN, "--run", "tools/Emit.lean", f"TestSupport.FftExtended.{module}", source, original)
+        run("wasm-tools", "validate", original)
+        run(*LEAN, "--run", "tools/Optimize.lean", "-O3", original, path)
+        run("wasm-tools", "validate", path)
+
+
 def check(group):
+    OUT.mkdir(parents=True, exist_ok=True)
     files = GROUPS[group]
     report = OUT / f"{group}.json"
     report.unlink(missing_ok=True)
     name = group + "Files"
     source = HERE / f"{name}.lean"
-    audit = HERE / f"{group}Audit.lean"
+    if group == "Simd":
+        audit, params = "SimdAudit.lean", []
+    else:
+        emit(group, files[group.lower()])
+        audit, params = "ExtendedAudit.lean", [group]
     before = hashes(group)
     inputs = {source.name: source, **{f"{k}.wasm": v for k, v in files.items()}}
     with TemporaryDirectory(dir=ROOT / "TestSupport", prefix=f"Fft_{group}_") as tmp:
         work = Path(tmp)
         for key, path in inputs.items():
             (work / key).write_bytes(path.read_bytes())
-        cmd = [*LEAN, "--run", audit, f"TestSupport.{work.name}.{name}", *files.values()]
+        cmd = [*LEAN, "--run", HERE / audit, f"TestSupport.{work.name}.{name}", *params, *files.values()]
         seconds = verify(work, name, cmd)
         if before != hashes(group) or any(digest(work / k) != digest(v) for k, v in inputs.items()):
             raise ValueError(f"{group}: an input changed during verification")

@@ -398,6 +398,34 @@ fft-simd-inputs: checked-imports
 fft-simd fft-simd-bench: fft-simd-files fft-simd-inputs build/fft/simd $(OPT_HOST) $(PERF)/process
 	uv run tests/fft/simd.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-simd-bench,$@),--bench)
 
+# On a checked tree, prove the optional O3 FFT files and compare them with direct sums.
+FFT_EXTENDED := $(addprefix TestSupport.FftExtended.,Program Compiled Correct Packed Axes Dual \
+  Budget Hold Session RealBudget AxesBound AxesBudget AxesProof AxesInverse RealAccuracy Accuracy \
+  GeneralCorrect GeneralInverse GeneralBounds GeneralBudget GeneralAccuracy) TestSupport.ArtifactAudit
+FFT_GROUPS := fft-file-Plans fft-file-Real fft-file-Rectangle fft-file-General
+
+.PHONY: fft-extended-proofs $(FFT_GROUPS) fft-extended-files fft-extended
+fft-extended-proofs: checked-imports
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_EXTENDED)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_EXTENDED)"
+
+$(FFT_GROUPS): fft-extended-proofs
+	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py $(patsubst fft-file-%,%,$@)
+
+fft-extended-files: $(FFT_GROUPS)
+
+fft-extended: fft-extended-files $(OPT_HOST)
+	uv run tests/fft/extended.py
+
+.PHONY: fft-extended-inputs fft-extended-bench
+fft-extended-inputs: checked-imports
+	mkdir -p build/fft/extended
+	$(LEAN) --run tests/fft/ExtendedInputs.lean >build/fft/extended/shapes.txt.tmp
+	mv build/fft/extended/shapes.txt.tmp build/fft/extended/shapes.txt
+
+fft-extended-bench: fft-extended-files fft-extended-inputs fft-files $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/time_extended.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU))
+
 # On a checked build, prove reuse of one word array and time complete Wasmtime sessions.
 .PHONY: perf-session
 perf-session: perf-cases $(OPT_HOST) $(PERF)/process

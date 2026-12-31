@@ -43,6 +43,7 @@ import subprocess
 import sys
 import tempfile
 from fractions import Fraction
+from functools import lru_cache
 from pathlib import Path
 
 SCALE = 200
@@ -123,6 +124,7 @@ def octant(c: Fraction) -> tuple[tuple[Fraction, Fraction], tuple[Fraction, Frac
     return (cos_bounds(hi)[0], cos_bounds(lo)[1]), (sin_bounds(lo)[0], sin_bounds(hi)[1])
 
 
+@lru_cache(maxsize=2048)
 def factor(t: int, n: int) -> tuple[tuple[int, int], tuple[int, int]]:
     """Integer bounds over 2^SCALE of cos(2 pi t / n) and sin(2 pi t / n)."""
     r = Fraction(t % n, n)
@@ -153,10 +155,15 @@ def hi_mul(a: int, b: tuple[int, int]) -> int:
     return a * b[1] if a >= 0 else a * b[0]
 
 
-def enclosure(parts: list[float]) -> list[tuple[int, ...]]:
+def enclosure(parts: list[float], width: int | None = None) -> list[tuple[int, ...]]:
     """For each k, integer bounds over 2^(1074 + SCALE) of the real and imaginary parts of X_k and
-    of the unnormalized inverse sum sum_j x_j e^(2 pi i j k / n)."""
+    of the unnormalized inverse sum sum_j x_j e^(2 pi i j k / n).  A width specifies a row-major
+    matrix.  The exponent then uses the sum of the row and column fractions."""
     n = len(parts) // 2
+    if width is not None:
+        if width <= 0 or n % width:
+            raise ValueError("incomplete matrix")
+        height = n // width
     a = [scaled(parts[2 * j]) for j in range(n)]
     b = [scaled(parts[2 * j + 1]) for j in range(n)]
     tables = [factor(t, n) for t in range(n)]
@@ -164,8 +171,15 @@ def enclosure(parts: list[float]) -> list[tuple[int, ...]]:
     for k in range(n):
         rl = rh = il = ih = 0
         pl = ph = ql = qh = 0
+        if width is not None:
+            row, col = divmod(k, width)
         for j in range(n):
-            c, s = tables[j * k % n]
+            if width is None:
+                t = j * k
+            else:
+                y, x = divmod(j, width)
+                t = y * row * width + x * col * height
+            c, s = tables[t % n]
             alc, ahc, bls, bhs = lo_mul(a[j], c), hi_mul(a[j], c), lo_mul(b[j], s), hi_mul(b[j], s)
             blc, bhc, als, ahs = lo_mul(b[j], c), hi_mul(b[j], c), lo_mul(a[j], s), hi_mul(a[j], s)
             rl += alc + bls

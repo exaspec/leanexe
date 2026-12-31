@@ -41,6 +41,8 @@ A [reusable table](Plan.lean) takes `2 n` words for `n = 2^m`.  The first `n` ho
 
 For the inverse, [the input theorem](Backward.lean) allows an error on each row.  The division by each axis length scales the sum of the errors from the preceding pass.  `Rectangle.inverse_complete` bounds the result for finite spectra of mass at most `2^996` and for any finite spectrum that gives a nonempty result.  [The round-trip theorem](RoundAxes.lean) proves that `Rectangle.backward` applied to `Rectangle.both` recovers each sample to within `Rectangle.roundBound` when the input is finite and `2^(a+b) M ≤ 2^993`.  The bound depends on the input and the shape alone.  [The rectangular file proof](../../../../tests/fft/RectangleFiles.lean) applies these results to the two forward implementations and the inverse.
 
+[The GPU kernels](../../../../docs/performance/fft-transpose.md) compute one transpose on the bits of the components.  [The file proofs](../../../../tests/fft/TransposeFiles.lean) cover WGSL and PTX for a power-of-two height at most `2^28` and fewer than `2^29` words.  The Wasm implementations include both transposes in the module.
+
 ## Mixed radices
 
 For `n = a b` with `a > 0` and `b = 2^m`, [the mixed-radix transform](MixedProgram.lean) transposes the samples into `a` rows, one for each residue class modulo `a`.  A single batch computes their length-`b` FFTs.  [The factorization](MixedExact.lean) expresses each output bin `k` as a sum of `a` products.  Each product uses bin `k mod b` of row `r` and entry `r k mod n` of the phase table.  The final sums cost `a n` complex products, so this method suits small `a`.

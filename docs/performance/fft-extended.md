@@ -1,6 +1,6 @@
 # Optional FFT modules
 
-After a checked `make build`, `make -j4 fft-extended` emits four O3 Wasm files into `build/fft/`, proves their execution and numerical bounds, and tests them in Wasmtime.  `make fft-extended-files` stops after checking the files.  The [standard FFT module](../../Library/Numerics/Fourier/Fft/README.md) keeps its four exports.  The [paired SIMD module](fft-simd.md) has a separate in-place interface.
+After a checked `make build`, `make -j4 fft-extended` emits four O3 Wasm files into `build/fft/`, proves their execution and numerical bounds, and tests them in Wasmtime.  `make fft-extended-files` stops after checking the files.  The [standard FFT module](../../Library/Numerics/Fourier/Fft/README.md) keeps its four exports.  The [paired SIMD module](fft-simd.md) has a separate in-place interface.  The [private optimization trials](fft.md#optional-modules) checked another version of each O3 file against the same specifications.
 
 ## Calls
 

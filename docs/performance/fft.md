@@ -75,9 +75,9 @@ The table gives elapsed seconds on a GB10 and a Ryzen 3 PRO 7330U.  Proof time i
 
 ## Private optimization trials
 
-Across 319 O3 modules, three FFT rules in the [private optimization VKB](optimization-vkb.md) matched nine times in three functions of one module.  The search produced 15 variants of the FFT file.  Each passed kernel replay, the axiom audit, the four export specifications, 64 proof transfers, and a repeated-call proof.  All 2,970 Wasmtime cases and 2,970 allocation checks matched O3.  After the SIMD extension, the same checks reproduced the file digests and execution records.  The search code, proposed files, and individual records stay in the private repository.
+### Standard module
 
-A separate search of the six optional files found ten matches in eight functions across the four [extended modules](fft-extended.md).  Of the five distinct body encodings, one also occurred among the original FFT matches.  The static call graph connects each of the thirteen transform entry points to a matching function.  The [paired scalar and SIMD modules](fft-simd.md) had no matches.
+Across 319 O3 modules, three FFT rules in the [private optimization VKB](optimization-vkb.md) matched nine times in three functions of one module.  The search produced 15 variants of the FFT file.  Each passed kernel replay, the axiom audit, the four export specifications, 64 proof transfers, and a repeated-call proof.  All 2,970 Wasmtime cases and 2,970 allocation checks matched O3.  After the SIMD extension, the same checks reproduced the file digests and execution records.  The search code, proposed files, and individual records stay in the private repository.
 
 The timing experiment used five variants of the original FFT file for single transforms.  Each of two comparisons included O3 and three variants, with one variant in both comparisons.  Each comparison ran all 24 orders at six lengths from 64 to 65,536, in both directions.  Each row summarizes 72 comparisons of median call times, including the repeated variant.  Positive percentages mean less time than O3.  The median change in peak process resident memory was zero on every CPU.
 
@@ -88,3 +88,11 @@ The timing experiment used five variants of the original FFT file for single tra
 | Cortex-A725 | 56/72 | 1.88% | −0.53% to 3.79% |
 
 These trials used the library interface.  The [paired measurements](fft-simd.md) use a different layout, two rows per call, and a resident plan.  The two experiments measure separate changes relative to O3.
+
+### Optional modules
+
+A separate search of the six optional files found ten matches in eight functions across the four [extended modules](fft-extended.md).  Of the five distinct body encodings, one also occurred among the original FFT matches.  The static call graph connects each of the thirteen transform entry points to a matching function.  The [paired scalar and SIMD modules](fft-simd.md) had no matches.
+
+The optimizer applied all matching edits to one candidate per file.  Lean checked each replacement against the preceding module, composed the proofs, and checked the final bytes.  Kernel replay and the axiom audit covered all four files.  Each retained the original O3 specifications, including the heap bounds and the [direct round trips](fft-extended.md#file-proofs).  The statement checks covered 295 named transfers and 21 additional theorems.  The verifier rejected a repeated intermediate step and an unchanged candidate.
+
+On both Arm and x86-64, the candidates agreed bit for bit with O3 on 5,676 calls, including rejected inputs.  Each host also checked 2,107 direct round trips and 311,469 numerical bounds.

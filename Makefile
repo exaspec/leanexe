@@ -1892,7 +1892,7 @@ build/fft/simd: tests/fft/simd.c Makefile | $(WASMTIME)
 FFT_REF := build/fft/reference
 FFTW := $(FFT_REF)/fftw-3.3.11
 FFTW_SHA256 := 5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1
-FFTW_FLAGS_aarch64 := --enable-neon
+FFTW_FLAGS_aarch64 := --enable-neon --enable-armv8-cntvct-el0
 FFTW_FLAGS_x86_64 := --enable-sse2 --enable-avx --enable-avx2
 
 $(FFTW).tar.gz:
@@ -1901,15 +1901,17 @@ $(FFTW).tar.gz:
 	echo '$(FFTW_SHA256)  $@.tmp' | sha256sum -c -
 	mv $@.tmp $@
 
-$(FFTW)/.checked: $(FFTW).tar.gz
+$(FFTW)/.measured-$(ARCH): $(FFTW).tar.gz
 	echo '$(FFTW_SHA256)  $<' | sha256sum -c -
 	tar -C $(FFT_REF) -xzf $<
-	cd $(FFTW) && ./configure --disable-shared --enable-static $(FFTW_FLAGS_$(ARCH)) CFLAGS="-O3 -march=native"
+	cd $(FFTW) && ./configure --disable-shared --enable-static $(FFTW_FLAGS_$(ARCH)) CC="$(CC)" CFLAGS="-O3 -march=native"
+	cd $(FFTW) && $(CC) -O3 -march=native -dM -E -I. -Ikernel -Iapi kernel/timer.c >timer.macros
+	grep -q '^#define HAVE_TICK_COUNTER[[:space:]]*$$' $(FFTW)/timer.macros
 	$(MAKE) -C $(FFTW) -j$(WORKERS)
 	$(MAKE) -C $(FFTW) check
 	touch $@
 
-$(FFT_REF)/fft-fftw: tests/fft/reference/fftw.c $(FFTW)/.checked
+$(FFT_REF)/fft-fftw: tests/fft/reference/fftw.c $(FFTW)/.measured-$(ARCH)
 	$(CC) -std=c11 -O3 -march=native -Wall -Wextra -Werror -I$(FFTW)/api $< $(FFTW)/.libs/libfftw3.a -lm -o $@
 
 .PHONY: fft-references fft-reference-bench

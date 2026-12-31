@@ -86,6 +86,13 @@ def main():
     env["cc"] = output(args.cc, "--version").splitlines()[0]
     env["rustc"] = output("rustc", "--version")
     env["fftw"] = info(REF / "fftw-3.3.11.tar.gz")
+    macros = (REF / "fftw-3.3.11/timer.macros").read_text().splitlines()
+    features = {"HAVE_TICK_COUNTER", "HAVE_ARMV8_CNTVCT_EL0", "HAVE_NEON",
+                "HAVE_SSE2", "HAVE_AVX", "HAVE_AVX2"}
+    enabled = {line.split()[1] for line in macros if line.startswith("#define HAVE_")}
+    env["fftw_features"] = sorted(features & enabled)
+    if "HAVE_TICK_COUNTER" not in env["fftw_features"]:
+        raise ValueError("FFTW lacks a timer for measured planning")
     env["cargo"] = info(Path("tests/fft/reference/Cargo.lock"))
     drivers = dict(paired=PAIR, **NATIVE)
     binaries = {k: info(v) for k, v in drivers.items()}

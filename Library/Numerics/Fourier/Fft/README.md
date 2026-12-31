@@ -27,7 +27,7 @@ The exact identities use the same sign and normalization as `fft`, `ifft`, `fftB
 
 [The batched loop proof](BatchStages.lean) tracks both buffers through every stage.  The second buffer becomes the destination for the next stage.  For arrays of fewer than `2^62` floats, [the forward and inverse batch theorems](BatchWorkers.lean) prove equality with the original programs on accepted and rejected inputs.
 
-A batch can also run on separate instances.  Each instance receives a positive number of complete rows of the same width.  [The splitting theorem](SplitBatch.lean) proves that combining the outputs in input order gives the same array as one call, for either direction.  A single empty result rejects the batch.  [The proof](Chunks.lean) allows unequal groups, row lengths `2^m` with `m ≤ 28`, and fewer than `2^62` input floats in total.
+A batch can also run on separate instances.  Each instance receives a positive number of complete rows of the same width.  [The splitting theorem](SplitBatch.lean) proves that combining the outputs in input order gives the same array as one call, for either direction.  A single empty result rejects the batch.  [The proof](Chunks.lean) allows unequal groups, row lengths `2^m` with `m ≤ 28`, and fewer than `2^62` input floats in total.  [The multicore test](../../../../docs/performance/fft-workers.md) checks the result and heap bound for each instance of the O3 file.
 
 [The permutation proof](Permutation.lean) derives the reversal of index `i` from the reversal of `⌊i/2⌋`.  The loop fills a table in `n` steps.  Each step reads at most one earlier entry.
 

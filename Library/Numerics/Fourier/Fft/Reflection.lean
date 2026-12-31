@@ -15,26 +15,6 @@ namespace Reflection
 
 open Exact (reflected reflected_lt)
 
-@[inline] def put (xs : Array Float) (i : UInt64) (a b : Float) :=
-  let xs := xs.set! (2 * i).toNat a
-  xs.set! (2 * i + 1).toNat b
-
-@[inline] def swap (xs : Array Float) (i j : UInt64) (d : Float) :=
-  let a := xs[(2 * i).toNat]! / d
-  let b := xs[(2 * i + 1).toNat]! / d
-  if i == j then put xs i a b else
-    let u := xs[(2 * j).toNat]! / d
-    let v := xs[(2 * j + 1).toNat]! / d
-    put (put xs i u v) j a b
-
-/-- Exchange each pair of reflected bins once and scale both by the length. -/
-def normalize (xs : Array Float) :=
-  let n := xs.size.toUInt64 / 2
-  if n == 0 then xs else
-    let d := n.toFloat
-    LeanExe.loop (n / 2 + 1) xs fun i out =>
-      swap out i (if i == 0 then 0 else n - i) d
-
 def pair (xs : Array Float) (k : ℕ) := (xs[2*k]!, xs[2*k+1]!)
 
 def divide (x : Float × Float) (d : Float) := (x.1 / d, x.2 / d)

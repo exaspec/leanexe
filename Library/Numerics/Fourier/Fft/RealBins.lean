@@ -16,25 +16,6 @@ namespace Packed
 
 open Library.Numerics.Float64.Trig (invPi halfPi)
 
-@[inline] def frequency (inv half : Array UInt64) (z : Array Float) (n j : UInt64) : Float × Float :=
-  let last := j == n
-  let k := if last then 0 else j
-  let l := if k == 0 then 0 else n - k
-  let ar := z[(2 * k).toNat]!
-  let ai := z[(2 * k + 1).toNat]!
-  let br := z[(2 * l).toNat]!
-  let bi := z[(2 * l + 1).toNat]!
-  let u := even ar ai br bi
-  let v := odd ar ai br bi
-  let t := twiddleWith inv half (2 * n) k
-  rotateAdd u v t last
-
-/-- The bins from DC through Nyquist, in order. -/
-def recover (inv half : Array UInt64) (z : Array Float) : Array Float :=
-  let n := z.size.toUInt64 / 2
-  if n == 0 then #[]
-  else buildPairs (n + 1) (fun j => frequency inv half z n j)
-
 theorem index (w : UInt64) (hw : w.toNat < 2 ^ 62) :
     (2 * w).toNat = 2 * w.toNat ∧ (2 * w + 1).toNat = 2 * w.toNat + 1 := by
   rw [UInt64.toNat_add, UInt64.toNat_mul]

@@ -1,7 +1,7 @@
 module
 
 public import Library.Numerics.Fourier.Fft.PlanProof
-public import TestSupport.FftExtended.Program
+public import Library.Numerics.Fourier.Fft.Extended.Program
 
 @[expose] public section
 

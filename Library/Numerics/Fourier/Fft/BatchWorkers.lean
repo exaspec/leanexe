@@ -11,30 +11,6 @@ namespace Partition
 
 open LeanExe.Dialect
 
-@[inline] def batchWith (step : Array (Float × Float) → UInt64 → UInt64 → Array Float →
-      Array Float → Array Float)
-    (inv half : Array UInt64) (n : UInt64) (xs : Array Float)
-    (load : UInt64 → UInt64 → Array Float → Array Float)
-    (store : UInt64 → Array Float → Array Float → Array Float) : Array Float :=
-  let m := levels n
-  let ok := LeanExe.loop (xs.size.toUInt64 / (2 * n)) true fun c ok =>
-    ok && massOk xs (2 * n * c) (2 * n)
-  if (1 : UInt64) <<< m == n && xs.size.toUInt64 % (2 * n) == 0 && xs.size.toUInt64 != 0 &&
-      ok then
-    let tw := LeanExe.build (n / 2) fun t => twiddleWith inv half n t
-    process step tw (xs.size.toUInt64 / (2 * n)) n m (LeanExe.build xs.size.toUInt64 fun _ => 0.0)
-      (fun c => load m (2 * n * c)) (fun c => store (2 * n * c))
-  else #[]
-
-def forward (inv half : Array UInt64) (n : UInt64) (xs : Array Float) : Array Float :=
-  batchWith stage inv half n xs (fun m => loadBlock xs m n)
-    (fun base src => storeBlock src n base)
-
-def inverse (inv half : Array UInt64) (n : UInt64) (xs : Array Float) : Array Float :=
-  let nf := n.toFloat
-  batchWith stage inv half n xs (fun m => loadConj xs m n)
-    (fun base src => storeScaled src n base nf)
-
 theorem batch_eq (inv half : Array UInt64) (n : UInt64) (xs : Array Float) (hs : xs.size < 2 ^ 62)
     (load : UInt64 → UInt64 → Array Float → Array Float)
     (store : UInt64 → Array Float → Array Float → Array Float)

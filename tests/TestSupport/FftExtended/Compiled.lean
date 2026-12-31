@@ -1,6 +1,6 @@
 module
 
-public import TestSupport.FftExtended.Program
+public import Library.Numerics.Fourier.Fft.Extended.Program
 public import Verified.Reflect.Command
 public meta import Library.Numerics.Float64.Trig.Program
 

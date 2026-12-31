@@ -2,6 +2,7 @@ module
 
 public import Library.Numerics.Fourier.Fft.Propagation
 public import Library.Numerics.Fourier.Fft.BatchMaster
+public import Library.Numerics.Fourier.Fft.Extended.Algorithms
 
 @[expose] public section
 
@@ -12,12 +13,6 @@ either batch gives an empty final result. -/
 namespace Library.Numerics.Fourier.Fft.Rectangle
 
 open LeanExe.Dialect
-
-def transpose (h w : UInt64) (xs : Array Float) : Array Float :=
-  LeanExe.build xs.size.toUInt64 fun i =>
-    let row := i / 2 % h
-    let col := i / 2 / h
-    xs[(2 * w * row + (2 * col + i % 2)).toNat]!
 
 theorem bounded {h w i j e : ℕ} (hi : i < h) (hj : j < w) (he : e < 2) :
     2 * w * i + (2 * j + e) < 2 * w * h := by
@@ -79,11 +74,6 @@ theorem single_ok {xs : Array Float} {m b : ℕ}
   rw [Nat.mul_succ] at h
   rw [← massOk_block _ _ _ (by omega)]
   exact ok c hc
-
-def columns (h w : UInt64) (xs : Array Float) := transpose h w (fftBatch w xs)
-
-def both (h w : UInt64) (xs : Array Float) :=
-  columns w h (columns h w xs)
 
 theorem column {xs : Array Float} {h m i j : ℕ} (hm : m ≤ 28)
     (sz : xs.size = 2 * 2 ^ m * h) (hs : xs.size < 2 ^ 62)

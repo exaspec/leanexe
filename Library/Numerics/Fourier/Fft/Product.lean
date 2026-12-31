@@ -13,9 +13,6 @@ open scoped ComplexConjugate
 
 set_option exponentiation.threshold 4096
 
-@[inline] def complexProduct (u v : Float × Float) : Float × Float :=
-  (u.1 * v.1 - u.2 * v.2, u.1 * v.2 + u.2 * v.1)
-
 noncomputable def productError (a b ea eb : ℝ) : ℝ :=
   2 * (17 / 4 * ((a + ea) * (b + eb)) / 2 ^ 53 + 3 / 2 ^ 1075) +
     ((a + ea) * eb + ea * b)

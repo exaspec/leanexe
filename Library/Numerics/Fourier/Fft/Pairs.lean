@@ -8,13 +8,6 @@ namespace Library.Numerics.Fourier.Fft
 
 open LeanExe.Dialect
 
-/-- Evaluate each complex output once and store the two coordinates consecutively. -/
-@[inline] def buildPairs (n : UInt64) (f : UInt64 → Float × Float) : Array Float :=
-  LeanExe.loop n (LeanExe.build (2 * n) fun _ => 0.0) fun i out =>
-    let p := f i
-    let out := out.set! (2 * i).toNat p.1
-    out.set! (2 * i + 1).toNat p.2
-
 theorem pairs {n : UInt64} (hn : n.toNat < 2 ^ 63) (f : UInt64 → Float × Float) :
     (buildPairs n f).size = 2 * n.toNat ∧ ∀ k < n.toNat,
       ((buildPairs n f)[2 * k]!, (buildPairs n f)[2 * k + 1]!) = f (UInt64.ofNat k) := by

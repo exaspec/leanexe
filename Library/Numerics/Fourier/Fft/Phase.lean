@@ -63,14 +63,6 @@ end Exact
 
 namespace Phase
 
-/-- Reflect the angle into the first half-turn before converting to binary64. -/
-def turn (inv half : Array UInt64) (n j : UInt64) : Float × Float :=
-  let t := j % n
-  let low := decide (2 * t ≤ n)
-  let k := if low then t else n - t
-  let p := twiddleWith inv half n k
-  (p.1, if low then -p.2 else p.2)
-
 open Library.Numerics.Float64.Trig (invPi halfPi)
 
 theorem first {n k : UInt64} (hn : 0 < n.toNat) (hs : n.toNat ≤ 2 ^ 53)

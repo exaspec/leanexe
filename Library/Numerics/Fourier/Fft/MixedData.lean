@@ -2,6 +2,7 @@ module
 
 public import Library.Numerics.Fourier.Fft.MixedExact
 public import Library.Numerics.Fourier.Fft.MixedProgram
+public import Library.Numerics.Fourier.Fft.Rectangle
 public import Library.Numerics.Fourier.Fft.Arbitrary
 public import Library.Numerics.Fourier.Fft.BatchRound
 

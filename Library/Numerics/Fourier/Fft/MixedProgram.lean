@@ -1,8 +1,6 @@
 module
 
-public import Library.Numerics.Fourier.Fft.Accumulation
-public import Library.Numerics.Fourier.Fft.Bluestein
-public import Library.Numerics.Fourier.Fft.Rectangle
+public import Library.Numerics.Fourier.Fft.Extended.Algorithms
 
 @[expose] public section
 
@@ -31,5 +29,7 @@ def mixedWith (inv half : Array UInt64) (xs : Array Float) (a b : UInt64) : Arra
 
 def transform (xs : Array Float) (a b : UInt64) : Array Float :=
   mixedWith Float64.Trig.invPi Float64.Trig.halfPi xs a b
+
+def inverse (xs : Array Float) (a b : UInt64) := Reflection.normalize (transform xs a b)
 
 end Library.Numerics.Fourier.Fft.Mixed

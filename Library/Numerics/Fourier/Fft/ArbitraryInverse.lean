@@ -23,8 +23,6 @@ private theorem entered {ys : Array Float} (h : Reflection.normalize ys ≠ #[])
 
 namespace Bluestein
 
-def inverse (xs : Array Float) := Reflection.normalize (transform xs)
-
 noncomputable def bound (n : ℕ) (M : ℝ) := error (Nat.clog 2 (2*n-1)) M
 
 theorem inverse_complete {xs : Array Float} {n : ℕ} (hn : 0 < n) (hs : n ≤ 2 ^ 27)
@@ -48,8 +46,6 @@ theorem inverse_sound (xs : Array Float) (hs : xs.size < 2 ^ 64) (h : inverse xs
 end Bluestein
 
 namespace Mixed
-
-def inverse (xs : Array Float) (a b : UInt64) := Reflection.normalize (transform xs a b)
 
 private theorem safe_div {a m : ℕ} {M : ℝ} (ha : 0 < a) (cap : a*2^m ≤ 2 ^ 27)
     (p : 0 ≤ M) (hM : M ≤ 2 ^ 1000) : M + error a m M ≤ 2 ^ 1002 :=

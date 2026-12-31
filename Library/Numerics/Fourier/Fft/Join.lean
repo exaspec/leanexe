@@ -17,21 +17,6 @@ namespace Packed
 
 open Library.Numerics.Float64.Trig (invPi halfPi)
 
-@[inline] def component (inv half : Array UInt64) (z : Array Float) (n k : UInt64) :
-    Float × Float :=
-  let l := n - k
-  let ar := z[(2*k).toNat]!
-  let ai := z[(2*k+1).toNat]!
-  let br := z[(2*l).toNat]!
-  let bi := z[(2*l+1).toNat]!
-  let u := even ar ai br bi
-  let v := odd ar ai br bi
-  let t := twiddleWith inv half (2*n) k
-  rotateAdd u v (t.1, -t.2) true
-
-def rejoin (inv half : Array UInt64) (z : Array Float) (n : UInt64) : Array Float :=
-  buildPairs n (fun k => component inv half z n k)
-
 theorem repack_norm (m k : ℕ) (h : ℕ → ℂ) :
     ‖Exact.repack m h k‖ ≤ ‖h k‖ + ‖h (2^m-k)‖ := by
   have u : ‖Exact.itwiddle (m+1) k‖ = 1 := by

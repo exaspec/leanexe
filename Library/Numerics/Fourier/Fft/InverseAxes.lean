@@ -24,11 +24,6 @@ theorem Exact.inverse_axes (a b : ℕ) (x : ℕ → ℕ → ℂ) {p q : ℕ} (hp
 
 namespace Rectangle
 
-def inverseColumns (h w : UInt64) (xs : Array Float) := transpose h w (ifftBatch w xs)
-
-def backward (h w : UInt64) (xs : Array Float) :=
-  inverseColumns w h (inverseColumns h w xs)
-
 theorem inverse_column {xs : Array Float} {h m i j : ℕ} (hm : m ≤ 28)
     (sz : xs.size = 2 * 2 ^ m * h) (hs : xs.size < 2 ^ 62)
     (ok : accepted xs m h) (hi : i < h) (hj : j < 2 ^ m) :

@@ -1,7 +1,4 @@
-import Library.Numerics.Fourier.Fft.GeneralRound
-import Library.Numerics.Fourier.Fft.RealRound
-import Library.Numerics.Fourier.Fft.RoundAxes
-import TestSupport.FftExtended.Program
+import Library.Numerics.Fourier.Fft.Extended.Program
 import TestSupport.FftTiming
 import TestSupport.OrderBook.Words
 

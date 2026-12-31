@@ -401,7 +401,8 @@ fft-simd fft-simd-bench: fft-simd-files fft-simd-inputs build/fft/simd $(OPT_HOS
 	uv run tests/fft/simd.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-simd-bench,$@),--bench)
 
 # On a checked tree, prove the optional O3 FFT files and compare them with direct sums.
-FFT_EXTENDED := $(addprefix TestSupport.FftExtended.,Program Compiled Correct Packed Axes Dual \
+FFT_EXTENDED := $(addprefix Library.Numerics.Fourier.Fft.,Extended.Algorithms MixedProgram Extended.Program) \
+  $(addprefix TestSupport.FftExtended.,Compiled Correct Packed Axes Dual \
   Budget Hold Session RealBudget AxesBound AxesBudget AxesProof AxesInverse RealAccuracy Accuracy \
   GeneralCorrect GeneralInverse GeneralBounds GeneralBudget GeneralAccuracy) TestSupport.ArtifactAudit
 FFT_GROUPS := fft-file-Plans fft-file-Real fft-file-Rectangle fft-file-General

@@ -12,12 +12,6 @@ open scoped ComplexConjugate
 
 set_option exponentiation.threshold 4096
 
-/-- A left-to-right sum of complex pairs.  Each input has its own size and error bounds. -/
-@[inline] def accumulate (n : UInt64) (term : UInt64 → Float × Float) : Float × Float :=
-  LeanExe.loop n (0.0, 0.0) fun j s =>
-    let v := term j
-    (s.1 + v.1, s.2 + v.2)
-
 noncomputable def sumError (r : ℕ) (M E : ℝ) :=
   E + r * (3 / 2 ^ 53 * (M + E))
 

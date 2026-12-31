@@ -16,16 +16,6 @@ namespace Packed
 
 open Library.Numerics.Float64.Trig (invPi halfPi)
 
-@[inline] def length (z : Array Float) : UInt64 := z.size.toUInt64 / 2 - 1
-
-def restoreWith (inv half : Array UInt64) (z : Array Float) : Array Float :=
-  let len := z.size.toUInt64
-  if 4 ≤ len && len ≤ 268435458 && len % 2 == 0 && massOk z 0 len then
-    ifftWith inv half (rejoin inv half z (length z))
-  else #[]
-
-def restore (z : Array Float) : Array Float := restoreWith invPi halfPi z
-
 noncomputable def restoreError (m : ℕ) (M E : ℝ) : ℝ :=
   backwardError m (2*M) (rejoinError m M E)
 

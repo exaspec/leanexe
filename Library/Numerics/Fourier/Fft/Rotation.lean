@@ -12,12 +12,6 @@ open scoped ComplexConjugate
 
 set_option exponentiation.threshold 4096
 
-/-- One signed sum with a negative-angle phase in cosine, sine order. -/
-@[inline] def rotateAdd (u v t : Float × Float) (minus : Bool) : Float × Float :=
-  let r := v.1 * t.1 + v.2 * t.2
-  let i := v.2 * t.1 - v.1 * t.2
-  if minus then (u.1 - r, u.2 - i) else (u.1 + r, u.2 + i)
-
 noncomputable def rotationError (a b ea eb : ℝ) : ℝ :=
   ea + (1 + 22 / 2 ^ 53) * eb + b * (22 / 2 ^ 53) +
     (2 * (a + ea) + 13 * (b + eb)) / 2 ^ 53 + 7 / 2 ^ 1075

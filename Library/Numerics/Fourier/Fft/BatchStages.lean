@@ -2,6 +2,7 @@ module
 
 public import Library.Numerics.Fourier.Fft.Scatter
 public import Library.Numerics.Fourier.Fft.Batch
+public import Library.Numerics.Fourier.Fft.Extended.Algorithms
 
 @[expose] public section
 
@@ -44,17 +45,6 @@ theorem stage_pair (tw : Array (Float × Float)) {m : ℕ} (hm : m < 62)
   rintro s hs u _ ⟨rfl, h1, h2⟩
   rw [stage_eq _ _ _ hm (by omega) h2, stageInto_eq _ _ _ _ _ h2]
   exact ⟨rfl, build_size _ _, h1⟩
-
-@[inline] def process (step : Array (Float × Float) → UInt64 → UInt64 → Array Float →
-      Array Float → Array Float)
-    (tw : Array (Float × Float)) (count n m : UInt64) (out : Array Float)
-    (load : UInt64 → Array Float → Array Float)
-    (store : UInt64 → Array Float → Array Float → Array Float) : Array Float :=
-  let st := LeanExe.loop count
-    (out, LeanExe.build (2 * n) fun _ => 0.0, LeanExe.build (2 * n) fun _ => 0.0) fun c st =>
-    let r := LeanExe.loop m (load c st.2.1, st.2.2) fun s p => (step tw n s p.1 p.2, p.1)
-    (store c r.1 st.1, r.1, r.2)
-  st.1
 
 theorem process_eq (tw : Array (Float × Float)) (count : UInt64) {m : ℕ} (hm : m < 62)
     (out : Array Float) (load : UInt64 → Array Float → Array Float)

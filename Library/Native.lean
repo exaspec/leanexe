@@ -97,6 +97,7 @@ public import Library.Numerics.Float64.Tgamma.Program
 public import Library.Numerics.Float64.Trig.Program
 public import Library.Numerics.Fourier.Program
 public import Library.Numerics.Fourier.Fft.Program
+public import Library.Numerics.Fourier.Fft.Extended.Program
 public import Library.Numerics.Fourier.Spectral.Program
 public import Library.Numerics.Fourier.Bridge.Program
 public import Library.Numerics.Fourier.Lift.Program

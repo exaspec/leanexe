@@ -2,6 +2,7 @@ module
 
 public import Library.Numerics.Fourier.Fft.Propagation
 public import Library.Numerics.Fourier.Fft.Real
+public import Library.Numerics.Fourier.Fft.Extended.Algorithms
 
 @[expose] public section
 
@@ -28,12 +29,6 @@ theorem PairApprox.of_coordinates {a b : Float} {x : ℂ} {E : ℝ}
     exact add_le_add ha.2 hb.2)⟩
 
 namespace Packed
-
-def even (ar ai br bi : Float) : Float × Float :=
-  ((ar + br) / (2 : UInt64).toFloat, (ai - bi) / (2 : UInt64).toFloat)
-
-def odd (ar ai br bi : Float) : Float × Float :=
-  ((ai + bi) / (2 : UInt64).toFloat, (br - ar) / (2 : UInt64).toFloat)
 
 noncomputable def halfError (B : ℝ) : ℝ := 3 * B / 2 ^ 53 + 1 / 2 ^ 1075
 

@@ -413,6 +413,14 @@ fft-transpose-files: checked-imports
 	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_TRANSPOSE)"
 	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Transpose
 
+# Test the checked files on WebGPU and CUDA.  The PTX test also needs ptxas in CUDA_HOME/bin.
+FFT_DEVICE ?= both
+.PHONY: fft-transpose fft-transpose-bench
+fft-transpose fft-transpose-bench: fft-transpose-files \
+    $(if $(filter both ptx,$(FFT_DEVICE)),build/tools/leanexe-cuda-host) \
+    $(if $(filter both wgsl,$(FFT_DEVICE)),build/tools/leanexe-webgpu-host)
+	uv run tests/fft/transpose.py --device $(FFT_DEVICE) $(if $(filter fft-transpose-bench,$@),--bench)
+
 # Compare complete row partitions in one, two, and four Wasmtime instances.
 .PHONY: fft-workers-inputs fft-workers
 fft-workers-inputs: checked-imports

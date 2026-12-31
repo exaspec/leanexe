@@ -82,6 +82,8 @@ The proof of `fft_master` composes five results.  [The test](Check.lean) bounds 
 
 ## Evidence
 
+[The execution test](../../../../docs/performance/fft.md) compares the canonical, O3, and runtime files at lengths from 64 to 65,536.  The batch proof covers every call, including warm-up and input placement.
+
 The commands below ran on an AArch64 Linux host with Lean v4.36.0 and Wasmtime 44.  `make fft` runs [the family's check](../../../../tests/fft/check.py), which calls `fft` and the family's `dft` in the Wasmtime host and computes, with Python's integers and fractions, an enclosure of each part of the exact transform: `π` between partial sums of Machin's formula, each factor between partial sums of Taylor's series at the ends of its reduced angle's enclosure, rounded outward to multiples of `2^-200`, and interval sums of the exact products of the binary64 inputs.  It fails when the distance from a part of `fft`'s result to the far end of the enclosure exceeds the bound of `fft_master`, when an input that the master theorems require the programs to accept gives the empty array, and when an input with a NaN, an infinity, or a mass above `2^1000` gives a nonempty result.
 
 | Command | Result |

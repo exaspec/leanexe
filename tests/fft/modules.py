@@ -41,8 +41,10 @@ def emit(group, path):
         source = f"Library.Numerics.Fourier.Fft.Extended.{program}.module"
         run(*LEAN, "--run", "tools/Emit.lean", f"TestSupport.FftExtended.{module}", source, original)
         run("wasm-tools", "validate", original)
-        run(*LEAN, "--run", "tools/Optimize.lean", "-O3", original, path)
-        run("wasm-tools", "validate", path)
+        optimized = Path(tmp) / path.name
+        run(*LEAN, "--run", "tools/Optimize.lean", "-O3", original, optimized)
+        run("wasm-tools", "validate", optimized)
+        optimized.replace(path)
 
 
 def check(group):

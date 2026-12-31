@@ -360,9 +360,11 @@ perf-extra: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
 
 # On a checked build, prove all calls on the exact FFT files before timing them.
 FFT_PROOFS = TestSupport.Batch TestSupport.FftTiming TestSupport.FftPrecision TestSupport.FftRoundtrip
-.PHONY: fft-files fft-bench
-fft-files: checked-imports
+.PHONY: fft-o3 fft-files fft-bench
+fft-o3: checked-imports
 	$(MAKE) OPT=3 GROUP_LOCALS=0 emit-opt-fft
+
+fft-files: fft-o3
 	$(MAKE) OPT=runtime GROUP_LOCALS=0 emit-opt-fft
 	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_PROOFS)"
 	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_PROOFS)"
@@ -380,8 +382,7 @@ FFT_CALLS := TestSupport.FftArguments TestSupport.FftPartitions
 FFT_SIMD_PROOFS := $(FFT_VECTOR) $(FFT_CALLS) TestSupport.ArtifactAudit
 
 .PHONY: fft-simd-files
-fft-simd-files: checked-imports
-	$(MAKE) OPT=3 GROUP_LOCALS=0 emit-opt-fft
+fft-simd-files: fft-o3
 	mkdir -p build/fft
 	$(LEAN) --run tools/Emit.lean TestSupport.FftVector.Inverse FftVector.paired build/fft/paired.wasm
 	$(LEAN) --run tools/Emit.lean TestSupport.FftVector.Inverse FftVector.scalar build/fft/scalar.wasm

@@ -2,7 +2,7 @@
 
 `make fft-bench FFT_CPU=2` on a checked Linux build compares the [binary64 forward and inverse transforms](../../Library/Numerics/Fourier/Fft/README.md) in Wasmtime.  Omitting `FFT_CPU` selects the first available CPU.  The test runs on one logical CPU and needs that CPU and its sibling idle.  `make fft-files` runs the proof and input steps alone.
 
-[The optional FFT modules](fft-extended.md) compare O3 with grouped stages and reusable plans and measure real, rectangular, and general-length transforms.  [The paired implementation](fft-simd.md) compares O3 with scalar and SIMD butterflies on two rows sharing a plan.
+The [optional O3 modules](fft-extended.md) add grouped stages, reusable plans, and real, rectangular, and general-length transforms.  The [paired FFT test](fft-simd.md) compares the standard O3 batch export with scalar and SIMD butterflies on two rows sharing a plan.  [Independent instances](fft-workers.md) split batches across CPU cores.  [The GPU test](fft-transpose.md) measures one rectangular transpose on WebGPU and CUDA.
 
 ## Baseline
 
@@ -57,9 +57,25 @@ The baseline files came from the same run on Arm.  The three file proofs took 31
 
 The fresh-instance total must fit within 65,535 pages.  The bounds concern the Wasm heap.  They exclude host memory and round up the table size at `n = 1`.
 
+## File checking time
+
+The checked builds at [6b7ef3653](https://github.com/exaspec/leanexe/tree/6b7ef365379dedcbd0f3bf2628ded5b41ae4bd67) produced the same nine Wasm files and two GPU source files on Arm and x86-64.  The file digests also match those in the timing records.  On each host, Lean checked 295 named transfers and 21 additional statements for the four optional O3 modules.  These modules passed 2,107 direct round trips and 311,469 numerical comparisons per host.  The reported maximum error-to-bound ratios agreed for every transform.
+
+The table gives elapsed seconds on a GB10 and a Ryzen 3 PRO 7330U.  Proof time includes elaboration and kernel checking of the file theorems.  Replay checks those declarations in a fresh process using the same kernel.  Several Arm checks ran concurrently.  The Ryzen checks ran in sequence.  The [verification record](fft-proofs.json) gives the proof source and output digests and separate times for the transitive axiom walk and statement checks.  For each group, both hosts audited the same number of declarations and dependencies.
+
+| Files | Arm proof | Arm replay | x86-64 proof | x86-64 replay |
+| --- | ---: | ---: | ---: | ---: |
+| Canonical, O3, and runtime | 343.3 | 294.5 | 420.8 | 403.6 |
+| Plans | 129.8 | 112.3 | 156.5 | 147.5 |
+| Real | 125.1 | 106.2 | 142.5 | 137.5 |
+| Rectangle | 149.8 | 131.8 | 181.0 | 174.8 |
+| General | 210.4 | 172.5 | 241.6 | 233.4 |
+| SIMD, scalar, and O3 batch | 142.1 | 123.2 | 168.5 | 160.5 |
+| WGSL and PTX transpose | 10.0 | 8.7 | 13.6 | 11.7 |
+
 ## Private optimization trials
 
-A [private optimization VKB](optimization-vkb.md) produced 15 variants of the O3 module.  Each passed kernel replay, the axiom audit, the four export specifications, 64 proof transfers, and a repeated-call proof.  All 2,970 Wasmtime cases and 2,970 allocation checks matched O3.  The search, proposed files, and individual records stay in the private repository.
+Across 319 O3 modules, three FFT rules in the [private optimization VKB](optimization-vkb.md) matched nine times in three functions of one module.  The search produced 15 variants of the FFT file.  Each passed kernel replay, the axiom audit, the four export specifications, 64 proof transfers, and a repeated-call proof.  All 2,970 Wasmtime cases and 2,970 allocation checks matched O3.  After the SIMD extension, the same checks reproduced the file digests and execution records.  The search code, proposed files, and individual records stay in the private repository.
 
 The timing experiment used five variants for single transforms.  Each of two comparisons included O3 and three variants, with one variant in both comparisons.  Each comparison ran all 24 orders at six lengths from 64 to 65,536, in both directions.  Each row summarizes 72 comparisons of median call times, including the repeated variant.  Positive percentages mean less time than O3.  The median change in peak process resident memory was zero on every CPU.
 

@@ -30,7 +30,7 @@ def realPair (xs : Array Float) : Array Float :=
   inverseReal (real xs)
 ```
 
-The [plan](../../Library/Numerics/Fourier/Fft/Plan.lean) has `2n` words.  The first half holds the bit-reversal permutation.  The second holds real and imaginary components of twiddle factors.  The proof requires the exact result of `prepare(n)`.  The transform checks the plan length and trusts its contents.  The [session theorem](../../tests/TestSupport/FftExtended/Session.lean) covers one constructor call and a list of inputs of this length in either direction.  Each step preserves ownership and the contents of the plan.
+The [plan](../../Library/Numerics/Fourier/Fft/Plan.lean) has `2n` words.  The first half holds the bit-reversal permutation.  The second holds the real and imaginary components of `⌊n/2⌋` twiddle factors.  `prepare(1)` returns two zero words.  The proof requires the exact result of `prepare(n)`.  The transform checks the plan length and trusts its contents.  The [session theorem](../../tests/TestSupport/FftExtended/Session.lean) covers one constructor call and a list of inputs of this length in either direction.  Each step preserves ownership and the contents of the plan.
 
 For example, `make fft-extended-inputs` writes a 4,096-point complex input with zero imaginary parts.  The Wasmtime host accepts files of little-endian 64-bit words.  This session passes the plan and the intermediate spectrum by address.
 

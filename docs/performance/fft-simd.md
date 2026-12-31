@@ -62,3 +62,18 @@ The paired host took 17.1, 6.6, and 10.9 µs to copy the plan for this forward c
 The [C program](../../tests/fft/reference/fftw.c) uses [an in-place batch of two transforms](https://www.fftw.org/fftw3_doc/Advanced-Complex-DFTs.html) with [measured planning](https://www.fftw.org/fftw3_doc/Planner-Flags.html).  The [Rust program](../../tests/fft/reference/main.rs) uses the [planner](https://docs.rs/rustfft/6.4.1/rustfft/struct.FftPlanner.html) and supplies [a reusable scratch buffer](https://docs.rs/rustfft/6.4.1/rustfft/trait.Fft.html).  Both time one call on two consecutive rows, including division by the row length for the inverse.  The timer excludes planning and reloading the data.  The report separates those costs and gives process peak resident memory.  The external scratch count includes only bytes supplied by the caller.  FFTW manages its own workspace.
 
 [The comparison](../../tests/fft/reference.py) uses all six orders four times each.  Each native program checks that every timed result matches the warm-up bit for bit.  FFTW can choose different plans in different processes.  For each distinct result the driver checks every component against Lean using integer multiples of `2^-1074`.  For a row of length `n = 2^m`, let `A` sum the absolute values of the real and imaginary components of the input.  The difference limit is `36m A / 2^53 + n / 2^1072` forward and `(36m + 3) A / (n × 2^53) + 1 / 2^1071` inverse.  These are test tolerances for the native programs.  The formal error bounds apply to the Wasm file.  `build/fft/reference-CPU.json` records the maximum fraction of the tolerance used in each batch.
+
+The native comparison timed the paired Wasm file again.  The table gives median microseconds per pair of 4,096-point transforms.  The ratios use the three measurements from the same comparison.
+
+| CPU | Direction | Paired Wasm | FFTW | RustFFT | Wasm / FFTW | Wasm / RustFFT |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Ryzen 3 PRO 7330U | Forward | 100.3 | 17.0 | 19.0 | 5.89 | 5.29 |
+| Ryzen 3 PRO 7330U | Inverse | 127.5 | 21.4 | 23.1 | 5.96 | 5.52 |
+| Cortex-X925 | Forward | 139.1 | 20.9 | 28.1 | 6.65 | 4.96 |
+| Cortex-X925 | Inverse | 163.4 | 25.8 | 31.9 | 6.33 | 5.13 |
+| Cortex-A725 | Forward | 460.1 | 66.3 | 78.9 | 6.94 | 5.84 |
+| Cortex-A725 | Inverse | 533.3 | 72.6 | 86.2 | 7.35 | 6.18 |
+
+For the forward pair, FFTW spent 418, 55, and 130 ms planning on the three CPUs, respectively.  RustFFT spent 143, 52, and 116 µs and used 64 KiB of caller-supplied scratch memory.  Median peak RSS for the FFTW and RustFFT processes was 5,842 and 3,954 KiB on Ryzen and 3,768 and 2,884 KiB on each Arm core.  Every component difference used less than 0.925% of its test tolerance.
+
+[The medians](fft-simd.csv) cover both comparisons at seven lengths.  [The compressed JSON](fft-simd.json.gz) contains the individual observations, test results, build information, and file digests.

@@ -27,6 +27,8 @@ A batch can also run on separate instances.  Each instance receives a positive n
 
 [The permutation proof](Permutation.lean) derives the reversal of index `i` from the reversal of `⌊i/2⌋`.  The loop fills a table in `n` steps.  Each step reads at most one earlier entry.
 
+A [reusable table](Plan.lean) takes `2 n` words for `n = 2^m`.  The first `n` hold the permutation.  The other `n` hold the binary64 components of `n/2` twiddle factors.  At `n = 1` the last word is unused.  [The proof](PlanProof.lean) establishes `Partition.Cached` for the table that `Partition.cache` builds.  For `m < 62`, `Partition.cachedCore_eq` proves that every input processed with a table satisfying this predicate gives the same array as `coreWith`.  The predicate specifies the entries as well as the length.
+
 ## Rectangular transforms
 
 [Error propagation](Propagation.lean) gives a bound in the complex modulus for a rectangular array of `2^a` rows and `2^b` columns.  Put `u = 2⁻⁵³`, and let `M` be the sum of the moduli of the input samples.  With `D = 36 b u M + 2^(a+b) / 2^1072`, the error at each output is at most `D + 36 a u (M + D) + 2^a / 2^1072`.  The theorem `fft2_input_error` assumes that the binary64 row and column calls pass their magnitude tests and the columns contain the corresponding row outputs.  It holds for `a, b ≤ 28`.

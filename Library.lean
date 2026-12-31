@@ -414,7 +414,7 @@ public import Library.Numerics.Fourier.Fft.ExactInverse
 public import Library.Numerics.Fourier.Fft.RoundAxes
 public import Library.Numerics.Fourier.Fft.Mixed
 public import Library.Numerics.Fourier.Fft.RealRound
-public import Library.Numerics.Fourier.Fft.Permutation
+public import Library.Numerics.Fourier.Fft.PlanProof
 public import Library.Numerics.Fourier.Fft.BatchWorkers
 public import Library.Numerics.Fourier.Fft.SplitBatch
 public import Library.Numerics.Fourier.Spectral.Example

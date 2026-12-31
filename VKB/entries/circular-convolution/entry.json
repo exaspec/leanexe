@@ -2,10 +2,12 @@
   "id": "circular-convolution",
   "goals": [
     "ifft m (fun l => fft m x l * fft m y l) k = ∑ j ∈ range (2 ^ m), x j * y (lag (2 ^ m) k j)",
-    "conj (fft m x (lag (2 ^ m) 0 k)) = fft m (fun j => conj (x j)) k"
+    "conj (fft m x (lag (2 ^ m) 0 k)) = fft m (fun j => conj (x j)) k",
+    "bound the size and rounding error of products of FFT spectra before a circular convolution"
   ],
   "modules": [
-    "Library.Numerics.Fourier.Fft.Real"
+    "Library.Numerics.Fourier.Fft.Real",
+    "Library.Numerics.Fourier.Fft.Arbitrary"
   ],
   "declarations": [
     "Library.Numerics.Fourier.Fft.Exact.lag",
@@ -13,10 +15,20 @@
     "Library.Numerics.Fourier.Fft.Exact.shift_phase",
     "Library.Numerics.Fourier.Fft.Exact.idft_dft",
     "Library.Numerics.Fourier.Fft.Exact.cyclic",
-    "Library.Numerics.Fourier.Fft.Exact.mirror"
+    "Library.Numerics.Fourier.Fft.Exact.mirror",
+    "Library.Numerics.Fourier.Fft.Exact.convolution_eq",
+    "Library.Numerics.Fourier.Fft.Exact.convolution_norm",
+    "Library.Numerics.Fourier.Fft.Total.forward",
+    "Library.Numerics.Fourier.Fft.Total.backward",
+    "Library.Numerics.Fourier.Fft.Uniform.total",
+    "Library.Numerics.Fourier.Fft.PairApprox.mul",
+    "Library.Numerics.Fourier.Fft.Phase.chirp_approx"
   ],
   "examples": [
     "Library.Numerics.Fourier.Fft.Exact.bluestein_eq",
-    "Library.Numerics.Fourier.Fft.Exact.unpack_fft"
+    "Library.Numerics.Fourier.Fft.Exact.unpack_fft",
+    "Library.Numerics.Fourier.Fft.Bluestein.spectral",
+    "Library.Numerics.Fourier.Fft.Bluestein.sound",
+    "Library.Numerics.Fourier.Fft.Bluestein.complete"
   ]
 }

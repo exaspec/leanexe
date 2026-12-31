@@ -1,4 +1,4 @@
-# Radix-2 fast Fourier transform
+# Fast Fourier transforms
 
 This directory holds the radix-2 fast Fourier transform of a signal of `2^m` complex values: the exact radix-2 algorithm and its equality with the discrete Fourier transform; the compiled binary64 transform with its error bound and master theorem; and the inverse transform with its exact round trips and binary64 bounds, the batched transform, and the batched inverse transform, each compiled with a master theorem.  The programs return the empty array for an input with a NaN, an infinity, or a mass above the magnitude bound of the error theorems, and each master theorem states the error bound for every nonempty result.  The transform computes the sums of `dft` of [the Fourier family](../README.md) and uses that family's trigonometric routines for its factors.
 
@@ -26,6 +26,16 @@ The following proofs give equations for algorithms over exact values.  The binar
 [Error propagation](Propagation.lean) gives a bound in the complex modulus for a rectangular array of `2^a` rows and `2^b` columns.  Put `u = 2⁻⁵³`, and let `M` be the sum of the moduli of the input samples.  With `D = 36 b u M + 2^(a+b) / 2^1072`, the error at each output is at most `D + 36 a u (M + D) + 2^a / 2^1072`.  The theorem `fft2_input_error` assumes that the binary64 row and column calls pass their magnitude tests and the columns contain the corresponding row outputs.  It holds for `a, b ≤ 28`.
 
 [The row-major implementation](Rectangle.lean) composes two `fftBatch` calls with two transposes of interleaved arrays.  `Rectangle.pass` proves the bound for every nonempty result of `Rectangle.both` on an input of the specified shape.  `Rectangle.complete` proves that finite input with `M ≤ 2^997` gives a result the same size as the input.  Both results concern the Lean composition.
+
+## Arbitrary lengths
+
+[The binary64 Bluestein transform](Bluestein.lean) uses the least power of two `N` with `N ≥ 2 n − 1`.  The [phase calculation](Phase.lean) reduces `j²` modulo `2 n` as an integer, then reflects the angle into a half-turn.  The first `n` phases multiply the input and output.  The same array supplies the conjugate convolution kernel.
+
+[The convolution identity](Convolution.lean) places the division by `N` on the kernel spectrum.  For the forward FFT `F` and its normalized inverse `G`, the convolution of `x` and `y` is `conj(F(conj(F(x)) · G(conj(y))))`, where the product is pointwise.  The spectrum of a kernel of unit phases then has modulus at most one.  This bounds the intermediate products before the final FFT.
+
+[The correctness proof](Arbitrary.lean) covers the Lean function `Bluestein.transform`.  For input arrays shorter than `2^64` floats, `Bluestein.sound` proves that a nonempty result contains the `n` finite complex outputs in natural order, with an [error bound](ChirpError.lean) in terms of `m = log₂ N` and the input mass `S = Σ ‖xⱼ‖`.  The program returns an empty array if the input fails its mass test or either forward FFT returns an empty array.  `Bluestein.complete` guarantees acceptance for `1 ≤ n ≤ 2^27`, finite samples, and `S ≤ 2^969`.  These are arithmetic limits.  The buffers of a Wasm execution also have to fit in linear memory.
+
+[The composition lemmas](Vector.lean) propagate sums of errors to bounds on individual bins.  The [initial multiplication](ChirpProduct.lean) contributes at most `31 u S + N / 2^1072` in total, where `u = 2⁻⁵³`.  The final error includes the sum of the errors in the `N` spectral products.  Its dependence on the padded length makes it less precise than the radix-2 bound.
 
 ## Real inputs
 

@@ -21,7 +21,7 @@ theorem compiled (v : Wasm.Encoding.Spec.Validity.Module m)
   obtain ⟨im,info,code,desc,rfl,text,body⟩ := Sim.compiler_correct src obj m v decoded built
   obtain ⟨small,fits⟩ := elf_fits im.code info size
   obtain ⟨c,parsed,names,valid⟩ := read_describe v code desc small fits
-  exact ⟨im,info,c,code,desc,rfl,text,parsed,v,names,valid,body⟩
+  exact ⟨im,info,c,code,desc,rfl,text,parsed,v,compile_scalar code,names,valid,body⟩
 
 theorem executable (v : Wasm.Encoding.Spec.Validity.Module m)
     (decoded : Wasm.Encoding.decode src = .ok m) (built : compileObject src = .ok o.contents)

@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.Defined
+public import DirectX86.ScalarProfile
 
 @[expose] public section
 
@@ -71,7 +72,7 @@ theorem typed.set (a : typed vs ts) (found : ts[i]? = some t) (ok : hasType v t)
       | succ i =>
         exact show hasType hd x ∧ typed (tl.set i v) xs from ⟨one,ih rest found⟩
 
-theorem typed.zero (a : Encoding.Spec.Validity.Types ts) :
+theorem typed.zero (a : Native.NumericTypes ts) :
     typed (ts.map ValueType.zero) ts := by
   induction ts with
   | nil => trivial

@@ -15,9 +15,13 @@ variable {m : Wasm.Module} {im : Image} {c : Contents} {src : ByteArray} {o e : 
 
 structure Program (m : Wasm.Module) (im : Image) (c : Contents) : Prop where
   valid : Wasm.Encoding.Spec.Validity.Module m
+  scalar : scalarModule m = true
   desc : Describes m im c
   fits : c.Fits
   body : Implements m im
+
+theorem Program.scalarValid (p : Program m im c) : Fuel.ScalarValid m :=
+  ⟨p.valid, p.scalar⟩
 
 def Linked (m : Wasm.Module) (o e : Disk) :=
   ∃ pos data c, locate o e .code = some pos ∧ locate o e .info = some data ∧
@@ -36,7 +40,7 @@ theorem linked (files : Artifacts src m o e) (size : o.size < 2^64)
     exact Nat.mod_lt _ (by decide)
   obtain ⟨c, parsed, describes, fits⟩ := read_describe v code desc (extent text) (extent raw)
   rw [raw] at parsed
-  exact ⟨pos, data, c, lx, ro, text, parsed, v, describes, fits,
+  exact ⟨pos, data, c, lx, ro, text, parsed, v, compile_scalar code, describes, fits,
     Sim.linked files size v built⟩
 
 theorem Program.invoke (p : Program m im c) {α : Type} {X : Setting} {s : Site} {x : Machine}
@@ -60,7 +64,7 @@ theorem Program.invoke (p : Program m im c) {α : Type} {X : Setting} {s : Site}
   refine ⟨found, f, ⟨ps, rs⟩, atF, ident.1, sig, params, results, ?_⟩
   intro argsOK space
   have ready := p.desc.start p.valid p.fits ident ⟨_, sig, argsOK⟩ space stable call
-  exact Implements.total p.body p.valid resolved stable response ready ⟨_, ident.1, rfl⟩ reserved
+  exact Implements.total p.body p.scalarValid resolved stable response ready ⟨_, ident.1, rfl⟩ reserved
 
 #print axioms linked
 #print axioms Program.invoke

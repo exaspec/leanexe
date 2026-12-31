@@ -33,7 +33,7 @@ def Initialized (F : Allocation e.m v.image X s e.h origin size debit stop)
 def Copies (e : Fuel.Env α) (X : Setting) (fn : Wasm.Function) : Prop :=
   ∀ {v : View} {size debit stop s origin} {F : Allocation e.m v.image X s e.h origin size debit stop}
     {a b st ws y args}, v.frame.locals = fn.params ++ fn.locals → v.frame.locals.length ≤ v.slots →
-    Seen v (fillLocals fn) a () b → v.slots ≤ size/8 → Encoding.Spec.Validity.Types fn.locals →
+    Seen v (fillLocals fn) a () b → v.slots ≤ size/8 → Native.NumericTypes fn.locals →
     typed args fn.params → fn.params.length ≤ s.count →
     InFrame F st ws a.code.size y → y.a.gpr.get .rsi = s.vector → VectorAt X y.v s.vector args →
     Quiet X y (Initialized (e := e) (v := v) F st fn args b.code.size)

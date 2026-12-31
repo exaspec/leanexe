@@ -20,7 +20,7 @@ open Interval Interval.Stays Wasm.Encoding.Spec
 
 variable {a₀ b₀ : Builder} {view : Interval.View}
 
-theorem AtWords.zero (rep : AtWords ws 0 args) (ok : Validity.Types fn.locals) :
+theorem AtWords.zero (rep : AtWords ws 0 args) (ok : Native.NumericTypes fn.locals) :
     AtWords (zeroed ws args.length fn.locals.length) 0
       (args ++ fn.locals.map Wasm.ValueType.zero) := by
   intro i val found
@@ -38,7 +38,7 @@ theorem AtWords.zero (rep : AtWords ws 0 args) (ok : Validity.Types fn.locals) :
 theorem InFrame.direct (r : InFrame F st ws a₀.code.size y)
     (seen : Seen view (fillLocals fn) a₀ () b₀)
     (image : view.image = im) (selected : directFrame fn = true)
-    (locals : Validity.Types fn.locals)
+    (locals : Native.NumericTypes fn.locals)
     (src : y.a.gpr.get .rsi = s.vector)
     (inputs : VectorAt X y.v s.vector args) (arity : args.length = fn.params.length)
     (limit : args.length ≤ s.count) (fit : fn.params.length ≤ size/8)

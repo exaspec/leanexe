@@ -41,7 +41,7 @@ theorem registerStart (found : e.m.funcs[j]? = some fn)
     have : fn.params.length ≤ 8 := Nat.le_trans small (by decide)
     simp [directFrame,this]
   obtain ⟨F,run⟩ := entry.setup (g := g) found types funds space defn code.toEdges rfl
-    (by simp [Encoding.Spec.Validity.Types]) (Copies.direct direct)
+    (by simp [Native.NumericTypes]) (Copies.direct direct)
   have account := (frame_at g.gen.built found defn.entry).2.2.accounts
   simp only [extraWords,sel] at account
   obtain ⟨room,slice,ending⟩ := code.body.planned small locals

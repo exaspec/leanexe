@@ -34,7 +34,7 @@ theorem Fuel.Advances.limit {c d : Config α} {ks}
     | succ n => exact Nat.succ_le_succ (ih (adv.next first) last)
 
 theorem Start.result (start : Start m im X s h i st args x)
-    (v : Encoding.Spec.Validity.Module m) (resolved : h.resolved m)
+    (v : Fuel.ScalarValid m) (resolved : h.resolved m)
     (entry : beginCall m im h.env i st args a)
     (matchFuel : ∀ k, Corresponds m im a (run k m i st args.reverse h.env))
     (p : Prefix m im n a xs b) (last : terminal b out) :
@@ -49,7 +49,7 @@ theorem Start.result (start : Start m im X s h i st args x)
   exact reply.symm
 
 theorem Start.result_iff (start : Start m im X s h i st args x)
-    (v : Encoding.Spec.Validity.Module m) (resolved : h.resolved m)
+    (v : Fuel.ScalarValid m) (resolved : h.resolved m)
     (entry : beginCall m im h.env i st args a)
     (matchFuel : ∀ k, Corresponds m im a (run k m i st args.reverse h.env))
     {r : Result α} (known : r ≠ .OutOfFuel) :

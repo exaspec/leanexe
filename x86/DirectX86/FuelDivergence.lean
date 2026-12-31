@@ -66,7 +66,7 @@ variable {X : _root_.X86.Demo.Setting} {s : Site} {h : Host α} {x : Machine} {i
     {st : Store α} {args : List Value}
 
 theorem Start.advances (start : Start m im X s h i st args x)
-    (v : Encoding.Spec.Validity.Module m) (resolved : h.resolved m)
+    (v : Fuel.ScalarValid m) (resolved : h.resolved m)
     (entry : beginCall m im h.env i st args a)
     (fuel : run n m i st args.reverse h.env = .OutOfFuel) :
     Fuel.Advances a.config n := by
@@ -90,7 +90,7 @@ theorem Start.advances (start : Start m im X s h i st args x)
   cases out <;> contradiction
 
 theorem Start.diverges (start : Start m im X s h i st args x)
-    (v : Encoding.Spec.Validity.Module m) (resolved : h.resolved m)
+    (v : Fuel.ScalarValid m) (resolved : h.resolved m)
     (entry : beginCall m im h.env i st args a)
     (fuel : ∀ n, run n m i st args.reverse h.env = .OutOfFuel) :
     ∃ path trace, Diverges m im a path trace :=

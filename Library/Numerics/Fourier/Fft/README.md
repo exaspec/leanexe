@@ -1,6 +1,6 @@
 # Fast Fourier transforms
 
-This directory holds the radix-2 fast Fourier transform of a signal of `2^m` complex values: the exact radix-2 algorithm and its equality with the discrete Fourier transform; the compiled binary64 transform with its error bound and master theorem; and the inverse transform with its exact round trips and binary64 bounds, the batched transform, and the batched inverse transform, each compiled with a master theorem.  The programs return the empty array for an input with a NaN, an infinity, or a mass above the magnitude bound of the error theorems, and each master theorem states the error bound for every nonempty result.  The transform computes the sums of `dft` of [the Fourier family](../README.md) and uses that family's trigonometric routines for its factors.
+The library proves exact transform identities, binary64 error bounds, and execution of the compiled transforms.  The [four standard exports](#theorems) handle individual signals of power-of-two length and batches of equal-length signals.  Their master theorems bound the error of every nonempty result.  [Four optional Wasm modules](../../../../docs/performance/fft-extended.md) add reusable plans, real and rectangular inputs, mixed radices, and arbitrary lengths.
 
 ## Problem and scope
 
@@ -12,7 +12,7 @@ The [Fourier family](../README.md) computes the transform directly, with `n²` c
 
 ## Transform identities and parallel evaluation
 
-The following proofs give equations for algorithms over exact values.  The binary64 exports covered by the [execution theorems](#theorems) are `fft`, `ifft`, `fftBatch`, and `ifftBatch`.
+The exact identities use the same sign and normalization as `fft`, `ifft`, `fftBatch`, and `ifftBatch`.
 
 | Computation | Result |
 |---|---|
@@ -37,7 +37,7 @@ A [reusable table](Plan.lean) takes `2 n` words for `n = 2^m`.  The first `n` ho
 
 [The row-major implementation](Rectangle.lean) composes two `fftBatch` calls with two transposes of interleaved arrays.  `Rectangle.pass` proves the bound for every nonempty result of `Rectangle.both` on an input of the specified shape.  `Rectangle.complete` proves that finite input with `M ≤ 2^997` gives a result the same size as the input.  [The inverse](InverseAxes.lean) also processes rows first.  `Exact.inverse_axes` proves that interchanging the two sums preserves the exact inverse.  The error proof follows the order of the floating-point operations.
 
-For the inverse, [the input theorem](Backward.lean) allows an error on each row.  The division by each axis length scales the sum of the errors from the preceding pass.  `Rectangle.inverse_complete` bounds the result for finite spectra of mass at most `2^996` and for any finite spectrum that gives a nonempty result.  [The round-trip theorem](RoundAxes.lean) proves that `Rectangle.backward` applied to `Rectangle.both` recovers each sample to within `Rectangle.roundBound` when the input is finite and `2^(a+b) M ≤ 2^993`.  The bound depends on the input and the shape alone.  These results concern the Lean functions.
+For the inverse, [the input theorem](Backward.lean) allows an error on each row.  The division by each axis length scales the sum of the errors from the preceding pass.  `Rectangle.inverse_complete` bounds the result for finite spectra of mass at most `2^996` and for any finite spectrum that gives a nonempty result.  [The round-trip theorem](RoundAxes.lean) proves that `Rectangle.backward` applied to `Rectangle.both` recovers each sample to within `Rectangle.roundBound` when the input is finite and `2^(a+b) M ≤ 2^993`.  The bound depends on the input and the shape alone.  [The rectangular file proof](../../../../tests/fft/RectangleFiles.lean) applies these results to the two forward implementations and the inverse.
 
 ## Mixed radices
 
@@ -78,7 +78,7 @@ A signal of `2 n` real samples occupies the same array as `n` complex samples.  
 
 [The inverse](Restore.lean) takes the same `n + 1` bins.  For each `k < n` it combines `k` with the conjugate of `n − k`, reverses the rotation, and forms a bin of the packed spectrum.  A length-`n` inverse gives `2 n` real samples in their original order.  The [exact proof](Hermitian.lean) and [binary64 proof](RestoreSound.lean) identify these samples with the inverse of the Hermitian extension when the DC and Nyquist bins are real.  For general complex endpoints, `Packed.restore_sound` specifies the inverse of [the packed spectrum](Repack.lean).
 
-[The round-trip theorem](RealRound.lean) covers finite inputs with `m < 28` and `n S ≤ 2^995`, where `S` is the sum of absolute sample values.  It proves acceptance and bounds the error in each pair of samples.  [The reconstruction bound](JoinTotal.lean) counts each bin at most twice.  The two Lean functions share the compiled transforms’ implementation of the complex FFT.  The Wasm module still exports the four complex transforms.
+[The round-trip theorem](RealRound.lean) covers finite inputs with `m < 28` and `n S ≤ 2^995`, where `S` is the sum of absolute sample values.  It proves acceptance and bounds the error in each pair of samples.  [The reconstruction bound](JoinTotal.lean) counts each bin at most twice.  The two Lean functions share the compiled transforms’ implementation of the complex FFT.  [The real file proof](../../../../tests/fft/RealFiles.lean) covers both calls and their composition.
 
 ## Specification and algorithm
 

@@ -2,7 +2,7 @@
 
 `make fft-bench FFT_CPU=2` on a checked Linux build compares the [binary64 forward and inverse transforms](../../Library/Numerics/Fourier/Fft/README.md) in Wasmtime.  Omitting `FFT_CPU` selects the first available CPU.  The test runs on one logical CPU and needs that CPU and its sibling idle.  `make fft-files` runs the proof and input steps alone.
 
-[The paired Wasm implementation](fft-simd.md) compares O3 with scalar and SIMD butterflies on two rows sharing a plan.
+[The optional FFT modules](fft-extended.md) compare O3 with grouped stages and reusable plans and measure real, rectangular, and general-length transforms.  [The paired implementation](fft-simd.md) compares O3 with scalar and SIMD butterflies on two rows sharing a plan.
 
 ## Baseline
 

@@ -1,0 +1,23 @@
+{
+  "id": "disjoint-array-writes",
+  "goals": [
+    "LeanExe.loop N dst step = LeanExe.build L f",
+    "(scatter f s b k dst)[slot s b' k' e c]! = if b' = b ∧ k' = k then v else dst[slot s b' k' e c]!"
+  ],
+  "modules": [
+    "Library.Numerics.Fourier.Fft.Scatter"
+  ],
+  "declarations": [
+    "LeanExe.Dialect.loop_induction",
+    "LeanExe.Dialect.get_set",
+    "Library.Numerics.Fourier.Fft.Partition.bounded",
+    "Library.Numerics.Fourier.Fft.Partition.disjoint",
+    "Library.Numerics.Fourier.Fft.Partition.cover",
+    "Library.Numerics.Fourier.Fft.Partition.scatter_get",
+    "Library.Numerics.Fourier.Fft.Partition.scheduled"
+  ],
+  "examples": [
+    "Library.Numerics.Fourier.Fft.Partition.stage_eq",
+    "Library.Numerics.Fourier.Fft.Partition.core_eq"
+  ]
+}

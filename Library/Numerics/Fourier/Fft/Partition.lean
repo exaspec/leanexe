@@ -26,6 +26,14 @@ theorem worker_lt {d s b k : ℕ} (hb : b < 2 ^ d) (hk : k < 2 ^ s) :
   rw [Nat.succ_mul] at this
   omega
 
+theorem worker_unique {s b k b' k' : ℕ} (hk : k < 2 ^ s) (hk' : k' < 2 ^ s)
+    (hw : worker s b' k' = worker s b k) : b' = b ∧ k' = k := by
+  obtain ⟨p, q⟩ := decode b' k' _ hk'
+  unfold worker at hw
+  rw [hw, (decode _ _ _ hk).1] at p
+  rw [hw, (decode _ _ _ hk).2] at q
+  exact ⟨p.symm, q.symm⟩
+
 theorem bounded {d s b k e c : ℕ} (hb : b < 2 ^ d) (hk : k < 2 ^ s)
     (he : e < 2) (hc : c < 2) : slot s b k e c < 2 * 2 ^ (d + s + 1) := by
   have h : 2 * b + e < 2 ^ (d + 1) := by rw [pow_succ]; omega

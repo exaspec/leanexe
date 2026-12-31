@@ -414,7 +414,8 @@ public import Library.Numerics.Fourier.Fft.ExactInverse
 public import Library.Numerics.Fourier.Fft.Factor
 public import Library.Numerics.Fourier.Fft.Chirp
 public import Library.Numerics.Fourier.Fft.Real
-public import Library.Numerics.Fourier.Fft.Partition
+public import Library.Numerics.Fourier.Fft.Permutation
+public import Library.Numerics.Fourier.Fft.Scatter
 public import Library.Numerics.Fourier.Spectral.Example
 public import Library.Numerics.Fourier.Layer.Cells
 public import Library.Numerics.Fourier.Layer.Accepted

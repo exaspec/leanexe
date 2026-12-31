@@ -19,7 +19,9 @@ The following proofs give equations for algorithms over exact values.  The binar
 | [Real samples](Real.lean) | `Exact.unpack_fft` recovers the spectra of two real signals from one complex FFT.  `Exact.packed_real` pairs even and odd samples for a real transform of length `2 n` using a complex FFT of length `n`. |
 | [Rectangular arrays](Factor.lean) | `Exact.fft2_eq` proves the double sum for a row pass followed by a column pass.  `Exact.ifft2_fft2` and `Exact.fft2_ifft2` prove both inverse identities. |
 
-[The stage partition](Partition.lean) assigns a butterfly to each block and offset.  `Partition.bounded`, `Partition.disjoint`, and `Partition.cover` prove that each output coordinate has one writer.  `Partition.coordinates` identifies the four results with the original binary64 operations in their original order.  A parallel implementation also needs a proof of its memory accesses and synchronization between stages.
+[The stage partition](Partition.lean) assigns a butterfly to each block and offset.  `Partition.bounded`, `Partition.disjoint`, and `Partition.cover` prove that each output coordinate has one writer.  `Partition.coordinates` identifies the four results with the original binary64 operations in their original order.  [The grouped loop](Workers.lean) computes the product once per butterfly.  [The loop proof](Scatter.lean) establishes equality with the original stage for any order of the workers that covers the stage, then proves equality of the two complete cores.  A parallel implementation also needs a proof of its memory accesses and synchronization between stages.
+
+[The permutation proof](Permutation.lean) derives the reversal of index `i` from the reversal of `⌊i/2⌋`.  The loop fills a table in `n` steps.  Each step reads at most one earlier entry.
 
 ## Specification and algorithm
 

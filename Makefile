@@ -400,6 +400,17 @@ fft-simd-inputs: checked-imports
 fft-simd fft-simd-bench: fft-simd-files fft-simd-inputs build/fft/simd $(OPT_HOST) $(PERF)/process
 	uv run tests/fft/simd.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-simd-bench,$@),--bench)
 
+# Compare complete row partitions in one, two, and four Wasmtime instances.
+.PHONY: fft-workers-inputs fft-workers
+fft-workers-inputs: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tests/fft/WorkerInputs.lean >build/fft/workers.txt.tmp
+	mv build/fft/workers.txt.tmp build/fft/workers.txt
+
+fft-workers: fft-simd-files fft-workers-inputs $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/workers.py $(WASMTIME) $(if $(FFT_CPUS),--cpus $(FFT_CPUS)) \
+	  $(if $(FFT_DRIVER_CPU),--driver $(FFT_DRIVER_CPU))
+
 # On a checked tree, prove the optional O3 FFT files and compare them with direct sums.
 FFT_EXTENDED := $(FFT_PROOFS) \
   $(addprefix Library.Numerics.Fourier.Fft.,Extended.Algorithms MixedProgram Extended.Program) \

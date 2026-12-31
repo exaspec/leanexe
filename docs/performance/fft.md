@@ -56,3 +56,17 @@ The baseline files came from the same run on Arm.  The three file proofs took 31
 | Batch of `b > 0` signals | `32 n b + 80 n + 448` | `48 n b + 80 n + 4,792` |
 
 The fresh-instance total must fit within 65,535 pages.  The bounds concern the Wasm heap.  They exclude host memory and round up the table size at `n = 1`.
+
+## Private optimization trials
+
+A [private optimization VKB](optimization-vkb.md) produced 15 variants of the O3 module.  Each passed kernel replay, the axiom audit, the four export specifications, 64 proof transfers, and a repeated-call proof.  All 2,970 Wasmtime cases and 2,970 allocation checks matched O3.  The search, proposed files, and individual records stay in the private repository.
+
+The timing experiment used five variants for single transforms.  Each of two comparisons included O3 and three variants, with one variant in both comparisons.  Each comparison ran all 24 orders at six lengths from 64 to 65,536, in both directions.  Each row summarizes 72 comparisons of median call times, including the repeated variant.  Positive percentages mean less time than O3.  The median change in peak process resident memory was zero on every CPU.
+
+| CPU | Faster than O3 | Median time saved | Range of time saved |
+| --- | ---: | ---: | ---: |
+| Ryzen | 72/72 | 6.10% | 3.46% to 7.82% |
+| Cortex-X925 | 72/72 | 5.48% | 1.25% to 9.98% |
+| Cortex-A725 | 56/72 | 1.88% | −0.53% to 3.79% |
+
+These trials used the library interface.  The [paired measurements](fft-simd.md) use a different layout, two rows per call, and a resident plan.  The two experiments measure separate changes relative to O3.

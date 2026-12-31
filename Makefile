@@ -1858,6 +1858,40 @@ build/fft/simd: tests/fft/simd.c Makefile | $(WASMTIME)
 	mkdir -p build/fft
 	$(CC) -std=c11 -O3 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
 	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
+
+# Optional, single-threaded native references for the paired FFT.  All downloads
+# and compiled dependencies stay under build/fft/reference.
+FFT_REF := build/fft/reference
+FFTW := $(FFT_REF)/fftw-3.3.11
+FFTW_SHA256 := 5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1
+FFTW_FLAGS_aarch64 := --enable-neon
+FFTW_FLAGS_x86_64 := --enable-sse2 --enable-avx --enable-avx2
+
+$(FFTW).tar.gz:
+	mkdir -p $(FFT_REF)
+	curl -fsSL -o $@.tmp https://www.fftw.org/$(notdir $@)
+	echo '$(FFTW_SHA256)  $@.tmp' | sha256sum -c -
+	mv $@.tmp $@
+
+$(FFTW)/.checked: $(FFTW).tar.gz
+	echo '$(FFTW_SHA256)  $<' | sha256sum -c -
+	tar -C $(FFT_REF) -xzf $<
+	cd $(FFTW) && ./configure --disable-shared --enable-static $(FFTW_FLAGS_$(ARCH)) CFLAGS="-O3 -march=native"
+	$(MAKE) -C $(FFTW) -j$(WORKERS)
+	$(MAKE) -C $(FFTW) check
+	touch $@
+
+$(FFT_REF)/fft-fftw: tests/fft/reference/fftw.c $(FFTW)/.checked
+	$(CC) -std=c11 -O3 -march=native -Wall -Wextra -Werror -I$(FFTW)/api $< $(FFTW)/.libs/libfftw3.a -lm -o $@
+
+.PHONY: fft-references fft-reference-bench
+fft-references: $(FFT_REF)/fft-fftw
+	CARGO_HOME=$(CURDIR)/$(FFT_REF)/cargo-home CARGO_TARGET_DIR=$(CURDIR)/$(FFT_REF)/target \
+	  RUSTFLAGS="-Ctarget-cpu=native" cargo build --release --locked --manifest-path tests/fft/reference/Cargo.toml
+
+fft-reference-bench: fft-references fft-simd-files fft-simd-inputs build/fft/simd $(PERF)/process $(OPT_HOST)
+	uv run tests/fft/reference.py $(WASMTIME) --cc $(CC) $(if $(FFT_CPU),--cpu $(FFT_CPU))
+
 build/tools/leanexe-webgpu-host: hosts/webgpu-host.c | $(WGPU)
 	cc -std=c11 -Wall -Wextra -Werror -I$(WGPU)/include $< -L$(WGPU)/lib -lwgpu_native \
 	  -Wl,-rpath,'$$ORIGIN/wgpu-native/$(notdir $(WGPU))/lib' -o $@

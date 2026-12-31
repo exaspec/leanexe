@@ -958,6 +958,10 @@ The registry targets below require `make build`.
 | `make opt-check OPT=runtime` | Check the additional loop and integer call optimizations across the registry |
 | `make opt-master` | Check [two exports of each generator](performance/jump.md) on the emitted runtime files, including the initial heap requirements |
 | `make perf-session` | Prove [array reuse across calls](performance/reuse.md) on the decoded runtime file and time complete Wasmtime sessions |
+| `make fft-files` | Check [execution, numerical error, and heap bounds](performance/fft.md#proof) on the canonical, O3, and runtime FFT files.  `make fft-bench` adds timings. |
+| `make fft-extended` | Check [four optional O3 files](performance/fft-extended.md) and compare their transforms with rational enclosures.  `make fft-extended-bench` measures calls and plan reuse. |
+| `make fft-simd` | Check the [two-row scalar and SIMD files](performance/fft-simd.md) against Lean, including direct round trips.  `make fft-simd-bench` measures both files and O3. |
+| `make fft-reference-bench` | Compare the paired file with [isolated FFTW and RustFFT builds](performance/fft-simd.md#native-comparisons).  This target requires a C compiler, Cargo, and Rust. |
 | `make runtime-report` | Compare the proofs, execution, and allocations at O2, O3, and runtime and check the three in-memory results against the files |
 | `make opt-check OPT=2 GROUP_LOCALS=1` | Check the same profile and cases with [grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations) in `build/grouped/O2/` |
 | `make grouped-report OPT=2` | Compare the standard and grouped O2 runs, including proof names, cases, counters, gzip sizes, and in-memory encoding |

@@ -22,6 +22,8 @@ The host supplies the addresses, the exact plan, and two inputs of the same leng
 
 ## File proofs
 
+The [binary rules](../../LeanExe/Encoding/BinaryReview.md) and [type rules](../../LeanExe/Encoding/ValidityReview.md) cover `v128`, `v128.load`, `v128.load64_splat`, `v128.store`, and `f64x2.add`, `f64x2.sub`, and `f64x2.mul`.  [The two-lane proof](../../tests/TestSupport/FftVector/Lanes.lean) relates these operations to pairs of binary64 values.  The module definitions use the Wasm instructions directly.
+
 The [file theorems](../../tests/fft/SimdFiles.lean) establish validity and decoding of the exact files and apply [the common execution theorem](../../tests/TestSupport/FftVector/Pair.lean).  Each call terminates and writes the bits of the corresponding Lean result.  The [forward](../../tests/TestSupport/FftVector/Plan.lean) and [inverse](../../tests/TestSupport/FftVector/Inverse.lean) results include bounds in the complex norm.  With `S` the sum of input magnitudes for one row, the error at each position after a round trip is at most `(72m + 4) S / 2^53 + n / 2^1070`.
 
 The proof covers arbitrary sequences of valid requests sharing one plan.  Each call preserves the page count and the store outside the two rows.  [The capacity proof](../../tests/TestSupport/FftVector/Setup.lean) bounds `stop` by `64 + 44n`, since the permutation exchanges at most `floor(n/2)` pairs.  At 4,096 points the rows and plan end at byte 180,032 and fit in three 64 KiB pages.
@@ -33,6 +35,25 @@ The [checker](../../tests/fft/modules.py) replays the declarations in the Lean k
 [The benchmark](../../tests/fft/simd.py) tests both directions and direct round trips at all powers of two from 1 through 65,536.  It checks the packed input, compares every word of both prepared results with Lean, checks the plan after each call or round trip, and checks the memory outside the buffers.  The O3 host records allocation and release counts in a separate call and returns the last timed result for comparison.  [The batch proof](../../tests/TestSupport/FftPartitions.lean) covers its warm-up and timed calls with an upper bound of `4288 + (calls + 1)(104n + 280)` bytes.
 
 The timed comparison runs the six orders of O3, scalar, and paired four times at each selected length.  Each batch has one warm-up.  The time per pair includes the Wasmtime call.  The prepared files have separate timers for packing and unpacking, module creation, instance setup, and copying the plan.  The input program times plan generation in the Lean interpreter.  The report in `build/fft/simd-CPU.json` retains the individual batches, file digests, and process measurements.
+
+## Wasmtime results
+
+The measurements used Wasmtime 44 with Cranelift and NaN canonicalization.  Each row gives median microseconds for **two rows of 4,096 complex points**.  O3 uses `fftBatch` or `ifftBatch`.  Scalar and SIMD use the same plan, layout, checks outside the call, and in-place permutation.  Their [scalar](../../tests/TestSupport/FftVector/Scalar.lean) and [vector](../../tests/TestSupport/FftVector/Butterfly.lean) butterflies differ in loads, arithmetic, and stores.  The last column includes packing the two rows and unpacking the result.
+
+| CPU | Direction | O3 | Scalar | SIMD | Scalar / SIMD | SIMD with packing |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Ryzen 3 PRO 7330U | Forward | 1,547.9 | 242.8 | 100.6 | 2.41 | 105.3 |
+| Ryzen 3 PRO 7330U | Inverse | 1,582.6 | 270.8 | 127.7 | 2.12 | 132.5 |
+| Cortex-X925 | Forward | 1,367.6 | 325.8 | 139.2 | 2.34 | 164.5 |
+| Cortex-X925 | Inverse | 1,378.4 | 350.1 | 163.4 | 2.14 | 188.5 |
+| Cortex-A725 | Forward | 3,280.0 | 1,037.3 | 460.5 | 2.25 | 502.6 |
+| Cortex-A725 | Inverse | 3,270.6 | 1,110.2 | 533.2 | 2.08 | 575.5 |
+
+Across 14 length and direction combinations per CPU, the median scalar-to-SIMD ratios were 2.13, 2.14, and 2.10, respectively.  The larger difference from O3 also includes reusing the plan, operating in place, and moving input checks to the caller.  The O3 call timer excludes argument placement.  The [session measurements](fft-extended.md) include placement and process startup for the array interface.
+
+At 4,096 points the prepared files used 192 KiB of linear memory with no guest allocation during a transform.  A separate O3 call including input placement allocated five blocks and released three.  For the forward direction the median peak process RSS was 14,868 KiB for paired Wasm and 16,906 KiB for O3 on Ryzen, and 11,864 KiB and 16,316 KiB on both Arm cores.  The paired host compiles the module in each process.  The O3 host loads a compiled module.
+
+The paired host took 17.1, 6.6, and 10.9 µs to copy the plan for this forward call.  Generating the plan in the Lean interpreter took about 123 ms on the Arm machine.  The Ryzen runs used the same input generator's files from Arm.  The `plan_ns` field for Wasm records the generator time on that machine.  Across all 51 cases each prepared file passed 178,917 calls or round trips on each CPU.
 
 ## Native comparisons
 

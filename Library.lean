@@ -416,6 +416,7 @@ public import Library.Numerics.Fourier.Fft.Mixed
 public import Library.Numerics.Fourier.Fft.RealRound
 public import Library.Numerics.Fourier.Fft.Permutation
 public import Library.Numerics.Fourier.Fft.BatchWorkers
+public import Library.Numerics.Fourier.Fft.SplitBatch
 public import Library.Numerics.Fourier.Spectral.Example
 public import Library.Numerics.Fourier.Layer.Cells
 public import Library.Numerics.Fourier.Layer.Accepted

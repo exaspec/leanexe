@@ -8,6 +8,7 @@
     "a two-byte field loaded without i32.load16_u",
     "A 0xfd vector instruction with a u32 subopcode and a separate memory alignment",
     "A v128 local or block result in a checked binary",
+    "Wasm.Encoding.Spec.Validity.Types ts and a target with scalar locals",
     "New cases of Verified.Wasi.PureTransport.atomic_cases after extending InstructionForm"
   ],
   "modules": [
@@ -39,6 +40,8 @@
     "Verified.Wasi.PureTransport.wp_prefix_with",
     "Verified.Wasi.Command.sys",
     "Wasm.Encoding.ValueForm",
+    "Wasm.Encoding.Numeric",
+    "Wasm.Encoding.Spec.Validity.Types",
     "Wasm.Encoding.Spec.MemoryOp",
     "Wasm.Encoding.Decoder.vectorOp",
     "Wasm.Encoding.Decoder.parses_vector",

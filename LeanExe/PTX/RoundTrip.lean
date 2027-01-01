@@ -157,7 +157,7 @@ def Instr.WF : Instr → Prop
   | .madWide d a b c => d < 2 ^ 32 ∧ a < 2 ^ 32 ∧ b < 2 ^ 32 ∧ c < 2 ^ 32
   | .ld d a _ => d < 2 ^ 32 ∧ a < 2 ^ 32
   | .st a _ v => a < 2 ^ 32 ∧ v < 2 ^ 32
-  | .binF _ d a b | .setpF _ d a b => d < 2 ^ 32 ∧ a < 2 ^ 32 ∧ b < 2 ^ 32
+  | .binF64 _ d a b | .binF _ d a b | .setpF _ d a b => d < 2 ^ 32 ∧ a < 2 ^ 32 ∧ b < 2 ^ 32
   | .sqrtF d a | .rniF d a | .testNaN d a | .toF d a | .ofF d a => d < 2 ^ 32 ∧ a < 2 ^ 32
   | .selpF d t f p => d < 2 ^ 32 ∧ t.WF ∧ f.WF ∧ p < 2 ^ 32
 
@@ -196,6 +196,7 @@ theorem parseBin64_token (op : Bin64) : parseBin64 op.token = some op := by case
 theorem parseShift_token (op : Shift) : parseShift op.token = some op := by cases op <;> rfl
 theorem parseCmp_token (c : Cmp) : parseCmp c.token = some c := by cases c <;> rfl
 theorem parseBinF_token (op : BinF) : parseBinF op.token = some op := by cases op <;> rfl
+theorem parseBinF64_token (op : BinF64) : parseBinF64 op.token = some op := by cases op <;> rfl
 theorem parseCmpF_token (c : CmpF) : parseCmpF c.token = some c := by cases c <;> rfl
 
 /-- The tokens of an instruction: its opcode and the operand tokens that follow it. -/
@@ -226,6 +227,10 @@ theorem Instr.parse_tokens (i : Instr) (h : i.WF) (rest : List String) :
       refine ⟨_, _, rfl, ?_⟩
       cases c <;> simp [Cmp.token, parseInstr, ops3, parseOp3, parseBin64, parseShift, parseCmp,
         predIdx_token p h.1, w64Idx_token a h.2.1, parseSrc64_token b h.2.2]
+  | binF64 op d a b =>
+      refine ⟨_, _, rfl, ?_⟩
+      cases op <;> simp [BinF64.token, parseInstr, ops3, parseOp3, parseBin64, parseShift, parseCmp,
+        parseBinF, parseCmpF, parseBinF64, w64Idx_token d h.1, w64Idx_token a h.2.1, w64Idx_token b h.2.2]
   | binF op d a b =>
       refine ⟨_, _, rfl, ?_⟩
       cases op <;> simp [BinF.token, parseInstr, ops3, parseOp3, parseBin64, parseShift, parseCmp,
@@ -373,6 +378,8 @@ theorem Instr.tokens_head (i : Instr) : ∃ op x ops, i.tokens = op :: x :: ops 
       simp [Shift.token, w64Token, nameToken_eq_iff, parseGuard, parseNum, List.isPrefixOf]⟩
   | setp c => cases c <;> exact ⟨_, _, _, rfl, by
       simp [Cmp.token, predToken, nameToken_eq_iff, parseGuard, parseNum, List.isPrefixOf]⟩
+  | binF64 op => cases op <;> exact ⟨_, _, _, rfl, by
+      simp [BinF64.token, w64Token, nameToken_eq_iff, parseGuard, parseNum, List.isPrefixOf]⟩
   | binF op => cases op <;> exact ⟨_, _, _, rfl, by
       simp [BinF.token, fToken, nameToken_eq_iff, parseGuard, parseNum, List.isPrefixOf]⟩
   | setpF c => cases c <;> exact ⟨_, _, _, rfl, by
@@ -704,6 +711,7 @@ theorem Instr.good (i : Instr) : i.tokens.all good = true := by
   | shift op => cases op <;> simp [Instr.tokens, Shift.token, good_w64, good_src32] <;> decide
   | setp c => cases c <;> simp [Instr.tokens, Cmp.token, good_pred, good_w64, good_src64] <;>
       decide
+  | binF64 op => cases op <;> simp [Instr.tokens, BinF64.token, good_w64] <;> decide
   | binF op => cases op <;> simp [Instr.tokens, BinF.token, good_f] <;> decide
   | setpF c => cases c <;> simp [Instr.tokens, CmpF.token, good_pred, good_f] <;> decide
   | _ => simp [Instr.tokens, addressTokens, good_w32, good_w64, good_f, good_pred, good_param,

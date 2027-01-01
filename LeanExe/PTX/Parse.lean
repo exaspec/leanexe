@@ -102,6 +102,12 @@ def parseBinF : String → Option BinF
   | "div.rn.f32" => some .div
   | _ => none
 
+def parseBinF64 : String → Option BinF64
+  | "add.rn.f64" => some .add
+  | "sub.rn.f64" => some .sub
+  | "mul.rn.f64" => some .mul
+  | _ => none
+
 def parseCmpF : String → Option CmpF
   | "setp.eq.f32" => some .eq
   | "setp.lt.f32" => some .lt
@@ -140,7 +146,8 @@ def parseOp3 (op d a b : String) : Option Instr :=
   | none, none, some c, _, _ => do pure (.setp c (← predIdx d) (← w64Idx a) (← parseSrc64 b))
   | none, none, none, some o, _ => do pure (.binF o (← fIdx d) (← fIdx a) (← fIdx b))
   | none, none, none, none, some c => do pure (.setpF c (← predIdx d) (← fIdx a) (← fIdx b))
-  | none, none, none, none, none => none
+  | none, none, none, none, none => do
+      pure (.binF64 (← parseBinF64 op) (← w64Idx d) (← w64Idx a) (← w64Idx b))
 
 /-- An instruction with opcode `op` and the operand tokens that follow it. -/
 def parseInstr (op : String) (ts : List String) : Option (Instr × List String) :=

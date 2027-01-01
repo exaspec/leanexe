@@ -9,7 +9,8 @@ The PTX subset of the kernels.  A kernel has one entry point whose parameters ar
 to global buffers: the read-only inputs, then the output.  Registers have the classes `.b32`,
 `.b64`, `.f32`, and `.pred`.  The instructions are integer arithmetic, comparisons, selection,
 conversions, the special registers that identify a thread, loads of parameters, loads and stores
-of aligned 64-bit words, and on `.f32` registers binary32 arithmetic with rounding to nearest,
+of aligned 64-bit words, binary64 addition, subtraction, and multiplication on `.b64` registers,
+and on `.f32` registers binary32 arithmetic with rounding to nearest,
 square root, rounding to an integral value, ordered comparisons, the test for NaN, selection, and
 moves to and from `.b32` registers.  Any instruction may carry a guard.  Control flow is
 structured: a conditional, a loop whose condition is computed by a statement list, and `ret`.  The
@@ -72,6 +73,13 @@ inductive BinF where
   | div
   deriving Repr, DecidableEq
 
+/-- Binary64 operations with round-to-nearest, ties to even. -/
+inductive BinF64 where
+  | add
+  | sub
+  | mul
+  deriving Repr, DecidableEq
+
 /-- The ordered comparisons of `setp` on `.f32` operands. -/
 inductive CmpF where
   | eq
@@ -119,6 +127,8 @@ inductive Instr where
   | ld (d a : Nat) (offset : UInt64)
   /-- `st.global.u64 [a + offset], v` -/
   | st (a : Nat) (offset : UInt64) (v : Nat)
+  /-- A binary64 operation on three `.b64` registers. -/
+  | binF64 (op : BinF64) (d a b : Nat)
   /-- A binary operation on `.f32` registers, `op d, a, b`. -/
   | binF (op : BinF) (d a b : Nat)
   /-- `sqrt.rn.f32 d, a` -/

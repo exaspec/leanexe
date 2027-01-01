@@ -128,17 +128,16 @@ theorem Instr.exec_det (s : Shape) (o : Oracle) (l : Local) (evs : List Event) (
   cases i with
   | ld d a imm =>
       simp only [Instr.exec]
-      rcases l.r64 a with _ | (_ | ⟨j, off⟩) <;> (try dsimp only)
+      rcases l.r64 a with _ | (_ | ⟨j, off⟩ | _) <;> (try dsimp only)
+      all_goals try exact Det.pure s o evs _
+      rcases hj : s.sizes[j]? with _ | size <;> (try dsimp only)
       · exact Det.pure s o evs _
-      · exact Det.pure s o evs _
-      · rcases hj : s.sizes[j]? with _ | size <;> (try dsimp only)
+      · rcases hk : wordAt size off imm with _ | k <;> (try dsimp only)
         · exact Det.pure s o evs _
-        · rcases hk : wordAt size off imm with _ | k <;> (try dsimp only)
-          · exact Det.pure s o evs _
-          · exact Det.read evs hj (wordAt_lt hk) fun v => some (l.set64 d (.word v))
+        · exact Det.read evs hj (wordAt_lt hk) fun v => some (l.set64 d (.word v))
   | st a imm v =>
       simp only [Instr.exec]
-      rcases l.r64 a with _ | (_ | ⟨j, off⟩) <;> rcases l.word v with _ | x <;> (try dsimp only)
+      rcases l.r64 a with _ | (_ | ⟨j, off⟩ | _) <;> rcases l.word v with _ | x <;> (try dsimp only)
       all_goals try exact Det.pure s o evs _
       by_cases hj : j = s.sizes.length
       · simp only [hj, ↓reduceIte]

@@ -73,6 +73,11 @@ def BinF.token : BinF → String
   | .mul => "mul.rn.f32"
   | .div => "div.rn.f32"
 
+def BinF64.token : BinF64 → String
+  | .add => "add.rn.f64"
+  | .sub => "sub.rn.f64"
+  | .mul => "mul.rn.f64"
+
 def CmpF.token : CmpF → String
   | .eq => "setp.eq.f32"
   | .lt => "setp.lt.f32"
@@ -105,6 +110,7 @@ def Instr.tokens : Instr → List String
   | .cvtaGlobal d a => ["cvta.to.global.u64", w64Token d, ",", w64Token a, ";"]
   | .ld d a imm => ["ld.global.u64", w64Token d, ","] ++ addressTokens a imm ++ [";"]
   | .st a imm v => ["st.global.u64"] ++ addressTokens a imm ++ [",", w64Token v, ";"]
+  | .binF64 op d a b => [op.token, w64Token d, ",", w64Token a, ",", w64Token b, ";"]
   | .binF op d a b => [op.token, fToken d, ",", fToken a, ",", fToken b, ";"]
   | .sqrtF d a => ["sqrt.rn.f32", fToken d, ",", fToken a, ";"]
   | .rniF d a => ["cvt.rni.f32.f32", fToken d, ",", fToken a, ";"]

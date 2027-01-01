@@ -2,6 +2,7 @@ module
 
 public import LeanExe.PTX.Syntax
 public import Interpreter.Wasm.IEEE32
+public import Interpreter.Wasm.IEEE64
 
 @[expose] public section
 
@@ -14,13 +15,17 @@ operand of the wrong class, a register read before it is written, a division by 
 outside a buffer or not aligned to 8 bytes, a load of the output, a store to an input, or a loop
 past `loopBound` tests.
 
-A `.b64` register holds a word or a pointer.  A pointer is a buffer and a byte offset: `ld.param`
+A `.b64` register holds a word, a pointer, or a binary64 NaN with unspecified bits.  A pointer is a buffer and a byte offset: `ld.param`
 of parameter `j` gives buffer `j` at offset 0, `cvta.to.global.u64` keeps a pointer, and
 `add.u64` of a pointer and a word adds the word to the offset.  `mov.b64` and `selp.b64` copy a
 pointer, and every other use of a pointer stops the thread, as does a store of a pointer.
 `ld.param` records no event: the launch writes each parameter before the kernel starts, and
 nothing writes the parameters during the kernel.  Only loads of the input buffers and stores to
 the output are events.
+
+Binary64 arithmetic reads `.b64` operands as IEEE 754 bits and rounds each operation to nearest,
+ties to even.  An arithmetic NaN has no readable word.  Moves and selections copy it.  Further
+binary64 arithmetic reads it as a canonical NaN.
 
 A `.f32` register holds the bits of a binary32 value or `nan`, a NaN whose bits PTX leaves
 unspecified (PTX ISA 9.7.3).  An arithmetic instruction reads `nan` as Talos's canonical NaN,
@@ -33,10 +38,11 @@ stops the thread.
 
 namespace LeanExe.PTX
 
-/-- The value of a `.b64` register: a word, or a pointer at byte `offset` of buffer `buffer`. -/
+/-- The value of a `.b64` register.  Pointer offsets count bytes. -/
 inductive Val64 where
   | word (value : UInt64)
   | ptr (buffer : Nat) (offset : UInt64)
+  | nan
   deriving Repr, DecidableEq
 
 /-- A memory operation of a thread: a read of word `word` of buffer `buffer` that returned
@@ -147,6 +153,18 @@ def Shift.apply : Shift → UInt64 → UInt32 → UInt64
   | .shl, x, n => if n.toNat < 64 then x <<< n.toUInt64 else 0
   | .shr, x, n => if n.toNat < 64 then x >>> n.toUInt64 else 0
 
+def Val64.float : Val64 → Option UInt64
+  | .word x => some x
+  | .nan => some Wasm.IEEE64.canonicalNaN
+  | .ptr .. => none
+
+def Val64.ofResult (x : UInt64) : Val64 := if Wasm.IEEE64.isNaN x then .nan else .word x
+
+def BinF64.apply : BinF64 → UInt64 → UInt64 → UInt64
+  | .add => Wasm.IEEE64.add
+  | .sub => Wasm.IEEE64.sub
+  | .mul => Wasm.IEEE64.mul
+
 /-- Talos's binary32 arithmetic. -/
 def BinF.apply : BinF → UInt32 → UInt32 → UInt32
   | .add, a, b => Wasm.IEEE32.add a b
@@ -229,6 +247,9 @@ def Instr.exec (s : Shape) (o : Oracle) (l : Local) (evs : List Event) : Instr �
             | none => (evs, none)
           else (evs, none)
       | _, _ => (evs, none)
+  | .binF64 op d a b => (evs, match (l.r64 a).bind Val64.float, (l.r64 b).bind Val64.float with
+      | some x, some y => some (l.set64 d (.ofResult (op.apply x y)))
+      | _, _ => none)
   | .binF op d a b => (evs, match l.rf a, l.rf b with
       | some x, some y => some (l.setf d (.ofResult (op.apply x.repr y.repr)))
       | _, _ => none)

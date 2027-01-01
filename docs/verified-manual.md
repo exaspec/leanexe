@@ -602,6 +602,8 @@ and conditional expressions in branches, as the source semantics does.  A binary
 its operands into `.f32` registers, and the translation replaces a NaN result by `0x7fc00000`,
 since PTX leaves single-precision NaN results unspecified and Talos's NaN results are that NaN.
 Absolute value clears the sign bit of the word, which keeps a NaN's payload as Talos's `abs` does.
+The [PTX instruction model](../LeanExe/PTX/Binary64.lean) also supports binary64 addition, subtraction, and multiplication with explicit rounding to nearest.  A kernel written directly in this model supplies its own instruction and launch proofs.
+
 The typed API constructs a kernel as follows:
 
 ```lean

@@ -67,6 +67,11 @@ theorem Runs.cons {s : Shape} {o : Oracle} {l : Local} {st : Stmt} {rest : List 
     (k : ∀ l', P l' → l'.returned = false → Runs s o l' rest Q) : Runs s o l (st :: rest) Q :=
   Runs.append (a := [st]) h k
 
+theorem Runs.next {s : Shape} {o : Oracle} {l t : Local} {st : Stmt} {rest : List Stmt}
+    {P : Local → Prop} (h : Runs s o l [st] (· = t)) (k : Runs s o t rest P) :
+    Runs s o l (st :: rest) P :=
+  Runs.cons h (by rintro _ rfl _; exact k)
+
 /-- An unguarded instruction that changes the local to `l'` and adds no event. -/
 theorem Runs.step {s : Shape} {o : Oracle} {l l' : Local} {i : Instr} {P : Local → Prop}
     (hr : l.returned = false) (hi : ∀ evs, i.exec s o l evs = (evs, some l'))

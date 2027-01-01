@@ -53,6 +53,8 @@ At this length, both prepared files used 128 KiB of linear memory and allocated 
 
 For the forward test, median SIMD compilation took 2.39 ms on Ryzen and 11.6 to 11.7 ms on Arm.  Installing the prepared table took 19.7, 13.1, and 7.6 µs on Ryzen, the A725, and the X925.  The Lean input generator spent 87.5 ms creating the shared 4,096-point plan on the build machine.  Checking the two file proofs there took 3.43 s after building their imports.  Replay took 2.42 s, the axiom walk 7.73 s, and statement checks 2.58 s.
 
+The [CUDA comparison](fft-ptx.md#gb10-results) uses the same forward inputs and expected results through 65,536 points.  Its full time includes the host permutation and transfers.
+
 The [measurements](fft-single.json.gz) include all 48 test cases and the order of every timed round.  The [summary program](../../tests/performance/paired.py) computes the [medians and paired changes](fft-single.csv) from those records.
 
 ```sh

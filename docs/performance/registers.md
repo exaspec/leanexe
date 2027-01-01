@@ -27,7 +27,7 @@ The timed inputs use the library's linear congruential generator coefficients.  
 
 ## Proofs and file checks
 
-The [ordinary compilation](../../tests/TestSupport/RegisterLoop/Compiled.lean) proves the Wasm call for all arguments.  Both register proofs use [the theorem equating](../../tests/TestSupport/RegisterLoop/Source.lean) the source to iteration of the affine map.  Their step counts refer to instruction execution in the models.  They give no cycle bounds.
+The [ordinary compilation](../../tests/TestSupport/RegisterLoop/Compiled.lean) proves the Wasm call for all arguments.  Both register proofs use [the equality between the source loop and repeated application of the affine map](../../tests/TestSupport/RegisterLoop/Source.lean).  Their step counts refer to instruction execution in the models.  They give no cycle bounds.
 
 On AArch64, [the five instructions](../../tests/TestSupport/RegisterLoop/A64.lean) test X1, multiply and add in X0, decrement X1, branch, and return to X30.  After `3n + 2` steps X1 is zero.  Except for X0, X1, and the program counter the state is unchanged.  [The ordinary function proof](../../tests/TestSupport/RegisterLoop/ArmCompiled.lean) places 65 instructions at any admissible address.  It requires the stack and store relations, room for the code, and 384 bytes of stack budget.  The [adapter](../../tests/performance/registers/loop.S) also saves X18 and X30 in 16 bytes.  Lean checks [both raw files](../../tests/TestSupport/RegisterLoop/ArmFile.lean).  The host compares both linked functions with those files before the warm-up.
 

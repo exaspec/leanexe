@@ -2,7 +2,7 @@
 
 `make fft-bench FFT_CPU=2` on a checked Linux build compares the [binary64 forward and inverse transforms](../../Library/Numerics/Fourier/Fft/README.md) in Wasmtime.  Omitting `FFT_CPU` selects the first available CPU.  The test runs on one logical CPU and needs that CPU and its sibling idle.  `make fft-files` runs the proof and input steps alone.
 
-The [optional O3 modules](fft-extended.md) add grouped stages, reusable plans, and real, rectangular, and general-length transforms.  [One transform in two lanes](fft-single.md) splits the even and odd samples.  The [paired FFT test](fft-simd.md) compares the standard O3 batch export with scalar and SIMD butterflies on two rows sharing a plan.  [Independent instances](fft-workers.md) split batches across CPU cores.  [The GPU test](fft-transpose.md) measures one rectangular transpose on WebGPU and CUDA.
+The [optional O3 modules](fft-extended.md) add grouped stages, reusable plans, and real, rectangular, and general-length transforms.  [One transform in two lanes](fft-single.md) splits the even and odd samples.  The [paired FFT test](fft-simd.md) compares the standard O3 batch export with scalar and SIMD butterflies on two rows sharing a plan.  [Independent instances](fft-workers.md) split batches across CPU cores.  The GPU tests measure [one rectangular transpose](fft-transpose.md) on WebGPU and CUDA and a [complete forward transform](fft-ptx.md) on CUDA.
 
 ## Baseline
 

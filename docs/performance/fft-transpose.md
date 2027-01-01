@@ -1,6 +1,6 @@
 # GPU transpose for rectangular FFTs
 
-The [rectangular transform](../../Library/Numerics/Fourier/Fft/README.md#rectangular-transforms) transposes the array between its row and column passes and again after the second pass.  The two GPU kernels implement one transpose.  They move each binary64 component as a 64-bit word, preserving all bits.  The [Wasm FFT modules](fft-extended.md) compute their transposes and butterflies on the CPU.
+The [rectangular transform](../../Library/Numerics/Fourier/Fft/README.md#rectangular-transforms) transposes the array between its row and column passes and again after the second pass.  The two GPU kernels implement one transpose.  They move each binary64 component as a 64-bit word, preserving all bits.  The [Wasm FFT modules](fft-extended.md) compute their transposes and butterflies on the CPU.  A separate [binary64 PTX kernel](fft-ptx.md) computes the butterfly stages of a one-dimensional forward transform.
 
 On a [checked build](../verified-manual.md#the-full-check), `make fft-transpose-files` emits and checks `build/fft/move.wgsl` and `build/fft/move.ptx` without a GPU.
 

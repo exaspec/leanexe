@@ -63,8 +63,10 @@ theorem ValidOps.invoke (ops : ValidOps e n) (same : Here calls)
     Invocation e (entry fn calls same) base n
       (e.active (entry fn calls same) st (fn.toLocals (vs.take fn.numParams).reverse) fn.body)
       (run n e.m i st vs e.h.env) := by
-  obtain ⟨_,locals,_,body⟩ := e.valid.functions fn (List.mem_of_getElem? hit)
-  have checked := ops.code (f := entry fn calls same) body good (l := fn.toLocals (vs.take fn.numParams).reverse)
+  have mem := List.mem_of_getElem? hit
+  obtain ⟨_,_,_,body⟩ := e.valid.functions fn mem
+  obtain ⟨locals, code⟩ := Native.scalar_function e.valid.scalar mem
+  have checked := ops.code (f := entry fn calls same) body code good (l := fn.toLocals (vs.take fn.numParams).reverse)
     (args.args.append (typed.zero locals)) (Stack.empty (base := []))
   have absent : e.m.imports[i]? = none := List.getElem?_eq_none (Nat.le_of_not_gt inside)
   rw [run,absent]

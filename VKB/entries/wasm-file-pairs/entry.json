@@ -7,14 +7,18 @@
     "Check an externally optimized Wasm file against an O3 file and its source",
     "Preserve array ownership over a sequence of calls to the decoded file",
     "Batch.Result bytes name xs tail y count limit",
-    "Transfer a batch with a heap precondition and an owned array result"
+    "Transfer a batch with a heap precondition and an owned array result",
+    "Retain one word array while loading a new floating-point array for each call",
+    "Pass the first result pointer to the next export with the same scalar dimensions"
   ],
   "modules": [
     "TestSupport.TranslationFile",
     "TestSupport.WordSession",
     "TestSupport.ArtifactAudit",
     "TestSupport.TranslationBatches",
-    "TestSupport.TranslationTrials"
+    "TestSupport.TranslationTrials",
+    "TestSupport.FftExtended.PlanRound",
+    "TestSupport.FftExtended.AxesProof"
   ],
   "declarations": [
     "LeanExe.Optimization.Context.Same",
@@ -63,7 +67,14 @@
     "LeanExe.Optimization.Equivalent.within",
     "LeanExe.Pipeline.Heap.Within",
     "Verified.blockCost",
-    "Demos.Drone.Verified.compute_bound"
+    "Demos.Drone.Verified.compute_bound",
+    "Library.Numerics.Fourier.Fft.Held.Calls",
+    "Library.Numerics.Fourier.Fft.Held.calls",
+    "Library.Numerics.Fourier.Fft.Held.invoke",
+    "Library.Numerics.Fourier.Fft.Held.construct",
+    "FftBench.Roundtrip.chain",
+    "FftBench.Roundtrip.fromInitialWith",
+    "Library.Numerics.Fourier.Fft.Extended.Direct.result"
   ],
   "examples": [
     "Translation.called",
@@ -72,6 +83,9 @@
     "Translation.Bench.foldRuns",
     "Translation.Trials.signedRuns",
     "Translation.Trials.scanRuns",
-    "Translation.Trials.plannerRuns"
+    "Translation.Trials.plannerRuns",
+    "Library.Numerics.Fourier.Fft.Held.session",
+    "Library.Numerics.Fourier.Fft.Held.planDirect",
+    "Library.Numerics.Fourier.Fft.Extended.rectangleDirect"
   ]
 }

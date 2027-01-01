@@ -12,6 +12,7 @@ inductive ValType : Bytes → Wasm.ValueType → Prop
   | i64 : ValType [0x7e] .i64
   | f32 : ValType [0x7d] .f32
   | f64 : ValType [0x7c] .f64
+  | v128 : ValType [0x7b] .v128
 
 inductive BlockType : Bytes → List Wasm.ValueType → Prop
   | empty : BlockType [0x40] []
@@ -69,12 +70,14 @@ end Wasm.Encoding.Spec
 
 namespace Wasm.Encoding
 
-def Numeric (type : Wasm.ValueType) : Prop :=
+abbrev Numeric (type : Wasm.ValueType) : Prop :=
   type = .i32 ∨ type = .i64 ∨ type = .f32 ∨ type = .f64
+
+def ValueForm (type : Wasm.ValueType) : Prop := Numeric type ∨ type = .v128
 
 inductive BlockForm : List Wasm.ValueType → Prop
   | empty : BlockForm []
-  | value (type : Wasm.ValueType) (numeric : Numeric type) : BlockForm [type]
+  | value (type : Wasm.ValueType) (form : ValueForm type) : BlockForm [type]
 
 inductive GlobalReady : Wasm.GlobalDecl → Prop
   | i32 (value : UInt32) (mutable : Bool) :

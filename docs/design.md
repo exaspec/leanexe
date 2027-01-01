@@ -6,7 +6,7 @@ The [x86-64 Lake package](../x86/lakefile.toml) depends on the root package and 
 
 ## Goal
 
-The compiler translates Lean functions to WebAssembly, with execution proofs in Talos.  Its reflector writes a Lean definition as a program of a typed source language, `compileWith` translates the program to a `Wasm.Module`, and a universal theorem proves that the module computes the program's meaning.  A binary decoder defines what the bytes mean, and its test decodes the modules of the official WebAssembly testsuite that lie in the decoder's subset, 713 of the 2,214 valid modules.  `decode_encode` transfers the module's execution theorem to its encoded bytes.
+The compiler translates Lean functions to WebAssembly, with execution proofs in Talos.  Its reflector writes a Lean definition as a program of a typed source language, `compileWith` translates the program to a `Wasm.Module`, and a universal theorem proves that the module computes the program's meaning.  The binary decoder defines the meaning of the bytes.  Its [testsuite comparison](../LeanExe/Encoding/README.md#tests) checks both encodings against Talos's reading of the WebAssembly text format.  `decode_encode` transfers the module's execution theorem to its encoded bytes.
 
 ## Components
 

@@ -34,7 +34,7 @@ theorem Program.master (p : Program m im c) (closed : m.imports = [])
   obtain ⟨found,fn,f,hit,row,abi⟩ := p.lookup closed member
   refine ⟨idx,fn,f,eval,found,hit,row,abi,?_⟩
   intro heap store params x shape types ready args sep tables domain room
-  obtain ⟨n,final,values,⟨heap',post⟩,machine⟩ := Implements.direct p.body p.valid closed hit abi.1 types shape
+  obtain ⟨n,final,values,⟨heap',post⟩,machine⟩ := Implements.direct p.body p.scalarValid closed hit abi.1 types shape
     (run Host.empty.env heap store params x ready args sep tables domain room)
   exact ⟨n,final,values,heap',machine,post⟩
 

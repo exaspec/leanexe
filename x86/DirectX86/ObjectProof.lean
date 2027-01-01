@@ -169,32 +169,55 @@ theorem checkedLink_decoded {s : Builder} {bytes : ByteArray}
     (h : checkedLink s = .ok bytes) : Decoded (bytes.data.toList.map UInt8.toBitVec) :=
   (checkedLink_ok h).1
 
-theorem checkImage_ok {m : Wasm.Module} {before image : Image}
+private theorem image_checks {m : Wasm.Module} {before image : Image}
     (h : checkImage m before = .ok image) :
-    before = image ∧
+    before = image ∧ scalarModule m = true ∧
     (∀ i, i < m.imports.length → image.importOK i = true) ∧
     (∀ item ∈ m.funcs.zipIdx, image.functionOK m item = true) := by
   unfold checkImage at h
   split at h
   · contradiction
-  next imports =>
-    split at h
-    · contradiction
-    next bodies =>
-      cases h
-      have yes (b : Bool) (h : ¬ (!b) = true) : b = true := by cases b <;> trivial
-      exact ⟨rfl, fun i lt => List.all_eq_true.mp (yes _ imports) i (List.mem_range.mpr lt),
-        List.all_eq_true.mp (yes _ bodies)⟩
+  rename_i scalar
+  split at h
+  · contradiction
+  rename_i imports
+  split at h
+  · contradiction
+  rename_i bodies
+  cases h
+  have yes (b : Bool) (h : ¬ (!b) = true) : b = true := by cases b <;> trivial
+  exact ⟨rfl, yes _ scalar, fun i lt => List.all_eq_true.mp (yes _ imports) i (List.mem_range.mpr lt),
+    List.all_eq_true.mp (yes _ bodies)⟩
 
-theorem compile_checks {m : Wasm.Module} {depth : Nat} {image : Image}
+theorem checkImage_ok {m : Wasm.Module} {before image : Image}
+    (h : checkImage m before = .ok image) :
+    before = image ∧
+    (∀ i, i < m.imports.length → image.importOK i = true) ∧
+    (∀ item ∈ m.funcs.zipIdx, image.functionOK m item = true) :=
+  ⟨(image_checks h).1, (image_checks h).2.2⟩
+
+private theorem compile_ok {m : Wasm.Module} {depth : Nat} {image : Image}
     (h : compile m depth = .ok image) :
+    scalarModule m = true ∧
     (∀ i, i < m.imports.length → image.importOK i = true) ∧
     (∀ item ∈ m.funcs.zipIdx, image.functionOK m item = true) := by
   unfold compile at h
   obtain ⟨_, _, h⟩ := bind_ok h
   obtain ⟨_, _, h⟩ := bind_ok h
   obtain ⟨_, _, h⟩ := bind_ok h
-  exact (checkImage_ok h).2
+  exact (image_checks h).2
+
+theorem compile_scalar {m : Wasm.Module} {depth : Nat} {image : Image}
+    (h : compile m depth = .ok image) : scalarModule m = true :=
+  (compile_ok h).1
+
+#print axioms compile_scalar
+
+theorem compile_checks {m : Wasm.Module} {depth : Nat} {image : Image}
+    (h : compile m depth = .ok image) :
+    (∀ i, i < m.imports.length → image.importOK i = true) ∧
+    (∀ item ∈ m.funcs.zipIdx, image.functionOK m item = true) :=
+  (compile_ok h).2
 
 theorem compile_imports {m : Wasm.Module} {depth : Nat} {image : Image}
     (h : compile m depth = .ok image) :

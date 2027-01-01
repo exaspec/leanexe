@@ -62,7 +62,7 @@ private theorem items_bound {bytes : Spec.Bytes} {gs : List (Nat × ValueType)}
     (h : Spec.Items Spec.LocalGroup bytes gs) :
     let ts := gs.flatMap (fun (n, t) => List.replicate n t)
     (groups ts).length ≤ gs.length ∧ ((groups ts).map entrySize).sum ≤ bytes.length ∧
-    ∀ t ∈ ts, Numeric t := by
+    ∀ t ∈ ts, ValueForm t := by
   induction h with
   | nil => simp [groups]
   | cons _ _ _ tail head _ ih =>
@@ -71,16 +71,16 @@ private theorem items_bound {bytes : Spec.Bytes} {gs : List (Nat × ValueType)}
       have hw := Size.u32_le count
       have ht : typeBytes.length = 1 := by cases type <;> rfl
       obtain ⟨len, sum⟩ := run_bound t (tail.flatMap (fun (m, u) => List.replicate m u)) n
-      obtain ⟨l, s, numeric⟩ := ih
+      obtain ⟨l, s, supported⟩ := ih
       simp only [List.flatMap_cons, List.length_append, List.length_cons] at len sum l s ⊢
       refine ⟨by omega, by omega, ?_⟩
       intro u hu
       rcases List.mem_append.mp hu with h | h
-      · exact (List.mem_replicate.mp h).2.symm ▸ type.numeric
-      · exact numeric _ h
+      · exact (List.mem_replicate.mp h).2.symm ▸ type.form
+      · exact supported _ h
 
 private theorem entry_produces (ts : List ValueType) (count : ts.length < 2 ^ 32)
-    (numeric : ∀ t ∈ ts, Numeric t) : ∀ g ∈ groups ts, Produces (entry g) (entrySize g) := by
+    (supported : ∀ t ∈ ts, ValueForm t) : ∀ g ∈ groups ts, Produces (entry g) (entrySize g) := by
   rintro ⟨n, t⟩ hg
   have pos : 0 < n := positive ts _ hg
   obtain ⟨_, _, split⟩ := List.mem_iff_append.mp hg
@@ -92,7 +92,7 @@ private theorem entry_produces (ts : List ValueType) (count : ts.length < 2 ^ 32
     rw [← expanded]
     exact List.mem_append_right _ (List.mem_append_left _ (List.mem_replicate.mpr ⟨by omega, rfl⟩))
   obtain ⟨x, hx, lx⟩ := u32_produces n (by omega)
-  obtain ⟨y, hy, ly⟩ := valueType_produces t (numeric _ ht)
+  obtain ⟨y, hy, ly⟩ := valueType_produces t (supported _ ht)
   simp only [Produces, entry, hx, hy]
   exact ⟨_, rfl, by simp [lx, ly, entrySize]⟩
 
@@ -105,9 +105,9 @@ theorem locals_minimal {ts : List ValueType} {bytes : Spec.Bytes} (h : Spec.Grou
   | intro _ _ _ size items =>
     have h := items_bound items
     rw [same] at h
-    obtain ⟨len, sum, numeric⟩ := h
+    obtain ⟨len, sum, supported⟩ := h
     obtain ⟨out, ho, written⟩ := vector_produces entry entrySize (groups ts)
-      (Nat.lt_of_le_of_lt len (Decoder.unsigned_lt size)) (entry_produces ts count numeric)
+      (Nat.lt_of_le_of_lt len (Decoder.unsigned_lt size)) (entry_produces ts count supported)
     simp only [locals, count, dite_true, ho]
     refine ⟨_, rfl, ?_⟩
     change out.val.length ≤ _
@@ -133,10 +133,10 @@ theorem locals_le (ts : List ValueType) : NoLarger (locals ts) (vector localEntr
   fun old _ => locals_minimal (of_canonical old.property)
 
 theorem locals_size (ts : List ValueType) (count : ts.length < 2 ^ 32)
-    (numeric : ∀ t ∈ ts, Numeric t) :
+    (supported : ∀ t ∈ ts, ValueForm t) :
     ∃ out, locals ts = .ok out ∧ out.val.length ≤ Size.u32 ts.length + 2 * ts.length := by
   obtain ⟨old, ho, len⟩ := vector_produces localEntry (fun _ => 2) ts count
-    (fun t mem => localEntry_produces t (numeric t mem))
+    (fun t mem => localEntry_produces t (supported t mem))
   rw [Size.vector, List.length_map, sum_const] at len
   rw [← len]
   exact locals_le ts old ho

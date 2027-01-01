@@ -80,9 +80,11 @@ local macro "binary_step " read:ident " => " rule:term : tactic => `(tactic| (
   exact .fall ok loc (Stack.push trivial) (.single $rule)))
 
 set_option maxHeartbeats 1500000 in
-theorem Checks.binary {u v} (valid : Encoding.Spec.Validity.Binary op u v) :
+theorem Checks.binary {u v} (valid : Encoding.Spec.Validity.Binary op u v)
+    (allowed : Native.scalarInstruction op = true) :
     Checks e (n+1) f op [u,u] [v] := by
   cases valid with
+  | f64x2Add | f64x2Sub | f64x2Mul => simp [Native.scalarInstruction] at allowed
   | eq => binary_step type_i32 => (.eq rfl)
   | ltU => binary_step type_i32 => (.ltU rfl)
   | gtU => binary_step type_i32 => (.gtU rfl)

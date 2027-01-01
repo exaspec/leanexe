@@ -21,6 +21,7 @@ def integerAtomic : Instruction → Bool
   | _ => false
 
 def floatAtomic : Instruction → Bool
+  | .vBinOp (.fAdd .f64x2) | .vBinOp (.fSub .f64x2) | .vBinOp (.fMul .f64x2)
   | .f32Const _ | .f64Const _
   | .f32Eq | .f32Lt | .f32Le | .f32Abs | .f32Nearest | .f32Sqrt
   | .f32Add | .f32Sub | .f32Mul | .f32Div
@@ -36,6 +37,7 @@ def stateAtomic : Instruction → Bool
   | .unreachable | .nop | .ret | .drop | .memorySize | .memoryGrow
   | .br _ | .br_if _ | .localGet _ | .localSet _ | .localTee _
   | .globalGet _ | .globalSet _ | .load32 _ | .load64 _ | .load8U _
+  | .v128Load _ | .v128LoadSplat 64 _ | .v128Store _
   | .store32 _ | .store64 _ | .store8 _ | .const _ | .constI64 _ => true
   | _ => false
 
@@ -46,6 +48,7 @@ def localAtomic : Instruction → Bool
   | _ => false
 
 def memoryAtomic : Instruction → Bool
+  | .v128Load _ | .v128LoadSplat 64 _ | .v128Store _
   | .load32 _ | .load64 _ | .load8U _ | .store32 _ | .store64 _ | .store8 _ => true
   | _ => false
 

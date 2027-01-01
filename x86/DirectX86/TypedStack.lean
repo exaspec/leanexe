@@ -1,6 +1,7 @@
 module
 
 public import DirectX86.ControlWiden
+public import DirectX86.ScalarProfile
 
 /-! Relate a typed Wasm stack to an array of native words. Incoming words
 may have arbitrary upper halves. A narrow value on the operand stack
@@ -11,10 +12,6 @@ always has a zero high half, including the returned result. -/
 open X86 X86.User X86.Demo Wasm
 namespace LeanExe.X86.Native.Typed
 open LeanExe.X86.Slot LeanExe.X86.Loop LeanExe.X86.Dispatch LeanExe.X86.Native.Control
-
-def scalar : ValueType → Bool
-  | .i32 | .i64 | .f32 | .f64 => true
-  | _ => false
 
 def decode (t : ValueType) (w : UInt64) : Value :=
   match t with

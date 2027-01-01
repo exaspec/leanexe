@@ -1,0 +1,13 @@
+level,encoding,opt_check_s,opt_replay_s
+O0,standard,1586,1246
+O0,grouped,1115,752
+O1,standard,1429,1228
+O1,grouped,1200,966
+O2,standard,1972,2233
+O2,grouped,1457,1556
+O3,standard,2677,3002
+O3,grouped,2216,2137
+Os,standard,2054,2377
+Os,grouped,1436,1564
+Oruntime,standard,2186,2539
+Oruntime,grouped,1599,1791

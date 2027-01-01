@@ -12,12 +12,12 @@ def indexInstruction (opcode : UInt8) (make : Nat → Wasm.Instruction)
   let immediate ← u32 index
   pure ⟨opcode :: immediate.val, .index _ _ _ _ rule immediate.property⟩
 
-def memoryInstruction (opcode : UInt8) (alignment : Nat) (make : UInt32 → Wasm.Instruction)
+def memoryInstruction (opcode : Spec.Bytes) (alignment : Nat) (make : UInt32 → Wasm.Instruction)
     (rule : Spec.MemoryOp opcode alignment make) (offset : UInt32) :
     Result Spec.Instr (make offset) := do
   let immediate ← u32 offset.toNat
   let zero := unsigned_correct 32 0 (by decide) (by decide)
-  pure ⟨opcode :: (unsigned 32 0 ++ immediate.val),
+  pure ⟨opcode ++ (unsigned 32 0 ++ immediate.val),
     .memory _ _ _ _ _ rule (.intro _ _ 0 _ zero (Nat.zero_le _) immediate.property)⟩
 
 mutual
@@ -88,6 +88,9 @@ mutual
     | .i32TruncSatF32S => .ok ⟨[0xfc, 0x00], .plain _ _ .i32TruncSatF32S⟩
     | .i64TruncSatF32U => .ok ⟨[0xfc, 0x05], .plain _ _ .i64TruncSatF32U⟩
     | .i64TruncSatF64U => .ok ⟨[0xfc, 0x07], .plain _ _ .i64TruncSatF64U⟩
+    | .vBinOp (.fAdd .f64x2) => .ok ⟨[0xfd, 0xf0, 0x01], .plain _ _ .f64x2Add⟩
+    | .vBinOp (.fSub .f64x2) => .ok ⟨[0xfd, 0xf1, 0x01], .plain _ _ .f64x2Sub⟩
+    | .vBinOp (.fMul .f64x2) => .ok ⟨[0xfd, 0xf2, 0x01], .plain _ _ .f64x2Mul⟩
     | .memorySize => .ok ⟨[0x3f, 0x00], .plain _ _ .memorySize⟩
     | .memoryGrow => .ok ⟨[0x40, 0x00], .plain _ _ .memoryGrow⟩
     | .br index => indexInstruction 0x0c .br .br index
@@ -98,12 +101,18 @@ mutual
     | .localTee index => indexInstruction 0x22 .localTee .localTee index
     | .globalGet index => indexInstruction 0x23 .globalGet .globalGet index
     | .globalSet index => indexInstruction 0x24 .globalSet .globalSet index
-    | .load32 offset => memoryInstruction 0x28 2 .load32 .load32 offset
-    | .load64 offset => memoryInstruction 0x29 3 .load64 .load64 offset
-    | .load8U offset => memoryInstruction 0x2d 0 .load8U .load8U offset
-    | .store32 offset => memoryInstruction 0x36 2 .store32 .store32 offset
-    | .store64 offset => memoryInstruction 0x37 3 .store64 .store64 offset
-    | .store8 offset => memoryInstruction 0x3a 0 .store8 .store8 offset
+    | .load32 offset => memoryInstruction [0x28] 2 .load32 .load32 offset
+    | .load64 offset => memoryInstruction [0x29] 3 .load64 .load64 offset
+    | .load8U offset => memoryInstruction [0x2d] 0 .load8U .load8U offset
+    | .store32 offset => memoryInstruction [0x36] 2 .store32 .store32 offset
+    | .store64 offset => memoryInstruction [0x37] 3 .store64 .store64 offset
+    | .store8 offset => memoryInstruction [0x3a] 0 .store8 .store8 offset
+    | .v128Load offset =>
+        memoryInstruction [0xfd, 0x00] 4 .v128Load .v128Load offset
+    | .v128LoadSplat 64 offset =>
+        memoryInstruction [0xfd, 0x0a] 3 (.v128LoadSplat 64) .v128Load64Splat offset
+    | .v128Store offset =>
+        memoryInstruction [0xfd, 0x0b] 4 .v128Store .v128Store offset
     | .const value =>
         let encoded := signed32 value
         .ok ⟨0x41 :: encoded.val, .const32 _ _ encoded.property⟩

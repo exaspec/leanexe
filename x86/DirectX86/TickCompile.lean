@@ -59,7 +59,8 @@ theorem compiled :
   obtain ⟨j, _, gen, _, _, text, body⟩ := Sim.compiler_correct _ _ _ ticks.validity decoded file
   cases Except.ok.inj (gen.symm.trans code)
   obtain ⟨c, read, describes, fits⟩ := Object.Info.read_describe ticks.validity code desc small len
-  exact ⟨_, _, c, file, code, desc, text, read, ⟨ticks.validity, describes, fits, body⟩, one, two⟩
+  exact ⟨_, _, c, file, code, desc, text, read,
+    ⟨ticks.validity, Native.compile_scalar code, describes, fits, body⟩, one, two⟩
 
 #print axioms ticks.validity
 #print axioms compiled

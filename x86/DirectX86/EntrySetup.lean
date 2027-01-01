@@ -42,7 +42,7 @@ theorem Entry.setup
     (space : charge e.m g.image (e.m.imports.length+j) ≤ s.stackBytes)
     (defn : Definition e.m g.image g.labels j fn head tail)
     (edges : Edges (imageView g f slots) form head.code.size tail.code.size a b)
-    (params : form.params = fn.params) (valid : Encoding.Spec.Validity.Types form.locals)
+    (params : form.params = fn.params) (valid : Native.NumericTypes form.locals)
     (copy : Copies e X form) :
     ∃ F : Allocation e.m g.image X s e.h origin (readWord g.image.code (head.code.size+34))
         (charge e.m g.image (e.m.imports.length+j)) tail.code.size,

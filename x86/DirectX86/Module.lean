@@ -1,5 +1,6 @@
 module
 
+public import DirectX86.ScalarProfile
 public import DirectX86.Control
 public import DirectX86.Recognize
 public import DirectX86.RegisterBytes
@@ -111,9 +112,11 @@ def Image.functionOK (image : Image) (m : Module) (item : Function × Nat) : Boo
   | some t => image.frameOK index item.1 (peak t) && image.bodyOK index item.1 t &&
       image.registerOK index t
 
-/-- Validate import stubs, frames and selected register bodies in the patched text. -/
+/-- Check the scalar source and validate import stubs, frames, and selected register bodies. -/
 def checkImage (m : Module) (image : Image) : Except String Image :=
-  if !(List.range m.imports.length).all image.importOK then
+  if !scalarModule m then
+    .error "direct x86 requires scalar Wasm types and instructions"
+  else if !(List.range m.imports.length).all image.importOK then
     .error "incorrect import entry or stub"
   else if !m.funcs.zipIdx.all (image.functionOK m) then
     .error "incorrect frame or checked function body"

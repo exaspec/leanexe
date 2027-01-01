@@ -10,10 +10,13 @@ open Wasm Wasm.SmallStep
 
 open Wasm.Encoding.Spec.Validity (functionTypes globalTypes)
 
+structure ScalarValid (m : Module) : Prop extends Encoding.Spec.Validity.Module m where
+  scalar : Native.scalarModule m = true
+
 structure Env (α : Type) where
   m : Module
   h : Host α
-  valid : Encoding.Spec.Validity.Module m
+  valid : ScalarValid m
   resolves : h.resolved m
 
 structure Frame where

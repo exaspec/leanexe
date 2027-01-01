@@ -41,7 +41,7 @@ theorem stackStart (found : e.m.funcs[j]? = some fn)
   intro st args calls stack s origin types trail entry funds space
   obtain ⟨head,tail,defn⟩ := definition g.gen found
   obtain ⟨f,slots,first,last,_,code⟩ := defn.stack g.gen.built found sel
-  have valid := (e.valid.functions _ (List.mem_of_getElem? found)).2.1
+  have valid := (Native.scalar_function e.valid.scalar (List.mem_of_getElem? found)).1
   obtain ⟨F,run⟩ := entry.setup (g := g) found types funds space defn code.toEdges rfl valid copy
   have cap := (entry.capacity found).2
   have res : f.results = fn.results := code.results

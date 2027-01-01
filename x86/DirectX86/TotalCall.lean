@@ -43,7 +43,7 @@ theorem Simulation.infinite (sim : Simulation m im X s h x a)
   · exact .inr ⟨i, first, halt, sim.exhaust _ _ halt⟩
 
 theorem Start.divergence_iff (start : Start m im X s h i st args x)
-    (v : Encoding.Spec.Validity.Module m) (resolved : h.resolved m)
+    (v : Fuel.ScalarValid m) (resolved : h.resolved m)
     (entry : beginCall m im h.env i st args a)
     (fuel : ∀ n, Corresponds m im a (Wasm.run n m i st args.reverse h.env)) :
     (∀ n, Wasm.run n m i st args.reverse h.env = .OutOfFuel) ↔
@@ -53,7 +53,7 @@ theorem Start.divergence_iff (start : Start m im X s h i st args x)
   exact inf.fuel (fuel n)
 
 theorem Simulation.total (sim : Simulation m im X s h x a)
-    (start : Start m im X s h i st args x) (v : Encoding.Spec.Validity.Module m)
+    (start : Start m im X s h i st args x) (v : Fuel.ScalarValid m)
     (resolved : h.resolved m) (entry : beginCall m im h.env i st args a)
     (fuel : ∀ n, Corresponds m im a (Wasm.run n m i st args.reverse h.env)) :
     Behavior m im X s h x a i st args := by
@@ -67,7 +67,7 @@ theorem Simulation.total (sim : Simulation m im X s h x a)
   obtain ⟨_, _, inf⟩ := start.diverges v resolved entry short
   exact .infinite inf short (sim.infinite inf)
 
-theorem Implements.total (all : Implements m im) (v : Encoding.Spec.Validity.Module m)
+theorem Implements.total (all : Implements m im) (v : Fuel.ScalarValid m)
     (resolved : h.resolved m) (stable : h.stable X) (responsive : h.responsive m im X)
     (start : Start m im X s h i st args x)
     (rip : ∃ off, im.entries[i]? = some off ∧ x.a.rip = Dispatch.pc s.code off)

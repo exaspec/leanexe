@@ -70,7 +70,9 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
   Verified.Examples.Lines.Optimize Verified.Memory.Optimized Verified.Memory.Master LeanExe.Encoding.GroupedSize \
   TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.WordSession TestSupport.TranslationBatches \
-  TestSupport.TranslationTrials
+  TestSupport.TranslationTrials TestSupport.FftRoundtrip TestSupport.FftPartitions TestSupport.FftVector.Pair \
+  TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
+  TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File
 verification-record:
 	uv run tests/verified/record.py
 
@@ -355,6 +357,111 @@ perf-extra: opt-imports perf-cases $(OPT_HOST) $(PERF)/process
 	node tests/performance/counts.mjs --extra O2 O3 Oruntime >$(PERF)/extra.csv.tmp
 	mv $(PERF)/extra.csv.tmp $(PERF)/extra.csv
 	uv run tests/performance/measure.py $(OPT_FORMAT) Oruntime $(WASMTIME) --extra
+
+# On a checked build, prove all calls on the exact FFT files before timing them.
+FFT_PROOFS = TestSupport.Batch TestSupport.FftTiming TestSupport.FftPrecision TestSupport.FftRoundtrip
+.PHONY: fft-o3 fft-files fft-bench
+fft-o3: checked-imports
+	$(MAKE) OPT=3 GROUP_LOCALS=0 emit-opt-fft
+
+fft-files: fft-o3
+	$(MAKE) OPT=runtime GROUP_LOCALS=0 emit-opt-fft
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_PROOFS)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_PROOFS)"
+	lake env tests/verified/checked-env.sh uv run tests/fft/files.py
+	$(LEAN) --run tests/fft/Inputs.lean >build/fft/inputs.txt.tmp
+	mv build/fft/inputs.txt.tmp build/fft/inputs.txt
+
+fft-bench: fft-files $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/time_fft.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU))
+
+# Optional FFT files and timing runs on a checked tree.
+FFT_VECTOR := $(addprefix TestSupport.FftVector.,Lanes Butterfly Program Layout Invariant Stages \
+  Permutation Plan Scalar Conjugate Inverse Payload Setup Pair)
+FFT_CALLS := TestSupport.FftArguments TestSupport.FftPartitions
+FFT_SIMD_PROOFS := $(FFT_VECTOR) $(FFT_CALLS) TestSupport.ArtifactAudit
+
+.PHONY: fft-simd-files
+fft-simd-files: fft-o3
+	mkdir -p build/fft
+	$(LEAN) --run tools/Emit.lean TestSupport.FftVector.Inverse FftVector.paired build/fft/paired.wasm
+	$(LEAN) --run tools/Emit.lean TestSupport.FftVector.Inverse FftVector.scalar build/fft/scalar.wasm
+	wasm-tools validate build/fft/paired.wasm
+	wasm-tools validate build/fft/scalar.wasm
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_SIMD_PROOFS)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_SIMD_PROOFS)"
+	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Simd
+
+.PHONY: fft-simd-inputs fft-simd fft-simd-bench
+fft-simd-inputs: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tests/fft/SimdInputs.lean >build/fft/simd-inputs.txt.tmp
+	mv build/fft/simd-inputs.txt.tmp build/fft/simd-inputs.txt
+
+fft-simd fft-simd-bench: fft-simd-files fft-simd-inputs build/fft/simd $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/simd.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-simd-bench,$@),--bench)
+
+# Prove the UTF-8, parsing, and memory-model statements without a device.
+FFT_TRANSPOSE := $(addprefix TestSupport.FftDevice.,Kernels Execution WellFormed File) TestSupport.ArtifactAudit
+.PHONY: fft-transpose-files
+fft-transpose-files: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tools/EmitWgsl.lean TestSupport.FftDevice.Kernels \
+	  Library.Numerics.Fourier.Fft.Device.webTranspose build/fft/move.wgsl
+	$(LEAN) --run tools/EmitPtx.lean TestSupport.FftDevice.Kernels \
+	  Library.Numerics.Fourier.Fft.Device.ptxTranspose build/fft/move.ptx
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_TRANSPOSE)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_TRANSPOSE)"
+	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Transpose
+
+# Test the checked files on WebGPU and CUDA.  The PTX test also needs ptxas in CUDA_HOME/bin.
+FFT_DEVICE ?= both
+.PHONY: fft-transpose fft-transpose-bench
+fft-transpose fft-transpose-bench: fft-transpose-files \
+    $(if $(filter both ptx,$(FFT_DEVICE)),build/tools/leanexe-cuda-host) \
+    $(if $(filter both wgsl,$(FFT_DEVICE)),build/tools/leanexe-webgpu-host)
+	uv run tests/fft/transpose.py --device $(FFT_DEVICE) $(if $(filter fft-transpose-bench,$@),--bench)
+
+# Compare complete row partitions in one, two, and four Wasmtime instances.
+.PHONY: fft-workers-inputs fft-workers
+fft-workers-inputs: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tests/fft/WorkerInputs.lean >build/fft/workers.txt.tmp
+	mv build/fft/workers.txt.tmp build/fft/workers.txt
+
+fft-workers: fft-simd-files fft-workers-inputs $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/workers.py $(WASMTIME) $(if $(FFT_CPUS),--cpus $(FFT_CPUS)) \
+	  $(if $(FFT_DRIVER_CPU),--driver $(FFT_DRIVER_CPU))
+
+# On a checked tree, prove the optional O3 FFT files and compare them with direct sums.
+FFT_EXTENDED := $(FFT_PROOFS) \
+  $(addprefix Library.Numerics.Fourier.Fft.,Extended.Algorithms MixedProgram Extended.Program) \
+  $(addprefix TestSupport.FftExtended.,Direct Compiled Correct Packed Axes Dual \
+  Budget Hold Session RealBudget AxesBound AxesBudget AxesProof AxesInverse RealAccuracy Accuracy PlanRound \
+  GeneralCorrect GeneralInverse GeneralBounds GeneralBudget GeneralAccuracy) TestSupport.ArtifactAudit
+FFT_GROUPS := fft-file-Plans fft-file-Real fft-file-Rectangle fft-file-General
+
+.PHONY: fft-extended-proofs $(FFT_GROUPS) fft-extended-files fft-extended
+fft-extended-proofs: checked-imports
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_EXTENDED)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_EXTENDED)"
+
+$(FFT_GROUPS): fft-extended-proofs
+	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py $(patsubst fft-file-%,%,$@)
+
+fft-extended-files: $(FFT_GROUPS)
+
+fft-extended: fft-extended-files $(OPT_HOST)
+	uv run tests/fft/extended.py
+
+.PHONY: fft-extended-inputs fft-extended-bench
+fft-extended-inputs: checked-imports
+	mkdir -p build/fft/extended
+	$(LEAN) --run tests/fft/ExtendedInputs.lean >build/fft/extended/shapes.txt.tmp
+	mv build/fft/extended/shapes.txt.tmp build/fft/extended/shapes.txt
+
+fft-extended-bench: fft-extended-files fft-extended-inputs fft-files $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/time_extended.py $(WASMTIME) $(if $(FFT_CPU),--cpu $(FFT_CPU))
 
 # On a checked build, prove reuse of one word array and time complete Wasmtime sessions.
 .PHONY: perf-session
@@ -1292,7 +1399,7 @@ rv32-qemu: $(RV32Q:%=rv32-qemu-%)
 $(RV32Q:%=rv32-qemu-%): rv32-qemu-%:
 	tests/baremetal/rv32-qemu.sh $*
 
-# The WASI layer's checks that elaborate, the decoder's table profile with only the three standard
+# The WASI layer's checks that elaborate, the decoder tests with only the three standard
 # axioms, and the axiom files of tests/wasi, each of which fails to elaborate when a theorem it names
 # is missing or uses another axiom.
 wasi-checks:
@@ -1306,6 +1413,7 @@ wasi-checks:
 	$(LEAN) tests/wasi/Bytes.lean
 	$(LEAN) tests/wasi/Literals.lean
 	tests/axioms.sh tests/decoder/TableProfile.lean
+	tests/axioms.sh tests/decoder/Simd.lean
 	for f in tests/wasi/*Axioms.lean tests/wasi/SysInputs.lean tests/wasi/SysEnviron.lean; do $(LEAN) $$f; done
 
 # Focused checked build for the memory pass and the examples used below.
@@ -1811,6 +1919,46 @@ $(PERF)/validate: tests/performance/validate.c | $(WASMTIME)
 	mkdir -p $(PERF)
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
 	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
+build/fft/simd: tests/fft/simd.c Makefile | $(WASMTIME)
+	mkdir -p build/fft
+	$(CC) -std=c11 -O3 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
+	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
+
+# Optional, single-threaded native references for the paired FFT.  All downloads
+# and compiled dependencies stay under build/fft/reference.
+FFT_REF := build/fft/reference
+FFTW := $(FFT_REF)/fftw-3.3.11
+FFTW_SHA256 := 5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1
+FFTW_FLAGS_aarch64 := --enable-neon --enable-armv8-cntvct-el0
+FFTW_FLAGS_x86_64 := --enable-sse2 --enable-avx --enable-avx2
+
+$(FFTW).tar.gz:
+	mkdir -p $(FFT_REF)
+	curl -fsSL -o $@.tmp https://www.fftw.org/$(notdir $@)
+	echo '$(FFTW_SHA256)  $@.tmp' | sha256sum -c -
+	mv $@.tmp $@
+
+$(FFTW)/.measured-$(ARCH): $(FFTW).tar.gz
+	echo '$(FFTW_SHA256)  $<' | sha256sum -c -
+	tar -C $(FFT_REF) -xzf $<
+	cd $(FFTW) && ./configure --disable-shared --enable-static $(FFTW_FLAGS_$(ARCH)) CC="$(CC)" CFLAGS="-O3 -march=native"
+	cd $(FFTW) && $(CC) -O3 -march=native -dM -E -I. -Ikernel -Iapi kernel/timer.c >timer.macros
+	grep -q '^#define HAVE_TICK_COUNTER[[:space:]]*$$' $(FFTW)/timer.macros
+	$(MAKE) -C $(FFTW) -j$(WORKERS)
+	$(MAKE) -C $(FFTW) check
+	touch $@
+
+$(FFT_REF)/fft-fftw: tests/fft/reference/fftw.c $(FFTW)/.measured-$(ARCH)
+	$(CC) -std=c11 -O3 -march=native -Wall -Wextra -Werror -I$(FFTW)/api $< $(FFTW)/.libs/libfftw3.a -lm -o $@
+
+.PHONY: fft-references fft-reference-bench
+fft-references: $(FFT_REF)/fft-fftw
+	CARGO_HOME=$(CURDIR)/$(FFT_REF)/cargo-home CARGO_TARGET_DIR=$(CURDIR)/$(FFT_REF)/target \
+	  RUSTFLAGS="-Ctarget-cpu=native" cargo build --release --locked --manifest-path tests/fft/reference/Cargo.toml
+
+fft-reference-bench: fft-references fft-simd-files fft-simd-inputs build/fft/simd $(PERF)/process $(OPT_HOST)
+	uv run tests/fft/reference.py $(WASMTIME) --cc $(CC) $(if $(FFT_CPU),--cpu $(FFT_CPU))
+
 build/tools/leanexe-webgpu-host: hosts/webgpu-host.c | $(WGPU)
 	cc -std=c11 -Wall -Wextra -Werror -I$(WGPU)/include $< -L$(WGPU)/lib -lwgpu_native \
 	  -Wl,-rpath,'$$ORIGIN/wgpu-native/$(notdir $(WGPU))/lib' -o $@

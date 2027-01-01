@@ -1,0 +1,115 @@
+module
+
+public import Library.Numerics.Fourier.Fft.InverseBatch
+public import Library.Numerics.Fourier.Fft.Normalize
+
+@[expose] public section
+
+namespace Library.Numerics.Fourier.Fft
+
+open CodeLib.IEEE64 (value Finite)
+open LeanExe.ProofKit.F64Approx LeanExe.Dialect Finset
+open scoped ComplexConjugate
+
+set_option exponentiation.threshold 4096
+
+theorem Exact.inverse_conj (m : ℕ) (x y : ℕ → ℂ) (h : ∀ j < 2 ^ m, y j = conj (x j))
+    (k : ℕ) (hk : k < 2 ^ m) :
+    ifft m x k = conj (fft m y k) / 2 ^ m := by
+  have root : conj (twiddle m 1) = itwiddle m 1 := by
+    rw [twiddle, itwiddle, ← Complex.exp_conj]
+    simp [map_ofNat]
+  rw [ifft_eq_idft _ _ _ hk, fft_eq_dft _ _ _ hk, dft_eq_dftRing, idft_eq_dftRing,
+    dftRing, dftRing, map_sum]
+  congr 1
+  exact sum_congr rfl fun j hj => by
+    rw [map_mul, map_pow, root, h j (mem_range.mp hj), starRingEnd_self_apply]
+
+theorem Exact.ifft_diff (m : ℕ) (x y : ℕ → ℂ) (k : ℕ) (hk : k < 2 ^ m) :
+    ‖ifft m x k - ifft m y k‖ ≤ (∑ j ∈ range (2 ^ m), ‖x j - y j‖) / 2 ^ m := by
+  rw [ifft_eq_idft _ _ _ hk, ifft_eq_idft _ _ _ hk, idft_eq_dftRing, idft_eq_dftRing,
+    ← sub_div, norm_div, norm_pow, Complex.norm_ofNat]
+  have root := congrArg norm (twiddle_mul_itwiddle m)
+  rw [norm_mul, norm_twiddle, one_mul, norm_one] at root
+  exact div_le_div_of_nonneg_right (transform_diff root _ _ _ _) (by positivity)
+
+noncomputable def scaleError (m : ℕ) (M E : ℝ) : ℝ :=
+  2 * ((M + E) / 2 ^ m / 2 ^ 53 + 1 / 2 ^ 1075) + E / 2 ^ m
+
+noncomputable def inverseRadius (xs : Array Float) (m : ℕ) : ℝ :=
+  scaleError m (∑ j ∈ range (2 ^ m), ‖sig xs j‖) (radius xs m)
+
+theorem divide_pair {a b : Float} {z : ℂ} {m : ℕ} {M E : ℝ} (hm : m ≤ 28)
+    (h : PairApprox (a, b) z E) (hz : ‖z‖ ≤ M) (safe : M + E ≤ 2 ^ 1001) :
+    let n := (UInt64.ofNat (2 ^ m)).toFloat
+    PairApprox (a / n, -b / n) (conj z / 2 ^ m) (scaleError m M E) := by
+  have hp : 2 ^ m ≤ 2 ^ 28 := Nat.pow_le_pow_right (by decide) hm
+  have hw : (UInt64.ofNat (2 ^ m)).toNat = 2 ^ m := toNat_ofNat_lt (by omega)
+  let n := (UInt64.ofNat (2 ^ m)).toFloat
+  have ne : FApprox n (2 ^ m) 0 := by
+    have t := Reductions.Binary64.toFloat_exact (UInt64.ofNat (2 ^ m)) (by rw [hw]; omega)
+    rw [hw] at t
+    push_cast at t
+    exact t
+  have result := PairApprox.divide (a := a) (b := -b) (z := conj z)
+    h.conjugate (by rw [Complex.norm_conj]; exact hz)
+    (safe.trans (by norm_num : (2 : ℝ)^1001 ≤ 2^1002)) ne (one_le_pow₀ (by norm_num))
+  rw [show (2 : ℂ) ^ m = ((2 ^ m : ℝ) : ℂ) by push_cast; rfl]
+  exact result
+
+private theorem inverse_get {m : ℕ} {xs : Array Float} (hm : m ≤ 28)
+    (sz : xs.size = 2 * 2 ^ m) (ok : massOk xs 0 xs.size.toUInt64 = true)
+    {k : ℕ} (hk : k < 2 ^ m) :
+    let z := core (Fft.conj xs) m
+    let n := (UInt64.ofNat (2 ^ m)).toFloat
+    ((ifft xs)[2*k]!, (ifft xs)[2*k+1]!) = (z[2*k]! / n, -z[2*k+1]! / n) := by
+  have hp : 2 ^ m ≤ 2 ^ 28 := Nat.pow_le_pow_right (by decide) hm
+  have h := (ifft_get xs m sz (by omega) ok).2
+  dsimp only
+  rw [h _ (by omega), h _ (by omega), even_beq _ (by omega), even_beq _ (by omega)]
+  simp only [decide_eq_true_eq, ite_eq_left (show 2*k % 2 = 0 by omega),
+    ite_eq_right (show ¬ (2*k+1) % 2 = 0 by omega)]
+
+theorem ifft_radius (xs : Array Float) (m : ℕ) (sz : xs.size = 2 * 2 ^ m) (hm : m ≤ 28)
+    (ok : massOk xs 0 xs.size.toUInt64 = true) (k : ℕ) (hk : k < 2 ^ m) :
+    ApproxAt (ifft xs) k (Exact.ifft m (sig xs) k) (inverseRadius xs m) := by
+  have hp : 2 ^ m ≤ 2 ^ 28 := Nat.pow_le_pow_right (by decide) hm
+  have hok : massOk xs (UInt64.ofNat 0) (UInt64.ofNat xs.size) = true := by
+    simpa [size_toUInt64 xs (by omega)] using ok
+  obtain ⟨hfin, mass⟩ := massOk_sound xs 0 xs.size (by omega) (by omega) hok
+  have hf := forall_mem_of_get xs hfin
+  rw [sz, mass_pairs] at mass
+  let y := Fft.conj xs
+  have eq (j : ℕ) (hj : j < 2 ^ m) : sig y j = conj (sig xs j) := by
+    obtain ⟨r, i⟩ := conj_values xs (by omega) hf j (by omega)
+    exact Complex.ext r i
+  have ms : (∑ j ∈ range (2 ^ m), ‖sig y j‖) = ∑ j ∈ range (2 ^ m), ‖sig xs j‖ :=
+    sum_congr rfl fun j hj => by rw [eq j (mem_range.mp hj), Complex.norm_conj]
+  have sum : (∑ j ∈ range (2 ^ m), ‖sig xs j‖) ≤ 2 ^ 1000 := by
+    rw [← mass_total]
+    exact (mass_total_le _ _).trans (by simpa using mass)
+  have hY := core_radius y m hm (conj_finite xs (by omega) hf)
+    (by rw [mass_total, ms]; exact sum) k hk
+  rw [show radius y m = radius xs m by rw [radius, radius, ms]] at hY
+  have bound := Exact.fft_norm m (sig y) k hk
+  rw [ms] at bound
+  have approx : PairApprox ((core y m)[2*k]!, (core y m)[2*k+1]!)
+      (Exact.fft m (sig y) k) (radius xs m) := ⟨hY.re, hY.im, hY.error⟩
+  have step := divide_pair hm approx bound (by linarith [radius_le hm sum])
+  rw [Exact.inverse_conj _ _ _ eq k hk]
+  dsimp only [y] at step
+  rw [← inverse_get hm sz ok hk] at step
+  exact ⟨step.1, step.2.1, step.2.2⟩
+
+theorem ifft_propagate (xs : Array Float) (m : ℕ) (sz : xs.size = 2 * 2 ^ m) (hm : m ≤ 28)
+    (ok : massOk xs 0 xs.size.toUInt64 = true)
+    (x : ℕ → ℂ) (E : ℕ → ℝ) (err : ∀ j < 2 ^ m, ‖sig xs j - x j‖ ≤ E j)
+    (k : ℕ) (hk : k < 2 ^ m) :
+    ApproxAt (ifft xs) k (Exact.ifft m x k)
+      (inverseRadius xs m + (∑ j ∈ range (2 ^ m), E j) / 2 ^ m) :=
+  (ifft_radius xs m sz hm ok k hk).transfer ((Exact.ifft_diff m _ x k hk).trans
+    (div_le_div_of_nonneg_right (sum_le_sum fun j hj => err j (mem_range.mp hj)) (by positivity)))
+
+#print axioms ifft_propagate
+
+end Library.Numerics.Fourier.Fft

@@ -68,6 +68,39 @@ theorem dvd_iff_eq (n j l : ℕ) (hj : j < n) (hl : l < n) : n ∣ j + (n - 1) *
     rw [Nat.sub_mul, one_mul]
     omega
 
+theorem dftRing_inversion_of_order {n : ℕ} {ω ω' : F}
+    (hn : orderOf ω = n) (hωω' : ω * ω' = 1) (x : ℕ → F) {l : ℕ} (hl : l < n) :
+    dftRing ω' n (dftRing ω n x) l = n * x l := by
+  have hpow : ω ^ n = 1 := by rw [← hn]; exact pow_orderOf_eq_one ω
+  have hω' : ω' = ω ^ (n - 1) := by
+    have h0 : ω ≠ 0 := left_ne_zero_of_mul_eq_one hωω'
+    apply mul_left_cancel₀ h0
+    rw [hωω', ← pow_succ', Nat.sub_add_cancel (show 1 ≤ n by omega), hpow]
+  unfold dftRing
+  simp_rw [sum_mul]
+  rw [sum_comm]
+  have inner : ∀ j ∈ range n, ∑ k ∈ range n, x j * ω ^ (j * k) * ω' ^ (k * l) =
+      x j * (if j = l then (n : F) else 0) := by
+    intro j hj
+    have hj' := mem_range.mp hj
+    have e : ∀ k, x j * ω ^ (j * k) * ω' ^ (k * l) = x j * ω ^ (k * (j + (n - 1) * l)) := by
+      intro k
+      rw [hω', ← pow_mul, mul_assoc, ← pow_add]
+      congr 2
+      ring
+    rw [sum_congr rfl fun k _ => e k, ← mul_sum, sum_pow_order ω _ hn,
+      if_congr (dvd_iff_eq _ j l hj' hl) rfl rfl]
+  rw [sum_congr rfl inner]
+  simp only [mul_ite, mul_zero]
+  rw [sum_ite_eq' (range n) l, ite_eq_left (mem_range.mpr hl)]
+  ring
+
+theorem dftRing_div (ω : F) (n : ℕ) (x : ℕ → F) (c : F) (k : ℕ) :
+    dftRing ω n (fun j => x j / c) k = dftRing ω n x k / c := by
+  rw [dftRing, dftRing, div_eq_mul_inv, sum_mul]
+  refine sum_congr rfl fun j _ => ?_
+  ring
+
 /-- The transform with `ω'`, `ω ω' = 1`, of the transform with `ω` is `2 ^ m` times the signal at
 every position below `2 ^ m`, when `ω ^ (2 ^ (m - 1)) = -1 ≠ 1` for `m > 0`. -/
 theorem dftRing_inversion (hF : (-1 : F) ≠ 1) (ω ω' : F) (hωω' : ω * ω' = 1) (m : ℕ)
@@ -78,30 +111,7 @@ theorem dftRing_inversion (hF : (-1 : F) ≠ 1) (ω ω' : F) (hωω' : ω * ω' 
     subst hl0
     simp [dftRing]
   have hn := orderOf_root hF ω m hm (hω hm)
-  have hpow : ω ^ 2 ^ m = 1 := by rw [← hn]; exact pow_orderOf_eq_one ω
-  have hω' : ω' = ω ^ (2 ^ m - 1) := by
-    have h0 : ω ≠ 0 := left_ne_zero_of_mul_eq_one hωω'
-    apply mul_left_cancel₀ h0
-    rw [hωω', ← pow_succ', Nat.sub_add_cancel Nat.one_le_two_pow, hpow]
-  unfold dftRing
-  simp_rw [sum_mul]
-  rw [sum_comm]
-  have inner : ∀ j ∈ range (2 ^ m), ∑ k ∈ range (2 ^ m), x j * ω ^ (j * k) * ω' ^ (k * l) =
-      x j * (if j = l then ((2 ^ m : ℕ) : F) else 0) := by
-    intro j hj
-    have hj' := mem_range.mp hj
-    have e : ∀ k, x j * ω ^ (j * k) * ω' ^ (k * l) = x j * ω ^ (k * (j + (2 ^ m - 1) * l)) := by
-      intro k
-      rw [hω', ← pow_mul, mul_assoc, ← pow_add]
-      congr 2
-      ring
-    rw [sum_congr rfl fun k _ => e k, ← mul_sum, sum_pow_order ω _ hn,
-      if_congr (dvd_iff_eq _ j l hj' hl) rfl rfl]
-  rw [sum_congr rfl inner]
-  simp only [mul_ite, mul_zero]
-  rw [sum_ite_eq' (range (2 ^ m)) l, ite_eq_left (mem_range.mpr hl)]
-  push_cast
-  ring
+  simpa only [Nat.cast_pow, Nat.cast_ofNat] using dftRing_inversion_of_order hn hωω' x hl
 
 end Field
 
@@ -182,12 +192,7 @@ theorem idft_dft (m : ℕ) (x : ℕ → ℂ) (k : ℕ) (hk : k < 2 ^ m) : idft m
 theorem dft_idft (m : ℕ) (X : ℕ → ℂ) (k : ℕ) (hk : k < 2 ^ m) : dft m (idft m X) k = X k := by
   have hX : idft m X = fun j => dftRing (itwiddle m 1) (2 ^ m) X j / 2 ^ m :=
     funext (idft_eq_dftRing m X)
-  have hlin : dftRing (twiddle m 1) (2 ^ m) (fun j => dftRing (itwiddle m 1) (2 ^ m) X j / 2 ^ m) k
-      = dftRing (twiddle m 1) (2 ^ m) (dftRing (itwiddle m 1) (2 ^ m) X) k / 2 ^ m := by
-    rw [dftRing, dftRing, div_eq_mul_inv, sum_mul]
-    refine sum_congr rfl fun j _ => ?_
-    ring
-  rw [dft_eq_dftRing, hX, hlin, dftRing_inversion (by norm_num) (itwiddle m 1) (twiddle m 1)
+  rw [dft_eq_dftRing, hX, dftRing_div, dftRing_inversion (by norm_num) (itwiddle m 1) (twiddle m 1)
     (by rw [mul_comm]; exact twiddle_mul_itwiddle m) m (itwiddle_half m) X k hk]
   field_simp
 

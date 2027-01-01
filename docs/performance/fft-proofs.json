@@ -1,0 +1,193 @@
+{
+  "revision": "6b7ef365379dedcbd0f3bf2628ded5b41ae4bd67",
+  "lean": "4.36.0",
+  "aarch64": {
+    "processor": "NVIDIA GB10",
+    "commands": [
+      "make fft-transpose-bench WORKERS=3",
+      "make -j5 fft-files fft-extended fft-simd WORKERS=4"
+    ]
+  },
+  "x86_64": {
+    "processor": "AMD Ryzen 3 PRO 7330U",
+    "commands": [
+      "make fft-transpose-files fft-simd fft-files fft-extended WORKERS=1"
+    ]
+  },
+  "test_counts_per_architecture": {
+    "direct_round_trips": 2107,
+    "numerical_comparisons": 311469,
+    "largest_reported_fraction_of_error_bound": 0.0947109,
+    "paired_cases": 51,
+    "calls_or_round_trips_per_prepared_file": 10581
+  },
+  "seconds": "Each time includes process startup.  Replay and the two audits each run in a fresh process.",
+  "groups": {
+    "checked": {
+      "source": "tests/fft/Files.lean",
+      "source_sha256": "18690d85286161cb0f259e8079ad605b00b6bf10a9a972c3b36ae1273dca1dbe",
+      "files": {
+        "canonical": "2ffe4d953223b76a0e055cdb759da4c8a9d771a6746242a05f58adce73e47d8d",
+        "o3": "43b156ee9c90fa536131b3bf3ac01f34b507862a45d782128cbe8ea6f00dec9f",
+        "runtime": "43b156ee9c90fa536131b3bf3ac01f34b507862a45d782128cbe8ea6f00dec9f"
+      },
+      "axiom_audit": {
+        "project_declarations": 41419,
+        "constants_reached": 101516
+      },
+      "aarch64": {
+        "proof": 343.27366658,
+        "replay": 294.497025577,
+        "axioms": 8.806770515,
+        "statements": 2.643136356
+      },
+      "x86_64": {
+        "proof": 420.777372421,
+        "replay": 403.602563873,
+        "axioms": 11.028157121,
+        "statements": 3.671445901
+      }
+    },
+    "Plans": {
+      "source": "tests/fft/PlansFiles.lean",
+      "source_sha256": "b2b1e6558af6964fb2816532199d2aaaecba5780f57e21b61d0ff526c9fa8dd1",
+      "files": {
+        "plans": "812471987d4e9156f15d9667faa3a226348c7d0a0757cfb6ad8221af4302b588"
+      },
+      "axiom_audit": {
+        "project_declarations": 39164,
+        "constants_reached": 99262
+      },
+      "aarch64": {
+        "proof": 129.842016922,
+        "replay": 112.269156242,
+        "axioms": 9.098756782,
+        "statements": 2.922953667
+      },
+      "x86_64": {
+        "proof": 156.544769892,
+        "replay": 147.514260215,
+        "axioms": 11.283803926,
+        "statements": 3.635935721
+      }
+    },
+    "Real": {
+      "source": "tests/fft/RealFiles.lean",
+      "source_sha256": "f76574c09525b6b4fce7944629363d1152e27931441eecdfc4215f05197a3de6",
+      "files": {
+        "real": "a76d8bee743a2ca445f32586b649b818a65e5de95abbcf6ecd0ea9aded2ba2c3"
+      },
+      "axiom_audit": {
+        "project_declarations": 39280,
+        "constants_reached": 99381
+      },
+      "aarch64": {
+        "proof": 125.06927012,
+        "replay": 106.157754148,
+        "axioms": 8.925230982,
+        "statements": 2.886808252
+      },
+      "x86_64": {
+        "proof": 142.484916943,
+        "replay": 137.53174002,
+        "axioms": 11.278048759,
+        "statements": 3.633691356
+      }
+    },
+    "Rectangle": {
+      "source": "tests/fft/RectangleFiles.lean",
+      "source_sha256": "de40031ba96144cca2dc873ca0b87950215409c0f98b09fe22262afd11e1198c",
+      "files": {
+        "rectangle": "44737006726973e18f956094994ebfebd60c55096affddadc9144ffde709370d"
+      },
+      "axiom_audit": {
+        "project_declarations": 39371,
+        "constants_reached": 99469
+      },
+      "aarch64": {
+        "proof": 149.81545442,
+        "replay": 131.800827009,
+        "axioms": 9.220404627,
+        "statements": 3.439972107
+      },
+      "x86_64": {
+        "proof": 181.002794903,
+        "replay": 174.788971198,
+        "axioms": 11.030995871,
+        "statements": 3.618962854
+      }
+    },
+    "General": {
+      "source": "tests/fft/GeneralFiles.lean",
+      "source_sha256": "206317b3a7eb0198332670734cdf56cc826fc603e022c822659ec479edc85ad9",
+      "files": {
+        "general": "b94592567432b2f9d1642a04980682723f2eef0272f5455819397a3516bf070e"
+      },
+      "axiom_audit": {
+        "project_declarations": 40540,
+        "constants_reached": 100729
+      },
+      "aarch64": {
+        "proof": 210.407364987,
+        "replay": 172.469798689,
+        "axioms": 8.335219823,
+        "statements": 2.529904124
+      },
+      "x86_64": {
+        "proof": 241.622491812,
+        "replay": 233.383933228,
+        "axioms": 11.24482856,
+        "statements": 3.622595965
+      }
+    },
+    "Simd": {
+      "source": "tests/fft/SimdFiles.lean",
+      "source_sha256": "c043e6a3e165f89b8326042068aea7430f051b792df52fd64a0530fb4c854bbc",
+      "files": {
+        "paired": "3ba7b3d709a200a4215bf79f8f9ebf92e8922c5b3b2329d57459c9ed1943dc18",
+        "scalar": "509a6c03f546818067bfd795b09fcab38b01e044dc471b87f3310d00f6a4792a",
+        "o3": "43b156ee9c90fa536131b3bf3ac01f34b507862a45d782128cbe8ea6f00dec9f"
+      },
+      "axiom_audit": {
+        "project_declarations": 40641,
+        "constants_reached": 100791
+      },
+      "aarch64": {
+        "proof": 142.144022739,
+        "replay": 123.197757063,
+        "axioms": 9.225995174,
+        "statements": 2.913775043
+      },
+      "x86_64": {
+        "proof": 168.511632755,
+        "replay": 160.547581858,
+        "axioms": 11.208979477,
+        "statements": 3.706034535
+      }
+    },
+    "Transpose": {
+      "source": "tests/fft/TransposeFiles.lean",
+      "source_sha256": "0cf8eb526e40a8f52211c3f50d9fe739ddeeab856e0dee5df310d476291dc3e5",
+      "files": {
+        "wgsl": "9aa79f2777a1a5e1c580b38c6ebbf369910bb06d37a41a35769d9816ce75d187",
+        "ptx": "46aa05e49b3218283216315f57375cf226d891167658e48f1b6d5340b115b18e"
+      },
+      "axiom_audit": {
+        "project_declarations": 40747,
+        "constants_reached": 100832
+      },
+      "aarch64": {
+        "proof": 10.046974263,
+        "replay": 8.734091082,
+        "axioms": 7.980846096,
+        "statements": 2.608060692
+      },
+      "x86_64": {
+        "proof": 13.60533182,
+        "replay": 11.69309049,
+        "axioms": 10.686243875,
+        "statements": 3.597359661
+      }
+    }
+  }
+}

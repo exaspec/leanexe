@@ -409,6 +409,16 @@ and conditionals take zero parameters and return at most one value.
 The default nesting limit is 4,096.  SIMD, indirect calls, and start
 sections fall outside this profile.
 
+Each local occupies one 64-bit slot.  The Wasm decoder also accepts
+`v128`, so [the scalar check](../x86/DirectX86/ScalarProfile.lean)
+examines types, imports, globals, parameters, results, locals, and
+every instruction, including nested bodies after an unconditional
+transfer.  [Native.compile_scalar](../x86/DirectX86/ObjectProof.lean)
+derives this restriction from successful compilation.  The
+[rejection proofs](../x86/DirectX86/ScalarCheck.lean) cover unused
+vector locals and signatures, a vector block result, and a vector load
+inside a block after `unreachable`.
+
 The [compiler theorem](../x86/DirectX86/Compiler.lean) assumes
 `Encoding.Spec.Validity.Module m`, `Encoding.decode src = .ok m`, and
 `Native.Object.compileObject src = .ok obj`.  The compiler checks the

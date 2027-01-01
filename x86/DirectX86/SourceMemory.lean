@@ -13,7 +13,8 @@ variable {α : Type} {e : Env α} {f : Frame} {st t : Store α} {l r : Locals}
 
 variable {make : UInt32 → Wasm.Instruction} {ty : ValueType}
 
-theorem Checks.load (kind : Encoding.Spec.Validity.Load make ty) (off : UInt32) :
+theorem Checks.load (kind : Encoding.Spec.Validity.Load make ty) (off : UInt32)
+    (allowed : Native.scalarInstruction (make off) = true) :
     Checks e (n+1) f (make off) [.i32] [ty] := by
   rintro st ⟨ps,ls,vs⟩ base p ok loc args
   obtain ⟨addr,eq,ta⟩ := args.one
@@ -21,6 +22,7 @@ theorem Checks.load (kind : Encoding.Spec.Validity.Load make ty) (off : UInt32) 
   subst vs
   obtain ⟨x,rfl⟩ := type_i32 ta
   cases kind with
+  | v128 | v128_64_splat => simp [Native.scalarInstruction] at allowed
   | i32_8 =>
     simp only [execOne.eq_def]
     split
@@ -46,7 +48,8 @@ theorem Checks.load (kind : Encoding.Spec.Validity.Load make ty) (off : UInt32) 
       exact .fall ok loc (Stack.push trivial)
         (.single (.load64 rfl fits))
 
-theorem Checks.store (kind : Encoding.Spec.Validity.Store make ty) (off : UInt32) :
+theorem Checks.store (kind : Encoding.Spec.Validity.Store make ty) (off : UInt32)
+    (allowed : Native.scalarInstruction (make off) = true) :
     Checks e (n+1) f (make off) [.i32,ty] [] := by
   rintro st ⟨ps,ls,vs⟩ base p ok loc args
   obtain ⟨value,addr,eq,ty,ta⟩ := args.pair
@@ -54,6 +57,7 @@ theorem Checks.store (kind : Encoding.Spec.Validity.Store make ty) (off : UInt32
   subst vs
   obtain ⟨x,rfl⟩ := type_i32 ta
   cases kind with
+  | v128 => simp [Native.scalarInstruction] at allowed
   | i32_8 =>
     obtain ⟨y,rfl⟩ := type_i32 ty
     simp only [execOne.eq_def]

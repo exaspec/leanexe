@@ -58,7 +58,7 @@ theorem Program.verified (p : Program m im c) (closed : m.imports = [])
     simp [Execution.signature,closed,hit] at same
     subst ty
     exact types
-  obtain ⟨n,t,vs,post,run⟩ := Implements.direct p.body p.valid closed hit abi.1 tp
+  obtain ⟨n,t,vs,post,run⟩ := Implements.direct p.body p.scalarValid closed hit abi.1 tp
     (p.desc.shape p.valid p.fits ()) source
   refine ⟨found,f,n,t,vs,row,abi.1,post,run,?_⟩
   intro X s x call space

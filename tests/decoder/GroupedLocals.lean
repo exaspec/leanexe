@@ -27,6 +27,7 @@ public def main : IO Unit := do
   let .error (.malformed _) :=
     Decoder.codeBody.run [2, 0xff, 0xff, 0xff, 0xff, 0x0f, 0x7e, 1, 0x7f, 0x0b]
     | throw (IO.userError "expected a malformed total at 2^32")
-  let .error _ := Grouped.locals [.v128]
-    | throw (IO.userError "accepted an unsupported type")
+  check [.v128, .v128, .f64, .v128] [3, 2, 0x7b, 1, 0x7c, 1, 0x7b]
+  let .error _ := Grouped.locals [.externref]
+    | throw (IO.userError "accepted a reference local")
   IO.println "Grouped locals passed the encoding and decoder boundary tests"

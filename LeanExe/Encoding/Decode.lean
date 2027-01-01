@@ -7,7 +7,7 @@ public import Interpreter.Wasm.Syntax
 
 /-!
 Binary decoder for the subset of WebAssembly that `Wasm.Encoding.encode` produces:
-numeric value types, function types, function imports, one 32-bit memory, integer
+numeric and vector value types, function types, function imports, one 32-bit memory, integer
 globals with constant initializers, function, memory, and global exports, the
 empty WASI function-table profile, and the instructions listed in `plain`,
 `index`, and `memory`.  It follows the binary format
@@ -125,8 +125,9 @@ def valueType : Parser ValueType := do
   | 0x7e => pure .i64
   | 0x7d => pure .f32
   | 0x7c => pure .f64
+  | 0x7b => pure .v128
   | _ =>
-      if b = 0x7b ∨ (0x63 ≤ b ∧ b ≤ 0x74) then unsupported "vector or reference type"
+      if 0x63 ≤ b ∧ b ≤ 0x74 then unsupported "reference type"
       else malformed "malformed value type"
 
 def funcType : Parser FuncType := do
@@ -240,6 +241,7 @@ def blockType : Parser (List ValueType) := do
   | 0x7e => pure [.i64]
   | 0x7d => pure [.f32]
   | 0x7c => pure [.f64]
+  | 0x7b => pure [.v128]
   | _ => unsupported "block type"
 
 /-- `memarg` for an access whose natural alignment is `2 ^ natural` bytes. -/
@@ -337,6 +339,15 @@ def memory : UInt8 → Option (Nat × (UInt32 → Instruction))
   | 0x3a => some (0, .store8)
   | _ => none
 
+def vectorOp (code : Nat) : Parser Instruction := do
+  if code = 0 then return .v128Load (← memArg 4)
+  if code = 10 then return .v128LoadSplat 64 (← memArg 3)
+  if code = 11 then return .v128Store (← memArg 4)
+  if code = 240 then return .vBinOp (.fAdd .f64x2)
+  if code = 241 then return .vBinOp (.fSub .f64x2)
+  if code = 242 then return .vBinOp (.fMul .f64x2)
+  unsupported "0xfd instruction"
+
 inductive Terminator where
   | «end»
   | «else»
@@ -395,6 +406,7 @@ where
         | 5 => return .i64TruncSatF32U
         | 7 => return .i64TruncSatF64U
         | _ => unsupported "0xfc instruction"
+    | 0xfd => unsigned 32 >>= vectorOp
     | _ => unsupported s!"opcode {opcode}"
 
 /-- Wasmtime's per-function limit on locals. -/

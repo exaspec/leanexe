@@ -27,12 +27,12 @@ to identify the module that the output bytes represent.
 | `round_trip` | For such a module whose encoding evaluates to success, `encode` succeeds and the decoder returns the module.  The WASI examples of `Verified/` and the table-profile proofs use it. |
 
 `Ready` states the representable shapes and the format's size bounds.  It
-checks function type indices against the preserved type table, numeric value
-types, the instruction forms below, UTF-8 byte counts, vector counts, local
+checks function type indices against the preserved type table, numeric and vector
+value types, the instruction forms below, UTF-8 byte counts, vector counts, local
 counts, and body and section sizes.  Its size functions count the specified
 output form independently of module encoder success.
 
-`Spec.Validity.Module` states scalar WASM typing, memory limits, resolved
+`Spec.Validity.Module` states WASM typing, memory limits, resolved
 function signatures, export bounds, and distinct export names.  Its shape
 condition also fixes the admitted table and table-export profile.  `ValidBinary`
 means that the binary represents a module satisfying this predicate.
@@ -55,16 +55,22 @@ with the authoritative references used to resolve them.
 | Part | Official rules | Lean definition |
 | --- | --- | --- |
 | Integers, vectors, and names | [Binary values](https://webassembly.github.io/spec/core/binary/values.html), [lists](https://webassembly.github.io/spec/core/binary/conventions.html#lists) | `Spec.Values` |
-| Numeric and function types, limits | [Binary types](https://webassembly.github.io/spec/core/binary/types.html) | `Spec.Types` |
+| Numeric, vector, and function types, limits | [Binary types](https://webassembly.github.io/spec/core/binary/types.html) | `Spec.Types` |
 | Instructions and control delimiters | [Binary instructions](https://webassembly.github.io/spec/core/binary/instructions.html) | `Spec.Instructions` |
 | Sections and complete modules | [Binary modules](https://webassembly.github.io/spec/core/binary/modules.html) | `Spec.Modules` |
 | Typing and module validity | [Instruction validation](https://webassembly.github.io/spec/core/valid/instructions.html), [module validation](https://webassembly.github.io/spec/core/valid/modules.html) | `Spec.Validity` |
 
-The scope follows the scalar language that the verified compiler emits: `i32`, `i64`, `f32`, and
-`f64` types, its integer and floating-point operations, direct calls, function
-imports, integer globals, exports, and one optional 32-bit memory.  Functions
+The encoder accepts the compiler's scalar types `i32`, `i64`, `f32`, and `f64`,
+integer and floating-point operations, direct calls, function imports,
+integer globals, exports, and one optional 32-bit memory.  Functions
 may return multiple values.  Structured controls have zero parameters and
 zero or one result, with matching explicit Talos annotations.
+
+A Wasm module can also use `v128` parameters, results, locals, and block
+results.  The [SIMD test](../../tests/decoder/Simd.lean) checks the
+instruction bytes, typing, and round trip for `f64x2.add`, `f64x2.sub`,
+`f64x2.mul`, `v128.load`, `v128.load64_splat`, and `v128.store`.
+The source compiler emits scalar instructions.
 
 The optional WASI table profile admits exactly one empty 32-bit nullable
 `funcref` table with minimum zero and no maximum.  It requires exactly the
@@ -106,7 +112,7 @@ The [module encoder](Modules.lean) takes a `LocalFormat`, a relation between byt
 
 `Grouped.expand_groups` proves that expansion restores every type at its original index.  `Grouped.parses_locals` connects the bytes to the decoder's `vec localGroup`.  For a module within the 50,000-local limit per function, `Grouped.decode_encode` identifies the decoded bytes of every successful grouped encoding with the same input module.
 
-[`Grouped.locals_minimal`](GroupedSize.lean) proves that the writer emits a shortest vector for the given sequence of numeric types.  The comparison includes zero counts and padded integers.  Combining two adjacent counts can increase the width of a single integer, but [`Size.u32_add`](SizeBound.lean) bounds the width of their sum by their combined widths.
+[`Grouped.locals_minimal`](GroupedSize.lean) proves that the writer emits a shortest vector for the given sequence of numeric and vector types.  The comparison includes zero counts and padded integers.  Combining two adjacent counts can increase the width of a single integer, but [`Size.u32_add`](SizeBound.lean) bounds the width of their sum by their combined widths.
 
 `Grouped.encode_minimal` extends the result to the file when only the local writer varies and its rule implies `Spec.GroupedLocals`.  The proof includes the length fields of the vector, body, and code section.  For every successful canonical encoding, `Grouped.encode_size` proves that grouped encoding succeeds and uses at most as many bytes.  `Grouped.encode_complete` follows for every module satisfying `Ready`.
 
@@ -130,6 +136,19 @@ module with Talos's reading of its text form.  When canonical encoding succeeds,
 decoding both encodings against the original module.  The test reports the byte
 counts and rejects larger grouped files.  It also checks rejection of malformed
 binary modules and counts inputs outside the decoder's subset.
+
+On AArch64 and x86-64, `wasm-tools` 1.251.0 extracted 2,214 valid modules
+from the 257 top-level scripts at [testsuite revision 9233a0a8](https://github.com/WebAssembly/testsuite/tree/9233a0a8d5920a8d32358ee915a3662ff3385029).
+At [6b7ef3653](https://github.com/exaspec/leanexe/tree/6b7ef365379dedcbd0f3bf2628ded5b41ae4bd67),
+the decoder accepted 726, up from [713 with the scalar profile](../../docs/performance/grouped.md#verification).
+All 726 matched Talos's text decoder and round-tripped through both writers.
+The binary decoder rejected 679 malformed modules.  It classified 1,488 valid
+and 32 malformed modules as outside its subset.
+
+[The SIMD proofs](../../tests/decoder/Simd.lean) check literal instruction
+bytes, module validity, and a round trip with vector parameters, locals, and
+results.  They cover padded and malformed subopcodes, the maximum 32-bit
+offset, and alignment limits.
 
 [`tools/Emit.lean`](../../tools/Emit.lean) also checks, for each module it
 writes, that the decoder reads the bytes back as the module.  The tests, such

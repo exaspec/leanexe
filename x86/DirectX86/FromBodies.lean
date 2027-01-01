@@ -48,10 +48,11 @@ def BodyRules (m : Wasm.Module) (im : Native.Image) : Prop :=
 theorem defined_of_bodies (built : Generated m im lab) (rules : BodyRules m im)
     (found : m.funcs[j]? = some fn) : DefinedCorrect m im j fn := by
   intro α h X s x st args resolved stable responsive start rip types reserve
-  let e : Fuel.Env α := ⟨m,h,built.valid,resolved⟩
+  have valid : Fuel.ScalarValid m := ⟨built.valid, Native.compile_scalar built.built⟩
+  let e : Fuel.Env α := ⟨m,h,valid,resolved⟩
   let g : Root e X := ⟨im,lab,built,stable,responsive,s,x⟩
   obtain ⟨entries,ops,output⟩ := rules g rfl rfl
-  obtain ⟨safe,matchFuel⟩ := Fuel.source (im := im) built.valid resolved found
+  obtain ⟨safe,matchFuel⟩ := Fuel.source (im := im) valid resolved found
     start.1.data.toShape start.2.2.2.1 types
   exact ⟨matchFuel,Root.simulation entries (bodies entries ops output) found types
     ⟨⟨start.1,rip⟩,start⟩ reserve safe⟩

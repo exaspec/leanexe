@@ -61,16 +61,18 @@ theorem ChecksCode.cons (one : Checks e n f op input ts) (more : ChecksCode e n 
 def ValidOps (e : Env α) (n : Nat) :=
   ∀ {f : Frame} {op input output},
     Encoding.Spec.Validity.Instruction (f.context e.m) op input output →
-    Checks e n f op input output
+    Native.scalarInstruction op = true → Checks e n f op input output
 
 theorem ValidOps.code (h : ValidOps e n)
-    (ok : Encoding.Spec.Validity.Program (f.context e.m) p input output) :
+    (ok : Encoding.Spec.Validity.Program (f.context e.m) p input output)
+    (allowed : Native.scalarProgram p = true) :
     ChecksCode e n f p input output := by
   induction p generalizing input with
   | nil => cases ok; exact ChecksCode.nil
   | cons hd tl ih =>
+    simp only [Native.scalarProgram, Bool.and_eq_true] at allowed
     cases ok with
-    | cons head tail => exact ChecksCode.cons (h head) (ih tail)
+    | cons head tail => exact ChecksCode.cons (h head allowed.1) (ih tail allowed.2)
 
 #print axioms Eval.restart
 #print axioms ValidOps.code

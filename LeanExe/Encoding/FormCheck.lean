@@ -7,15 +7,15 @@ public import LeanExe.Encoding.DecodeCorrect.Basic
 
 namespace Wasm.Encoding
 
-theorem Spec.ValType.numeric {bytes : Spec.Bytes} {type : Wasm.ValueType}
-    (encoding : Spec.ValType bytes type) : Numeric type := by
-  cases encoding <;> simp [Numeric]
+theorem Spec.ValType.form {bytes : Spec.Bytes} {type : Wasm.ValueType}
+    (encoding : Spec.ValType bytes type) : ValueForm type := by
+  cases encoding <;> simp [ValueForm, Numeric]
 
 theorem Spec.BlockType.form {bytes : Spec.Bytes} {types : List Wasm.ValueType}
     (encoding : Spec.BlockType bytes types) : BlockForm types := by
   cases encoding with
   | empty => exact .empty
-  | value bytes type encoding => exact .value type encoding.numeric
+  | value bytes type encoding => exact .value type encoding.form
 
 theorem Spec.Plain.form {bytes : Spec.Bytes} {instruction : Wasm.Instruction}
     (encoding : Spec.Plain bytes instruction) : InstructionForm instruction := by
@@ -26,7 +26,7 @@ theorem Spec.IndexOp.form {opcode : UInt8} {make : Nat → Wasm.Instruction}
     InstructionForm (make index) := by
   cases rule <;> constructor <;> exact bound
 
-theorem Spec.MemoryOp.form {opcode : UInt8} {alignment : Nat} {make : UInt32 → Wasm.Instruction}
+theorem Spec.MemoryOp.form {opcode : Spec.Bytes} {alignment : Nat} {make : UInt32 → Wasm.Instruction}
     (rule : Spec.MemoryOp opcode alignment make) (offset : UInt32) : InstructionForm (make offset) := by
   cases rule <;> constructor
 

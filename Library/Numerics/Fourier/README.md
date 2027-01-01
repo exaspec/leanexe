@@ -4,10 +4,11 @@
 complex values.  A complex signal is an array of floats with real and imaginary parts
 interleaved.  For an array of length `2 * n`, the forward transform computes the floating-point
 version of `X k = Σ j, x j * exp (-2 * π * i * j * k / n)`.  It performs `n²` complex products.
-An odd final float is ignored.  [The radix-2 transform](Fft/README.md) states the fast algorithm for
-`n = 2^m` with the same conventions and proves that it computes this transform.  [The spectral
-sum](Spectral/README.md) encloses the continuum counterpart, a finite Fourier series on a period `L`
-with interval coefficients, and its first two derivatives on a cell.
+An odd final float is ignored.  [The fast transforms](Fft/README.md) use the same sign and
+normalization.  The library proves exact identities and binary64 error bounds for radix-2,
+mixed-radix, and arbitrary lengths, including real and rectangular inputs to the radix-2
+algorithm.  [The spectral sum](Spectral/README.md) encloses the continuum counterpart, a finite
+Fourier series on a period `L` with interval coefficients, and its first two derivatives on a cell.
 
 ## Transform conventions
 

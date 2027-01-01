@@ -52,9 +52,9 @@ theorem global_produces (decl : Wasm.GlobalDecl) (ready : GlobalReady decl) :
       refine ⟨_, rfl, ?_⟩
       cases mutable <;> simp [mutability, signed64, Size.global, Size.s64, Nat.add_comm] <;> omega
 
-theorem localEntry_produces (type : Wasm.ValueType) (numeric : Numeric type) :
+theorem localEntry_produces (type : Wasm.ValueType) (supported : ValueForm type) :
     Produces (localEntry type) 2 := by
-  obtain ⟨encoded, he, hes⟩ := valueType_produces type numeric
+  obtain ⟨encoded, he, hes⟩ := valueType_produces type supported
   simp only [Produces, localEntry, he]
   exact ⟨_, rfl, by simp [hes]⟩
 

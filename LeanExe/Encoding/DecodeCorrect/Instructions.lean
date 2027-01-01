@@ -10,7 +10,7 @@ namespace Wasm.Encoding.Decoder
 open Wasm.Encoding.Spec
 
 theorem parses_memArg {maxAlignment : Nat} {bytes : List UInt8} {offset : UInt32}
-    (h : MemArg maxAlignment bytes offset) (small : maxAlignment ≤ 3) :
+    (h : MemArg maxAlignment bytes offset) (small : maxAlignment ≤ 4) :
     Parses (memArg maxAlignment) bytes offset := by
   match h with
   | .intro alignBytes offsetBytes alignment offset alignEncoding alignBound offsetEncoding =>
@@ -41,10 +41,34 @@ theorem parses_decodeOther_memory {opcode : UInt8} {natural : Nat}
     {make : UInt32 → Instruction} {bytes : List UInt8} {offset : UInt32}
     (hPlain : plain opcode = none) (hIndex : index opcode = none)
     (hMemory : memory opcode = some (natural, make)) (h : MemArg natural bytes offset)
-    (small : natural ≤ 3) :
+    (small : natural ≤ 4) :
     Parses (instructions.decodeOther opcode) bytes (make offset) := by
   unfold instructions.decodeOther
   rw [hPlain, hIndex, hMemory]
+  exact Parses.bind_nil (parses_memArg h small) (Parses.pure' _)
+
+theorem parses_vector {op : Nat} {code body : List UInt8} {instr : Instruction}
+    (encoded : Unsigned 32 code op) (step : Parses (vectorOp op) body instr) :
+    Parses (instructions.decodeOther 0xfd) (code ++ body) instr := by
+  change Parses (unsigned 32 >>= vectorOp) _ _
+  exact Parses.bind (parses_unsigned encoded 32 (Nat.le_refl _)) step
+
+theorem parses_vector_binary (byte : UInt8) (high : 128 ≤ byte.toNat)
+    (code : Nat) (hc : byte.toNat - 128 + 128 * 1 = code) (op : Wasm.Simd.BinOp)
+    (rule : vectorOp code = pure (.vBinOp op)) :
+    Parses (instructions.decodeOther 0xfd) [byte, 0x01] (.vBinOp op) := by
+  have one : Unsigned 25 [0x01] 1 := .terminal 25 1 (by decide) (by decide) (by decide)
+  refine parses_vector (body := []) (.next 25 byte [0x01] 1 (by decide) high one) ?_
+  rw [hc, rule]
+  exact Parses.pure' _
+
+theorem parses_vector_memory (byte : UInt8) (low : byte.toNat < 128)
+    (natural : Nat) (small : natural ≤ 4) (make : UInt32 → Instruction)
+    (rule : vectorOp byte.toNat = do return make (← memArg natural))
+    {bytes : List UInt8} {offset : UInt32} (h : MemArg natural bytes offset) :
+    Parses (instructions.decodeOther 0xfd) (byte :: bytes) (make offset) := by
+  refine parses_vector (body := bytes) (.terminal 32 byte (by decide) low (by omega)) ?_
+  rw [rule]
   exact Parses.bind_nil (parses_memArg h small) (Parses.pure' _)
 
 theorem parses_decodeOther_const32 {bytes : List UInt8} {value : UInt32}
@@ -283,6 +307,7 @@ theorem instr_nonempty {bytes : List UInt8} {instr : Instruction} (h : Instr byt
     1 ≤ bytes.length := by
   cases h with
   | plain bytes instr rule => cases rule <;> simp
+  | memory _ _ _ _ _ rule _ => cases rule <;> simp
   | _ => simp
 
 theorem plain_step {bytes : List UInt8} {instr : Instruction} (rule : Plain bytes instr)
@@ -300,6 +325,15 @@ theorem plain_step {bytes : List UInt8} {instr : Instruction} (rule : Plain byte
     exact instructions_other (by decide) parses_decodeOther_truncSatF32U hTail
   case i64TruncSatF64U =>
     exact instructions_other (by decide) parses_decodeOther_truncSatU hTail
+  case f64x2Add =>
+    exact instructions_other (by decide)
+      (parses_vector_binary 0xf0 (by decide) 240 (by decide) (.fAdd .f64x2) rfl) hTail
+  case f64x2Sub =>
+    exact instructions_other (by decide)
+      (parses_vector_binary 0xf1 (by decide) 241 (by decide) (.fSub .f64x2) rfl) hTail
+  case f64x2Mul =>
+    exact instructions_other (by decide)
+      (parses_vector_binary 0xf2 (by decide) 242 (by decide) (.fMul .f64x2) rfl) hTail
   all_goals exact instructions_other (by decide) (parses_decodeOther_plain rfl) hTail
 
 mutual
@@ -316,7 +350,17 @@ theorem instr_step {bytes : List UInt8} {instr : Instruction} (h : Instr bytes i
         exact instructions_other (by decide)
           (parses_decodeOther_index rfl rfl encoding) hTail
   | .memory opcode maxAlignment make offset immediate rule encoding => by
-      cases rule <;>
+      cases rule
+      case v128Load =>
+        exact instructions_other (by decide)
+          (parses_vector_memory 0x00 (by decide) 4 (by decide) .v128Load rfl encoding) hTail
+      case v128Load64Splat =>
+        exact instructions_other (by decide)
+          (parses_vector_memory 0x0a (by decide) 3 (by decide) (.v128LoadSplat 64) rfl encoding) hTail
+      case v128Store =>
+        exact instructions_other (by decide)
+          (parses_vector_memory 0x0b (by decide) 4 (by decide) .v128Store rfl encoding) hTail
+      all_goals
         exact instructions_other (by decide)
           (parses_decodeOther_memory rfl rfl rfl encoding (by decide)) hTail
   | .const32 immediate value encoding =>

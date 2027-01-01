@@ -39,7 +39,7 @@ theorem Peak.direct (p : Peak m im Host.empty i st args n [] t (.done vs))
   subst ys
   exact ⟨a,u,init,stop,exhausted.silent⟩
 
-theorem Implements.direct (all : Implements m im) (v : Encoding.Spec.Validity.Module m)
+theorem Implements.direct (all : Implements m im) (v : Fuel.ScalarValid m)
     (closed : m.imports = []) (hit : m.funcs[i]? = some fn)
     (off : im.entries[i]? = some entry) (types : typed args fn.params) (shape : Shape m st)
     {P : Store Unit → List Value → Prop}

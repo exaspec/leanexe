@@ -411,6 +411,12 @@ public import Library.Masters
 public import Library.Numerics.Fourier.RoundTrip
 public import Library.Numerics.Fourier.Fft.Exact
 public import Library.Numerics.Fourier.Fft.ExactInverse
+public import Library.Numerics.Fourier.Fft.RoundAxes
+public import Library.Numerics.Fourier.Fft.GeneralRound
+public import Library.Numerics.Fourier.Fft.RealRound
+public import Library.Numerics.Fourier.Fft.PlanProof
+public import Library.Numerics.Fourier.Fft.BatchWorkers
+public import Library.Numerics.Fourier.Fft.SplitBatch
 public import Library.Numerics.Fourier.Spectral.Example
 public import Library.Numerics.Fourier.Layer.Cells
 public import Library.Numerics.Fourier.Layer.Accepted

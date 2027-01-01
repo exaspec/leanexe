@@ -46,7 +46,7 @@ theorem Fuel.Balanced.path {c d : Config α} (steps : Steps c ks d)
       rw [Sim.internal_empty ok] at move
       exact ⟨final, .cons (Nat.le_max_left ..) move (path.weaken (Nat.le_max_right ..))⟩
 
-theorem Peak.of_success (v : Encoding.Spec.Validity.Module m) (closed : m.imports = [])
+theorem Peak.of_success (v : Fuel.ScalarValid m) (closed : m.imports = [])
     (hit : m.funcs[i]? = some fn) (types : typed args fn.params)
     (ok : Shape m st) (admits : h.admits st.host)
     (res : Wasm.run k m i st args.reverse h.env = .Success vs t) :

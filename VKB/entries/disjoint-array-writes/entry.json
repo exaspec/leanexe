@@ -1,0 +1,35 @@
+{
+  "id": "disjoint-array-writes",
+  "goals": [
+    "LeanExe.loop N dst step = LeanExe.build L f",
+    "(scatter f s b k dst)[slot s b' k' e c]! = if b' = b ∧ k' = k then v else dst[slot s b' k' e c]!",
+    "transform back m (xs ++ ys) = combine (transform back m xs) (transform back m ys)",
+    "runWithTable p xs = run xs"
+  ],
+  "modules": [
+    "Library.Numerics.Fourier.Fft.Scatter",
+    "Library.Numerics.Fourier.Fft.SplitBatch",
+    "Library.Numerics.Fourier.Fft.PlanProof"
+  ],
+  "declarations": [
+    "LeanExe.Dialect.loop_induction",
+    "LeanExe.Dialect.get_set",
+    "Library.Numerics.Fourier.Fft.Partition.bounded",
+    "Library.Numerics.Fourier.Fft.Partition.disjoint",
+    "Library.Numerics.Fourier.Fft.Partition.cover",
+    "Library.Numerics.Fourier.Fft.Partition.scatter_get",
+    "Library.Numerics.Fourier.Fft.Partition.scheduled",
+    "Library.Numerics.Fourier.Fft.Rectangle.blocks_ext",
+    "Library.Numerics.Fourier.Fft.Rectangle.chunks",
+    "Library.Numerics.Fourier.Fft.Rectangle.combine_assoc",
+    "Library.Numerics.Fourier.Fft.Rectangle.split_batch",
+    "Library.Numerics.Fourier.Fft.Partition.Cached",
+    "Library.Numerics.Fourier.Fft.Partition.cache_valid"
+  ],
+  "examples": [
+    "Library.Numerics.Fourier.Fft.Partition.stage_eq",
+    "Library.Numerics.Fourier.Fft.Partition.core_eq",
+    "Library.Numerics.Fourier.Fft.Rectangle.split_many",
+    "Library.Numerics.Fourier.Fft.Partition.cachedCore_eq"
+  ]
+}

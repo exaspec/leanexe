@@ -52,6 +52,9 @@ def Disk.entries (o : Disk) : Option (Array Nat) := do
 
 def Disk.text (o : Disk) : ByteArray := (o.bytes 64 (o.length 1)).toByteArray
 
+theorem Disk.text_size (o : Disk) : o.text.size = o.length 1 := by
+  simp [text, bytes]
+
 def Disk.checkLayout (o : Disk) (info : ByteArray) : Bool :=
   let n := o.length 1
   let pair := envelope n info
@@ -65,12 +68,11 @@ theorem Disk.layout {o : Disk} {info : ByteArray} (h : o.checkLayout info = true
   simp only [checkLayout, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨offset, room⟩, head⟩, tail⟩, desc⟩, fits⟩ := h
   refine ⟨?_, agrees_bytes desc, offset, room, fits⟩
-  have size : o.text.size = o.length 1 := by simp [text, bytes]
   apply ByteArray.ext
   apply Array.toList_inj.mp
   change ((envelope o.text.size info).1 ++ o.text ++ (envelope o.text.size info).2).data.toList =
     o.contents.data.toList
-  rw [size, ByteArray.toList_data_append, ByteArray.toList_data_append,
+  rw [o.text_size, ByteArray.toList_data_append, ByteArray.toList_data_append,
     agrees_bytes head, agrees_bytes tail]
   simp only [contents, text, List.toList_data_toByteArray]
   have split := o.split 0 (64 + o.length 1) (o.size - (64 + o.length 1))

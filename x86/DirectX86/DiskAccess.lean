@@ -7,9 +7,6 @@ public import DirectX86.ImageCheck
 namespace LeanExe.X86.Link.Disk
 open LeanExe.FileNat LeanExe.X86.Native
 
-theorem text_size (o : Disk) : o.text.size = o.length 1 := by
-  simp [text, bytes]
-
 theorem at_text (o : Disk) (i : Nat) :
     o.text.data[i]? = if i < o.length 1 then some (byteAt o.number (64+i)) else none := by
   rw [← Array.getElem?_toList, text, List.toList_data_toByteArray]

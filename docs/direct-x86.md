@@ -2761,6 +2761,14 @@ An instruction of length `n` contributes a one followed by `n - 1` zero
 bits, in increasing order of byte offset.  The proof identifies the set
 bits of the combined mask with the decoder's instruction starts.
 
+[The generator](../x86/DirectX86/ImageCheck.lean) compares groups of
+up to 1,024 instructions with consecutive ranges of ELF section 1.
+`Row.checkText_bytes` proves that the groups cover the specified range
+in order.  Applying `ByteArray.size` to the resulting equality and using
+[`Disk.text_size`](../x86/DirectX86/ObjectFile.lean) gives the length
+from the section header.  The boundary proof can use that length
+without traversing the 231,517 bytes of the floating-point sum again.
+
 ### Linked guest calls
 
 Each `guest` theorem establishes the signature of `_start` and relates

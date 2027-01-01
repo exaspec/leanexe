@@ -93,6 +93,22 @@ These trials used the library interface.  The [paired measurements](fft-simd.md)
 
 A separate search of the six optional files found ten matches in eight functions across the four [extended modules](fft-extended.md).  Of the five distinct body encodings, one also occurred among the original FFT matches.  The static call graph connects each of the thirteen transform entry points to a matching function.  The [paired scalar and SIMD modules](fft-simd.md) had no matches.
 
-The optimizer applied all matching edits to one candidate per file.  Lean checked each replacement against the preceding module, composed the proofs, and checked the final bytes.  Kernel replay and the axiom audit covered all four files.  Each retained the original O3 specifications, including the heap bounds and the [direct round trips](fft-extended.md#file-proofs).  The statement checks covered 295 named transfers and 21 additional theorems.  The verifier rejected a repeated intermediate step and an unchanged candidate.
+The optimizer applied all matching edits to one candidate per file.  Lean checked each replacement against the preceding module, composed the proofs, and checked the final bytes.  The statement audits covered 295 named transfers and 21 additional theorems, including the heap bounds and [direct round trips](fft-extended.md#file-proofs).  The verifier rejected a repeated intermediate step and an unchanged candidate.
 
-On both Arm and x86-64, the candidates agreed bit for bit with O3 on 5,676 calls, including rejected inputs.  Each host also checked 2,107 direct round trips and 311,469 numerical bounds.
+On each architecture, the kernel replayed 36 modules and the audits matched 733 axiom reports.  Checking one file, including replay and both statement audits, took 319 to 528 seconds on the GB10 with the four checks running concurrently and 379 to 637 seconds on the Ryzen with the checks running in sequence.  The file digests and audit counts agreed across architectures.  On each host the candidates agreed bit for bit with O3 on 5,676 calls, including rejected inputs, and passed 2,107 direct round trips and 311,469 numerical comparisons.
+
+Each [transform workload](fft-extended.md#execution-time-and-memory) ran in 24 pairs of batches per comparison, alternating which file ran first.  The timer covered the calls after warm-up, excluding input placement.  Three comparisons paired the candidate with O3.  Three controls paired independent compilations of O3.  A gap of 8.96% in the first Ryzen control prompted the two additional controls.  The slower copy incurred an extra involuntary context switch in all twelve batches in which it ran second.
+
+Time saved is 100 times one minus the ratio of the candidate median to the O3 median.  Each input contributes the median of its three savings.  An input counts as faster or slower when all three changes have the same sign and each absolute change exceeds the largest absolute control difference for that input.  The remaining comparisons are inconclusive.
+
+| CPU | Faster | Slower | Inconclusive | Median time saved | Range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ryzen 3 PRO 7330U | 37 | 21 | 84 | 0.073% | −1.68% to 8.53% |
+| Cortex-X925 | 13 | 1 | 128 | 0.005% | −0.74% to 7.70% |
+| Cortex-A725 | 15 | 1 | 126 | 0.007% | −0.92% to 6.67% |
+
+Twelve of the 142 transforms were faster on all three CPUs.  Ten saved at least 5% on each.  For all twelve, an existing O3 export with a proof of the same result took less time than the candidate in every run.  The comparisons between exports used separate batches.  On Ryzen, all six plan construction workloads ran faster, with a median saving of 1.22%.  The plan builder calls none of the changed functions.  The measurements compare whole files and cannot isolate the cost of the edited instructions.
+
+A separate test timed seven forward and inverse pairs in fresh instances.  The inverse read the forward result by address.  The timer included communication with the host over pipes and excluded plan preparation, input placement, and readback.  All 6,048 sessions, including controls, reproduced both Lean arrays bit for bit and preserved any retained plan.  Median time saved across the seven paths was 0.12% on Ryzen, −0.10% on the X925, and 0.001% on the A725.  One path was faster on all three CPUs.  An equivalent O3 path again took less time.
+
+Eight further workloads retained a plan across calls.  Median savings in whole-process time were 0.81% on Ryzen, −0.02% on the X925, and 0.04% on the A725.  Final linear memory sizes matched O3 in these sessions and the direct tests.  Allocation and release counts matched O3 throughout.  The median change in peak resident memory across the 142 transforms was zero KiB on each CPU.  The standard optimization profiles remain unchanged.

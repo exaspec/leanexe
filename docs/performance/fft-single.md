@@ -33,3 +33,28 @@ At byte `base + 32i`, with `0 ≤ i < n/2`, the input words are `Re x[2i], Re x[
 The [driver](../../tests/fft/single.py) checks every power of two from 2 through 65,536 in both directions and in round trips.  Timings cover seven lengths from 16 through 65,536.  Each batch starts with an untimed call.  Each of 24 rounds measures both prepared files, a second run of the scalar file, O3, FFTW, and RustFFT.  Each path occupies each position equally often.  Results in `build/fft/single-CPU.json` include input hashes, file hashes, plan and setup times, the timed batches, and peak process memory.
 
 The prepared Wasm time includes packing, the export call, and readout.  The native time includes copying the input into the contiguous result buffer, execution, and inverse normalization.  O3's call time includes work inside the module, including plan construction and allocation.  Its host places the input before starting the timer and reads the result afterwards.  Each result comparison runs outside the timed interval.  The native comparisons use the [component tolerance](fft-simd.md#native-comparisons) from the two-row test.
+
+## Measurements on three CPUs
+
+The table gives median microseconds for one 4,096-point transform with [the measured revision](https://github.com/exaspec/leanexe/tree/6eb653a189f5de9964bc6beda426765bbcfd86c5).  The Wasm runs used Wasmtime 44 with Cranelift and NaN canonicalization.  The two Arm cores share an NVIDIA GB10.  The Ryzen is a 3 PRO 7330U.
+
+| CPU | Direction | O3 | Prepared scalar | Prepared SIMD | FFTW | RustFFT |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Ryzen | Forward | 824.03 | 121.15 | 55.70 | 9.35 | 10.44 |
+| Ryzen | Inverse | 860.78 | 131.85 | 66.30 | 11.53 | 12.26 |
+| A725 | Forward | 1,787.19 | 545.50 | 280.45 | 35.31 | 41.73 |
+| A725 | Inverse | 1,837.68 | 598.26 | 333.49 | 38.40 | 45.54 |
+| X925 | Forward | 750.25 | 174.25 | 89.01 | 11.02 | 15.42 |
+| X925 | Inverse | 787.98 | 189.19 | 103.80 | 13.45 | 18.00 |
+
+Across the 14 combinations of length and direction, the median scalar-to-SIMD time ratio was 1.98 on Ryzen and 1.80 on each Arm core.  In each half of the run, every median paired reduction exceeded 14%.  The largest absolute median difference between two runs of the scalar file was 0.49%.  O3 also differs in plan construction, input checks, and allocation.  At 4,096 points the SIMD time including copies was 5.7 to 8.7 times the FFTW time.
+
+At this length, both prepared files used 128 KiB of linear memory and allocated nothing during the call.  A separate O3 call including placement allocated four blocks and released two going forward, and allocated five and released three going back.  On Ryzen, peak process memory for the forward batch rose from 12,554 KiB with O3 to 14,718 KiB with SIMD.  On the A725 and X925 it fell from 11,996 KiB to 11,730 and 11,732 KiB.  The O3 host loads a compiled module.  The SIMD host compiles the module in each process.
+
+For the forward test, median SIMD compilation took 2.39 ms on Ryzen and 11.6 to 11.7 ms on Arm.  Installing the prepared table took 19.7, 13.1, and 7.6 µs on Ryzen, the A725, and the X925.  The Lean input generator spent 87.5 ms creating the shared 4,096-point plan on the build machine.  Checking the two file proofs there took 3.43 s after building their imports.  Replay took 2.42 s, the axiom walk 7.73 s, and statement checks 2.58 s.
+
+The [measurements](fft-single.json.gz) include all 48 test cases and the order of every timed round.  The [summary program](../../tests/performance/paired.py) computes the [medians and paired changes](fft-single.csv) from those records.
+
+```sh
+uv run tests/performance/paired.py docs/performance/fft-single.json.gz --csv build/fft-single.csv
+```

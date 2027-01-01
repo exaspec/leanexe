@@ -427,6 +427,26 @@ FFT_VECTOR := $(addprefix TestSupport.FftVector.,Lanes Butterfly Program Layout 
 FFT_CALLS := TestSupport.FftArguments TestSupport.FftPartitions
 FFT_SIMD_PROOFS := $(FFT_VECTOR) $(FFT_CALLS) TestSupport.ArtifactAudit
 
+FFT_SINGLE_PROOFS := $(FFT_VECTOR) TestSupport.ArtifactAudit \
+  $(addprefix TestSupport.FftVector.,Decimation Join SinglePlan Last SingleSpec SingleRun Single)
+
+.PHONY: fft-single-files
+fft-single-files: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tools/Emit.lean TestSupport.FftVector.SingleRun FftVector.Single.vector build/fft/single.wasm
+	$(LEAN) --run tools/Emit.lean TestSupport.FftVector.SingleRun FftVector.Single.scalar build/fft/single-scalar.wasm
+	wasm-tools validate build/fft/single.wasm
+	wasm-tools validate build/fft/single-scalar.wasm
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_SINGLE_PROOFS)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_SINGLE_PROOFS)"
+	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Single
+
+.PHONY: fft-single-inputs
+fft-single-inputs: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tests/fft/SimdInputs.lean --single >build/fft/single-inputs.txt.tmp
+	mv build/fft/single-inputs.txt.tmp build/fft/single-inputs.txt
+
 .PHONY: fft-simd-files
 fft-simd-files: fft-o3
 	mkdir -p build/fft

@@ -101,19 +101,17 @@ theorem Fits.small (h : Fits A x) : x.size < 2 ^ 64 := by
   rw [h.1]
   omega
 
-theorem Fits.conjugate (h : Fits A x) : Maps A false x (Fft.conj x) := by
-  intro i hi
-  have sz := h.1
-  rw [sample, conj_get x h.small _ (by omega), conj_get x h.small _ (by omega),
+theorem sample_conj {m i : Nat} (sz : x.size = 2 * 2 ^ m) (small : x.size < 2 ^ 64)
+    (hi : i < 2 ^ m) (n : Float) :
+    sample (Fft.conj x) i = image false n (sample x i) := by
+  rw [sample, conj_get x small _ (by omega), conj_get x small _ (by omega),
     ite_eq_left (by omega), ite_eq_right (by omega)]
   rfl
 
-theorem Fits.finish (h : Fits A x) :
-    Maps A true (core (Fft.conj x) A.m) (ifft x) := by
-  intro i hi
-  have hm := A.small
-  have sz := h.1
-  have small := h.small
+theorem sample_ifft {m i : Nat} (sz : x.size = 2 * 2 ^ m) (hm : m < 62)
+    (ok : massOk x 0 x.size.toUInt64 = true) (hi : i < 2 ^ m) :
+    sample (ifft x) i = image true (UInt64.ofNat (2 ^ m)).toFloat (sample (core (Fft.conj x) m) i) := by
+  have bound : 2 ^ m < 2 ^ 62 := Nat.pow_lt_pow_right (by decide) hm
   have even : (UInt64.ofNat (2 * i) % 2 == 0) = true := by
     rw [beq_iff_eq]
     apply UInt64.toNat_inj.mp
@@ -128,9 +126,18 @@ theorem Fits.finish (h : Fits A x) :
     rw [UInt64.toNat_mod, toNat_ofNat_lt (by omega)] at k
     simp only [UInt64.reduceToNat] at k
     omega
-  have get := (ifft_get x A.m sz (by omega) h.2).2
-  rw [sample, get _ (by omega), get _ (by omega), even, odd, length_eq]
+  have get := (ifft_get x m sz hm ok).2
+  rw [sample, get _ (by omega), get _ (by omega), even, odd]
   rfl
+
+theorem Fits.conjugate (h : Fits A x) : Maps A false x (Fft.conj x) :=
+  fun _ hi => sample_conj h.1 h.small hi _
+
+theorem Fits.finish (h : Fits A x) :
+    Maps A true (core (Fft.conj x) A.m) (ifft x) := by
+  intro i hi
+  rw [length_eq]
+  exact sample_ifft h.1 (by have := A.small; omega) h.2 hi
 
 def AccurateInverse (A : Plan) (x : Array Float) : Prop :=
   ∀ k < 2 ^ A.m, ApproxAt (ifft x) k (Exact.ifft A.m (sig x) k) (inverseRadius x A.m)

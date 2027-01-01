@@ -10,7 +10,7 @@
   ],
   "modules": [
     "TestSupport.FftVector.Pair",
-    "TestSupport.FftVector.Decimation"
+    "TestSupport.FftVector.Single"
   ],
   "declarations": [
     "FftVector.pair",
@@ -45,6 +45,9 @@
     "FftVector.sample_copy",
     "FftVector.stage_next",
     "FftVector.split_stage",
-    "FftVector.split_core"
+    "FftVector.split_core",
+    "FftVector.Single.finish_at",
+    "FftVector.Single.Output.restore_eq",
+    "FftVector.Single.verify"
   ]
 }

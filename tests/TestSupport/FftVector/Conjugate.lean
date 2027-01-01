@@ -38,13 +38,15 @@ def postProcess : Program :=
   [.localGet 0, .localGet 1, .localGet 2, .localGet 3, .localGet 4, .call 2,
    .localGet 0, .localSet 7, .loop 0 0 (visit true)]
 
+def preProcess : Program :=
+  [.localGet 2, .extendUI32, .constI64 5, .shrUI64, .f64ConvertI64U, .localSet 5,
+   .localGet 0, .localGet 2, .add, .localSet 6,
+   .localGet 0, .localSet 7, .loop 0 0 (visit false)]
+
 def inverse : Wasm.Function :=
   { params := transform.params
     locals := [.f64, .i32, .i32]
-    body :=
-      [.localGet 2, .extendUI32, .constI64 5, .shrUI64, .f64ConvertI64U, .localSet 5,
-       .localGet 0, .localGet 2, .add, .localSet 6,
-       .localGet 0, .localSet 7, .loop 0 0 (visit false)] ++ postProcess
+    body := preProcess ++ postProcess
     typeIdx := some 1 }
 
 def both (step : Wasm.Function) : Wasm.Module :=
@@ -81,13 +83,19 @@ theorem wp_visit (h : Holds s i a b)
 
 def lengthFloat (len : UInt32) : Float := (UInt64.ofNat len.toNat >>> (5 : UInt64)).toFloat
 
+theorem wp_preProcess {rest : Program}
+    (next : wp m (.loop 0 0 (visit false) :: rest) Q s
+      (inverseRegs (args5 p w len r endR) (lengthFloat len) (len + p) p) env) :
+    wp m (preProcess ++ rest) Q s (inverse.toLocals (args5 p w len r endR)) env := by
+  simp [preProcess, inverse, transform, Wasm.Function.toLocals, ValueType.zero, inverseRegs, args5,
+    lengthFloat, toBits_toFloat, f64ConvertI64U] at next ⊢
+  exact next
+
 theorem wp_inverse
     (next : wp m (.loop 0 0 (visit false) :: postProcess) Q s
       (inverseRegs (args5 p w len r endR) (lengthFloat len) (len + p) p) env) :
-    wp m inverse.body Q s (inverse.toLocals (args5 p w len r endR)) env := by
-  simp [inverse, transform, Wasm.Function.toLocals, ValueType.zero, inverseRegs, args5,
-    lengthFloat, toBits_toFloat, f64ConvertI64U] at next ⊢
-  exact next
+    wp m inverse.body Q s (inverse.toLocals (args5 p w len r endR)) env :=
+  wp_preProcess next
 
 theorem wp_postProcess {post : Store α → List Value → Prop}
     (run : Runs false env m 2 s (args5 p w len r endR).reverse post)

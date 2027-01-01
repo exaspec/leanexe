@@ -1,4 +1,5 @@
 import TestSupport.FftVector.Pair
+import TestSupport.FftVector.Single
 import TestSupport.OrderBook.Words
 
 open Library.Numerics.Fourier Fft TestSupport.OrderBook.Words
@@ -18,7 +19,37 @@ def input (m : Nat) : Array Float × Array Float :=
 
 def accepted (x : Array Float) := massOk x 0 x.size.toUInt64
 
-def main : IO Unit := do
+def singles : IO Unit := do
+  for m in [0:16] do
+    if h : m ≤ 26 then
+      let n := 2 ^ (m + 1)
+      let x := (input (m + 1)).1
+      let fx := fft x
+      let ix := ifft x
+      let rx := ifft fx
+      unless accepted x && accepted fx && [x,fx,ix,rx].all (·.size == 2 * n) do
+        throw (IO.userError s!"invalid input or result at length {n}")
+      let start ← IO.monoNanosNow
+      let p := FftVector.Plan.contiguous m h
+      let plan := p.payload
+      let last := FftVector.Single.payload p
+      let elapsed := (← IO.monoNanosNow) - start
+      let stop := 64 + 16*n + plan.size
+      unless stop == p.stop.toNat && stop + last.size == FftVector.Single.bytes p &&
+          stop + last.size ≤ 64 + 30*n do
+        throw (IO.userError s!"invalid plan at length {n}")
+      for (key, signal) in [("data", x), ("fft", fx), ("ifft", ix), ("round", rx)] do
+        IO.FS.writeBinFile s!"build/fft/single-{n}-{key}.bin" (wordBytes (signal.map Float.toBits))
+      let packed := fun a => p.rows (FftVector.parity a m 0) (FftVector.parity a m 1)
+      IO.FS.writeBinFile s!"build/fft/single-{n}-plan.bin" (plan ++ last)
+      IO.FS.writeBinFile s!"build/fft/single-{n}-packed.bin" (packed x)
+      IO.FS.writeBinFile s!"build/fft/single-{n}-repacked.bin" (packed fx)
+      IO.println s!"{m}|{n}|64|{stop}|{p.count}|{elapsed}"
+    else throw (IO.userError s!"unsupported height {m}")
+
+def main (args : List String) : IO Unit := do
+  if args == ["--single"] then return ← singles
+  unless args.isEmpty do throw (IO.userError "expected no arguments or --single")
   let base := 64
   for m in [0:17] do
     let n := 2 ^ m

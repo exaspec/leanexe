@@ -2,24 +2,35 @@ import TestSupport.ArtifactAudit
 
 open Lean ArtifactAudit
 
-private def checkPair (env : Environment) (mod ns code : Name) (path : String) : IO Unit := do
+private def checkFft (env : Environment) (mod ns code proof spec : Name) (path : String) : IO Unit := do
   checkBytes env mod ns path
   let valid ← checkProof env mod (ns ++ `validity) []
   unless valid == mkApp (mkConst `Wasm.Encoding.Spec.Validity.Module) (mkConst ns) do
     throw (IO.userError s!"{ns} has an unexpected validity statement")
   let file ← checkProof env mod (ns ++ `file)
-    [`FftVector.verify, code, ns ++ `encoded, ns ++ `validity]
-  unless file == mkApp (mkConst `FftVector.VerifiedPair) (mkConst (ns ++ `bytes)) do
+    [proof, code, ns ++ `encoded, ns ++ `validity]
+  unless file == mkApp (mkConst spec) (mkConst (ns ++ `bytes)) do
     throw (IO.userError s!"{ns} has an unexpected file statement")
 
 def main (args : List String) : IO Unit := do
-  let [name, paired, scalar, baseline] := args
-    | throw (IO.userError "expected MODULE PAIRED SCALAR O3")
   initSearchPath (← findSysroot)
+  if let [name, vector, scalar] := args then
+    let mod := name.toName
+    let env ← importModules #[{module := mod}] {}
+    checkFft env mod `FftVector.Single.vector `FftVector.Single.vectorStages
+      `FftVector.Single.verify `FftVector.Single.VerifiedFile vector
+    checkFft env mod `FftVector.Single.scalar `FftVector.Single.scalarStages
+      `FftVector.Single.verify `FftVector.Single.VerifiedFile scalar
+    IO.println "Checked both single-transform files"
+    return
+  let [name, paired, scalar, baseline] := args
+    | throw (IO.userError "expected MODULE PAIRED SCALAR O3 or MODULE SINGLE SINGLE-SCALAR")
   let mod := name.toName
   let env ← importModules #[{module := mod}] {}
-  checkPair env mod `FftVector.paired `FftVector.pairCode paired
-  checkPair env mod `FftVector.scalar `FftVector.scalarCode scalar
+  checkFft env mod `FftVector.paired `FftVector.pairCode
+    `FftVector.verify `FftVector.VerifiedPair paired
+  checkFft env mod `FftVector.scalar `FftVector.scalarCode
+    `FftVector.verify `FftVector.VerifiedPair scalar
   let fmt := `LeanExe.Optimization.OutputFormat.canonical
   checkRecipe env mod `o3 `Library.Numerics.Fourier.Fft.compiled.module `aggressive fmt baseline
   let valid ← checkProof env mod `o3.validity []

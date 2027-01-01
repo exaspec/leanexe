@@ -20,6 +20,7 @@ PROGRAMS = {"Plans": ("Compiled", "compiled"),
             "General": ("Dual", "dual")}
 GROUPS = {k: {k.lower(): OUT / f"{k.lower()}.wasm"} for k in PROGRAMS}
 GROUPS["Simd"] = SIMD
+GROUPS["Single"] = {k: OUT / f"{k}.wasm" for k in ("single", "single-scalar")}
 GROUPS["Transpose"] = {"wgsl": OUT / "move.wgsl", "ptx": OUT / "move.ptx"}
 
 
@@ -55,7 +56,7 @@ def check(group):
     report.unlink(missing_ok=True)
     name = group + "Files"
     source = HERE / f"{name}.lean"
-    if group == "Simd":
+    if group in {"Simd", "Single"}:
         audit, params = "SimdAudit.lean", []
     elif group == "Transpose":
         audit, params = "TransposeAudit.lean", []

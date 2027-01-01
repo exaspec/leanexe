@@ -1,6 +1,7 @@
 {
   "id": "verified-wgsl-kernel",
   "goals": [
+    "L.Meets out with permuted reads and unchanged destinations",
     "L.Meets out with several writes per PTX thread",
     "l.f64 a = some x.toBits from a previous floating-point instruction",
     "k.dispatch [(Arg.float a.toBits).buffer, (Arg.array (floatWords x)).buffer] output count = some (arrayWords (floatWords (f a x))) ∧ k.RaceFree",
@@ -72,6 +73,13 @@
     "Library.Numerics.Fourier.Fft.Device.print_bytes"
   ],
   "examples": [
+    "Library.Numerics.Fourier.Fft.Radix.Gather.unpack",
+    "Library.Numerics.Fourier.Fft.Radix.Gather.lookup_runs",
+    "Library.Numerics.Fourier.Fft.Radix.load_at",
+    "Library.Numerics.Fourier.Fft.Radix.finish",
+    "Library.Numerics.Fourier.Fft.Radix.Workers.meets",
+    "Library.Numerics.Fourier.Fft.Radix.Gather.pass_meets",
+    "Library.Numerics.Fourier.Fft.Radix.Gather.verify",
     "Library.Numerics.Fourier.Fft.Radix.compute_runs",
     "Library.Numerics.Fourier.Fft.Radix.Stage.thread",
     "Library.Numerics.Fourier.Fft.Radix.Stage.meets",
@@ -101,7 +109,7 @@
     "Library.Numerics.Fourier.Fft.Device.ptx_file"
   ],
   "unimported": {
-    "tests/fft/RadixFiles.lean": ["radix.file"],
+    "tests/fft/RadixFiles.lean": ["radix.file", "gather.file"],
     "tests/fft/TransposeFiles.lean": [
       "web.file",
       "ptx.file"

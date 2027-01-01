@@ -21,7 +21,7 @@ PROGRAMS = {"Plans": ("Compiled", "compiled"),
 GROUPS = {k: {k.lower(): OUT / f"{k.lower()}.wasm"} for k in PROGRAMS}
 GROUPS["Simd"] = SIMD
 GROUPS["Single"] = {k: OUT / f"{k}.wasm" for k in ("single", "single-scalar")}
-GROUPS["Radix"] = {"ptx": OUT / "radix.ptx"}
+GROUPS["Radix"] = {"ptx": OUT / "radix.ptx", "gather": OUT / "gather.ptx"}
 GROUPS["Transpose"] = {"wgsl": OUT / "move.wgsl", "ptx": OUT / "move.ptx"}
 
 

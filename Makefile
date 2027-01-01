@@ -498,12 +498,14 @@ fft-transpose-files: checked-imports
 # Check the binary64 butterfly, repeated launches and exact PTX without a GPU.
 FFT_RADIX := $(addprefix LeanExe.PTX.,Syntax Semantics Print Parse RoundTrip Det Runs Launch Translate \
   Build Binary64 Writes) $(addprefix TestSupport.FftDevice.,Radix Arithmetic Store Index Addresses Load \
-  Thread Launch Bound Sequence File RadixFile) TestSupport.ArtifactAudit
+  Thread Launch Bound Sequence Gather GatherRead GatherLaunch GatherSequence File RadixFile) TestSupport.ArtifactAudit
 .PHONY: fft-ptx-files
 fft-ptx-files: checked-imports
 	mkdir -p build/fft
 	$(LEAN) --run tools/EmitPtx.lean TestSupport.FftDevice.Radix \
 	  Library.Numerics.Fourier.Fft.Radix.kernel build/fft/radix.ptx
+	$(LEAN) --run tools/EmitPtx.lean TestSupport.FftDevice.Gather \
+	  Library.Numerics.Fourier.Fft.Radix.Gather.kernel build/fft/gather.ptx
 	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_RADIX)"
 	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_RADIX)"
 	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Radix

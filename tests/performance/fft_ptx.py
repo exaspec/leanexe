@@ -48,12 +48,12 @@ def references(single, large, gpu):
     return rows
 
 
-def times(case):
+def times(case, prefixes):
     n, calls, rounds = case["n"], case["calls"], case["rounds"]
     labels = ("jit", "cubin", "control")
     modes = ("full", "resident")
-    keys = [f"{label}_{mode}" for label in labels for mode in modes]
-    if len(rounds) != 12 or any(set(r) != set(keys) for r in rounds):
+    keys = [f"{p}{label}_{mode}" for p in prefixes for label in labels for mode in modes]
+    if len(rounds) != 2*len(keys) or any(set(r) != set(keys) for r in rounds):
         raise ValueError(f"incomplete rounds for {n}")
     for i in range(len(keys)):
         if any(sum(list(r)[i] == k for r in rounds) != 2 for k in keys):
@@ -65,16 +65,24 @@ def times(case):
         if value != case["median_ns"][key] or min(values) <= 0:
             raise ValueError(f"wrong time for {key} at {n}")
         row[f"{key}_ns"] = round(value, 3)
-    for mode, field in zip(modes, ("packing_ns", "event_ns"), strict=True):
-        key = f"cubin_{mode}"
-        row[field] = round(median(r[key][field] for r in rounds) / calls, 3)
-        lower, _, upper = quantiles([r[key]["batch_ns"] for r in rounds], n=4, method="inclusive")
-        row[f"{mode}_q25_ns"] = round(lower / calls, 3)
-        row[f"{mode}_q75_ns"] = round(upper / calls, 3)
-        for label in ("jit", "control"):
-            delta = [100 * (r[f"{label}_{mode}"]["batch_ns"] / r[key]["batch_ns"] - 1)
-                     for r in rounds]
-            row[f"{label}_{mode}_pct"] = round(median(delta), 3)
+    for p in prefixes:
+        for mode, field in zip(modes, ("packing_ns", "event_ns"), strict=True):
+            key = f"{p}cubin_{mode}"
+            row[p+field] = round(median(r[key][field] for r in rounds) / calls, 3)
+            samples = [r[key]["batch_ns"] for r in rounds]
+            lower, _, upper = quantiles(samples, n=4, method="inclusive")
+            row[f"{p}{mode}_q25_ns"] = round(lower / calls, 3)
+            row[f"{p}{mode}_q75_ns"] = round(upper / calls, 3)
+            for label in ("jit", "control"):
+                variant = f"{p}{label}_{mode}"
+                delta = [100 * (r[variant]["batch_ns"] / r[key]["batch_ns"] - 1) for r in rounds]
+                row[variant+"_pct"] = round(median(delta), 3)
+            if p:
+                delta = [100 * (r[key]["batch_ns"] / r[f"cubin_{mode}"]["batch_ns"] - 1)
+                         for r in rounds]
+                q1, q2, q3 = quantiles(delta, n=4, method="inclusive")
+                for k, v in zip(("q25", "change", "q75"), (q1, q2, q3), strict=True):
+                    row[f"{p}{mode}_{k}_pct"] = round(v, 3)
     return row
 
 
@@ -84,16 +92,23 @@ def rows(report, single, large):
     if [r["n"] for r in report["cases"]] != [2**m for m in range(21)]:
         raise ValueError("incomplete stage tests")
     ref = references(single, large, report)
+    prefixes = ("", "gather_") if "gather" in report["modules"] else ("",)
     for case in report["cases"]:
         n = case["n"]
+        if "gather_" in prefixes and case["table_bytes"] != 8*(n//2):
+            raise ValueError(f"incorrect index table size for {n}")
         if n not in TIMED:
             continue
         row = {k: case[k] for k in ("n", "m", "calls", "blocks", "block", "plan_ns", "indices_ns",
                                     "setup_ns", "context_ns", "device_bytes", "pinned_bytes",
                                     "peak_kib", "process_ns")}
-        for label in ("jit", "cubin"):
-            row.update({f"{label}_{k}": v for k, v in case[label].items()})
-        row.update(times(case))
+        if "gather_" in prefixes:
+            for field in ("lean_indices_ns", "table_setup_ns", "table_bytes"):
+                row[field] = case[field]
+        for p in prefixes:
+            for label in ("jit", "cubin"):
+                row.update({f"{p}{label}_{k}": v for k, v in case[p+label].items()})
+        row.update(times(case, prefixes))
         row.update(ref.get(f"fft-{n}", {}))
         yield row
 

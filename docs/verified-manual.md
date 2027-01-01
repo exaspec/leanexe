@@ -602,7 +602,7 @@ and conditional expressions in branches, as the source semantics does.  A binary
 its operands into `.f32` registers, and the translation replaces a NaN result by `0x7fc00000`,
 since PTX leaves single-precision NaN results unspecified and Talos's NaN results are that NaN.
 Absolute value clears the sign bit of the word, which keeps a NaN's payload as Talos's `abs` does.
-The [PTX instruction model](../LeanExe/PTX/Binary64.lean) also supports binary64 addition, subtraction, and multiplication with explicit rounding to nearest.  The [binary64 FFT](performance/fft-ptx.md) uses this model directly.  Its [file theorem](../tests/fft/RadixFiles.lean) checks the printed bytes and composes the launch proofs with the numerical error theorem.
+The [PTX instruction model](../LeanExe/PTX/Binary64.lean) also supports binary64 addition, subtraction, and multiplication with explicit rounding to nearest.  The [binary64 FFT](performance/fft-ptx.md) uses this model directly.  Its [file theorems](../tests/fft/RadixFiles.lean) check the printed bytes and compose the launch proofs with the numerical error theorem for bit reversal on either the CPU or GPU.
 
 The typed API constructs a kernel as follows:
 
@@ -969,7 +969,7 @@ The registry targets below require `make build`.
 | `make fft-simd` | Check the [two-row scalar and SIMD files](performance/fft-simd.md) against Lean, including direct round trips.  `make fft-simd-bench` measures both files and O3. |
 | `make fft-workers` | Compare [one, two, and four independent instances](performance/fft-workers.md) of the O3 forward and inverse batch exports on Linux. |
 | `make fft-transpose-files` | Check the [WGSL and PTX transpose](performance/fft-transpose.md) without a GPU.  `make fft-transpose` adds execution and `make fft-transpose-bench` adds timings.  `FFT_DEVICE=wgsl` selects WebGPU and `FFT_DEVICE=ptx` selects CUDA. |
-| `make fft-ptx-files` | Check the [binary64 FFT kernel and sequence of launches](performance/fft-ptx.md) without a GPU.  `make fft-ptx` compares each stage with Lean in CUDA.  `make fft-ptx-bench` also times the full call and a device-resident batch. |
+| `make fft-ptx-files` | Check both [binary64 FFT kernels and launch sequences](performance/fft-ptx.md) without a GPU.  `make fft-ptx` compares each stage with Lean in CUDA.  `make fft-ptx-bench` also times the full call and a device-resident batch. |
 | `make fft-reference-bench` | Compare the paired file with [isolated FFTW and RustFFT builds](performance/fft-simd.md#native-comparisons).  This target requires a C compiler, Cargo, and Rust. |
 | `make runtime-report` | Compare the proofs, execution, and allocations at O2, O3, and runtime and check the three in-memory results against the files |
 | `make opt-check OPT=2 GROUP_LOCALS=1` | Check the same profile and cases with [grouped local declarations](../LeanExe/Optimization/README.md#grouped-local-declarations) in `build/grouped/O2/` |

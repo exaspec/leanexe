@@ -12,7 +12,7 @@ The [Fourier family](../README.md) computes the transform directly, with `n²` c
 
 [The paired Wasm implementation](../../../../docs/performance/fft-simd.md) transforms two rows in place with one twiddle table and permutation.  [The single-row files](../../../../docs/performance/fft-single.md) use the two lanes for the even and odd samples, then combine the results in one final stage.
 
-The [forward PTX kernel](../../../../docs/performance/fft-ptx.md) computes one butterfly per thread.  For `m ≤ 28` and `2^m` complex samples that pass `massOk`, the [sequence theorem](../../../../tests/TestSupport/FftDevice/Sequence.lean) starts with the bit-reversed input, alternates two buffers for `m` stages, and gives the result bits of `fft` with the same error radius.
+The [forward PTX kernels](../../../../docs/performance/fft-ptx.md) compute one butterfly per thread.  For `m ≤ 28` and `2^m` complex samples that pass `massOk`, the host can supply a [bit-reversed row](../../../../tests/TestSupport/FftDevice/Sequence.lean) or [the original row and an index table](../../../../tests/TestSupport/FftDevice/GatherSequence.lean).  Both proofs cover `m` launches with alternating buffers, the result bits of `fft`, and the same error radius.
 
 ## Transform identities and parallel evaluation
 

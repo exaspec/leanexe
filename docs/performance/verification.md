@@ -72,7 +72,7 @@ CPU hours include all processes in the control groups for that row.  Each peak i
 
 ## Reproduction
 
-After [a checked build](../verified-manual.md#the-full-check), these commands check both runtime encodings.  The other settings are `OPT=0`, `OPT=1`, `OPT=2`, `OPT=3`, and `OPT=s`.  Each run writes to the same canonical input paths.  The recorded runs used `LC_ALL=en_US.UTF-8` for the order of GPT session files.
+After [a checked build](../verified-manual.md#the-full-check), these commands check both runtime encodings.  The other settings are `OPT=0`, `OPT=1`, `OPT=2`, `OPT=3`, and `OPT=s`.  Each run writes to the same canonical input paths.
 
 ```sh
 make opt-check OPT=runtime
@@ -80,6 +80,16 @@ make opt-check OPT=runtime GROUP_LOCALS=1
 make grouped-report OPT=runtime
 make opt-replay OPT=runtime
 make opt-replay OPT=runtime GROUP_LOCALS=1
+```
+
+The [O3 checksums](o3.sha256.gz) come from [the original run](https://github.com/exaspec/leanexe/tree/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2).  They cover 319 canonical files, the shared case list, four files per O3 module (Wasm, proof source, emission record, and inventory), and eight reports and counter files.  A repeat of `make opt-check OPT=3` on the GB10 matched all 1,604 digests.
+
+The [GPT session test](../../tests/gpt/sessions.sh) hashes the input checksums in the order Bash expands the filenames.  `en_US.UTF-8` reproduced the archived order.  With `C.UTF-8`, `layerNorm.txt` precedes `layerNormRows.txt`, and the two `softmax` filenames also change order.  The two runs gave the same counts for all 12 sessions.
+
+```sh
+make opt-check OPT=3 LC_ALL=en_US.UTF-8
+gzip -dc docs/performance/o3.sha256.gz >build/optimized/o3.sha256
+sha256sum --check --strict --quiet build/optimized/o3.sha256
 ```
 
 The supplementary archive contains the Lean generator, case lines, and twelve execution reports.  These commands repeat the cases for the standard runtime encoding and compare the results.

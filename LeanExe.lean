@@ -97,6 +97,7 @@ public import LeanExe.Dialect.Float32
 public import LeanExe.Dialect.InsertErase
 public import LeanExe.Dialect.Loop
 public import LeanExe.Dialect.RepeatWhile
+public import LeanExe.Elf64
 public import LeanExe.Encoding
 public import LeanExe.Encoding.Completeness.Basic
 public import LeanExe.Encoding.Completeness.Instructions

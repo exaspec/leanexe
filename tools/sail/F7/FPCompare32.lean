@@ -72,6 +72,7 @@ theorem val32_extV (x : BitVec 32) (h : isNaNT (ty32 x) = false) :
     rw [sv32_eq]
     split <;> rename_i hs <;> (rw [ite_eq_right (by omega), ite_eq_right (by omega)])
 
+attribute [local irreducible] npowRec in
 theorem extV32_strictMonoOn : StrictMonoOn extV32 (Set.Icc (-2 ^ 277) (2 ^ 277)) := by
   intro z hz w hw hzw
   obtain ⟨hz1, hz2⟩ := hz

@@ -14,7 +14,11 @@ cp -R $3/$4.lean $3/$4 $dest/$4/
 uv run $(dirname $0)/fix-output.py $dest/$4 $4
 grep -q '^lean_lib Sail where' $1/lakefile.lean ||
   printf '\nlean_lib Sail where\n  srcDir := "tmp/sail/lean-sail"\n' >>$1/lakefile.lean
+extra=
+if [ "$4" = Armv9fp ]; then
+  extra=', "-Dweak.linter.internalConstructors=false"'
+fi
 grep -q "^lean_lib $4 where" $1/lakefile.lean ||
-  printf '\nlean_lib %s where\n  srcDir := "tmp/sail/%s"\n  moreLeanArgs := #["--tstack=400000"]\n' $4 $4 >>$1/lakefile.lean
+  printf '\nlean_lib %s where\n  srcDir := "tmp/sail/%s"\n  moreLeanArgs := #["--tstack=400000"%s]\n' "$4" "$4" "$extra" >>$1/lakefile.lean
 cd $1
 lake build ${5:-$4}

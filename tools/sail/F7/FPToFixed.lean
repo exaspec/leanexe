@@ -129,10 +129,13 @@ theorem fix_neg1 (m : ℕ) (hr : m % 2 ^ 1074 ≠ 0) :
   intro h0
   linarith
 
-theorem val_of_nan (x : BitVec 64) (h : isNaNT (ty64 x) = true) : val64 x = 0 := by
+theorem ty_nan (x : BitVec 64) (h : isNaNT (ty64 x) = true) : ex x = 2047 ∧ fr x ≠ 0 := by
   unfold ty64 at h
-  unfold val64
-  split_ifs at h ⊢ <;> first | rfl | exact absurd h (by decide)
+  split_ifs at h <;> first | exact ⟨‹_›, ‹_›⟩ | exact absurd h (by decide)
+
+theorem val_of_nan (x : BitVec 64) (h : isNaNT (ty64 x) = true) : val64 x = 0 := by
+  obtain ⟨he, hf⟩ := ty_nan x h
+  rw [val64, ite_eq_left he, ite_eq_right hf]
 
 theorem trunc_fin (x : BitVec 64) (h : ex x ≠ 2047) :
     Wasm.IEEE64.truncatedInt (UInt64.ofBitVec x) =
@@ -150,10 +153,8 @@ theorem trunc_none (x : BitVec 64) (h : ex x = 2047) :
   unfold Wasm.IEEE64.truncatedInt
   rw [ite_eq_right (by simp [hf])]
 
-theorem ex_of_nan (x : BitVec 64) (h : isNaNT (ty64 x) = true) : ex x = 2047 := by
-  by_contra he
-  unfold ty64 at h
-  split_ifs at h <;> exact absurd h (by decide)
+theorem ex_of_nan (x : BitVec 64) (h : isNaNT (ty64 x) = true) : ex x = 2047 :=
+  (ty_nan x h).1
 
 /-- FPUnpack's value of an infinity is a natural number of at least 2^64. -/
 theorem inf_val_nat : ∃ n : ℕ, (2 : ℝ) ^ (1000000 : ℤ) = n ∧ 2 ^ 64 ≤ n :=

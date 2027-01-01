@@ -134,6 +134,7 @@ theorem rint_neg1 (m : ℕ) (hr : m % 2 ^ 149 ≠ 0) :
   field_simp
   ring
 
+attribute [local irreducible] npowRec in
 /-- FPRoundInt's integer for the value of a finite binary32 word with the sign `g` and the
 magnitude `m`, rounding with ties to even, is `±(roundShift m 149)`. -/
 theorem rint_eq (g : Bool) (m : ℕ) (v : ℝ)

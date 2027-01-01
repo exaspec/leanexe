@@ -143,6 +143,7 @@ theorem tSqrt_eq (N : ℕ) (hN : 0 < N) :
 
 /-! ## FPRound__2 on a square root -/
 
+attribute [local irreducible] npowRec in
 /-- FPRound__2 at 64 bits under FPCR 0x02000000, rounding to nearest even, on `√R · 2^-1074` for a
 radicand `R` in `[2^1074, 2^3172)`: Talos's rounded root and the FPSR bits of `rootMask R`. -/
 theorem round_root (R : ℕ) (hR1 : 2 ^ 1074 ≤ R) (hR2 : R < 2 ^ 3172)

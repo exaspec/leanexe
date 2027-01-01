@@ -132,6 +132,7 @@ theorem round_normalR32 (M x err : ℝ) (E : ℤ) (q j : ℕ) (Pu Pt Pz : Prop) 
 
 /-! ## The square root of a binary32 value -/
 
+attribute [local irreducible] npowRec in
 theorem sqrt_val32 (N : ℕ) :
     sqrt_real (((N : ℤ) : ℝ) * (2 : ℝ) ^ (-149 : ℤ)) =
       √((N * 2 ^ 149 : ℕ) : ℝ) * (2 : ℝ) ^ (-149 : ℤ) := by
@@ -194,6 +195,7 @@ theorem tSqrtU32 (N : ℕ) (hN : 0 < N) :
   unfold rootShift32
   rw [Wasm.IEEE32.roundSqrtMagnitude, hN0, ite_eq_right Bool.false_ne_true]
 
+attribute [local irreducible] npowRec in
 /-- FPRound__2 at 32 bits under FPCR 0x02000000, rounding to nearest even, on `√R · 2^-149` for a
 radicand `R` in `[2^149, 2^426)`: Talos's rounded root and the FPSR bits of `rootMask32 R`. -/
 theorem round_root32 (R : ℕ) (hR1 : 2 ^ 149 ≤ R) (hR2 : R < 2 ^ 426)

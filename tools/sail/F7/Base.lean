@@ -266,8 +266,8 @@ theorem ro_scr : RO (SCR_GEN_read ()) := by
   ro_auto []
 
 theorem ro_isSecureBelow : RO (IsSecureBelowEL3 ()) := by
-  unfold IsSecureBelowEL3
-  ro_auto [ro_scr]
+  simp only [IsSecureBelowEL3, HaveEL, ↓reduceIte]
+  exact ROP.bind' ro_scr fun _ _ => ROP.pure' trivial
 
 theorem ro_elUsing2 : RO (ELUsingAArch32 EL2) := by
   unfold ELUsingAArch32 ELStateUsingAArch32 ELStateUsingAArch32K
@@ -282,8 +282,10 @@ theorem ro_elUsing3 : RO (ELUsingAArch32 EL3) := by
   ro_auto [ro_isSecureBelow]
 
 theorem ro_isSecureEL2 : RO (IsSecureEL2Enabled ()) := by
-  unfold IsSecureEL2Enabled SecureOnlyImplementation
-  ro_auto [ro_elUsing3]
+  simp only [IsSecureEL2Enabled, HaveEL, Bool.true_and, ↓reduceIte]
+  refine ROP.bind' (ro_feat .FEAT_SEL2) fun _ _ => ROP.ite' ?_ (ROP.pure' trivial)
+  refine ROP.bind' ro_elUsing3 fun _ _ => ROP.bind' ro_scr3 fun _ _ => ?_
+  exact ROP.ite' (ROP.pure' trivial) (ROP.pure' trivial)
 
 theorem ro_el2Enabled : RO (EL2Enabled ()) := by
   unfold EL2Enabled

@@ -2,6 +2,8 @@
   "id": "large-term-unfolding",
   "goals": [
     "maximum recursion depth has been reached",
+    "maximum recursion depth at zpow_pos with a literal exponent, with npowRec in the reduction trace",
+    "isNaNT (ty64 x) = true implies val64 x = 0 for a value with a large power in the infinity case",
     "rfl reaches the recursion limit at Nat.ble on an address bound projected from a store with symbolic bytes",
     "(deterministic) timeout at whnf or isDefEq",
     "a goal that holds Nat.fold, Fin.foldl, or LeanExe.loop over many rounds",
@@ -52,6 +54,7 @@
     "Verified.ShimA64.Filestat"
   ],
   "declarations": [
+    "npowRec",
     "Library.Regex.Spec.run",
     "Lean.Meta.withNatValue",
     "Lean.Meta.mkAuxTheorem",
@@ -121,5 +124,9 @@
     "Demos.RandomChoice.witness_random",
     "Demos.ManifestCheck.stat_native",
     "Verified.ShimA64.filestat_reply"
-  ]
+  ],
+  "unimported": {
+    "tools/sail/F7/FPCompare.lean": ["F7.extV_strictMonoOn"],
+    "tools/sail/F7/FPToFixed.lean": ["F7.ty_nan", "F7.val_of_nan"]
+  }
 }

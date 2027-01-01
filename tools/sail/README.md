@@ -19,19 +19,24 @@ rationals ([`emu/`](emu/)).  Nothing in the A64 model or its proofs depends on t
 
 | Component | Version | Source |
 |---|---|---|
-| Sail | 0.20.3, the latest release (the Lean back end first appeared in 0.19) | opam package `sail.0.20.3`, tag `0.20.3` (`3df54034`) of [rems-project/sail](https://github.com/rems-project/sail/releases/tag/0.20.3) |
+| Sail | 0.20.3 (the Lean back end first appeared in 0.19) | opam package `sail.0.20.3`, tag `0.20.3` (`3df54034`) of [rems-project/sail](https://github.com/rems-project/sail/releases/tag/0.20.3) |
 | OCaml | 5.4.1 | opam switch `sail-0.20.3` |
 | opam | 2.1.5 | Ubuntu package `opam` |
 | Sail model | arm-v9.4-a at `7d0581642` | [rems-project/sail-arm](https://github.com/rems-project/sail-arm) |
 | Lean support library | lean-sail `v6` (`c816ea7a`), which the back end names | [rems-project/lean-sail](https://github.com/rems-project/lean-sail) |
-| Lean | v4.29.0, which the back end names, and v4.34.0-rc2, the repository's toolchain when these runs were made | elan |
+| Lean | v4.36.0 for the current check.  The back end specifies v4.29.0.  Earlier runs used v4.34.0-rc2. | elan |
 
-On Lean v4.36.0, the repository's toolchain since 2026-11-26, the check fails, so the proofs were
-last checked on v4.34.0-rc2.  The linter `linter.internalConstructors` rejects the constructors whose
-names begin with `__` in `Armv9fp.lean`.  With `weak.linter.internalConstructors` set to false for
-that module, `F7/Base.lean` reaches `maxRecDepth` at lines 270 and 286, and with `maxRecDepth` 16384
-for the F7 proofs, `F7/FPToFixed.lean:135`, the `decide` on 64-bit vector conditions in
-`val_of_nan`, still fails.
+On Lean v4.36.0, [the elaboration script](elaborate.sh) disables
+`linter.internalConstructors` only for the generated `Armv9fp` library.  Sail generates
+constructor names beginning with `__`.  The `weak` prefix lets the same option apply to
+modules that load Mathlib's linter and to modules that elaborate before its registration.
+
+In [the read-only proofs](F7/Base.lean), simplifying `HaveEL` first exposes the reads of
+`SCR_EL3` and the feature table.  The binary32 and binary64 conversions use the exponent
+and fraction fields to prove that `val64` and `val32` return zero for NaNs without evaluating
+powers of two in the infinity cases.
+Six proofs use `attribute [local irreducible] npowRec in` to keep real powers with large
+literal exponents symbolic during elaboration.  The kernel checks the original statements.
 
 [`install.sh`](install.sh) creates the opam root when it does not exist and the switch
 `sail-0.20.3`, and installs Sail, in 3.5 min with 6 jobs and 1.1 GB.  Sail's installation guide
@@ -115,7 +120,7 @@ the type of `SailM` to lean-sail's `trivialChoiceSource`.
 
 ## Elaboration
 
-The back end's output does not elaborate as written.  [`fix-output.py`](fix-output.py) makes the
+The table records the changes for Lean v4.29.0 and v4.34.0-rc2.  [`fix-output.py`](fix-output.py) makes the
 edits below, and [`lean-sail-v6.diff`](lean-sail-v6.diff) applies to lean-sail the fix of
 `ArchSemSequential.lean` that its tag `v9` carries and deletes its coercion `CoeT Int x Nat`.
 
@@ -436,29 +441,29 @@ the kernel compares argument by argument, and the proofs reach each bit vector b
 
 | Module | Lines | Contents |
 |---|---|---|
-| `F7/Base.lean` | 878 | the monad lemmas, the state hypothesis, the read-only lemmas of IsFullA64Enabled (about 250), the FPCR fields, the 72 comparisons of enumeration constants, unpacking and NaNs (about 130), and the loops (about 130) |
-| `F7/Round.lean` | 778 | lemmas on words and bit vectors (about 320), Talos's two stages (about 275), and FPRoundBase__1 (about 185) |
+| `F7/Base.lean` | 881 | the monad lemmas, the state hypothesis, the read-only lemmas of IsFullA64Enabled (about 250), the FPCR fields, the 72 comparisons of enumeration constants, unpacking and NaNs (about 130), and the loops (about 130) |
+| `F7/Round.lean` | 777 | lemmas on words and bit vectors (about 320), Talos's two stages (about 275), and FPRoundBase__1 (about 185) |
 | `F7/RoundQ.lean` | 397 | Talos's rounder of a quotient and `maskQ` (about 110), the exponent and mantissa of a rational in FPRoundBase__1 (about 80), and FPRoundBase__1 (about 175) |
 | `F7/RoundR.lean` | 137 | FPRoundBase__1's normal case over a real scaled mantissa |
 | `F7/FPAdd.lean` | 158 | FPAdd's cases |
 | `F7/FPSub.lean` | 212 | the negation of a word and FPSub's cases |
 | `F7/FPMul.lean` | 147 | FPMul's cases |
 | `F7/FPDiv.lean` | 133 | the exact quotient and FPDiv's cases |
-| `F7/FPSqrt.lean` | 343 | the square root on the reals, Talos's rounding of a root, FPRound__2 on a root, and FPSqrt's cases |
+| `F7/FPSqrt.lean` | 344 | the square root on the reals, Talos's rounding of a root, FPRound__2 on a root, and FPSqrt's cases |
 | `F7/FixedToFP.lean` | 85 | Talos's conversion and FixedToFP |
-| `F7/FPToFixed.lean` | 336 | SatQ, the floor and the error of a word's value (about 120), Talos's truncation, and FPToFixed's cases |
-| `F7/FPCompare.lean` | 234 | the bounds of `scaledValue`, `extV` and its monotonicity (about 130), and FPCompare's cases |
+| `F7/FPToFixed.lean` | 337 | SatQ, the floor and the error of a word's value (about 120), Talos's truncation, and FPToFixed's cases |
+| `F7/FPCompare.lean` | 235 | the bounds of `scaledValue`, `extV` and its monotonicity (about 130), and FPCompare's cases |
 | `F7/Isla.lean` | 300 | the join with the Isla equations and the profile witnesses |
 | `F7/Round32.lean` | 756 | binary32 fields, unpacking, and NaNs (about 225), the result words and Talos's binary32 rounders with their rational form (about 290), and FPRoundBase__1 at 32 bits on a rational (about 210) |
 | `F7/FPAdd32.lean` | 164 | FPAdd's cases at 32 bits |
 | `F7/FPSub32.lean` | 200 | the negation of a single and FPSub's cases |
 | `F7/FPMul32.lean` | 126 | the exact product and FPMul's cases |
 | `F7/FPDiv32.lean` | 130 | the exact quotient and FPDiv's cases |
-| `F7/FPSqrt32.lean` | 397 | FPRoundBase__1's normal case at 32 bits over a real mantissa, the root, and FPSqrt's cases |
+| `F7/FPSqrt32.lean` | 399 | FPRoundBase__1's normal case at 32 bits over a real mantissa, the root, and FPSqrt's cases |
 | `F7/FixedToFP32.lean` | 174 | UCVTF S←X's and SCVTF S←W's FixedToFP |
-| `F7/FPToFixed32.lean` | 451 | FCVTZU X←S's and FCVTZS W←S's FPToFixed, with SignedSatQ at 32 bits |
-| `F7/FPCompare32.lean` | 217 | FPCompare's cases at 32 bits |
-| `F7/FPRoundInt32.lean` | 346 | FPRoundBase__1 at 32 bits on an exact normal value rounding toward zero (about 50), FPRoundInt's integer (about 90), its exactness (about 60), and FPRoundInt's cases |
+| `F7/FPToFixed32.lean` | 452 | FCVTZU X←S's and FCVTZS W←S's FPToFixed, with SignedSatQ at 32 bits |
+| `F7/FPCompare32.lean` | 218 | FPCompare's cases at 32 bits |
+| `F7/FPRoundInt32.lean` | 347 | FPRoundBase__1 at 32 bits on an exact normal value rounding toward zero (about 50), FPRoundInt's integer (about 90), its exactness (about 60), and FPRoundInt's cases |
 | `F7/Isla32.lean` | 235 | the join with the 32-bit Isla equations |
 
 `lake build F7` on an AArch64 host under `tools/leanrun --cpus 2`, after the translation is built,
@@ -635,8 +640,11 @@ After each build it writes the axioms of the theorems that [`Axioms.lean`](Axiom
 `propext`, `Classical.choice`, and `Quot.sound`.  The repository's own build takes neither Sail nor
 lean-sail: whether it should is a decision on dependencies that remains open.
 
-A run with `--record` wrote `check.sha256`, and a second run, which compared the hashes with it,
-found every hash equal, so the translation is reproducible from the pinned inputs.
+On Lean v4.36.0 all 36 SHA-256 hashes matched, covering 13 model files, nine library
+files, nine generated files, and five files after the edits.  Both definitions of
+`undefined_real` gave identical axiom reports for the 57 named theorems.  Separate kernel
+checks replayed all 24 F7 modules and the five Armv9fp modules for each definition.
+The timings below record earlier runs on Lean v4.34.0-rc2.
 
 | Measure | Value |
 |---|---|

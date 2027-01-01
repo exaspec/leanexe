@@ -67,10 +67,13 @@ theorem fix32_neg1 (m : ℕ) (hr : m % 2 ^ 149 ≠ 0) :
   intro h0
   linarith
 
-theorem val32_of_nan (x : BitVec 32) (h : isNaNT (ty32 x) = true) : val32 x = 0 := by
+theorem ty32_nan (x : BitVec 32) (h : isNaNT (ty32 x) = true) : ex32 x = 255 ∧ fr32 x ≠ 0 := by
   unfold ty32 at h
-  unfold val32
-  split_ifs at h ⊢ <;> first | rfl | exact absurd h (by decide)
+  split_ifs at h <;> first | exact ⟨‹_›, ‹_›⟩ | exact absurd h (by decide)
+
+theorem val32_of_nan (x : BitVec 32) (h : isNaNT (ty32 x) = true) : val32 x = 0 := by
+  obtain ⟨he, hf⟩ := ty32_nan x h
+  rw [val32, ite_eq_left he, ite_eq_right hf]
 
 theorem trunc32_fin (x : BitVec 32) (h : ex32 x ≠ 255) :
     Wasm.IEEE32.truncatedInt (UInt32.ofBitVec x) =
@@ -88,10 +91,8 @@ theorem trunc32_none (x : BitVec 32) (h : ex32 x = 255) :
   unfold Wasm.IEEE32.truncatedInt
   rw [ite_eq_right (by simp [hf])]
 
-theorem ex32_of_nan (x : BitVec 32) (h : isNaNT (ty32 x) = true) : ex32 x = 255 := by
-  by_contra he
-  unfold ty32 at h
-  split_ifs at h <;> exact absurd h (by decide)
+theorem ex32_of_nan (x : BitVec 32) (h : isNaNT (ty32 x) = true) : ex32 x = 255 :=
+  (ty32_nan x h).1
 
 theorem intToUInt64_nat32 (q : ℕ) :
     (Wasm.IEEE32.intToUInt64 (q : ℤ)).toBitVec = BitVec.ofNat 64 q := by

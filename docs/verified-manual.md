@@ -1050,6 +1050,21 @@ an author selects a rewrite and how a recipient verifies and runs the supplied
 file using only LeanExe.  The check saves both Wasm files, `Proof.lean`, and
 `checked.json` in the directory it prints under `build/translation/`.
 
+[`make translation-chain`](performance/translation.md#checking-an-ordered-list-of-edits)
+takes the final Wasm file and an ordered list of export and rule names.
+For example, the following check changes `calls` once and `words` twice.
+
+```sh
+make translation-chain MODULE=fold WASM=tests/translation/Combined.wasm \
+  STEPS='[["calls","scale-add"],["words","loop-length"],["words","scale-add"]]'
+```
+
+The [composition proof](../tests/TestSupport/TranslationChain.lean)
+checks each rule in the preceding module and requires a well-typed result.
+It relates the final bytes to the registered source through O3.  The equivalence
+holds at every fuel limit.  The separate [numerical replacements](performance/numerical.md#interpreter-fuel)
+permit different loop depths and prove a sufficient limit for each file.
+
 `make translation-check` checks [four external files](performance/translation.md#examples)
 against the registered source and the O3 file.  Each proof composes the O3
 equivalence with the edits and proves the encoding and decoding equations

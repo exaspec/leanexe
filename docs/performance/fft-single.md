@@ -59,6 +59,12 @@ The [measurements](fft-single.json.gz) include all 48 test cases and the order o
 uv run tests/performance/paired.py docs/performance/fft-single.json.gz --csv build/fft-single.csv
 ```
 
+## One row or two
+
+The [paired file](fft-simd.md#wasmtime-results) processes two equal-length rows per call with one plan.  At 4,096 points, its median time per forward transform including packing and readout was 52.65 µs on Ryzen, 251.30 µs on the A725, and 82.26 µs on the X925.  These times were 5.5%, 10.4%, and 7.6% below the single-row times.  At 65,536 points the paired file took 9.9% more time per row on Ryzen and 7.9% and 7.4% less on the Arm cores.
+
+The comparison divides the [time for a pair](fft-simd.csv) by two.  Each single-row input and expected result matched the first row of the corresponding pair in all 42 timed cases.  Both tests used the same Wasmtime library on each CPU and ran in separate sessions.
+
 ## Large forward transforms
 
 `make fft-large-bench FFT_CPU=19` runs the same six variants at 65,536, 262,144, and 1,048,576 points.  The batches contain 16, 8, and 4 calls, respectively.  The test uses the existing isolated libraries and writes `build/fft/large-19.json`.  The [CUDA comparison](fft-ptx.md#gb10-results) checks the input and expected result digests against those of the CPU runs.  Its full time includes the host copy and transfers.

@@ -1,6 +1,7 @@
 {
   "id": "a64-image-theorem",
   "goals": [
+    "run P (fetchFrom s.mem s.pc words) (3 * n + 2) s = some (result s) for a counted A64 loop",
     "∃ b', BootReach h (protectedBytes B n) (fetchFrom b.core.mem B (codeWords n)) b b' ∧ fetchFrom b.core.mem B (codeWords n) b'.core.pc = some (encode .hvc0) ∧ b'.core.x 0 = 0x84000008 ∧ b'.uartDone = true ∧ b'.core.out = b.core.out ++ LeanExe.Native.encodeWord (f x) ++ [0]",
     "LeanExe.A64.ProgramRuns m k args room cap .word (LeanExe.Native.encodeWord (f x)) fun _ => False",
     "LeanExe.A64.ProgramRuns m k args room cap .array (LeanExe.Native.encodeArray (f x)) fun c => c = 4",
@@ -29,6 +30,8 @@
     "a WASI executable's theorem without a guest trap for a class of reply sequences"
   ],
   "modules": [
+    "TestSupport.RegisterLoop.A64",
+    "TestSupport.RegisterLoop.ArmCompiled",
     "LeanExe.A64.Proof.ProgramRuns",
     "LeanExe.A64.Proof.ImageTheorem",
     "LeanExe.A64.Proof.ImageRun",
@@ -68,6 +71,8 @@
     "TestSupport.A64.Mix"
   ],
   "declarations": [
+    "LeanExe.A64.codeAt_fetchFrom",
+    "LeanExe.A64.genFunction_shift",
     "LeanExe.A64.ProgramRuns",
     "LeanExe.A64.program_runs",
     "LeanExe.A64.program_runs_bounded",
@@ -187,6 +192,10 @@
     "Verified.Examples.WasiReadAll.linux_footprint_budget"
   ],
   "examples": [
+    "RegisterLoop.Arm.run_exact",
+    "RegisterLoop.Arm.verify",
+    "RegisterLoop.ArmCompiled.placed",
+    "RegisterLoop.ArmCompiled.verify",
     "TestSupport.A64.Gcd.runs",
     "TestSupport.A64.Gcd.rec_runs",
     "TestSupport.A64.Gcd.rec_fits",

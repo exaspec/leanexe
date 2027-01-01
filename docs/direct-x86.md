@@ -22,6 +22,8 @@ the live frames fit the budget.
 | How do I use a source theorem? | [Export calls](#from-a-source-theorem-to-a-linked-call) and [specialized call proofs](#which-call-proofs-come-with-an-object). |
 | How do I reproduce the checks? | [Test targets](#checks), [trusted base](trusted-base.md#x86-direct-x86-64), and [recovery record](direct-x86-handoff.md). |
 
+The optional [register loop comparison](performance/registers.md) checks a second implementation of a counted affine loop at its linked function symbol.  The ordinary path through `lx_call` includes a proof of the precise guest stack budget.
+
 ## Try it
 
 The commands below run from the repository root on Linux x86-64

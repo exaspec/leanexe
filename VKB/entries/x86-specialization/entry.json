@@ -1,6 +1,8 @@
 {
   "id": "x86-specialization",
   "goals": [
+    "Reaches X post (4*n+4) a v for a counted loop under the SysV calling convention",
+    "Execution.Depth.costs source im charges = true overflow during kernel reduction",
     "Wasm.run (fuel + 1) m index st (params args).reverse env = .Success [.i64 (t.eval args)] st",
     "emit m index args = some (executable (t.close args))",
     "PrintsWhenRun (File.ofList bytes) (output (t.eval args))",
@@ -25,6 +27,8 @@
   "declarations": ["LeanExe.FileNat.natOfBytesPaired_eq", "LeanExe.FileNat.byteAt_natOfBytes"],
   "examples": [],
   "unimported": {
+    "x86/DirectX86/RegisterLoop.lean": ["RegisterLoop.Amd64.product", "RegisterLoop.Amd64.tick", "RegisterLoop.Amd64.verify"],
+    "x86/DirectX86/RegisterLoopFile.lean": ["LeanExe.X86.RegisterBaseline.execution", "LeanExe.X86.RegisterBaseline.register"],
     "x86/DirectX86/SymbolicRun.lean": ["LeanExe.X86.Runtime.Structured.lower_ok"],
     "x86/DirectX86/SymbolicPath.lean": ["LeanExe.X86.Runtime.Structured.Sound", "LeanExe.X86.Runtime.Structured.seq_ok"],
     "x86/DirectX86/ControlRun.lean": ["LeanExe.X86.Native.Control.Follows.append", "LeanExe.X86.Native.Control.loop"],

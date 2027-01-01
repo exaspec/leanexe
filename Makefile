@@ -72,6 +72,8 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.TranslationChain TestSupport.WordSession \
   TestSupport.TranslationBatches \
   TestSupport.TranslationTrials TestSupport.FftRoundtrip TestSupport.FftPartitions TestSupport.FftVector.Pair \
+  TestSupport.RegisterLoop.A64 TestSupport.RegisterLoop.ArmCompiled TestSupport.RegisterLoop.Batch \
+  TestSupport.FftVector.Single \
   TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
   TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File \
   TestSupport.Numerical.Inputs TestSupport.Numerical.Guard TestSupport.Numerical.ReuseFiles

@@ -14,6 +14,8 @@ An optional [numerical optimization](docs/performance/numerical.md) proves the o
 
 A [private verification knowledge base (VKB)](docs/performance/optimization-vkb.md) can guide Wasm optimization.  [`make translation-file`](docs/performance/translation.md#checking-one-export) checks one edit and [`make translation-chain`](docs/performance/translation.md#checking-an-ordered-list-of-edits) checks a sequence.  Both reconstruct the proof from the final Wasm file and the names of the exports and rules.  The proof and bytes reveal the edit.  Replacing multiplication by three with a shift and addition cut call time by 33% to 50% relative to runtime in a [signed recurrence](docs/performance/trials.md).  In [one array fold](docs/performance/translation.md#execution-results), call time fell by 46% on Ryzen and 34% on the X925 and rose by 1.5% on the A725.
 
+For a [counted integer loop](docs/performance/registers.md), Lean proves the AArch64 and x86-64 instructions that keep the state in registers.  At 1,048,576 updates, the loop ran 2.84 to 4.05 times as fast as the ordinary compiled code and within 0.4% of C and Rust on the three CPUs.
+
 An [experiment with NoCompiler](docs/nocompiler.md) tested register reuse and shorter constant loads in LeanExe’s AArch64 code.  For 205 distinct function bodies, Lean proved that the original and replacement agree on the specified outputs whenever both runs finish.  The proposed native optimizer would run in a separate, optional package.
 
 The diagram uses the codes in the [artifact table](#artifacts).  [The overview](#overview) shows the full toolchain.

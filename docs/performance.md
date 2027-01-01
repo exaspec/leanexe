@@ -10,6 +10,8 @@ The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/
 
 [`make perf-numerical`](performance/numerical.md) checks two alternative Wasm implementations against the original source functions and heap bounds.  It also checks repeated calls with a reusable output.  `make perf-numerical-bench` compares all three placement modes with C and Rust.
 
+[`make perf-registers`](performance/registers.md) compares two register implementations of a counted affine loop with ordinary AArch64 and x86-64 code generation.  `make perf-registers-bench` times dependent calls against C and Rust.
+
 The [FFT baseline](performance/fft.md) measures forward and inverse transforms at six lengths and reports the private VKB trials.  The [optional FFT modules](performance/fft-extended.md) cover reusable plans, real inputs, matrices, and general lengths.  The [two-row](performance/fft-simd.md) and [single-row](performance/fft-single.md) tests compare scalar and SIMD arithmetic with FFTW and RustFFT.  [The multicore test](performance/fft-workers.md) partitions batches among independent O3 instances.  [The GPU test](performance/fft-transpose.md) times the WGSL and PTX transposes with and without repeated input placement.
 
 ## One iteration

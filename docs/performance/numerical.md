@@ -12,7 +12,7 @@ After `make build`, `make perf-numerical` checks three files.  The standard opti
 | `performance/numerical/gpt32.wasm` | Same interface, with changes confined to functions 4 and 5 | [File comparison and traps](../../tests/performance/numerical/Files.lean) |
 | `performance/numerical/reuse.wasm` | `normInto32` and `linearInto32`, with a final destination pointer | [Reusable buffers](../../tests/performance/numerical/ReuseFiles.lean) |
 
-The [driver](../../tests/performance/numerical/check.py) validates each file, runs Lean, replays the compiled proofs in a second kernel invocation, walks their axiom dependencies, and checks the theorem statements and bytes.  The [audits](../../tests/performance/numerical/Audit.lean) checked 26 generated specifications per GPT file and [four for the buffer file](../../tests/performance/numerical/ReuseAudit.lean).  The permitted axioms are `propext`, `Classical.choice`, and `Quot.sound`.  On the GB10 the two GPT files took 101.5 seconds for proof checking, 58.9 for replay, and 9.9 for the audits.  The buffer file took 11.8, 10.8, and 11.0 seconds, respectively.
+The [driver](../../tests/performance/numerical/check.py) validates each file, runs Lean, replays the compiled proofs in a second kernel invocation, walks their axiom dependencies, and checks the theorem statements and bytes.  The [audits](../../tests/performance/numerical/Audit.lean) checked 26 generated specifications per GPT file and [four for the buffer file](../../tests/performance/numerical/ReuseAudit.lean).  The permitted axioms are `propext`, `Classical.choice`, and `Quot.sound`.  With the fuel proofs and prebuilt imports on the GB10, the two GPT files took 116.6 seconds for proof checking, 62.7 for replay, and 10.0 for the audits.  The buffer file took 16.2, 11.8, and 12.3 seconds, respectively.
 
 [Wasmtime tests](../../tests/performance/numerical/cases.py) compared 248 calls across all 13 GPT exports per file, including empty arrays, odd matrix widths, rectangular weights, and oversized results.  The resident tests ran four calls on each of 24 inputs with each destination policy.  In the [generation test](../../tests/gpt32/VerifiedNative.lean), the replacement matched the score bits at each of 15 steps across three models.  The timing measurements cover individual functions.
 
@@ -22,11 +22,23 @@ The [Wasm edit](../../tests/TestSupport/Numerical/Replacement.lean) replaces the
 
 [Normalization](../../tests/TestSupport/Numerical/Program.lean) computes the mean and variance once each and squares a shared difference.  The matrix loop accumulates two adjacent columns in parallel, in the original row order for each sum.  With an odd number of columns, the last iteration reads the final column twice and discards the second result.  [The fill theorem](../../tests/TestSupport/Numerical/Fill.lean) assigns each output position to the iteration that writes it and proves that the other iterations leave it unchanged.  It applies to arbitrary prior contents of a correctly sized destination.
 
-Changing loop nesting can change the interpreter fuel required for a call.  [The entry theorem](../../tests/TestSupport/Numerical/Entry.lean) uses the larger of the two [least sufficient fuel values](../../tests/TestSupport/Numerical/Fuel.lean) for the initial store and arguments.  Each value is the first fuel at which execution returns a result other than `OutOfFuel`.  This is an exact semantic threshold.  Computing it can require running the interpreter.  Above that threshold, including at equality, each file meets the original postcondition.  The [standard optimizer](../../LeanExe/Optimization/README.md) retains its stronger equivalence at every fuel value.
-
 For a result of width `d`, room for `8*d + 56` bytes above the heap top excludes a trap under the entry premises.  With less space, the original specification permits an abort at `unreachable`.  The two files need not agree on all effects of a permitted abort.  The new normalization allocates before the reduction.  A separate [prefix proof](../../tests/TestSupport/Numerical/Guard.lean) shows that all four entries trap at `unreachable` with unchanged store for every width of at least 2²⁹ and fuel of at least two, even without valid input pointers.
 
 [Fresh batches](../../tests/TestSupport/Numerical/Batches.lean) place the inputs before each call.  [Retained batches](../../tests/TestSupport/Numerical/Inputs.lean) place them once.  For [reuse](../../tests/TestSupport/Numerical/Sessions.lean), the host also places a destination of the output length disjoint from all three inputs.  Each invocation consumes the latest owned destination and returns an owned result.  The host passes the returned pointer to the next call.  The proof preserves all three inputs and bounds the heap top by its initial post-placement value for any number of calls.  With initial top 4,096 and array lengths `x`, `y`, `b`, and `d`, the bound is `4096 + 8*(x+y+b+d) + 224` bytes.  It must fit the module’s memory cap.
+
+## Interpreter fuel
+
+The [file proofs](../../tests/performance/numerical/Files.lean) give [sufficient fuel](../../tests/TestSupport/Numerical/Limits.lean) before execution.  Let `d` be the normalized width, `k` the input width of the matrix product, `n` its output width, and `a` the initial number of free blocks plus six.  Division in the table rounds down.
+
+| File | Normalization | Matrix-vector product |
+| --- | --- | --- |
+| O3 | `max(a, 2d + 8)` | `max(a, n + k + 8)` |
+| Replacement | `max(a, d + 5)` | `max(a, n + 5, (n + 1)/2 + k + 8)` |
+| [Reusable buffer](../../tests/performance/numerical/ReuseFiles.lean) | `d + 5` | `(n + 1)/2 + k + 8` |
+
+Talos spends fuel on nesting, calls, and loop iterations.  Consecutive loops can use the same budget.  The [loop proof](../../tests/TestSupport/Numerical/Counted.lean) tracks the counter and bound through each body.  The [allocator proof](../../tests/TestSupport/Numerical/Allocator.lean) counts one visit per free block and includes the last guard test, even after a successful fit.  It requires the heap invariant.  The buffer entries make no calls.
+
+At every fuel value at least as large as its bound, each file meets the original postcondition under the original entry premises.  Taking the larger bound suffices for the comparison.  The [entry theorem](../../tests/TestSupport/Numerical/Entry.lean) also gives the joint threshold from the [least sufficient fuel](../../tests/TestSupport/Numerical/Fuel.lean) for each file.  Finding those minima can require interpretation.  The [standard optimizer](../../LeanExe/Optimization/README.md) retains its equivalence at every fuel value.
 
 ## Execution time
 

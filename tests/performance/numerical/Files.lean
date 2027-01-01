@@ -1,3 +1,4 @@
+import TestSupport.Numerical.Limits
 import TestSupport.Numerical.Inputs
 import TestSupport.Numerical.Guard
 import TestSupport.TranslationFile
@@ -116,3 +117,112 @@ theorem shared.oversize : Oversize shared.module := by
     exact ⟨rfl, rfl⟩
 
 #print axioms shared.oversize
+
+open Performance.Depth Performance
+
+theorem o3.normBound (d : UInt64) :
+    Covers (d.toNat + d.toNat + 8) [(5,d),(3,d)] [(5,d),(3,d)]
+      ((o3.fixed.funcs[4]!).body.drop 14) := by
+  refine prefixAt 4 1 (by omega) rfl ?_
+  refine loopAt 7 5 d (d.toNat + 5) (by simp) rfl (by omega) rfl ?_ (tailAt 1 (by omega) rfl)
+  intro i
+  refine copiedLoop 3 9 10 2 d (by simp) rfl rfl le_rfl rfl rfl rfl (fun _ => rfl) ?_
+  refine prefixAt 4 1 (by omega) rfl ?_
+  refine copiedLoop 3 10 11 2 d (by simp) rfl rfl le_rfl rfl rfl rfl (fun _ => rfl) ?_
+  exact tailAt 2 (by omega) rfl
+
+theorem o3.linearBound (k n : UInt64) :
+    Covers (n.toNat + k.toNat + 8) [(5,n),(3,k)] [(5,n),(3,k)]
+      ((o3.fixed.funcs[5]!).body.drop 12) := by
+  refine prefixAt 4 1 (by omega) rfl ?_
+  refine loopAt 7 5 n (k.toNat + 5) (by simp) rfl (by omega) rfl ?_ (tailAt 1 (by omega) rfl)
+  intro i
+  refine copiedLoop 3 8 9 2 k (by simp) rfl rfl le_rfl rfl rfl rfl (fun _ => rfl) ?_
+  exact tailAt 2 (by omega) rfl
+
+theorem shared.normBound (d : UInt64) :
+    Covers (d.toNat + 5) [(6,d),(3,d)] [(3,d)]
+      ((shared.fixed.funcs[4]!).body.drop 14) := by
+  refine prefixAt 4 1 (by omega) rfl ?_
+  refine loopAt 8 6 d 1 (by simp) rfl (by omega) rfl (fun _ => straight 1 _ rfl) (forget ?_)
+  refine prefixAt 2 1 (by omega) rfl ?_
+  refine copiedLoop 3 9 10 2 d (by simp) rfl rfl le_rfl rfl rfl rfl (fun _ => rfl) ?_
+  refine prefixAt 4 1 (by omega) rfl ?_
+  refine copiedLoop 3 10 11 2 d (by simp) rfl rfl le_rfl rfl rfl rfl (fun _ => rfl) ?_
+  refine prefixAt 13 1 (by omega) rfl ?_
+  refine copiedLoop 3 8 9 2 d (by simp) rfl rfl le_rfl rfl rfl rfl (fun _ => rfl) ?_
+  exact tailAt 1 (by omega) rfl
+
+theorem shared.linearBound (k n h : UInt64) :
+    Covers (max (n.toNat + 5) (h.toNat + k.toNat + 8)) [(6,n),(3,k),(5,h)] [(3,k),(5,h)]
+      ((shared.fixed.funcs[5]!).body.drop 24) := by
+  refine prefixAt 4 1 (by omega) rfl ?_
+  refine loopAt 8 6 n 1 (by simp) rfl (by omega) rfl (fun _ => straight 1 _ rfl) (forget ?_)
+  refine prefixAt 2 1 (by omega) rfl ?_
+  refine loopAt 6 5 h (k.toNat + 5) (by simp) rfl (by omega) rfl ?_ (tailAt 1 (by omega) rfl)
+  intro i
+  refine prefixAt 12 2 (by omega) rfl ?_
+  refine copiedLoop 3 12 13 4 k (by simp) rfl rfl le_rfl rfl rfl rfl (fun _ => rfl) ?_
+  exact tailAt 2 (by omega) rfl
+
+#print axioms o3.normBound
+#print axioms o3.linearBound
+#print axioms shared.normBound
+#print axioms shared.linearBound
+
+theorem o3.depth : OriginalLimits o3.module := by
+  have limit := (Alloc.bound (m := Demos.Gpt32.Verified.compiled.module) (t := 0) rfl rfl).transfer o3.equivalent
+  rw [o3.same] at limit ⊢
+  intro env s h valid x y b k n f
+  constructor
+  · refine sufficient (finished (a := [(5,n),(3,n)]) (o3.fixed.funcs[4]!) rfl rfl ?_)
+    refine afterAlloc 13 limit valid (Nat.le_max_left _ _) rfl ?_
+      ((o3.normBound n).more (Nat.le_max_right _ _))
+    refine argument 6 5 7 n (by simp) rfl rfl ?_
+    have code : ((o3.fixed.funcs[4]!).body.take 13).take 6 =
+        [.localGet 4, .localSet 42, .localGet 3, .localTee 5, .constI64 536870912, .geUI64] := rfl
+    rw [code]
+    simp only [exec, execOne.eq_def]
+    exact ⟨rfl, rfl, Holds.cons.mpr ⟨rfl, Holds.cons.mpr ⟨rfl, by simp [Holds]⟩⟩⟩
+  · refine sufficient (finished (a := [(5,n),(3,k)]) (o3.fixed.funcs[5]!) rfl rfl ?_)
+    refine afterAlloc 11 limit valid (Nat.le_max_left _ _) rfl ?_
+      ((o3.linearBound k n).more (Nat.le_max_right _ _))
+    refine argument 4 5 7 n (by simp) rfl rfl ?_
+    have code : ((o3.fixed.funcs[5]!).body.take 11).take 4 =
+        [.localGet 4, .localTee 5, .constI64 536870912, .geUI64] := rfl
+    rw [code]
+    simp only [exec, execOne.eq_def]
+    exact ⟨rfl, rfl, Holds.cons.mpr ⟨rfl, Holds.cons.mpr ⟨rfl, by simp [Holds]⟩⟩⟩
+
+#print axioms o3.depth
+
+theorem shared.depth : SharedLimits shared.module := by
+  have limit := (Alloc.bound (m := Performance.Numerical.compiled.module) (t := 0) rfl rfl).transfer shared.equivalent
+  rw [shared.same] at limit ⊢
+  intro env s h valid x y b k n f
+  constructor
+  · refine sufficient (finished (a := [(3,n)]) (shared.fixed.funcs[4]!) rfl rfl ?_)
+    refine afterAlloc 13 limit valid (Nat.le_max_left _ _) rfl ?_
+      ((shared.normBound n).more (Nat.le_max_right _ _))
+    refine argument 6 6 8 n (by simp) rfl rfl ?_
+    have code : ((shared.fixed.funcs[4]!).body.take 13).take 6 =
+        [.localGet 4, .localSet 46, .localGet 3, .localTee 6, .constI64 536870912, .geUI64] := rfl
+    rw [code]
+    simp only [exec, execOne.eq_def]
+    exact ⟨rfl, rfl, Holds.cons.mpr ⟨rfl, Holds.cons.mpr ⟨rfl, by simp [Holds]⟩⟩⟩
+  · simp only [← half_nat n]
+    refine sufficient (finished (a := [(3,k),(5,half n)]) (shared.fixed.funcs[5]!) rfl rfl ?_)
+    refine afterAlloc 23 limit valid (Nat.le_max_left _ _) rfl ?_
+      ((shared.linearBound k n (half n)).more (Nat.le_max_right _ _))
+    refine argument 16 6 8 n (by simp) rfl rfl ?_
+    have code : ((shared.fixed.funcs[5]!).body.take 23).take 16 =
+        [.constI64 2, .localSet 6, .localGet 4, .localSet 5,
+         .block 0 1 [.localGet 5, .localGet 6, .divUI64] [] [.i64],
+         .constI64 2, .localSet 6, .localGet 4, .localSet 5,
+         .block 0 1 [.localGet 5, .localGet 6, .remUI64] [] [.i64],
+         .addI64, .localSet 5, .localGet 4, .localTee 6, .constI64 536870912, .geUI64] := rfl
+    rw [code]
+    simp only [exec, execOne.eq_def]
+    exact ⟨rfl, rfl, Holds.cons.mpr ⟨rfl, Holds.cons.mpr ⟨rfl, Holds.cons.mpr ⟨rfl, by simp [Holds]⟩⟩⟩⟩
+
+#print axioms shared.depth

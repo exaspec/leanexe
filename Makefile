@@ -76,7 +76,8 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   TestSupport.FftVector.Single \
   TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
   TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File TestSupport.FftDevice.RadixFile \
-  TestSupport.Numerical.Inputs TestSupport.Numerical.Guard TestSupport.Numerical.ReuseFiles
+  TestSupport.Numerical.Inputs TestSupport.Numerical.Guard TestSupport.Numerical.ReuseFiles \
+  TestSupport.Numerical.Limits
 verification-record:
 	uv run tests/verified/record.py
 
@@ -327,7 +328,8 @@ perf-cases: checked-imports
 NUM_DIR := $(PERF)/numerical
 NUM_TEST := tests/performance/numerical
 NUM_MODULES := $(addprefix TestSupport.Numerical.,Program Fill Correct Compiled Entry Fuel Replacement Guard \
-  Batches Inputs Reuse Resident Sessions ReuseFiles) TestSupport.ArtifactAudit TestSupport.Batch
+  Batches Inputs Reuse Resident Sessions ReuseFiles Depth Flat Counted Slices Visit Search Allocator Call Limits) \
+  TestSupport.ArtifactAudit TestSupport.Batch
 .PHONY: perf-numerical-files perf-numerical perf-numerical-bench
 perf-numerical-files: checked-imports
 	$(MAKE) OPT=3 GROUP_LOCALS=0 emit-opt-gpt32

@@ -5,11 +5,14 @@
     "Runs aborts env m idx store args post",
     "Check a replacement of a Wasm loop when the number of iterations changes",
     "Prove a common sufficient fuel budget for two exports with the same specification",
-    "Check an early Wasm trap before an expensive reduction"
+    "Check an early Wasm trap before an expensive reduction",
+    "Bound interpreter fuel for counted Wasm loops and calls to the runtime allocator",
+    "run fuel m idx s args env ≠ .OutOfFuel"
   ],
   "modules": [
     "TestSupport.Numerical.Replacement",
-    "TestSupport.Numerical.Guard"
+    "TestSupport.Numerical.Guard",
+    "TestSupport.Numerical.Limits"
   ],
   "declarations": [
     "Performance.Entry",
@@ -21,20 +24,40 @@
     "Performance.Fuel.both",
     "Performance.Numerical.prefixTrap",
     "Verified.Memory.Artifact",
-    "LeanExe.Optimization.Equivalent"
+    "LeanExe.Optimization.Equivalent",
+    "Performance.Sufficient",
+    "Performance.sufficient",
+    "Performance.Depth.Covers",
+    "Performance.Depth.Covers.seq",
+    "Performance.Depth.Covers.applyWp",
+    "Performance.Depth.Holds",
+    "Performance.Depth.straight",
+    "Performance.Depth.loopAt",
+    "Performance.Depth.copiedLoop",
+    "Performance.Depth.Alloc.bound",
+    "Performance.Depth.Alloc.Limit.transfer",
+    "Performance.Depth.afterAlloc",
+    "Performance.Depth.finished"
   ],
   "examples": [
     "Performance.Numerical.checked",
     "Performance.Numerical.candidate",
     "Performance.Numerical.changed_eq",
-    "Performance.Numerical.Oversize"
+    "Performance.Numerical.Oversize",
+    "Performance.Depth.Alloc.search",
+    "Performance.Numerical.SharedLimits"
   ],
   "unimported": {
     "tests/performance/numerical/Files.lean": [
       "shared.oversize",
       "o3.oversize",
       "checkedFiles",
-      "changedFunctions"
+      "changedFunctions",
+      "o3.depth",
+      "shared.depth"
+    ],
+    "tests/performance/numerical/ReuseFiles.lean": [
+      "workspace.depth"
     ]
   }
 }

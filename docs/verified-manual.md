@@ -960,7 +960,7 @@ The registry targets below require `make build`.
 | `make opt-check OPT=runtime` | Check the additional loop and integer call optimizations across the registry |
 | `make opt-master` | Check [two exports of each generator](performance/jump.md) on the emitted runtime files, including the initial heap requirements |
 | `make perf-session` | Prove [array reuse across calls](performance/reuse.md) on the decoded runtime file and time complete Wasmtime sessions |
-| `make perf-numerical` | Check the [numerical replacements and buffer reuse](performance/numerical.md).  `make perf-numerical-bench` times them against O3, C, and Rust. |
+| `make perf-numerical` | Check the [numerical replacements and buffer reuse](performance/numerical.md), including [sufficient interpreter fuel](performance/numerical.md#interpreter-fuel).  `make perf-numerical-bench` times them against O3, C, and Rust. |
 | `make perf-registers` | Check [native register loops](performance/registers.md) and ordinary compilation on AArch64 or x86-64 Linux.  Both this test and `make perf-registers-bench` require C and Rust. |
 | `make fft-files` | Check [execution, numerical error, and heap bounds](performance/fft.md#proof) on the canonical, O3, and runtime FFT files.  `make fft-bench` adds timings. |
 | `make fft-extended` | Check [four optional O3 files](performance/fft-extended.md) and compare their transforms with rational enclosures.  `make fft-extended-bench` measures calls and plan reuse. |

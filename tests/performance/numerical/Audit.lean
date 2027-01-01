@@ -12,13 +12,18 @@ private def check (env : Environment) (mod ns src batches retained : Name) (path
     [ns ++ `same, `Performance.Numerical.prefixTrap]
   unless oversized == mkApp (mkConst `Performance.Numerical.Oversize) (mkConst (ns ++ `module)) do
     throw (IO.userError s!"{ns} has an unexpected width check")
+  let depth ← checkProof env mod (ns ++ `depth) [ns ++ `same, ns ++ `equivalent, ns ++ `normBound,
+    ns ++ `linearBound, `Performance.Depth.Alloc.bound, `Performance.sufficient]
+  let bound := if ns == `o3 then `Performance.Numerical.OriginalLimits else `Performance.Numerical.SharedLimits
+  unless depth == mkApp (mkConst bound) (mkConst (ns ++ `module)) do
+    throw (IO.userError s!"{ns} has unexpected fuel bounds")
   checkInstance env mod (ns ++ `batches) batches
     #[mkConst (ns ++ `module), mkConst (ns ++ `bytes), mkConst (ns ++ `file)] [ns ++ `file]
   checkInstance env mod (ns ++ `retained) retained
     #[mkConst (ns ++ `module), mkConst (ns ++ `bytes), mkConst (ns ++ `file)] [ns ++ `file]
   let names ← entries env src ns (some mod)
   unless names.size == 26 do throw (IO.userError s!"{ns} expected 26 transfers, got {names.size}")
-  IO.println s!"Checked {ns} bytes, validity, O3, {names.size} transfers, and fresh and resident calls"
+  IO.println s!"Checked {ns} bytes, validity, O3, {names.size} transfers, fuel bounds, and fresh and resident calls"
 
 def main (args : List String) : IO Unit := do
   let [name, original, shared] := args

@@ -15,8 +15,12 @@ def main (args : List String) : IO Unit := do
   let leaves ← checkProof env mod `workspace.leaves [`workspace.same]
   unless leaves == mkApp (mkConst `Performance.Numerical.Resident.Leaves) (mkConst `workspace.module) do
     throw (IO.userError "unexpected call graph statement")
+  let depth ← checkProof env mod `workspace.depth
+    [`workspace.same, `workspace.normBound, `workspace.linearBound, `Performance.sufficient]
+  unless depth == mkApp (mkConst `Performance.Numerical.WorkspaceLimits) (mkConst `workspace.module) do
+    throw (IO.userError "unexpected workspace fuel bounds")
   checkInstance env mod `workspace.sessions `Performance.Numerical.Resident.checked
     #[mkConst `workspace.module, mkConst `workspace.bytes, mkConst `workspace.file] [`workspace.file]
   let names ← entries env src `workspace (some mod)
   unless names.size == 4 do throw (IO.userError s!"expected 4 transfers, got {names.size}")
-  IO.println "Checked reusable buffers, bytes, validity, O3, 4 transfers, and both call graphs"
+  IO.println "Checked reusable buffers, bytes, validity, O3, 4 transfers, fuel bounds, and both call graphs"

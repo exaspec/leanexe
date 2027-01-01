@@ -8,6 +8,8 @@ The initial baseline is [`mem` at f579502b6](https://github.com/exaspec/leanexe/
 
 [`make translation-file`](performance/translation.md#checking-one-export) checks a proposed change to one export against O3.  The [private optimization VKB guide](performance/optimization-vkb.md) follows one edit from the choice of a rule to execution of the checked file.  `make translation-bench` compares [four files](performance/translation.md#examples) with O3 and runtime, including a second run of O3 to measure variation.  In [two array folds](performance/translation.md#execution-results) the same rule reduced call time on both Ryzen machines.  On the X925 it reduced call time by 34% in one loop and increased it by 35% in the other, relative to runtime.  [`make translation-trials`](performance/trials.md) measures the same arithmetic edit in a signed recurrence, a nested array loop, and the Drone planner.
 
+[`make perf-numerical`](performance/numerical.md) checks two alternative Wasm implementations against the original source functions and heap bounds.  It also checks repeated calls with a reusable output.  `make perf-numerical-bench` compares all three placement modes with C and Rust.
+
 The [FFT baseline](performance/fft.md) measures forward and inverse transforms at six lengths and reports the private VKB trials.  The [optional FFT modules](performance/fft-extended.md) cover reusable plans, real inputs, matrices, and general lengths.  The [in-place comparison](performance/fft-simd.md) times two rows with scalar and SIMD arithmetic and compares the paired file with FFTW and RustFFT.  [The multicore test](performance/fft-workers.md) partitions batches among independent O3 instances.  [The GPU test](performance/fft-transpose.md) times the WGSL and PTX transposes with and without repeated input placement.
 
 ## One iteration
@@ -118,7 +120,7 @@ Each iteration retains a baseline, a separate way to select the candidate, and a
 
 ## Experiments
 
-The [baseline](performance/baseline.md) gives execution times for the first comparison.  The [instruction counts](performance/counts.md) identify two sources of repeated work.  At width 768, layer normalization executes 1,179,648 iterations for the mean and variance.  The inner loop of the matrix product reads successive weights 6,144 bytes apart.
+The [baseline](performance/baseline.md) gives execution times for the first comparison.  The [instruction counts](performance/counts.md) identify two sources of repeated work.  At width 768, the original layer normalization executes 1,179,648 iterations for the mean and variance.  The inner loop of the matrix product reads successive weights 6,144 bytes apart.
 
 | Area | First comparison | Evidence needed to proceed |
 |---|---|---|
@@ -131,7 +133,7 @@ The [baseline](performance/baseline.md) gives execution times for the first comp
 | Embedded systems | Specialize word operations to 32 bits where ranges permit and retain operands in registers across instructions. | Recompute window bounds and image proofs.  Measure cycles on the board, interrupt or device service margins, flash, and stack. |
 | GPU | Keep buffers on the device, reduce launches, and compare tiled kernels with the original WGSL and PTX programs. | Prove index bounds, race freedom, synchronization, and the specified arithmetic.  Measure a complete session and each transfer. |
 
-For layer normalization at width 768, sharing the row statistics would reduce the [binary32 operation count](performance/counts.md#binary32-loops-in-wasmtime) from 2,956,032 to 6,917.  Each [loop restart](../LeanExe/Optimization/Simulation.lean) consumes interpreter fuel.  Moving a reduction outside the output loop changes the nesting and can change the result at low fuel.  Reusing a computed value also requires a proof that the intervening output writes preserve the input.  An empty output must still skip the input reads.
+The [numerical experiment](performance/numerical.md) reduced normalization at width 768 from 2,956,032 to 6,149 binary32 operations.  Its file proofs allow the two implementations to require different interpreter fuel while retaining the original trap and heap specifications.  Reusing a destination eliminated one allocation per further call and cost up to 7.9% more time for the matrix product.
 
 The common path remains verified optimization of a Wasm module in memory or on disk.  [Instruction equivalence](../LeanExe/Optimization/README.md#proof-boundary-and-extension) preserves the whole observable store and fuel behavior.  Changes to allocation or representation require a separate theorem for the exposed interface.  A guard can select the original implementation when a specialization’s premises fail.  Each native back end needs its own simulation and file proofs.  [NoCompiler](nocompiler.md) can check proposed replacements independently.
 

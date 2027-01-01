@@ -70,7 +70,7 @@ Each total counts one iteration from the loop test through the branch back to it
 
 The variance loop reads each element twice and subtracts the mean twice.  Both [native references](references.md) compute the difference once and square it.  The C compiler grouped four subtractions and four multiplications into two vector instructions on each architecture.  Neither reference selects a canonical NaN after each operation.  These counts do not measure the time attributable to any one difference.
 
-A completed normalization at width `d > 0` performs `5d² + 9d` binary32 arithmetic operations, including division and square root.  At width 768 the [count](runtime-counts.csv) was 2,956,032.  Computing the two sums and the scale once per row with the same expressions would take `9d + 5`, or 6,917 operations.  The [proof](../performance.md#experiments) would have to account for intervening writes and the interpreter's fuel limit.
+A completed normalization at width `d > 0` performs `5d² + 9d` binary32 arithmetic operations, including division and square root.  At width 768 the [count](runtime-counts.csv) was 2,956,032.  Sharing the sums and scale gives `9d + 5` operations.  The [verified replacement](numerical.md) also shares the difference in the variance loop, giving `8d + 5`, or 6,149 at width 768.
 
 After the [profile comparison](../performance.md#comparing-execution-across-profiles), these commands show the normalization and linear loops, respectively.
 

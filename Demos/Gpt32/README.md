@@ -49,6 +49,8 @@ compilers translate has one kernel plan.  [The PTX kernel map](VerifiedPtxKernel
 PTX kernel of each host call, and [the PTX host](VerifiedPtxHost.lean) defines the device of
 `leanexe-cuda-host` and its backend from the launch theorems.
 
+The optional [numerical comparison](../../docs/performance/numerical.md) checks two WebAssembly replacements for `layerNorm32` and `linear32`, plus a separate file whose callers supply a reusable output array.  The replacements preserve the order of each binary32 sum.  The test runs the three generation cases with the replacement file.
+
 ## The host theorem and the device model
 
 `Demos.Gpt32.generate_host` holds for any `Device` with a `Backend`.  A device gives the buffers

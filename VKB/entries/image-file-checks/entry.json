@@ -6,6 +6,7 @@
     "LeanExe.M7.fileOk (genProgram m k s0 base limit dev udivmod64) n len = true",
     "LeanExe.M7.functionsPartOk m k s0 base limit ns n off lo hi = true",
     "file_nat% \"NAME.img\"",
+    "stack overflow during elaboration of file_nat% on a large ELF file",
     "memory exhaustion in the kernel's check of an image file",
     "LeanExe.A64.bytesOk (LeanExe.A64.genBytesImage m k inMax room cap imageBase) n len = true",
     "the memory cap for the kernel check of a large A64 Image",
@@ -27,6 +28,7 @@
   "declarations": [
     "LeanExe.FileNat.natOfBytes",
     "LeanExe.FileNat.natOfBytesPaired",
+    "LeanExe.FileNat.pairDigits",
     "LeanExe.FileNat.natOfBytesPaired_eq",
     "LeanExe.FileNat.byteAt",
     "LeanExe.FileNat.byteAt_natOfBytes",

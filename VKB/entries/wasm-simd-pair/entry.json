@@ -5,10 +5,12 @@
     "Wasm.Simd.zipLanes 64 (f64LaneBin f) (pair a b) (pair c d) = pair (f a c) (f b d)",
     "Wasm.wp m (.v128Store off :: rest) Q st stack env",
     "FftVector.HasButterfly m",
-    "FftVector.Frame P first last"
+    "FftVector.Frame P first last",
+    "FftVector.sample (core xs (m + 1)) (i + e * 2 ^ m)"
   ],
   "modules": [
-    "TestSupport.FftVector.Pair"
+    "TestSupport.FftVector.Pair",
+    "TestSupport.FftVector.Decimation"
   ],
   "declarations": [
     "FftVector.pair",
@@ -37,6 +39,12 @@
     "FftVector.vector_code",
     "FftVector.Scalar.compatible",
     "FftVector.stages_core",
-    "FftVector.verify"
+    "FftVector.verify",
+    "FftVector.ratio_congr",
+    "FftVector.table_double",
+    "FftVector.sample_copy",
+    "FftVector.stage_next",
+    "FftVector.split_stage",
+    "FftVector.split_core"
   ]
 }

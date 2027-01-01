@@ -74,24 +74,40 @@ theorem Job.atPoint.away (h : J.atPoint s j i) (hi : i < 2 ^ J.layout.m)
     J.atPoint (put s (J.layout.data n) a b) j i :=
   Holds.put_away h a b (Layout.room hi) (Layout.room hn) (Layout.diff hi hn hne)
 
+theorem sample_copy (xs : Array Float) {m i : Nat} (hm : m < 62) (hi : i < 2 ^ m) :
+    sample (copy xs m) i = sample xs (Exact.bitrev m i) := by
+  have spec := copy_get xs m i 0 hm hi (by decide)
+  simp only [Nat.add_zero] at spec
+  rw [sample, copy, spec, copy_get _ _ _ 1 hm hi (by decide)]
+  rfl
+
+def stage (tw : Array C) (m : Nat) (input : Array Float) (j i : Nat) : C :=
+  sample (bufs tw (UInt64.ofNat (2 ^ m)) input j) i
+
+theorem stage_next (tw : Array C) (m : Nat) (input : Array Float) (hm : m < 62)
+    (height : m = d + j + 1) (hb : b < 2 ^ d) (hk : k < 2 ^ j) (he : e < 2) :
+    stage tw m input (j + 1) (point j b k e) =
+      (if e = 0 then upper else lower)
+        (stage tw m input j (point j b k 0)) (stage tw m input j (point j b k 1)) tw[k * 2 ^ d]! := by
+  have sz := two_pow_toNat m hm
+  have inRange := point_lt hb hk he
+  unfold stage
+  rw [height] at hm sz ⊢
+  let a := bufs tw (UInt64.ofNat (2 ^ (d + j + 1))) input j
+  obtain ⟨real, imag⟩ := coordinates tw a hm hb hk he
+  rw [sample, bufs, LeanExe.Dialect.build_get (by rw [sz]; omega),
+    LeanExe.Dialect.build_get (by rw [sz]; omega)]
+  change (entry tw _ _ a (UInt64.ofNat (slot j b k e 0)),
+    entry tw _ _ a (UInt64.ofNat (slot j b k e 1))) = _
+  rw [real, imag]
+  split <;> rfl
+
 theorem Job.values_next (J : Job α) (input : Array Float)
     (height : J.layout.m = d + j + 1) (hb : b < 2 ^ d) (hk : k < 2 ^ j) (he : e < 2) :
     J.values input (j + 1) (point j b k e) =
       (if e = 0 then upper else lower)
-        (J.values input j (point j b k 0)) (J.values input j (point j b k 1)) J.tw[k * 2 ^ d]! := by
-  have hm : J.layout.m < 62 := by have := J.layout.small; omega
-  have sz := two_pow_toNat J.layout.m hm
-  have inRange := point_lt hb hk he
-  unfold Job.values
-  rw [height] at hm sz ⊢
-  let a := bufs J.tw (UInt64.ofNat (2 ^ (d + j + 1))) input j
-  obtain ⟨real, imag⟩ := coordinates J.tw a hm hb hk he
-  rw [sample, bufs, LeanExe.Dialect.build_get (by rw [sz]; omega),
-    LeanExe.Dialect.build_get (by rw [sz]; omega)]
-  change (entry J.tw _ _ a (UInt64.ofNat (slot j b k e 0)),
-    entry J.tw _ _ a (UInt64.ofNat (slot j b k e 1))) = _
-  rw [real, imag]
-  split <;> rfl
+        (J.values input j (point j b k 0)) (J.values input j (point j b k 1)) J.tw[k * 2 ^ d]! :=
+  stage_next J.tw J.layout.m input (by have := J.layout.small; omega) height hb hk he
 
 end FftVector
 

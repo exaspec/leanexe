@@ -82,13 +82,7 @@ theorem Permuted.finish {J : Job α} {s : Store α} (h : Permuted J (swaps J.lay
     Rows J.layout s (copy J.x J.layout.m) (copy J.y J.layout.m) := by
   intro i hi
   have hm := J.layout.small
-  have copied : ∀ z, sample (copy z J.layout.m) i = sample z (bitrev J.layout.m i) := by
-    intro z
-    have spec := copy_get z J.layout.m i 0 (by omega) hi (by decide)
-    simp only [Nat.add_zero] at spec
-    rw [sample, copy, spec, copy_get _ _ _ 1 (by omega) hi (by decide)]
-    rfl
-  rw [copied, copied]
+  rw [sample_copy _ (by omega) hi, sample_copy _ (by omega) hi]
   simpa only [from_last hi] using h.data i hi
 
 end FftVector

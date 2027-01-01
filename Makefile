@@ -2063,6 +2063,54 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
   m7-board-cosim-check m7-board-compare m7-board-replay esp32-images esp32-board \
   $(ESP32BOARD:%=esp32-board-%)
 
+# Optional Linux register loops.  The x86-64 check uses the Rattle workspace.
+REG_DIR := build/registers
+REG_SRC := tests/performance/registers
+REG_RS := --edition=2021 --crate-type=lib -C opt-level=3 -C panic=abort --emit=obj
+REG_MODULES := TestSupport.RegisterLoop.Source TestSupport.RegisterLoop.Compiled TestSupport.RegisterLoop.Batch
+REG_BUILD := lake -R -K leanThreads=1 build
+REG_ENV := lake env tests/verified/checked-env.sh
+ifeq ($(ARCH),x86_64)
+REG_BUILD := lake -d x86 -R -K leanThreads=1 build
+REG_ENV := lake -d x86 env tests/verified/checked-env.sh
+REG_MODULES += DirectX86.RegisterLoop DirectX86.RegisterBaseline
+REG_LINK := -Ix86 x86/native.c $(REG_DIR)/compiled.o
+else ifeq ($(ARCH),aarch64)
+REG_MODULES += TestSupport.RegisterLoop.A64 TestSupport.RegisterLoop.ArmCompiled
+endif
+
+.PHONY: perf-register-files perf-registers perf-registers-bench
+$(REG_DIR)/rust.o: $(REG_SRC)/reference.rs
+	mkdir -p $(REG_DIR)
+	rustc $(REG_RS) $< -o $@
+
+perf-register-files: $(REG_DIR)/rust.o
+	mkdir -p $(REG_DIR)
+ifeq ($(ARCH),x86_64)
+	cmp lean-toolchain x86/lean-toolchain
+	$(REG_BUILD) $(REG_MODULES) DirectX86.ObjectProgram DirectX86.PackedImage LeanExe.Pipeline.FileBytes
+	$(REG_ENV) lean -j1 --run $(REG_SRC)/EmitX86.lean
+	$(REG_ENV) lean -j1 --run tools/Emit.lean TestSupport.RegisterLoop.Compiled \
+	  RegisterLoop.compiled.module $(REG_DIR)/compiled.wasm
+	$(REG_ENV) lean -j1 --run x86/Compile.lean $(REG_DIR)/compiled.wasm $(REG_DIR)/compiled.o
+else ifeq ($(ARCH),aarch64)
+	$(REG_BUILD) $(REG_MODULES) LeanExe.Pipeline.FileBytes
+	$(REG_ENV) lean -j1 --run $(REG_SRC)/EmitArm.lean
+else
+	$(error perf-registers requires x86-64 or AArch64)
+endif
+	$(REG_ENV) lean -j1 --run $(REG_SRC)/Inputs.lean >$(REG_DIR)/inputs.tmp
+	mv $(REG_DIR)/inputs.tmp $(REG_DIR)/inputs.txt
+	$(CC) $(PERF_CC) $(REG_SRC)/run.c $(REG_SRC)/reference.c $(REG_SRC)/loop.S \
+	  $(REG_LINK) $(REG_DIR)/rust.o -o $(REG_DIR)/run
+
+perf-registers: perf-register-files $(PERF)/process
+	$(REG_ENV) uv run $(REG_SRC)/check.py $(REG_MODULES)
+
+perf-registers-bench: perf-registers
+	uv run $(REG_SRC)/bench.py --cc "$(CC)" --cflags "$(PERF_CC)" --rflags "$(REG_RS)" \
+	  $(if $(BENCH_CORE),--cpu $(BENCH_CORE))
+
 # Optional direct x86-64 Linux backend. Run the checked build in its own
 # workspace so other targets do not need a checkout of Rattle.
 X86_LEAN := lake -d x86 env tests/verified/checked-env.sh lean -j1

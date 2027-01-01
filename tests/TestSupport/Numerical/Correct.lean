@@ -7,13 +7,15 @@ public import TestSupport.Numerical.Fill
 
 namespace Performance.Numerical
 
-theorem norm_eq : layerNorm32 = Demos.Gpt32.layerNorm32 := rfl
-
 theorem normInto_eq (x g b : Array Float32) (d : UInt64) (nf : Float32)
     (dst : Array Float32) (size : dst.size = d.toNat) :
     normInto32 x g b d nf dst = Demos.Gpt32.layerNorm32 x g b d nf :=
   fill_one d dst (fun c => (x[c.toNat]! - (factors x d nf).1) *
     (factors x d nf).2 * g[c.toNat]! + b[c.toNat]!) size
+
+theorem norm_eq : layerNorm32 = Demos.Gpt32.layerNorm32 := by
+  funext x g b d nf
+  exact normInto_eq x g b d nf _ (LeanExe.Dialect.build_size d _)
 
 private theorem dot_pair (x w : Array Float32) (k m c r : UInt64) :
     (LeanExe.loop k ((0.0 : Float32), (0.0 : Float32)) fun i s =>

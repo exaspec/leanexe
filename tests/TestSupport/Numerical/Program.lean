@@ -13,15 +13,15 @@ namespace Performance.Numerical
     acc + diff * diff) / nf
   (mean, 1.0 / (var + 0.00001).sqrt)
 
-def layerNorm32 (x g b : Array Float32) (d : UInt64) (nf : Float32) : Array Float32 :=
-  let s := factors x d nf
-  LeanExe.build d fun c => (x[c.toNat]! - s.1) * s.2 * g[c.toNat]! + b[c.toNat]!
-
-def normInto32 (x g b : Array Float32) (d : UInt64) (nf : Float32)
+@[inline] def normInto32 (x g b : Array Float32) (d : UInt64) (nf : Float32)
     (dst : Array Float32) : Array Float32 :=
   let s := factors x d nf
   LeanExe.loop d dst fun c out =>
     out.setIfInBounds c.toNat ((x[c.toNat]! - s.1) * s.2 * g[c.toNat]! + b[c.toNat]!)
+
+def layerNorm32 (x g b : Array Float32) (d : UInt64) (nf : Float32) : Array Float32 :=
+  let dst := LeanExe.build d fun _ => (0.0 : Float32)
+  normInto32 x g b d nf dst
 
 @[inline] def linearInto32 (x w b : Array Float32) (k m : UInt64)
     (dst : Array Float32) : Array Float32 :=

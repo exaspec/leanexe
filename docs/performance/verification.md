@@ -23,9 +23,17 @@ Both axiom audits found only the three permitted axioms.  The build logs include
 
 The earlier [5,030-module replay](https://github.com/exaspec/leanexe/tree/d85b873584f340167cd8bdbf500fb7ea055d53a5) included 102 modules outside the default build.  At `5a6d08830` the build included seven new support modules for the [external file proofs](translation.md).  A separate checked build and replay of the 102 modules brought that revision’s total to 5,037.  The [focused audits](standalone.csv) list the modules and declaration counts for 61 invocations of `make axioms-modules`.  Some standalone tests define the same names and need separate imports.  All 61 audits passed.
 
-Both runs in the table reproduced the 319 canonical files and the shared case list from [the baseline](../../LeanExe/Optimization/corpus.md) byte for byte.  Wasmtime and the native executables each passed 336,854 shared cases on 1,775 exports.  The aligned native check passed 1,024 cases on the six modules with alignment proofs.  The optimized file checks cover the 318 modules of the [canonical file suite](../../tests/verified/numerics.txt) and the hand-written module `byhand`.
+Both runs in the table reproduced the 319 canonical files and the shared case list from [the baseline](../../LeanExe/Optimization/corpus.md) byte for byte.  Wasmtime and the native executables each passed 336,854 shared cases on 1,775 exports.  The aligned native check passed 1,024 shared cases on 28 exports of five modules.  A separate case list covers `euler`, the sixth aligned module.  The optimized file checks cover the 318 modules of the [canonical file suite](../../tests/verified/numerics.txt) and the hand-written module `byhand`.
 
 The file hashes changed for all 325 native executables.  In each ELF file, only two temporary CompCert object names differed in the string table outside the loadable segments.  The generated C, glue code, object files, and loaded bytes matched.
+
+## FFT and SIMD checks
+
+After the [SIMD extension](fft-simd.md#file-proofs), `make verification-record WORKERS=8` at [5f4ff899e](https://github.com/exaspec/leanexe/tree/5f4ff899e1a9de2b589a61ce6f3aec7648596d3b) took 22,985 seconds on the GB10 while the optimized corpus checks ran in a separate checkout.  Lean replayed 5,140 modules.  The 102 standalone modules also passed all 61 [focused axiom audits](standalone.csv) with the original groupings.  The repository axiom audit reached 629,566 constants from 543,682 project declarations and found only the three permitted axioms.  The [FFT file checks](fft.md#file-checking-time) replay the proofs of the emitted bytes separately.
+
+All 319 canonical Wasm files and all 4,355 export coverage records matched `5a6d08830`.  The same 336,854 shared cases passed on Wasmtime and native AArch64.  The aligned suite passed 1,024 shared cases and 3,096 separate calls to `euler`.  The 325 native executables differed from the earlier files in 3,648 bytes, all in temporary CompCert object names outside loadable segments.  All 1,950 accompanying files matched, including the generated C and the object code.
+
+The [direct x86-64 proof](../direct-x86.md#supported-wasm-and-verification-scope) derives the scalar restriction from successful compilation.  The x86 sources in [60fc33823](https://github.com/exaspec/leanexe/tree/60fc338233f2f52accb0c8c9d907ba3703131f4b) passed `make x86-check`, including all 37 axiom audits.  A separate kernel replay covered the 28 changed modules, the compiler theorem, its statement, and the library root.
 
 ## Execution checks
 

@@ -59,15 +59,21 @@ theorem batches {src m : Module} {bytes : ByteArray} (file : Artifact src m byte
       start.linear start.ready (args x w b (k, m)) (fun _ _ h => h) (within x w b m.toNat count)
       (by rw [start.cap]; exact fits)
 
+theorem originalStart : Start source :=
+  ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl,
+    Ready.initial rfl Demos.Gpt32.Verified.compiled.initial, by decide +kernel⟩
+
+theorem sharedStart : Start compiled.module :=
+  ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl,
+    Ready.initial rfl compiled.initial, by decide +kernel⟩
+
 theorem originalBatches {m : Module} {bytes : ByteArray} (file : Artifact source m bytes) :
     Batches bytes :=
-  batches file ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl,
-    Ready.initial rfl Demos.Gpt32.Verified.compiled.initial, by decide +kernel⟩ (baseline file)
+  batches file originalStart (baseline file)
 
 theorem sharedBatches {m : Module} {bytes : ByteArray} (file : Artifact compiled.module m bytes) :
     Batches bytes :=
-  batches file ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl,
-    Ready.initial rfl compiled.initial, by decide +kernel⟩ (candidate file)
+  batches file sharedStart (candidate file)
 
 #print axioms originalBatches
 #print axioms sharedBatches

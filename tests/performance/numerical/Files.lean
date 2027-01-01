@@ -1,4 +1,4 @@
-import TestSupport.Numerical.Batches
+import TestSupport.Numerical.Inputs
 import TestSupport.Numerical.Guard
 import TestSupport.TranslationFile
 import Verified.Wasi.ReflectValidity
@@ -27,6 +27,10 @@ theorem o3.batches : Batches o3.bytes := originalBatches o3.file
 
 #print axioms o3.batches
 
+theorem o3.retained : Retained o3.bytes := originalRetained o3.file
+
+#print axioms o3.retained
+
 def shared.fixed : Wasm.Module := { shared.module with funcs := functions_in% "shared.wasm" }
 theorem shared.same : shared.module = shared.fixed :=
   Translation.identify shared.file
@@ -42,6 +46,10 @@ theorem shared.validity : Wasm.Encoding.Spec.Validity.Module shared.module := by
 theorem shared.batches : Batches shared.bytes := sharedBatches shared.file
 
 #print axioms shared.batches
+
+theorem shared.retained : Retained shared.bytes := sharedRetained shared.file
+
+#print axioms shared.retained
 
 theorem changedFunctions :
     {o3.module with funcs :=

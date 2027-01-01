@@ -1,6 +1,7 @@
 {
   "id": "a64-image-theorem",
   "goals": [
+    "Executes (exe.bytes pos len).toByteArray for a linked ELF64 function",
     "run P (fetchFrom s.mem s.pc words) (3 * n + 2) s = some (result s) for a counted A64 loop",
     "∃ b', BootReach h (protectedBytes B n) (fetchFrom b.core.mem B (codeWords n)) b b' ∧ fetchFrom b.core.mem B (codeWords n) b'.core.pc = some (encode .hvc0) ∧ b'.core.x 0 = 0x84000008 ∧ b'.uartDone = true ∧ b'.core.out = b.core.out ++ LeanExe.Native.encodeWord (f x) ++ [0]",
     "LeanExe.A64.ProgramRuns m k args room cap .word (LeanExe.Native.encodeWord (f x)) fun _ => False",
@@ -30,6 +31,7 @@
     "a WASI executable's theorem without a guest trap for a class of reply sequences"
   ],
   "modules": [
+    "LeanExe.Elf64",
     "TestSupport.RegisterLoop.A64",
     "TestSupport.RegisterLoop.ArmCompiled",
     "LeanExe.A64.Proof.ProgramRuns",
@@ -71,6 +73,10 @@
     "TestSupport.A64.Mix"
   ],
   "declarations": [
+    "LeanExe.FileNat.byteAt",
+    "LeanExe.Elf64.Disk.mapped_bounds",
+    "LeanExe.Elf64.functionAt",
+    "LeanExe.Elf64.FunctionAt.transfer",
     "LeanExe.A64.codeAt_fetchFrom",
     "LeanExe.A64.genFunction_shift",
     "LeanExe.A64.ProgramRuns",
@@ -233,6 +239,11 @@
     "TestSupport.A64.Mix.tables_borrowed"
   ],
   "unimported": {
+    "tests/TestSupport/RegisterLoop/ArmFile.lean": [
+      "RegisterLoop.registerAt",
+      "RegisterLoop.compiledAt",
+      "RegisterLoop.linked"
+    ],
     "tests/TestSupport/A64/ImageFilesUart.lean": [
       "TestSupport.A64.ImageFilesUart.gcd_uart",
       "TestSupport.A64.ImageFilesUart.gcd_uart_flag"

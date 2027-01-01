@@ -62,6 +62,7 @@ def main(modules):
     proof = info(obj)
     seconds["replay"] = run("uv", "run", "tests/verified/replay.py", "1", *modules, mod)
     seconds["axioms"] = run(*lean, "--run", "tests/verified/AllAxioms.lean", "--only", *modules, mod)
+    seconds["statements"] = run(*lean, "--run", "tests/performance/registers/Audit.lean", mod)
     rows = inputs()
     for row in rows:
         for name in IMPLEMENTATIONS:

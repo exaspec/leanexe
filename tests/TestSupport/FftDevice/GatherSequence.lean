@@ -1,6 +1,7 @@
 module
 
 public import TestSupport.FftDevice.GatherLaunch
+public import Library.Numerics.Fourier.Fft.Permutation
 
 @[expose] public section
 
@@ -49,6 +50,40 @@ theorem transforms : Transforms kernel Radix.kernel := by
     exact ⟨(data_size xs 1 hm).trans sz.symm, pass_meets h sz,
       h.sequence d (by omega) (by rw [Array.size_map, h.size])⟩
 
+open FftVector in
+theorem host_inputs {m : Nat} (hm : m ≤ 28) (xs : Array Float) (a : Array UInt32)
+    (size : a.size = 2^m) (zero : a[0]! = 0)
+    (step : ∀ i, 0 < i → i < a.size →
+      a[i]! = UInt32.ofNat ((a[i/2]! >>> 1).toNat + i%2 * (a.size/2))) :
+    (∀ i < a.size, a[i]!.toNat < 2^m) ∧
+      words (2^m) (fun i => sample xs a[i]!.toNat) = (copy xs m).map Float.toBits ∧
+      (Array.ofFn fun g : Fin (2^m/2) =>
+        pack a[2*g.val]!.toNat a[2*g.val+1]!.toNat) = indices m := by
+  have small : 2^m ≤ (2:Nat)^28 := Nat.pow_le_pow_right (by decide) hm
+  have rev (i : Nat) (hi : i < 2^m) : a[i]!.toNat = Exact.bitrev m i := by
+    induction i using Nat.strong_induction_on with
+    | ind i ih =>
+      by_cases hz : i = 0
+      · rw [hz, zero, Exact.bitrev_zero]; rfl
+      have lt := Exact.bitrev_lt m i
+      rw [step i (by omega) (by omega), UInt32.toNat_shiftRight, Nat.shiftRight_eq_div_pow,
+        show (1:UInt32).toNat % 32 = 1 from rfl, pow_one, ih (i/2) (by omega) (by omega),
+        size, ← Exact.bitrev_half, UInt32.toNat_ofNat_of_lt' (by change _ < 2^32; omega)]
+  refine ⟨fun i hi => (rev i (by omega)).trans_lt (Exact.bitrev_lt m i), ?_, ?_⟩
+  · have sz : (copy xs m).size = 2 * 2^m := row_size xs 0 hm
+    rw [← words_sample sz]
+    unfold words
+    congr 1
+    funext i
+    have h : i.val / 2 < 2^m := by omega
+    simp only [rev _ h, sample_copy xs (by omega) h]
+  · unfold indices
+    congr 1
+    funext g
+    rw [rev _ (by omega), rev _ (by omega)]
+    rfl
+
 #print axioms transforms
+#print axioms host_inputs
 
 end Library.Numerics.Fourier.Fft.Radix.Gather

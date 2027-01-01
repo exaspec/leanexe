@@ -25,6 +25,8 @@ For `n ≥ 2`, each block has `min(256, n/2)` threads and the grid has exactly `
 
 With `gather.ptx` at stage zero, the input stays in its original order and the third argument points to a table of `n/2` words.  The low and high 32 bits of word `g` give the reversals of the low `m` bits of `2g` and `2g + 1`, respectively.  Thread `g` reads these two samples, uses coefficient zero, and writes results at `2g` and `2g + 1`.  Later stages use `radix.ptx`.
 
+The [host](../../tests/fft/radix.c) sets `a[0] = 0` and computes each 32-bit index `a[i] = (a[i/2] >> 1) + (i mod 2) × (n/2)` using integer division.  For any table of length `n` satisfying this recurrence, [the input theorem](../../tests/TestSupport/FftDevice/GatherSequence.lean) bounds each index by `n − 1`.  It identifies the row obtained by copying samples in that order with the input to `radix.ptx`, and the packed pairs with the table for `gather.ptx`.
+
 ## Proof
 
 [The arithmetic proof](../../tests/TestSupport/FftDevice/Arithmetic.lean) uses four multiplications and six additions or subtractions, each rounded to nearest with ties to even.  The [binary64 model](../../LeanExe/PTX/Binary64.lean) relates those operations to Lean's floats through Talos.  The [stage bounds](../../tests/TestSupport/FftDevice/Bound.lean) prove that both components of every output are finite.  The store proof uses finiteness to exclude an unspecified NaN payload.
@@ -39,7 +41,7 @@ On the GB10 the file proofs for the 3,619-byte general stage and 3,510-byte firs
 
 ## Measurement
 
-The [host](../../tests/fft/radix.c) uses one stream.  It computes the bit-reversal indices by recurrence and checks their bytes against the Lean table before uploading them.  It compares both paths in both compilation modes with each intermediate Lean array.  After warm-up, 24 rounds balance the positions of 12 measurements.  Each path runs the driver image, the cubin, and a repeat of the same cubin, each with and without host transfers.  Each result comparison runs outside the timed interval.
+The host uses one stream.  It compares the bytes of the computed indices with the Lean table before uploading them.  It compares both paths in both compilation modes with each intermediate Lean array.  After warm-up, 24 rounds balance the positions of 12 measurements.  Each path runs the driver image, the cubin, and a repeat of the same cubin, each with and without host transfers.  Each result comparison runs outside the timed interval.
 
 The full time includes packing the input in page-locked memory, the input transfer, all launches, the output transfer, and synchronization for each transform.  Packing uses either an indexed copy for host bit reversal or a contiguous copy for GPU bit reversal.  The resident time includes a device copy of a saved row in the corresponding order before each transform, all launches, and one synchronization per batch.  The host reads and compares the last result after timing that batch.  CUDA events measure the resident stream interval separately.
 

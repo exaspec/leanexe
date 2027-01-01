@@ -1,6 +1,7 @@
 {
   "id": "verified-wgsl-kernel",
   "goals": [
+    "A host permutation supplies both the input row and packed indices",
     "L.Meets out with permuted reads and unchanged destinations",
     "L.Meets out with several writes per PTX thread",
     "l.f64 a = some x.toBits from a previous floating-point instruction",
@@ -40,6 +41,7 @@
     "LeanExe.PTX.Launch.writes_iff",
     "LeanExe.PTX.Launch.meets_of_writes",
     "Library.Numerics.Fourier.Fft.Device.decode",
+    "Library.Numerics.Fourier.Fft.Exact.bitrev_half",
     "Verified.WGSL.compile",
     "Verified.PTX.compile",
     "Verified.Kernel.KernelPlan.ofBuild",
@@ -73,6 +75,7 @@
     "Library.Numerics.Fourier.Fft.Device.print_bytes"
   ],
   "examples": [
+    "Library.Numerics.Fourier.Fft.Radix.Gather.host_inputs",
     "Library.Numerics.Fourier.Fft.Radix.Gather.unpack",
     "Library.Numerics.Fourier.Fft.Radix.Gather.lookup_runs",
     "Library.Numerics.Fourier.Fft.Radix.load_at",

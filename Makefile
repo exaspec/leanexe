@@ -75,7 +75,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   TestSupport.RegisterLoop.A64 TestSupport.RegisterLoop.ArmCompiled TestSupport.RegisterLoop.Batch \
   TestSupport.FftVector.Single \
   TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
-  TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File \
+  TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File TestSupport.FftDevice.RadixFile \
   TestSupport.Numerical.Inputs TestSupport.Numerical.Guard TestSupport.Numerical.ReuseFiles
 verification-record:
 	uv run tests/verified/record.py
@@ -486,6 +486,33 @@ fft-transpose-files: checked-imports
 	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_TRANSPOSE)"
 	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_TRANSPOSE)"
 	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Transpose
+
+# Check the binary64 butterfly, repeated launches and exact PTX without a GPU.
+FFT_RADIX := $(addprefix LeanExe.PTX.,Syntax Semantics Print Parse RoundTrip Det Runs Launch Translate \
+  Build Binary64 Writes) $(addprefix TestSupport.FftDevice.,Radix Arithmetic Store Index Addresses Load \
+  Thread Launch Bound Sequence File RadixFile) TestSupport.ArtifactAudit
+.PHONY: fft-ptx-files
+fft-ptx-files: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tools/EmitPtx.lean TestSupport.FftDevice.Radix \
+	  Library.Numerics.Fourier.Fft.Radix.kernel build/fft/radix.ptx
+	$(MAKE) replay-modules REPLAY_MODULES="$(FFT_RADIX)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(FFT_RADIX)"
+	lake env tests/verified/checked-env.sh uv run tests/fft/modules.py Radix
+
+.PHONY: fft-ptx-inputs
+fft-ptx-inputs: checked-imports
+	mkdir -p build/fft
+	$(LEAN) --run tests/fft/RadixInputs.lean >build/fft/radix-inputs.txt.tmp
+	mv build/fft/radix-inputs.txt.tmp build/fft/radix-inputs.txt
+
+build/fft/radix: tests/fft/radix.c tests/performance/bench.h
+	mkdir -p build/fft
+	$(CC) $(PERF_CC) -I$${CUDA_HOME:-/usr/local/cuda}/include $< -lcuda -o $@
+
+.PHONY: fft-ptx fft-ptx-bench
+fft-ptx fft-ptx-bench: fft-ptx-files fft-ptx-inputs build/fft/radix build/tools/leanexe-cuda-host $(PERF)/process
+	uv run tests/fft/radix.py --cc "$(CC)" --cflags "$(PERF_CC)" $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-ptx-bench,$@),--bench)
 
 # Test the checked files on WebGPU and CUDA.  The PTX test also needs ptxas in CUDA_HOME/bin.
 FFT_DEVICE ?= both

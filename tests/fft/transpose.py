@@ -68,14 +68,14 @@ def read(p, commands, name, path, expected):
     return elapsed
 
 
-def assemble(device, path):
+def assemble(device, path, source=GROUPS["Transpose"]["ptx"]):
     match = re.search(r"^compute capability (\d+)\.(\d+)$", device, re.MULTILINE)
     if not match:
         raise ValueError(f"missing compute capability in {device}")
     tool = Path(os.environ.get("CUDA_HOME", "/usr/local/cuda")) / "bin/ptxas"
     flags = [f"-arch=sm_{match[1]}{match[2]}", "-O3", "--fmad=false"]
     start = perf_counter_ns()
-    subprocess.run([tool, *flags, GROUPS["Transpose"]["ptx"], "-o", path], check=True)
+    subprocess.run([tool, *flags, source, "-o", path], check=True)
     elapsed = perf_counter_ns() - start
     return dict(version=output(tool, "--version"), flags=flags, assembly_ns=elapsed)
 

@@ -1,6 +1,8 @@
 {
   "id": "verified-wgsl-kernel",
   "goals": [
+    "L.Meets out with several writes per PTX thread",
+    "l.f64 a = some x.toBits from a previous floating-point instruction",
     "k.dispatch [(Arg.float a.toBits).buffer, (Arg.array (floatWords x)).buffer] output count = some (arrayWords (floatWords (f a x))) ∧ k.RaceFree",
     "gpu.spec.Fits (gpu.args env) n",
     "LeanExe.WGSL.Dispatch.Meets d out",
@@ -26,9 +28,17 @@
     "Demos.Gpt32.VerifiedPtxHost",
     "Verified.Examples.WgslProof",
     "Verified.Examples.Ptx",
-    "TestSupport.FftDevice.File"
+    "TestSupport.FftDevice.File",
+    "TestSupport.FftDevice.RadixFile"
   ],
   "declarations": [
+    "LeanExe.PTX.Runs.next",
+    "LeanExe.PTX.Runs.f64",
+    "LeanExe.PTX.Local.f64_of_word",
+    "LeanExe.PTX.Local.f64_of_result",
+    "LeanExe.PTX.Launch.writes_iff",
+    "LeanExe.PTX.Launch.meets_of_writes",
+    "Library.Numerics.Fourier.Fft.Device.decode",
     "Verified.WGSL.compile",
     "Verified.PTX.compile",
     "Verified.Kernel.KernelPlan.ofBuild",
@@ -62,6 +72,11 @@
     "Library.Numerics.Fourier.Fft.Device.print_bytes"
   ],
   "examples": [
+    "Library.Numerics.Fourier.Fft.Radix.compute_runs",
+    "Library.Numerics.Fourier.Fft.Radix.Stage.thread",
+    "Library.Numerics.Fourier.Fft.Radix.Stage.meets",
+    "Library.Numerics.Fourier.Fft.Radix.Admissible.sequence",
+    "Library.Numerics.Fourier.Fft.Radix.verify",
     "Examples.Binary32.scale32_dispatch",
     "Examples.Binary32.axpyArray32_dispatch",
     "Examples.Binary32.matVec32_dispatch",
@@ -86,6 +101,7 @@
     "Library.Numerics.Fourier.Fft.Device.ptx_file"
   ],
   "unimported": {
+    "tests/fft/RadixFiles.lean": ["radix.file"],
     "tests/fft/TransposeFiles.lean": [
       "web.file",
       "ptx.file"

@@ -69,7 +69,8 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   Verified.Examples.WasiSysPrestat Verified.Examples.WasiSysRecords Verified.Examples.WasiSysInputs \
   Verified.Examples.Lines.Choice Verified.Examples.Lines.Histogram Verified.Examples.MemoryLoop Verified.Memory.Correct \
   Verified.Examples.Lines.Optimize Verified.Memory.Optimized Verified.Memory.Master LeanExe.Encoding.GroupedSize \
-  TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.WordSession TestSupport.TranslationBatches \
+  TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.TranslationChain TestSupport.WordSession \
+  TestSupport.TranslationBatches \
   TestSupport.TranslationTrials TestSupport.FftRoundtrip TestSupport.FftPartitions TestSupport.FftVector.Pair \
   TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
   TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File \
@@ -239,6 +240,16 @@ translation-file: checked-imports
 	lake env tests/verified/checked-env.sh uv run tests/translation/file.py -- \
 	  "$${MODULE:?expected MODULE}" "$${EXPORT:?expected EXPORT}" \
 	  "$${RULE:?expected RULE}" "$${WASM:?expected WASM}"
+
+# Reconstruct an ordered list of [export, rule] edits from the O3 and final files.
+CHAIN_RULES := $(TRANSLATION_RULES) TestSupport.TranslationFile TestSupport.TranslationChain \
+  TestSupport.Batch TestSupport.TranslationBatches TestSupport.TranslationTrials
+.PHONY: translation-chain
+translation-chain: checked-imports
+	$(MAKE) replay-modules REPLAY_MODULES="$(CHAIN_RULES)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(CHAIN_RULES)"
+	lake env tests/verified/checked-env.sh uv run tests/translation/file.py --chain -- \
+	  "$${MODULE:?expected MODULE}" "$${STEPS:?expected STEPS}" "$${WASM:?expected WASM}"
 
 # Counts cross LEB128 boundaries independently of the number of declaration groups.
 .PHONY: grouped-locals

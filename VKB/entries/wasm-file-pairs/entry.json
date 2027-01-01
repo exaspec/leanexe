@@ -11,7 +11,9 @@
     "Retain one word array while loading a new floating-point array for each call",
     "Pass the first result pointer to the next export with the same scalar dimensions",
     "Batch.Resident.Calls env m idx xs ps tail y bound n h s",
-    "Reuse a moved output buffer while borrowing multiple retained arrays"
+    "Reuse a moved output buffer while borrowing multiple retained arrays",
+    "Translation.Chain base.module optimized.module steps",
+    "Check an ordered sequence of rule applications on one or more Wasm exports"
   ],
   "modules": [
     "TestSupport.TranslationFile",
@@ -22,7 +24,8 @@
     "TestSupport.FftExtended.PlanRound",
     "TestSupport.FftExtended.AxesProof",
     "TestSupport.Numerical.Inputs",
-    "TestSupport.Numerical.ReuseFiles"
+    "TestSupport.Numerical.ReuseFiles",
+    "TestSupport.TranslationChain"
   ],
   "declarations": [
     "LeanExe.Optimization.Context.Same",
@@ -84,7 +87,14 @@
     "Performance.Numerical.Resident.Read",
     "Performance.Numerical.Resident.retained",
     "Performance.Numerical.Resident.invoke",
-    "Performance.Numerical.Resident.calls"
+    "Performance.Numerical.Resident.calls",
+    "Translation.loopBody",
+    "Translation.Scale.correct",
+    "Translation.Applies.correct",
+    "Translation.transition",
+    "Translation.Chain",
+    "Translation.Chain.equivalent",
+    "Translation.Chain.file"
   ],
   "examples": [
     "Translation.called",

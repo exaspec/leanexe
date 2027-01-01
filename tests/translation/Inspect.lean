@@ -2,12 +2,7 @@ import TestSupport.TranslationFile
 
 open Wasm
 
-def main (args : List String) : IO Unit := do
-  let [name, input, output] := args | throw (IO.userError "expected EXPORT BASE OUTPUT")
-  let .ok m := Encoding.decode (← IO.FS.readBinFile input)
-    | throw (IO.userError "cannot decode the O3 file")
-  let bytes ← IO.FS.readBinFile output
-  let .ok n := Encoding.decode bytes | throw (IO.userError "cannot decode the proposed file")
+private def replace (m n : Module) (name : String) : IO Module := do
   let [e] := m.exports.filter (·.name == name)
     | throw (IO.userError s!"expected one O3 export named {name}")
   if e.funcIdx < m.imports.length then throw (IO.userError s!"{name} is an import")
@@ -19,8 +14,20 @@ def main (args : List String) : IO Unit := do
   let before := Encoding.programInto f.body []
   if before == Encoding.programInto g.body [] then throw (IO.userError s!"unchanged body for {name}")
   if m.funcs.eraseIdx i |>.any (fun h => Encoding.programInto h.body [] == before) then
-    throw (IO.userError s!"another O3 function has the same body as {name}")
-  let .ok expected := Encoding.encode (Translation.update m name g.body)
-    | throw (IO.userError s!"cannot encode the replacement for {name}")
+    throw (IO.userError s!"another function has the same body as {name}")
+  return Translation.update m name g.body
+
+def main (args : List String) : IO Unit := do
+  let (names, input, output) ← match args with
+    | [name, input, output] => pure ([name], input, output)
+    | "--chain" :: input :: output :: names => pure (names.eraseDups, input, output)
+    | _ => throw (IO.userError "expected EXPORT BASE OUTPUT or --chain BASE OUTPUT EXPORTS")
+  let .ok m := Encoding.decode (← IO.FS.readBinFile input)
+    | throw (IO.userError "cannot decode the O3 file")
+  let bytes ← IO.FS.readBinFile output
+  let .ok n := Encoding.decode bytes | throw (IO.userError "cannot decode the proposed file")
+  let scope ← names.foldlM (fun prev name => replace prev n name) m
+  let .ok expected := Encoding.encode scope
+    | throw (IO.userError "cannot encode the replacements")
   unless expected == bytes do
-    throw (IO.userError s!"expected the O3 file with only the body of {name} changed")
+    throw (IO.userError s!"expected changes only to the declared bodies {names}")

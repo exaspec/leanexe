@@ -1,6 +1,6 @@
 # Public proofs for externally optimized Wasm files
 
-A [private optimization VKB](optimization-vkb.md) can guide a producer’s search.  For a supported change to one export, the recipient reconstructs the proof from the proposed bytes and a public checkout.  For a combination of edits, the [examples](#examples) include the public Lean proofs.
+A [private optimization VKB](optimization-vkb.md) can guide a producer’s search.  The recipient reconstructs a proof from the proposed bytes and the names of the exports and rules.  The [single-export check](#checking-one-export) and the [composition check](#checking-an-ordered-list-of-edits) use the public checkout.
 
 ## Checking one export
 
@@ -23,6 +23,21 @@ The [initial comparison](../../tests/translation/Inspect.lean) diagnoses changes
 The driver constructs the proof from the checkout’s Lean code and treats the proposed bytes as data.  It checks Wasm typing, encoding, and decoding for both files, replays the proofs, audits their axioms, and compares the [named transfers](../../tests/TestSupport/ArtifactAudit.lean) with the specifications in the registered source module.
 
 The driver prints the path of a fresh directory under `build/translation/` containing `Proof.lean`, `base.wasm`, `output.wasm`, and `checked.json`.  The JSON record gives the inputs, hashes, and times for proof checking, replay, and the two audits.  The separate example and timing targets run Wasmtime and check additional specifications for their workloads.
+
+## Checking an ordered list of edits
+
+`make translation-chain` takes one final file and a JSON array of export and rule pairs.  This example uses the [published combination](../../tests/translation/Combined.wasm).
+
+```sh
+make translation-chain MODULE=fold WASM=tests/translation/Combined.wasm \
+  STEPS='[["calls","scale-add"],["words","loop-length"],["words","scale-add"]]'
+```
+
+The [driver](../../tests/translation/file.py) regenerates the O3 module.  It constructs the intermediate body of `words` with the loop rule and takes both final bodies from the supplied bytes.  Each step must change its named function.  The checker requires a unique export and a unique current body at that step.  When a name recurs, only `loop-length` can precede another change to that name.  The rule `scale-add` checks the sites visible in the final body and can cover several replacements in one step.
+
+[The composition theorem](../../tests/TestSupport/TranslationChain.lean) records the ordered pairs in its statement.  For each step it requires the rule applied to the preceding module, exact scope of the body update, Wasm typing of the result, and equivalence for every call and fuel limit.  In particular, a proof about a helper function must still apply after the preceding edits.  The file theorem composes these equivalences and checks the final encoding and decoding.  The [audit](../../tests/translation/Audit.lean) compares the path in the theorem with the request.  It also checks the existing batch statements for `fold`, `folds`, `libwordreductions`, `signed`, `wgsl`, and `drone`.
+
+For the example, the second kernel invocation and axiom walk checked a proof with 23 named transfers.  Omitting `words` fails the initial scope check.  Declaring only the loop change to `words` fails the proof because the proposed body also uses the arithmetic rule.  In each case the driver writes the result directory only after every check succeeds.
 
 ## Examples
 

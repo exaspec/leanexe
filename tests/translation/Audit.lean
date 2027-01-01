@@ -62,9 +62,36 @@ private def single (env : Environment) (mod : Name) (name rule : String) : IO Un
     | _ => false
   unless found do throw (IO.userError s!"expected a proof by {rule}")
 
+private def chain (env : Environment) (mod src : Name) (key output : String)
+    (edits : List String) : IO Unit := do
+  let rec parse : List String → IO (List (String × String))
+    | [] => pure []
+    | name :: rule :: rest => do
+      unless ["loop-length", "scale-add"].contains rule do throw (IO.userError s!"unknown rule {rule}")
+      return (name, rule) :: (← parse rest)
+    | _ => throw (IO.userError "missing rule")
+  let steps ← parse edits
+  if steps.isEmpty then throw (IO.userError "empty chain")
+  let batches := ["libwordreductions", "folds", "fold", "signed", "wgsl", "drone"].contains key
+  let _ ← specifications env mod `base src key batches
+  let path ← checkProof env mod `optimized.path [`base.same]
+  unless path == mkApp3 (mkConst `Translation.Chain) (mkConst `base.module)
+      (mkConst `optimized.module) (toExpr steps) do
+    throw (IO.userError "unexpected export, rule or order in chain")
+  checkFile env mod `optimized src fmt output
+    [`Translation.Chain.file, `base.file, `optimized.path, `optimized.encoded]
+  let count ← specifications env mod `optimized src key batches
+  IO.println s!"{key}: checked {steps.length} ordered edits, both files, Wasm validity and {count} named transfers"
+
 def main (args : List String) : IO Unit := do
   initSearchPath (← findSysroot)
   if let ["--runtime", obj] := args then return ← runtime obj.toName
+  if let "--chain" :: key :: input :: output :: obj :: edits := args then
+    let src ← source key
+    let mod := obj.toName
+    let env ← importModules #[{module := mod}] {}
+    checkRecipe env mod `base src `aggressive fmt input
+    return ← chain env mod src key output edits
   let (request, rest) := match args with
     | "--single" :: name :: rule :: tail => (some (name, rule), tail)
     | _ => (none, args)

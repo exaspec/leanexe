@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Check one replacement in the O3 file of a registered module."""
+"""Check replacements in the O3 file of a registered module."""
 
 import argparse
 import json
@@ -20,9 +20,8 @@ RULES = {
 }
 
 
-def proof_text(module, src, export, rule):
-    name = json.dumps(export, ensure_ascii=False)
-    return f"""import TestSupport.TranslationFile
+def base_text(module, src, support):
+    return f"""import TestSupport.{support}
 import {module}
 
 open Wasm LeanExe.Optimization LeanExe.Pipeline Verified Verified.Memory
@@ -45,8 +44,12 @@ theorem base.validity : Encoding.Spec.Validity.Module base.module := by
 
 #print axioms base.same
 #print axioms base.validity
+"""
 
-def before : Program := body_in% "base.wasm" {name}
+
+def proof_text(module, src, export, rule):
+    name = json.dumps(export, ensure_ascii=False)
+    return base_text(module, src, "TranslationFile") + f"""def before : Program := body_in% "base.wasm" {name}
 def after : Program := body_in% "output.wasm" {name}
 
 theorem changed : Context.Same base.module before after := by
@@ -89,13 +92,112 @@ transfer_artifact optimized {src} using typed
 """
 
 
-def check(key, export, rule, path):
+BATCHES = {
+    "libwordreductions": ("TranslationBatches", "Bench.Reductions"),
+    "folds": ("TranslationBatches", "Bench.Folds"),
+    "fold": ("TranslationBatches", "Bench.FoldRuns"),
+    "signed": ("TranslationTrials", "Trials.SignedRuns"),
+    "wgsl": ("TranslationTrials", "Trials.ScanRuns"),
+    "drone": ("TranslationTrials", "Trials.PlannerRuns"),
+}
+
+
+def chain_text(module, src, steps, key):
+    def quote(s):
+        return json.dumps(s, ensure_ascii=False)
+
+    text = [base_text(module, src, "TranslationChain")]
+    prior = {}
+    prev = "base.fixed"
+    path = []
+    for i, (export, rule) in enumerate(steps):
+        name = quote(export)
+        path.append(f"({name}, {quote(rule)})")
+        ns = f"edit{i}"
+        body = prior.get(export, f'body_in% "base.wasm" {name}')
+        later = any(other == export for other, _ in steps[i + 1:])
+        if later and rule != "loop-length":
+            raise ValueError("scale-add needs the final body of its export")
+        after = f'Translation.loopBody {prev} {ns}.before' if later else f'body_in% "output.wasm" {name}'
+        prior[export] = f"{ns}.after"
+        tactic = ("apply Translation.Applies.scale\n  prove_chain_scale" if rule == "scale-add" else
+                  f"""exact Translation.Applies.loops (bytes := (Encoding.programInto {ns}.after []).getD [])
+    (by decide +kernel) (by decide +kernel)""")
+        text.append(f"""
+def {ns}.before : Program := {body}
+def {ns}.after : Program := {after}
+def {ns}.output := Translation.update {prev} {name} {ns}.after
+
+theorem {ns}.changed : Translation.Applies {prev} {quote(rule)} {ns}.before {ns}.after := by
+  {tactic}
+
+run_cmd Verified.Wasi.Reflect.emitValidity `{ns}.typed ``{ns}.output
+
+theorem {ns}.step : Translation.Transition {prev} {ns}.output {name} {quote(rule)} :=
+  Translation.transition {ns}.changed (Translation.slot {prev} {name}) rfl
+    (by decide +kernel) rfl (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) {ns}.typed.validity
+
+#print axioms {ns}.step
+""")
+        prev = f"{ns}.output"
+    terms = " ".join(f".cons edit{i}.step (" for i in range(len(steps))) + ".nil" + ")" * len(steps)
+    text.append(f"""
+def optimized.module := {prev}
+def optimized.bytes : ByteArray := binary_file% "output.wasm"
+def optimized.bodies : List (List UInt8) := body_bytes_in% "output.wasm"
+
+theorem optimized.path : Translation.Chain base.module optimized.module [{", ".join(path)}] := by
+  rw [base.same]
+  exact {terms}
+
+theorem optimized.encoded : Encoding.encode optimized.module = .ok optimized.bytes :=
+  (Translation.parts optimized.module optimized.bytes base.sections optimized.bodies base.data
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)).1
+
+theorem optimized.file : Artifact {src} optimized.module optimized.bytes :=
+  Translation.Chain.file base.file optimized.path (by decide +kernel) optimized.encoded
+
+theorem typed : Encoding.Spec.Validity.Module optimized.module := edit{len(steps) - 1}.typed.validity
+
+#print axioms optimized.path
+#print axioms optimized.encoded
+transfer_artifact optimized {src} using typed
+""")
+    if key in BATCHES:
+        support, spec = BATCHES[key]
+        text.insert(0, f"import TestSupport.{support}\n")
+        ns, stem = spec.split(".")
+        lemma = stem[0].lower() + stem[1:]
+        for name in ("base", "optimized"):
+            text.append(f"""
+theorem {name}.batches : Translation.{spec} {name}.bytes :=
+  Translation.{ns}.{lemma} {name}.file
+
+#print axioms {name}.batches
+""")
+    return "".join(text)
+
+
+def parse_steps(raw):
+    steps = json.loads(raw)
+    if not isinstance(steps, list) or not steps:
+        raise ValueError("expected a nonempty list of [export, rule] pairs")
+    for step in steps:
+        if not (isinstance(step, list) and len(step) == 2 and all(isinstance(s, str) for s in step)
+                and step[0] and step[0].isprintable() and step[1] in RULES):
+            raise ValueError("expected [export, rule] with a printable name and a supported rule")
+    return steps
+
+
+def check(key, export, rule, path, steps=None):
     entries = [row.split(":") for row in Path("tests/verified/modules.txt").read_text().splitlines()]
     matches = [(m, s) for m, s, k in entries if k == key]
     if len(matches) != 1:
         raise ValueError(f"expected one registered module for {key!r}")
     module, src = matches[0]
-    if not export.isprintable() or not export:
+    if not steps and (not export.isprintable() or not export):
         raise ValueError("expected an export name")
     base = BASE / f"{key}.wasm"
     if not path.is_file():
@@ -112,35 +214,49 @@ def check(key, export, rule, path):
                     if k not in ("MAKEFLAGS", "GNUMAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKEFILES", "MAKE")}
         run("make", "OPT=3", "GROUP_LOCALS=0", f"emit-opt-{key}", env=make_env)
         (work / "base.wasm").write_bytes(base.read_bytes())
-        run(*LEAN, "--run", HERE / "Inspect.lean", export, work / "base.wasm", output)
         source = work / "Proof.lean"
-        source.write_text(proof_text(module, src, export, rule))
+        obj = f"TestSupport.{work.name}.Proof"
+        if steps:
+            inspect = ["--chain", work / "base.wasm", output, *(name for name, _ in steps)]
+            audit = ["--chain", key, base, path, obj, *(s for step in steps for s in step)]
+            proof = chain_text(module, src, steps, key)
+            request = dict(steps=steps)
+        else:
+            inspect = [export, work / "base.wasm", output]
+            audit = ["--single", export, rule, key, base, path, obj]
+            proof = proof_text(module, src, export, rule)
+            request = dict(export=export, rule=rule)
+        run(*LEAN, "--run", HERE / "Inspect.lean", *inspect)
+        source.write_text(proof)
         files = [source, work / "base.wasm", output]
         hashes = {f.name: digest(f) for f in files}
-        audit = [*LEAN, "--run", HERE / "Audit.lean", "--single", export, rule, key,
-                 base, path, f"TestSupport.{work.name}.Proof"]
-        seconds = verify(work, "Proof", audit)
+        seconds = verify(work, "Proof", [*LEAN, "--run", HERE / "Audit.lean", *audit])
         if (hashes != {f.name: digest(f) for f in files}
                 or digest(path) != hashes["output.wasm"] or digest(base) != hashes["base.wasm"]):
             raise ValueError("files changed during verification")
-        record = dict(module=key, source=src, export=export, rule=rule, sha256=hashes, seconds=seconds)
+        record = dict(module=key, source=src, **request, sha256=hashes, seconds=seconds)
         dest = OUT / work.name
         dest.mkdir(parents=True)
         for f in files:
             (dest / f.name).write_bytes(f.read_bytes())
         (dest / "checked.json").write_text(json.dumps(record, indent=2) + "\n")
         print(dest)
+        return dest
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chain", action="store_true")
     parser.add_argument("module")
-    parser.add_argument("export")
-    parser.add_argument("rule", choices=RULES)
+    parser.add_argument("request", help="export or JSON array of [export, rule] pairs")
+    parser.add_argument("rule", nargs="?", choices=RULES)
     parser.add_argument("wasm", type=Path)
     args = parser.parse_args()
+    if args.chain == bool(args.rule):
+        parser.error("expected MODULE EXPORT RULE WASM or --chain MODULE STEPS WASM")
     try:
-        check(args.module, args.export, args.rule, args.wasm)
+        check(args.module, args.request, args.rule, args.wasm,
+              parse_steps(args.request) if args.chain else None)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     except subprocess.CalledProcessError as exc:

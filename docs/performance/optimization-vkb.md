@@ -28,6 +28,19 @@ The check proves the file properties without executing the proposal.  This separ
 build/tools/leanexe-wasmtime-host call tests/translation/Inline.wasm calls i64 array-u64:1,2,3
 ```
 
+## Combining entries
+
+For several edits the producer supplies a nonempty list of pairs in application order and the final Wasm file.  A recipient can [check this example](translation.md#checking-an-ordered-list-of-edits) from the public checkout.
+
+```sh
+make translation-chain MODULE=fold WASM=tests/translation/Combined.wasm \
+  STEPS='[["calls","scale-add"],["words","loop-length"],["words","scale-add"]]'
+```
+
+The [public checker](../../tests/TestSupport/TranslationChain.lean) uses the module produced by each step as the next step's input.  `loop-length` determines its output body from that input.  `scale-add` needs the final body of the named export, so it must be the last rule for that export.  The proposal need not include intermediate files or Lean source.  The proof discloses the selected edits, including their order.  Other candidates, the search procedure, and the measurements used for selection can stay in the private repository.
+
+The producer can measure a verified composition against O3, the individual files, and a repeat of the baseline on the target CPU.  Freezing the choice before measuring a second input separates selection from the test of that choice.  A producer distributing a different file for another target needs a separate proof for its bytes.
+
 ## Developing an entry
 
 In the [VKB format](../../VKB/TEMPLATE.md), `README.md` describes the pattern, its conditions, a worked case, and failures.  `entry.json` indexes the imports, declarations, examples, and goal shapes.  The producer implements the search outside LeanExe.  The built-in profiles work independently of the private VKB.
@@ -58,7 +71,7 @@ The reusable pattern is a local read followed by a call to a helper that compute
 
 A Lean producer can return a [`Context.Rewrite m`](../../LeanExe/Optimization/Context.lean).  For each body `p` it supplies a replacement `q` and a proof of `Context.Same m p q`.  `Context.result` applies the rewrite across the module.  The producer encodes the result with `Wasm.Encoding.encode`, writes a separate file, and runs the recipient’s check with `WASM` set to that path.
 
-The [scope check](../../tests/translation/Inspect.lean) requires the exact encoding of the O3 module with one changed body.  The function must have one export and a body distinct from all other defined functions.  [`Translation.replace`](../../tests/TestSupport/Translation.lean) replaces every matching body, so a second match would change a second function.  A different encoding of the locals also fails the check.
+For a single edit, the [scope check](../../tests/translation/Inspect.lean) requires the exact encoding of the O3 module with one changed body.  The function must have one export and a body distinct from all other defined functions.  [`Translation.replace`](../../tests/TestSupport/Translation.lean) replaces every matching body, so a second match would change a second function.  A different encoding of the locals also fails the check.
 
 The other rule, `loop-length`, checks a specific computation.  [`Translation.loops`](../../tests/TestSupport/Translation.lean) compares the proposed body with the result of the public loop rewrite followed by interval folding.  A producer can choose which export to change, as in the [XOR example](translation.md#examples) that leaves the product loop intact.
 
@@ -67,7 +80,7 @@ The other rule, `loop-length`, checks a specific computation.  [`Translation.loo
 | Proposed change | Work required |
 |---|---|
 | Choose another export, workload, or target for an existing rule | The choice can stay private.  The public check accepts `loop-length` or `scale-add` against O3.  One rule can justify several edits within one body. |
-| Combine rules or change several functions | Each step needs a proof from its input to its output.  [Combined](../../tests/translation/Combined.lean) changes `calls` and applies two rules in sequence to `words`.  `make translation-check` checks that composition.  The single-export command rejects this file. |
+| Combine rules or change several functions | [`make translation-chain`](#combining-entries) constructs the proof for the ordered list.  `make translation-check` also checks the [handwritten composition](../../tests/translation/Combined.lean). |
 | Introduce a rewrite beyond the public rules | Recipients need a public body proof.  Extending `make translation-file` requires reviewed changes to the [proof generator](../../tests/translation/file.py) and [statement audit](../../tests/translation/Audit.lean), with tests that reject incorrect edits. |
 
 The [public VKB entry](../../VKB/entries/wasm-file-pairs/README.md) explains the proof obligations.  `Context.Same` covers all states and fuel values under [the step relation](../../LeanExe/Optimization/Simulation.lean), which permits different diagnostic messages when both executions report `Invalid`.  `Translation.Single` fixes the scope of a single replacement.  `Translation.file` composes module equivalence with the O3 proof and proves that encoding produces the supplied bytes and decoding recovers the module.  [Replay and the audits](translation.md#what-the-recipient-verifies) check the proof, its axioms, the file literals, and the named specifications with their original premises and postconditions.  The axiom walk permits only `propext`, `Classical.choice`, and `Quot.sound`.

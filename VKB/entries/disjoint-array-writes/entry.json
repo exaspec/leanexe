@@ -2,16 +2,22 @@
   "id": "disjoint-array-writes",
   "goals": [
     "LeanExe.loop N dst step = LeanExe.build L f",
+    "LeanExe.loop n (a, b) (fun i s => (f i s.1, g i s.2)) = (LeanExe.loop n a f, LeanExe.loop n b g)",
     "(scatter f s b k dst)[slot s b' k' e c]! = if b' = b ∧ k' = k then v else dst[slot s b' k' e c]!",
     "transform back m (xs ++ ys) = combine (transform back m xs) (transform back m ys)",
     "runWithTable p xs = run xs"
   ],
   "modules": [
+    "TestSupport.Numerical.Correct",
     "Library.Numerics.Fourier.Fft.Scatter",
     "Library.Numerics.Fourier.Fft.SplitBatch",
     "Library.Numerics.Fourier.Fft.PlanProof"
   ],
   "declarations": [
+    "Performance.fill",
+    "Performance.fill_one",
+    "Performance.fill_two",
+    "Performance.loop_pair",
     "LeanExe.Dialect.loop_induction",
     "LeanExe.Dialect.get_set",
     "Library.Numerics.Fourier.Fft.Partition.bounded",
@@ -27,6 +33,8 @@
     "Library.Numerics.Fourier.Fft.Partition.cache_valid"
   ],
   "examples": [
+    "Performance.Numerical.normInto_eq",
+    "Performance.Numerical.linearInto_eq",
     "Library.Numerics.Fourier.Fft.Partition.stage_eq",
     "Library.Numerics.Fourier.Fft.Partition.core_eq",
     "Library.Numerics.Fourier.Fft.Rectangle.split_many",

@@ -14,7 +14,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let n: usize = size.parse()?;
     let count: usize = calls.parse()?;
     let bytes = fs::read(data)?;
-    if !(1..=65536).contains(&n) || bytes.len() != 16 * rows * n || count == 0 {
+    if !(1..=1048576).contains(&n) || bytes.len() != 16 * rows * n || count == 0 {
         return Err("invalid input or call count".into());
     }
     let input: Vec<Complex<f64>> = bytes

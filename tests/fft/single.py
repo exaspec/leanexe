@@ -16,7 +16,7 @@ from files import OUT
 from modules import GROUPS, checked
 from performance.measure import HOST, environment, info, order, output
 from reference import NATIVE, configure, native
-from simd import O3, PAIR, SIZES, baseline, hashes, vector, workloads
+from simd import LARGE, O3, PAIR, SIZES, baseline, hashes, vector, workloads
 from time_fft import check_artifacts
 
 WASM = GROUPS["Single"]
@@ -26,7 +26,7 @@ def elapsed(sample):
     return sum(sample.get(k, 0) for k in ("batch_ns", "pack_ns", "unpack_ns", "reset_ns"))
 
 
-def compare(cases, folder):
+def compare(cases, folder, sizes):
     dest, cached = folder / "result.bin", folder / "o3.cwasm"
     output(HOST, "compile", O3, cached)
     differences = {}
@@ -45,7 +45,7 @@ def compare(cases, folder):
     first = [order(labels, 0, i) for i in range(2*len(labels))]
     for seq in first + first[::-1]:
         for row in cases.values():
-            if row["action"] == "round" or row["n"] not in SIZES:
+            if row["action"] == "round" or row["n"] not in sizes:
                 continue
             sample = {}
             for k in seq:
@@ -64,8 +64,11 @@ def main():
     parser.add_argument("--cpu", type=int, default=min(os.sched_getaffinity(0)))
     parser.add_argument("--cc", default="cc")
     parser.add_argument("--bench", action="store_true")
+    parser.add_argument("--large", action="store_true")
     parser.set_defaults(native=False, level="single")
     args = parser.parse_args()
+    if args.large and not args.bench:
+        parser.error("--large needs --bench")
     os.sched_setaffinity(0, {args.cpu})
     env = environment(args.cpu, args)
     files = checked("Single")
@@ -78,8 +81,9 @@ def main():
         standard = check_artifacts()
         env["O3"] = standard["sha256"]["o3.wasm"]
     binaries = {k: info(v) for k, v in drivers.items()}
-    cases = workloads(single=True)
-    dest = OUT / (f"single-{args.cpu}.json" if args.bench else "single-check.json")
+    cases = workloads(single=True, large=args.large)
+    name = "large" if args.large else "single"
+    dest = OUT / (f"{name}-{args.cpu}.json" if args.bench else "single-check.json")
     dest.unlink(missing_ok=True)
     for row in cases.values():
         row["tests"] = {k: vector(row, v) for k, v in WASM.items()}
@@ -87,7 +91,7 @@ def main():
           "calls or round trips per prepared file", flush=True)
     if args.bench:
         with TemporaryDirectory(dir=OUT) as tmp:
-            compare(cases, Path(tmp))
+            compare(cases, Path(tmp), LARGE if args.large else SIZES)
         if standard != check_artifacts():
             raise ValueError("O3 file changed")
     if (files != checked("Single") or binaries != {k: info(v) for k, v in drivers.items()}

@@ -20,6 +20,7 @@ from performance.measure import HOST, OUT as PERF, environment, info, output, pr
 PAIR = OUT / "simd"
 O3 = SIMD["o3"]
 SIZES = {16: 2048, 64: 1024, 256: 256, 1024: 128, 4096: 32, 16384: 8, 65536: 4}
+LARGE = {65536: 16, 262144: 8, 1048576: 4}
 ARITHMETIC = {k: SIMD[k] for k in ("scalar", "paired")}
 ORDERS = list(permutations(["O3", *ARITHMETIC])) * 4
 
@@ -41,25 +42,36 @@ def hashes(row):
     return [digest(p) for p in paths]
 
 
-def workloads(single=False):
+def manifest(path, single):
     records = {}
-    path = OUT / ("single-inputs.txt" if single else "simd-inputs.txt")
     for line in path.read_text().splitlines():
         m, n, base, end, swaps, elapsed = map(int, line.split("|"))
         if not (0 <= m <= 26 and n == 1 << (m + int(single)) and base == 64 and n not in records):
             raise ValueError("invalid case list")
         records[n] = dict(stop=end + (8*n if single else 0), swaps=swaps, plan_ns=elapsed)
+    return records
+
+
+def workloads(single=False, large=False):
+    records = manifest(OUT / ("single-inputs.txt" if single else "simd-inputs.txt"), single)
     if set(records) != {1 << i for i in range(int(single), 17)}:
         raise ValueError("incomplete case list")
+    if large:
+        extra = manifest(OUT / "large-inputs.txt", True)
+        if not single or set(extra) != LARGE.keys() - records.keys():
+            raise ValueError("incomplete large case list")
+        records.update(extra)
+        return {f"fft-{n}": prepare(n, "fft", records[n], True, calls) for n, calls in LARGE.items()}
     return {f"{act}-{n}": prepare(n, act, spec, single) for n, spec in records.items()
             for act in ("fft", "ifft", "round")}
 
 
-def prepare(n, action, spec, single=False):
+def prepare(n, action, spec, single=False, calls=None):
     width = n//2 if single else n
     m = width.bit_length()-1
     data, expected, plan, packed = inputs(n, action, single)
-    calls = SIZES.get(n, 1)
+    if calls is None:
+        calls = SIZES.get(n, 1)
     row = dict(n=n, action=action, calls=calls, **spec, runs=[])
     if single:
         row["single"] = True

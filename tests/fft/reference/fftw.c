@@ -18,18 +18,18 @@ static uint64_t now(void) {
   return 1000000000ull * t.tv_sec + t.tv_nsec;
 }
 
-static int number(const char *s) {
+static int number(const char *s, long limit) {
   char *end;
   errno = 0;
   long n = strtol(s, &end, 10);
-  if (errno || *end || n < 1 || n > 65536) fail("invalid size or call count");
+  if (errno || *end || n < 1 || n > limit) fail("invalid size or call count");
   return (int)n;
 }
 
 int main(int argc, char **argv) {
   int rows = argc == 7 && !strcmp(argv[6], "--single") ? 1 : 2;
   if (rows == 2 && argc != 6) fail("expected N CALLS DATA RESULT fft|ifft [--single]");
-  int n = number(argv[1]), count = number(argv[2]);
+  int n = number(argv[1], 1048576), count = number(argv[2], 65536);
   int sign = strcmp(argv[5], "fft") == 0 ? FFTW_FORWARD : FFTW_BACKWARD;
   if (sign == FFTW_BACKWARD && strcmp(argv[5], "ifft")) fail("invalid direction");
   size_t size = rows * n * sizeof(fftw_complex);

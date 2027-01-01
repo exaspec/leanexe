@@ -454,6 +454,14 @@ fft-single-bench: fft-references fft-files
 fft-single fft-single-bench: fft-single-files fft-single-inputs build/fft/simd $(OPT_HOST) $(PERF)/process
 	uv run tests/fft/single.py $(WASMTIME) --cc $(CC) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-single-bench,$@),--bench)
 
+.PHONY: fft-large-inputs fft-large-bench
+fft-large-inputs: fft-single-inputs
+	$(LEAN) --run tests/fft/SimdInputs.lean --large >build/fft/large-inputs.txt.tmp
+	mv build/fft/large-inputs.txt.tmp build/fft/large-inputs.txt
+
+fft-large-bench: fft-references fft-files fft-single-files fft-large-inputs build/fft/simd $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/single.py $(WASMTIME) --cc $(CC) $(if $(FFT_CPU),--cpu $(FFT_CPU)) --bench --large
+
 .PHONY: fft-simd-files
 fft-simd-files: fft-o3
 	mkdir -p build/fft

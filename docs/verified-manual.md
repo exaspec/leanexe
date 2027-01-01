@@ -965,6 +965,7 @@ The registry targets below require `make build`.
 | `make fft-files` | Check [execution, numerical error, and heap bounds](performance/fft.md#proof) on the canonical, O3, and runtime FFT files.  `make fft-bench` adds timings. |
 | `make fft-extended` | Check [four optional O3 files](performance/fft-extended.md) and compare their transforms with rational enclosures.  `make fft-extended-bench` measures calls and plan reuse. |
 | `make fft-single` | Check the [single-row FFT files](performance/fft-single.md) and the reordering between calls.  `make fft-single-bench` also times O3, FFTW, and RustFFT. |
+| `make fft-large-bench` | Time [forward transforms through 1,048,576 points](performance/fft-single.md#large-forward-transforms) on one CPU with the same Wasm files and isolated native libraries. |
 | `make fft-simd` | Check the [two-row scalar and SIMD files](performance/fft-simd.md) against Lean, including direct round trips.  `make fft-simd-bench` measures both files and O3. |
 | `make fft-workers` | Compare [one, two, and four independent instances](performance/fft-workers.md) of the O3 forward and inverse batch exports on Linux. |
 | `make fft-transpose-files` | Check the [WGSL and PTX transpose](performance/fft-transpose.md) without a GPU.  `make fft-transpose` adds execution and `make fft-transpose-bench` adds timings.  `FFT_DEVICE=wgsl` selects WebGPU and `FFT_DEVICE=ptx` selects CUDA. |

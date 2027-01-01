@@ -14,22 +14,38 @@ from statistics import median, quantiles
 from paired import summary
 from report import read
 
+TIMED = {4**i for i in range(2, 11)}
 
-def references(path, gpu):
-    if path is None:
-        return {}
+
+def references(single, large, gpu):
     env = gpu["environment"]
-    cpu, = [r for r in read(path, "cases") if r["environment"]["cpu"] == env["cpu"]
-            and r["environment"]["architecture"] == env["arch"]]
-    if cpu["environment"]["level"] != "single":
-        raise ValueError("expected a single-transform comparison")
-    for case in gpu["cases"]:
-        n, hashes = case["n"], case["hashes"]
-        if 2 <= n <= 65536 and cpu["cases"][f"fft-{n}"]["hashes"][:2] != [
-                hashes["input"], hashes["result"]]:
-            raise ValueError(f"different input or expected output for {n}")
     keys = ("O3_ns", "single-scalar_ns", "single_ns", "fftw_ns", "rustfft_ns")
-    return {row["case"]: {k: row[k] for k in keys} for row in summary(cpu)}
+    rows = {}
+    artifacts = None
+    for path, lengths in ((single, {2**m for m in range(1, 17)}),
+                          (large, {65536, 262144, 1048576})):
+        if path is None:
+            continue
+        cpu, = [r for r in read(path, "cases") if r["environment"]["cpu"] == env["cpu"]
+                and r["environment"]["architecture"] == env["arch"]]
+        host = cpu["environment"]
+        if host["level"] != "single":
+            raise ValueError("expected a single-transform comparison")
+        identity = (cpu["modules"], host["O3"], host["library"], host["fftw"], host["cargo"])
+        if artifacts is not None and artifacts != identity:
+            raise ValueError("different Wasm modules or reference libraries")
+        artifacts = identity
+        for case in gpu["cases"]:
+            n, hashes = case["n"], case["hashes"]
+            if n in lengths and cpu["cases"][f"fft-{n}"]["hashes"][:2] != [
+                    hashes["input"], hashes["result"]]:
+                raise ValueError(f"different input or expected output for {n}")
+        forward = {r["case"]: {k: r[k] for k in keys} for r in summary(cpu)
+                   if r["case"].startswith("fft-")}
+        if forward.keys() != {f"fft-{n}" for n in lengths & TIMED}:
+            raise ValueError("incomplete CPU timings")
+        rows.update(forward)
+    return rows
 
 
 def times(case):
@@ -62,15 +78,15 @@ def times(case):
     return row
 
 
-def rows(report, single):
+def rows(report, single, large):
     if report["environment"]["dirty"]:
         raise ValueError("measurements require a clean tree")
     if [r["n"] for r in report["cases"]] != [2**m for m in range(21)]:
         raise ValueError("incomplete stage tests")
-    ref = references(single, report)
+    ref = references(single, large, report)
     for case in report["cases"]:
         n = case["n"]
-        if n not in {4**i for i in range(2, 11)}:
+        if n not in TIMED:
             continue
         row = {k: case[k] for k in ("n", "m", "calls", "blocks", "block", "plan_ns", "indices_ns",
                                     "setup_ns", "context_ns", "device_bytes", "pinned_bytes",
@@ -78,8 +94,7 @@ def rows(report, single):
         for label in ("jit", "cubin"):
             row.update({f"{label}_{k}": v for k, v in case[label].items()})
         row.update(times(case))
-        if ref and n <= 65536:
-            row.update(ref[f"fft-{n}"])
+        row.update(ref.get(f"fft-{n}", {}))
         yield row
 
 
@@ -87,13 +102,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("--single", type=Path)
+    parser.add_argument("--large", type=Path)
     parser.add_argument("--csv", type=Path, required=True)
     parser.add_argument("--archive", type=Path)
     args = parser.parse_args()
     record, = read(args.input, "cases")
-    table = list(rows(record, args.single))
+    table = list(rows(record, args.single, args.large))
+    fields = dict.fromkeys(key for row in table for key in row)
     with args.csv.open("w") as dest:
-        writer = csv.DictWriter(dest, table[0].keys(), lineterminator="\n")
+        writer = csv.DictWriter(dest, fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(table)
     if args.archive:

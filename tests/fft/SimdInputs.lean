@@ -5,15 +5,15 @@ import TestSupport.OrderBook.Words
 
 open FftSignal Library.Numerics.Fourier Fft TestSupport.OrderBook.Words
 
-def singles : IO Unit := do
-  for m in [0:16] do
+def singles (levels : List Nat) (forwardOnly : Bool) : IO Unit := do
+  for m in levels do
     if h : m ≤ 26 then
       let n := 2 ^ (m + 1)
       let x := (input (m + 1)).1
       let fx := fft x
-      let ix := ifft x
-      let rx := ifft fx
-      unless accepted x && accepted fx && [x,fx,ix,rx].all (·.size == 2 * n) do
+      let extra := if forwardOnly then [] else [("ifft", ifft x), ("round", ifft fx)]
+      let files := [("data", x), ("fft", fx)] ++ extra
+      unless accepted x && accepted fx && files.all (·.2.size == 2 * n) do
         throw (IO.userError s!"invalid input or result at length {n}")
       let start ← IO.monoNanosNow
       let p := FftVector.Plan.contiguous m h
@@ -24,7 +24,7 @@ def singles : IO Unit := do
       unless stop == p.stop.toNat && stop + last.size == FftVector.Single.bytes p &&
           stop + last.size ≤ 64 + 30*n do
         throw (IO.userError s!"invalid plan at length {n}")
-      for (key, signal) in [("data", x), ("fft", fx), ("ifft", ix), ("round", rx)] do
+      for (key, signal) in files do
         IO.FS.writeBinFile s!"build/fft/single-{n}-{key}.bin" (wordBytes (signal.map Float.toBits))
       let packed := fun a => p.rows (FftVector.parity a m 0) (FftVector.parity a m 1)
       IO.FS.writeBinFile s!"build/fft/single-{n}-plan.bin" (plan ++ last)
@@ -34,8 +34,9 @@ def singles : IO Unit := do
     else throw (IO.userError s!"unsupported height {m}")
 
 def main (args : List String) : IO Unit := do
-  if args == ["--single"] then return ← singles
-  unless args.isEmpty do throw (IO.userError "expected no arguments or --single")
+  if args == ["--single"] then return ← singles (List.range 16) false
+  if args == ["--large"] then return ← singles [17, 19] true
+  unless args.isEmpty do throw (IO.userError "expected no arguments, --single, or --large")
   let base := 64
   for m in [0:17] do
     let n := 2 ^ m

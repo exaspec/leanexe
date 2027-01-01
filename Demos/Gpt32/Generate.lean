@@ -1,6 +1,7 @@
 module
 
 public import Demos.Gpt32.Driver
+meta import Demos.Gpt32.Driver
 
 @[expose] public section
 

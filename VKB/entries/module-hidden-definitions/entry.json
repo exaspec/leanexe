@@ -6,10 +6,12 @@
     "Tactic `decide` failed to reduce in a module file for a program with LeanExe.loop",
     "decide +kernel of a program that reaches Float.toUInt64 in a module file",
     "Kernel reduction stops in a range loop or Array.all",
-    "Identify the first hidden definition in a kernel reduction"
+    "Identify the first hidden definition in a kernel reduction",
+    "lean --run reports Could not find native implementation of external declaration in a module"
   ],
   "modules": [
     "Lean.Environment",
+    "Demos.Gpt32.Driver",
     "Demos.LineRating.Examples",
     "Demos.LineRating.NetworkExamples",
     "LeanExe.Dialect.RepeatWhile",
@@ -17,6 +19,7 @@
   ],
   "declarations": [
     "Lean.Kernel.whnf",
+    "Demos.Gpt32.Target.ofString?",
     "Lean.RecursorVal.getMajorIdx",
     "Std.Legacy.Range.forIn'",
     "Array.all",

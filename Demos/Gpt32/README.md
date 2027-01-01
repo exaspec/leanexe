@@ -75,7 +75,9 @@ pages](../../tests/web/README.md) records.  On an NVIDIA GB10 with CUDA 13.0, th
 the scores of native `step32` bit for bit on the models of `make gpt32-cuda`, and with the
 weights of GPT-2 124M, 16 greedy tokens after "The meaning of life is" chose the tokens of Hugging
 Face's float32 model, with a largest score difference of 8.76e-6 relative to the largest score.
-All scores of those steps equaled the scores of `gpt32.wasm` bit for bit.  [The design document](../../docs/design.md#gpu) states what the device model adds to
+On Lean 4.36.0, the 16-token test produced 804,112 binary32 scores.  The score files from
+`gpt32.wasm`, PTX on the GB10, and WGSL on llvmpipe and SwiftShader matched bit for bit.
+[The design document](../../docs/design.md#gpu) states what the device model adds to
 the trusted base, and [the description of the pages](../../tests/web/README.md) states what is
 proved about the browser page.  The proofs do not cover the host processes, file I/O, and browser.
 
@@ -125,9 +127,9 @@ host of the browser page, [`hosts.js`](../../tests/gpt32/browser/hosts.js).
 driver with the WGSL kernels, which `Generate.lean` writes to `build/wgsl`, the CUDA host with the
 PTX kernels, which it writes to `build/gpt32-ptx`, or `gpt32.wasm`.  For each step it reports the
 largest score difference from Hugging Face's float32 model, relative to the largest score, and
-whether the two models choose the same token, and `--compare` compares the scores bit for bit with
-those of an earlier run on another device.  The script has run with the PTX kernels and `gpt32.wasm`
-and not with the WGSL kernels.  `tests/web/serve.py` serves the kernels,
+whether the two models choose the same token.  A run with `--driver wasm --tokens 16` saves
+the scores for a second run with `--driver cuda --tokens 16 --compare wasm`.  The same comparison
+works with `--driver llvmpipe` and `--driver swiftshader`.  `tests/web/serve.py` serves the kernels,
 `build/verified/gpt32.wasm`, and the verified sampler module `build/verified/gpt.wasm` to the
 browser pages.
 

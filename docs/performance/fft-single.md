@@ -53,7 +53,7 @@ Across the 14 combinations of length and direction, the median scalar-to-SIMD ti
 
 At this length, both prepared files used 128 KiB of linear memory and allocated nothing during the call.  A separate O3 call including placement allocated four blocks and released two going forward, and allocated five and released three going back.  On Ryzen, peak process memory for the forward batch rose from 12,554 KiB with O3 to 14,718 KiB with SIMD.  On the A725 and X925 it fell from 11,996 KiB to 11,730 and 11,732 KiB.  The O3 host loads a compiled module.  The SIMD host compiles the module in each process.
 
-For the forward test, median SIMD compilation took 2.39 ms on Ryzen and 11.6 to 11.7 ms on Arm.  Installing the prepared table took 19.7, 13.1, and 7.6 µs on Ryzen, the A725, and the X925.  The Lean input generator spent 87.5 ms creating the shared 4,096-point plan on the build machine.  Checking the two file proofs there took 3.43 s after building their imports.  Replay took 2.42 s, the axiom walk 7.73 s, and statement checks 2.58 s.
+For the forward test, median SIMD compilation took 2.39 ms on Ryzen and 11.6 to 11.7 ms on Arm.  Installing the prepared table took 19.7, 13.1, and 7.6 µs on Ryzen, the A725, and the X925.  The [earlier plan generator](#plan-preparation) spent 87.5 ms creating the shared 4,096-point plan on the build machine.  Checking the two file proofs there took 3.43 s after building their imports.  Replay took 2.42 s, the axiom walk 7.73 s, and statement checks 2.58 s.
 
 The [measurements](fft-single.json.gz) include all 48 test cases and the order of every timed round.  The [summary program](../../tests/performance/paired.py) computes the [medians and paired changes](fft-single.csv) from those records.
 
@@ -66,6 +66,29 @@ uv run tests/performance/paired.py docs/performance/fft-single.json.gz --csv bui
 The [paired file](fft-simd.md#wasmtime-results) processes two equal-length rows per call with one plan.  At 4,096 points, its median time per forward transform including packing and readout was 52.65 µs on Ryzen, 251.30 µs on the A725, and 82.26 µs on the X925.  These times were 5.5%, 10.4%, and 7.6% below the single-row times.  At 65,536 points the paired file took 9.9% more time per row on Ryzen and 7.9% and 7.4% less on the Arm cores.
 
 The comparison divides the [time for a pair](fft-simd.csv) by two.  Each single-row input and expected result matched the first row of the corresponding pair in all 42 timed cases.  Both tests used the same Wasmtime library on each CPU and ran in separate sessions.
+
+## Plan preparation
+
+The [input program](../../tests/fft/SimdInputs.lean) runs in the Lean interpreter.  For 1,048,576 points on a Ryzen 3 PRO 7330U, building the plan took 31.17 s with the specification and 16.92 s with the lookup tables and preallocated arrays.  Each figure comes from one run.  A compiled Lean caller can use the same definitions.
+
+| Points | Compiled specification (ms) | Compiled generator (ms) |
+|---:|---:|---:|
+| 65,536 | 170.07 | 23.41 |
+| 262,144 | 755.33 | 95.23 |
+| 1,048,576 | 3,299.03 | 389.78 |
+
+The table gives medians of six pairs on CPU 6, alternating which version ran first.  The timer covers `Plan.contiguous` and the two payloads.  Concatenation, file I/O, comparison with the expected bytes, and transform execution fall outside it.  In six fresh processes per version, each building all three plans, median peak RSS fell from 210.5 to 163.2 MiB.
+
+The [source and measurements](fft-plan.tar.gz) include the plan hashes and a Lake target for the test executable.  After a checked build, the following commands reproduce the compiled comparison.  The program prints the point count, plan bytes, nanoseconds, and a flag that is true for the generator.  Arguments `old` and `new` select one version for a single run.
+
+```sh
+make fft-large-inputs
+tar --keep-old-files -xzf docs/performance/fft-plan.tar.gz
+sha256sum --check --strict build/perf2/plan/inputs.sha256
+cat lakefile.lean build/perf2/plan/target.txt >build/perf2/PublicLake.lean
+lake -R -f build/perf2/PublicLake.lean -K leanThreads=1 build public-plan
+taskset -c 6 .lake/build/bin/public-plan paired
+```
 
 ## Large forward transforms
 

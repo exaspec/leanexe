@@ -57,7 +57,7 @@ Across 14 length and direction combinations per CPU, the median scalar-to-SIMD r
 
 At 4,096 points the prepared files used 192 KiB of linear memory with no guest allocation during a transform.  A separate O3 call including input placement allocated five blocks and released three.  For the forward direction the median peak process RSS was 14,868 KiB for paired Wasm and 16,906 KiB for O3 on Ryzen, and 11,864 KiB and 16,316 KiB on both Arm cores.  The paired host compiles the module in each process.  The O3 host loads a compiled module.
 
-The paired host took 17.1, 6.6, and 10.9 µs to copy the plan for this forward call.  Generating the plan in the Lean interpreter took about 123 ms on the Arm machine.  The Ryzen runs used the same input generator's files from Arm.  The `plan_ns` field for Wasm records the generator time on that machine.  Across all 51 cases each prepared file passed 178,917 calls or round trips on each CPU.
+The paired host took 17.1, 6.6, and 10.9 µs to copy the plan for this forward call.  The [earlier generator](fft-single.md#plan-preparation) took about 123 ms in the Lean interpreter on the Arm machine.  The Ryzen runs used the same input generator's files from Arm.  The `plan_ns` field for Wasm records the generator time on that machine.  Across all 51 cases each prepared file passed 178,917 calls or round trips on each CPU.
 
 ## Native comparisons
 

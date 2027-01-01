@@ -18,6 +18,26 @@ def duration(sample):
     return sum(sample.get(k, 0) for k in ("batch_ns", "pack_ns", "unpack_ns", "reset_ns"))
 
 
+def workload(report):
+    cases = report["cases"]
+    env = report["environment"]
+    if env.get("level") == "single":
+        if set(cases) == {"fft-65536", "fft-262144", "fft-1048576"}:
+            timed = set(cases)
+        else:
+            expected = {f"{k}-{2**i}" for i in range(1, 17) for k in ("fft", "ifft", "round")}
+            timed = {f"{k}-{4**i}" for i in range(2, 9) for k in ("fft", "ifft")}
+            if set(cases) != expected:
+                raise ValueError("incomplete transform tests")
+        if {k for k, row in cases.items() if row["runs"]} != timed:
+            raise ValueError("incomplete transform timings")
+        inputs = {k: (row["calls"], row["hashes"]) for k, row in cases.items()}
+        return inputs, report["modules"], env["O3"]
+    if set(cases) != {"0", "1", "16", "256", "4096", "65536", "1048576"}:
+        raise ValueError("incomplete register timings")
+    return {k: row["inputs"] for k, row in cases.items()}, report["checked"]["files"]["inputs.txt"]
+
+
 def summary(report):
     env = report["environment"]
     if env["dirty"]:
@@ -75,6 +95,9 @@ def main():
     parser.add_argument("--archive", type=Path)
     args = parser.parse_args()
     records = [r for path in args.inputs for r in read(path, "cases")]
+    first = workload(records[0])
+    if any(workload(r) != first for r in records[1:]):
+        raise ValueError("measurements used different inputs or Wasm files")
     rows = [row for record in records for row in summary(record)]
     with args.csv.open("w") as dest:
         writer = csv.DictWriter(dest, rows[0].keys(), lineterminator="\n")

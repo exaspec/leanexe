@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from statistics import median, quantiles
 
-from paired import summary
+from paired import summary, workload
 from report import read
 
 TIMED = {4**i for i in range(2, 11)}
@@ -28,12 +28,16 @@ def references(single, large, gpu):
             continue
         cpu, = [r for r in read(path, "cases") if r["environment"]["cpu"] == env["cpu"]
                 and r["environment"]["architecture"] == env["arch"]]
+        workload(cpu)
         host = cpu["environment"]
         if host["level"] != "single":
             raise ValueError("expected a single-transform comparison")
-        identity = (cpu["modules"], host["O3"], host["library"], host["fftw"], host["cargo"])
+        if host["details"].get("midr_el1") != env["midr"]:
+            raise ValueError("different CPU models")
+        identity = (cpu["modules"], cpu["binaries"], host["host"], host["O3"], host["library"],
+                    host["fftw"], host["cargo"])
         if artifacts is not None and artifacts != identity:
-            raise ValueError("different Wasm modules or reference libraries")
+            raise ValueError("different Wasm modules, hosts, or reference libraries")
         artifacts = identity
         for case in gpu["cases"]:
             n, hashes = case["n"], case["hashes"]

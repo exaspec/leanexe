@@ -38,10 +38,12 @@ theorem pairs_runs {s : Shape} {o : Oracle} {l : Local} {d j b k : Nat}
   · rw [← right]; rfl
   · rw [← tw]; rfl
 
-structure Addressed (p q w : Nat) (l : Local) : Prop extends Dest p q l where
+structure Sources (p q w : Nat) (l : Local) : Prop where
   a : l.r64 16 = some (.ptr 0 (offset p))
   b : l.r64 17 = some (.ptr 0 (offset q))
   t : l.r64 18 = some (.ptr 1 (offset w))
+
+structure Addressed (p q w : Nat) (l : Local) : Prop extends Dest p q l, Sources p q w l
 
 theorem addresses_run {s : Shape} {o : Oracle} {l : Local} {p q w : Nat}
     (h : Selected p q w l) (hr : l.returned = false) :
@@ -55,7 +57,7 @@ theorem addresses_run {s : Shape} {o : Oracle} {l : Local} {p q w : Nat}
   refine Runs.next (Runs.bin hr h.tw rfl rfl rfl) ?_
   refine Runs.next (Runs.bin hr h.out rfl rfl rfl) ?_
   refine Runs.next (Runs.bin hr h.out rfl rfl rfl) ?_
-  refine Runs.nil hr ⟨⟨?_,?_⟩,?_,?_,?_⟩ <;> simp [Local.set64, offset]
+  refine Runs.nil hr ⟨⟨?_,?_⟩,⟨?_,?_,?_⟩⟩ <;> simp [Local.set64, offset]
 
 #print axioms pairs_runs
 #print axioms addresses_run

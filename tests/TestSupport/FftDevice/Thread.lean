@@ -43,6 +43,25 @@ theorem Stage.prepare_runs (h : Stage d j u tw v) (hb : b < 2^d) (hk : k < 2^j)
   exact Runs.append (load_runs h₃ hr₃ rfl hp hq (phase_lt hk) small)
     fun _ h₄ hr₄ => compute_runs h₄ hr₄
 
+def Complete (L : Launch) (g p q : Nat) (x y : C) : Prop :=
+  let r := L.events (inputOracle L.inputs) g
+  r.2 = true ∧ writesOf r.1 = writesOf (changes p q x y)
+
+theorem finish {L : Launch} {n g p q : Nat} {x y : C} {ss : List Nat} {pre : List Stmt}
+    (inputs : L.inputs.map (·.size) = ss) (count : ss.length = 3)
+    (sz : L.output.size = 2*n) (arity : L.module.inputs = 3)
+    (body : L.module.body = pre ++ savePair)
+    (hp : p < n) (hq : q < n) (small : n ≤ 2^28)
+    (fx : FinitePair x) (fy : FinitePair y)
+    (runs : Runs (threadShape ss (2*n) L.block g) (inputOracle L.inputs) Local.initial pre
+      (Calculated p q x y)) : Complete L g p q x y := by
+  obtain ⟨evs,l,ran,empty,hr,result⟩ := runs []
+  have endRun := stores (o := inputOracle L.inputs) (s := threadShape ss (2*n) L.block g)
+    result hr fx fy count rfl hp hq small evs
+  simp only [Complete, Launch.events, Module.invoke, inputs, sz, count, arity, ↓reduceIte,
+    body, Stmt.execList_append, ran, List.nil_append, Res.andThen, endRun, writesOf_append, empty]
+  exact ⟨rfl,trivial⟩
+
 theorem Stage.thread (h : Stage d j u tw v) (hb : b < 2^d) (hk : k < 2^j)
     (pos : 0 < block) (fits : block < 2^32)
     {out : Array UInt64} (sz : out.size = 2 * 2^(d+j+1)) :
@@ -54,16 +73,9 @@ theorem Stage.thread (h : Stage d j u tw v) (hb : b < 2^d) (hk : k < 2^j)
   have hp := point_lt hb hk (show 0 < 2 by decide)
   have hq := point_lt hb hk (show 1 < 2 by decide)
   have small : 2^(d+j+1) ≤ (2:Nat)^28 := Nat.pow_le_pow_right (by decide) h.bound
-  obtain ⟨evs,l,ran,empty,hr,result⟩ := h.prepare_runs hb hk pos fits []
-  have endRun := stores (o := inputOracle (buffers (2^(d+j+1)) d j u tw))
-    (s := threadShape (sizes (2^(d+j+1))) (2 * 2^(d+j+1)) block (worker j b k))
-    result hr (h.finite _ hp) (h.finite _ hq) rfl rfl hp hq small evs
-  dsimp only [launch, Launch.events, Module.invoke]
-  rw [buffer_sizes, sz]
-  simp only [show (sizes (2^(d+j+1))).length = kernel.inputs from rfl, ↓reduceIte,
-    show kernel.body = prepare ++ savePair from rfl, Stmt.execList_append, ran, List.nil_append,
-    Res.andThen, endRun, writesOf_append, empty]
-  exact ⟨rfl,trivial⟩
+  exact finish (L := launch kernel d j u tw out blocks block)
+    (buffer_sizes _ _ _ _ _) rfl sz rfl (pre := prepare) rfl hp hq small
+    (h.finite _ hp) (h.finite _ hq) (h.prepare_runs hb hk pos fits)
 
 #print axioms Stage.thread
 

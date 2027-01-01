@@ -29,32 +29,40 @@ def sizes (n : Nat) := [2*n, 2*(n/2), 2]
 @[simp] theorem buffer_sizes (n d j : Nat) (u tw : Nat → C) :
     (buffers n d j u tw).map (·.size) = sizes n := by simp [buffers, sizes]
 
+theorem load_at {s : Shape} {l : Local} {n p q x y w : Nat} {u tw : Nat → C}
+    {params : Array UInt64} (out : Dest p q l) (h : Sources x y w l) (hr : l.returned = false)
+    (sz : s.sizes = [2*n, 2*(n/2), params.size])
+    (hx : x < n) (hy : y < n) (hw : w < n/2) (small : n ≤ 2^28) :
+    Runs s (inputOracle [words n u, words (n/2) tw, params]) l loadPair
+      (Loaded p q (u x) (u y) (tw w)) := by
+  have row : s.sizes[0]? = some (2*n) := by rw [sz]; rfl
+  have tab : s.sizes[1]? = some (2*(n/2)) := by rw [sz]; rfl
+  obtain ⟨p0,p1⟩ := aligned hx small
+  obtain ⟨q0,q1⟩ := aligned hy small
+  obtain ⟨w0,w1⟩ := aligned hw (by omega)
+  obtain ⟨ar,ai⟩ := words_get u hx
+  obtain ⟨br,bi⟩ := words_get u hy
+  obtain ⟨tr,ti⟩ := words_get tw hw
+  unfold loadPair
+  refine Runs.next (Runs.load (v := (u x).1.toBits) hr h.a row p0 ?_ rfl) ?_
+  · simp [inputOracle, ar]
+  refine Runs.next (Runs.load (v := (u x).2.toBits) hr h.a row p1 ?_ rfl) ?_
+  · simp [inputOracle, ai]
+  refine Runs.next (Runs.load (v := (u y).1.toBits) hr h.b row q0 ?_ rfl) ?_
+  · simp [inputOracle, br]
+  refine Runs.next (Runs.load (v := (u y).2.toBits) hr h.b row q1 ?_ rfl) ?_
+  · simp [inputOracle, bi]
+  refine Runs.next (Runs.load (v := (tw w).1.toBits) hr h.t tab w0 ?_ rfl) ?_
+  · simp [inputOracle, tr]
+  refine Runs.next (Runs.load (v := (tw w).2.toBits) hr h.t tab w1 ?_ rfl) ?_
+  · simp [inputOracle, ti]
+  exact Runs.nil hr ⟨⟨out.first,out.second⟩,rfl,rfl,rfl,rfl,rfl,rfl⟩
+
 theorem load_runs {s : Shape} {l : Local} {n d j p q w : Nat} {u tw : Nat → C}
     (h : Addressed p q w l) (hr : l.returned = false)
     (sz : s.sizes = sizes n) (hp : p < n) (hq : q < n) (hw : w < n/2) (small : n ≤ 2^28) :
-    Runs s (inputOracle (buffers n d j u tw)) l loadPair (Loaded p q (u p) (u q) (tw w)) := by
-  have row : s.sizes[0]? = some (2*n) := by rw [sz]; rfl
-  have tab : s.sizes[1]? = some (2*(n/2)) := by rw [sz]; rfl
-  obtain ⟨p0,p1⟩ := aligned hp small
-  obtain ⟨q0,q1⟩ := aligned hq small
-  obtain ⟨w0,w1⟩ := aligned hw (by omega)
-  obtain ⟨ar,ai⟩ := words_get u hp
-  obtain ⟨br,bi⟩ := words_get u hq
-  obtain ⟨tr,ti⟩ := words_get tw hw
-  unfold loadPair
-  refine Runs.next (Runs.load (v := (u p).1.toBits) hr h.a row p0 ?_ rfl) ?_
-  · simp [inputOracle, buffers, ar]
-  refine Runs.next (Runs.load (v := (u p).2.toBits) hr h.a row p1 ?_ rfl) ?_
-  · simp [inputOracle, buffers, ai]
-  refine Runs.next (Runs.load (v := (u q).1.toBits) hr h.b row q0 ?_ rfl) ?_
-  · simp [inputOracle, buffers, br]
-  refine Runs.next (Runs.load (v := (u q).2.toBits) hr h.b row q1 ?_ rfl) ?_
-  · simp [inputOracle, buffers, bi]
-  refine Runs.next (Runs.load (v := (tw w).1.toBits) hr h.t tab w0 ?_ rfl) ?_
-  · simp [inputOracle, buffers, tr]
-  refine Runs.next (Runs.load (v := (tw w).2.toBits) hr h.t tab w1 ?_ rfl) ?_
-  · simp [inputOracle, buffers, ti]
-  exact Runs.nil hr ⟨⟨h.first,h.second⟩,rfl,rfl,rfl,rfl,rfl,rfl⟩
+    Runs s (inputOracle (buffers n d j u tw)) l loadPair (Loaded p q (u p) (u q) (tw w)) :=
+  load_at h.toDest h.toSources hr sz hp hq hw small
 
 #print axioms load_runs
 

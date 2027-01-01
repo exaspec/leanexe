@@ -2,6 +2,8 @@
   "id": "wasm-simd-pair",
   "goals": [
     "(FftVector.swaps m).length, for an exact bound on the size of a permutation table",
+    "FftVector.Prepare.payload p = p.payload",
+    "FftVector.Prepare.bytesOf n f = FftVector.Image.ofBytes n f",
     "Wasm.Simd.toLanes 64 (pair a b) = [a.toNat, b.toNat]",
     "Wasm.Simd.zipLanes 64 (f64LaneBin f) (pair a b) (pair c d) = pair (f a c) (f b d)",
     "Wasm.wp m (.v128Store off :: rest) Q st stack env",
@@ -11,6 +13,7 @@
   ],
   "modules": [
     "TestSupport.FftVector.Pair",
+    "TestSupport.FftVector.Prepare",
     "TestSupport.FftVector.Single"
   ],
   "declarations": [
@@ -35,6 +38,12 @@
   ],
   "examples": [
     "FftVector.swaps_length",
+    "FftVector.Prepare.bitrev_split",
+    "FftVector.Prepare.combine_eq",
+    "FftVector.Prepare.bytesOf_eq",
+    "FftVector.Prepare.payload_eq",
+    "FftVector.Prepare.finalTable_eq",
+    "FftVector.Prepare.bytes_eq",
     "FftVector.Plan.bytes",
     "FftVector.Plan.installed",
     "FftVector.Plan.load_ready",

@@ -73,7 +73,7 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   TestSupport.TranslationBatches \
   TestSupport.TranslationTrials TestSupport.FftRoundtrip TestSupport.FftPartitions TestSupport.FftVector.Pair \
   TestSupport.RegisterLoop.A64 TestSupport.RegisterLoop.ArmCompiled TestSupport.RegisterLoop.Batch \
-  TestSupport.FftVector.Single \
+  TestSupport.FftVector.Single TestSupport.FftVector.Prepare \
   TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
   TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File TestSupport.FftDevice.RadixFile \
   TestSupport.Numerical.Inputs TestSupport.Numerical.Guard TestSupport.Numerical.ReuseFiles \
@@ -427,7 +427,7 @@ fft-bench: fft-files $(OPT_HOST) $(PERF)/process
 
 # Optional FFT files and timing runs on a checked tree.
 FFT_VECTOR := $(addprefix TestSupport.FftVector.,Lanes Butterfly Program Layout Invariant Stages \
-  Permutation Plan Scalar Conjugate Inverse Payload Setup Pair)
+  Permutation Plan Scalar Conjugate Inverse Payload Setup Pair Prepare)
 FFT_CALLS := TestSupport.FftArguments TestSupport.FftPartitions
 FFT_SIMD_PROOFS := $(FFT_VECTOR) $(FFT_CALLS) TestSupport.ArtifactAudit
 

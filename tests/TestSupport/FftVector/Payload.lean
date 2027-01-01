@@ -98,14 +98,18 @@ def Installed (A : Plan) (s : Store α) : Prop :=
 
 variable {α : Type} {A : Plan} {s : Store α}
 
-def byteAt (A : Plan) (tw : Array C) (ids : Array Nat) (i : Nat) : UInt8 :=
-  if i < 16 * (2 ^ A.m / 2) then
+def byteWith (A : Plan) (tw : Array C) (ids : Array Nat) (rev : Nat → Nat)
+    (tableBytes i : Nat) : UInt8 :=
+  if i < tableBytes then
     let t := tw[i / 16]!
     Image.octet (if i % 16 < 8 then t.1 else t.2).toBits (i % 8)
   else
-    let k := i - 16 * (2 ^ A.m / 2)
+    let k := i - tableBytes
     let a := ids[k / 8]!
-    Image.octet32 (A.data (if k % 8 < 4 then a else bitrev A.m a)) (k % 4)
+    Image.octet32 (A.data (if k % 8 < 4 then a else rev a)) (k % 4)
+
+def byteAt (A : Plan) (tw : Array C) (ids : Array Nat) (i : Nat) : UInt8 :=
+  A.byteWith tw ids (bitrev A.m) (16 * (2 ^ A.m / 2)) i
 
 def payload (A : Plan) := Image.ofBytes (16 * (2 ^ A.m / 2) + 8 * A.count)
   (A.byteAt (table A.m) (swaps A.m).toArray)
@@ -136,13 +140,13 @@ theorem installed (hp : A.Packed) (fit : A.stop.toNat ≤ s.mem.pages * 65536) :
       omega
     · apply Image.word64 (by omega) (by omega)
       intro j hj
-      simp only [byteAt, ite_eq_left (show (A.coef i).toNat + j - A.phase < 16 * (2 ^ A.m / 2)
+      simp only [byteAt, byteWith, ite_eq_left (show (A.coef i).toNat + j - A.phase < 16 * (2 ^ A.m / 2)
           by omega), show ((A.coef i).toNat + j - A.phase) / 16 = i by omega,
         ite_eq_left (show ((A.coef i).toNat + j - A.phase) % 16 < 8 by omega),
         show ((A.coef i).toNat + j - A.phase) % 8 = j by omega]
     · apply Image.word64 (by omega) (by omega)
       intro j hj
-      simp only [byteAt, ite_eq_left (show (A.coef i + 8).toNat + j - A.phase < 16 * (2 ^ A.m / 2)
+      simp only [byteAt, byteWith, ite_eq_left (show (A.coef i + 8).toNat + j - A.phase < 16 * (2 ^ A.m / 2)
           by omega), show ((A.coef i + 8).toNat + j - A.phase) / 16 = i by omega,
         ite_eq_right (show ¬ ((A.coef i + 8).toNat + j - A.phase) % 16 < 8 by omega),
         show ((A.coef i + 8).toNat + j - A.phase) % 8 = j by omega]
@@ -162,14 +166,14 @@ theorem installed (hp : A.Packed) (fit : A.stop.toNat ≤ s.mem.pages * 65536) :
       omega
     · apply Image.word32 (by omega) (by omega)
       intro j hj
-      simp only [byteAt,
+      simp only [byteAt, byteWith,
         ite_eq_right (show ¬ (A.ptr i).toNat + j - A.phase < 16 * (2 ^ A.m / 2) by omega),
         show (A.ptr i).toNat + j - A.phase - 16 * (2 ^ A.m / 2) = 8 * i + j by omega,
         show (8 * i + j) / 8 = i by omega, idx,
         ite_eq_left (show (8 * i + j) % 8 < 4 by omega), show (8 * i + j) % 4 = j by omega]
     · apply Image.word32 (by omega) (by omega)
       intro j hj
-      simp only [byteAt,
+      simp only [byteAt, byteWith,
         ite_eq_right (show ¬ (A.ptr i + 4).toNat + j - A.phase < 16 * (2 ^ A.m / 2) by omega),
         show (A.ptr i + 4).toNat + j - A.phase - 16 * (2 ^ A.m / 2) = 8 * i + 4 + j by omega,
         show (8 * i + 4 + j) / 8 = i by omega, idx,

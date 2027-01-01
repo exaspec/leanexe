@@ -61,7 +61,7 @@ def WebFile (bytes : ByteArray) : Prop :=
 def PtxFile (bytes : ByteArray) : Prop :=
   ∃ m, (String.fromUTF8? bytes).bind LeanExe.PTX.Module.parse = some m ∧ Transposes (ptxRun m)
 
-private theorem decode {α : Type} (parse : String → Option α) (text : String)
+theorem decode {α : Type} (parse : String → Option α) (text : String)
     {bytes : ByteArray} (same : text.toUTF8 = bytes) {m : α} (ok : parse text = some m) :
     (String.fromUTF8? bytes).bind parse = some m := by
   rw [← same, Wasm.Encoding.Decoder.fromUTF8?_toUTF8]

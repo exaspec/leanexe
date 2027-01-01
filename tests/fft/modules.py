@@ -21,6 +21,7 @@ PROGRAMS = {"Plans": ("Compiled", "compiled"),
 GROUPS = {k: {k.lower(): OUT / f"{k.lower()}.wasm"} for k in PROGRAMS}
 GROUPS["Simd"] = SIMD
 GROUPS["Single"] = {k: OUT / f"{k}.wasm" for k in ("single", "single-scalar")}
+GROUPS["Radix"] = {"ptx": OUT / "radix.ptx"}
 GROUPS["Transpose"] = {"wgsl": OUT / "move.wgsl", "ptx": OUT / "move.ptx"}
 
 
@@ -58,13 +59,13 @@ def check(group):
     source = HERE / f"{name}.lean"
     if group in {"Simd", "Single"}:
         audit, params = "SimdAudit.lean", []
-    elif group == "Transpose":
-        audit, params = "TransposeAudit.lean", []
+    elif group in {"Transpose", "Radix"}:
+        audit, params = f"{group}Audit.lean", []
     else:
         emit(group, files[group.lower()])
         audit, params = "ExtendedAudit.lean", [group]
     before = hashes(group)
-    inputs = {source.name: source, **{(v.name if group == "Transpose" else f"{k}.wasm"): v
+    inputs = {source.name: source, **{(v.name if v.suffix != ".wasm" else f"{k}.wasm"): v
                                       for k, v in files.items()}}
     with TemporaryDirectory(dir=ROOT / "TestSupport", prefix=f"Fft_{group}_") as tmp:
         work = Path(tmp)

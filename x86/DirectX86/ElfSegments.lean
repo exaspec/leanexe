@@ -41,19 +41,9 @@ theorem Disk.mapped_segment (ok : e.inImage image = true)
       g.executable = (flags == 5) ∧ g.addr ≤ addr ∧ addr + len ≤ g.addr + g.fileSize ∧
       g.fileSize ≤ g.memSize ∧ g.offset + g.fileSize ≤ e.size ∧
       off = g.offset + (addr - g.addr) := by
-  unfold mapped at found
-  simp only [bind,Option.bind,pure] at found
-  split at found
-  · contradiction
-  split at found
-  · contradiction
-  next j hit =>
-    have info := List.find?_some hit
-    simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at info
-    obtain ⟨⟨⟨⟨⟨load,kind⟩,low⟩,high⟩,fits⟩,within⟩ := info
-    subst flags
-    exact ⟨_,contains_segment ok (List.mem_of_find?_eq_some hit) load,
-      rfl,rfl,rfl,low,high,within,fits,(Option.some.inj found).symm⟩
+  obtain ⟨_, bound, load, kind, low, high, within, fits, pos⟩ := Elf64.Disk.mapped_load found
+  subst flags
+  exact ⟨_, contains_segment ok bound load, rfl, rfl, rfl, low, high, within, fits, pos⟩
 
 theorem Disk.clear_segment (ok : e.inImage image = true)
     (found : e.zeroFill addr len = true) :

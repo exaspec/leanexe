@@ -166,7 +166,7 @@ meta def checkCompilation (name obj source : Ident) (m : Wasm.Module) : CommandE
     decide +kernel))
   let gen := ident "_generated"
   elabCommand (← `(private theorem $gen : draft $source =
-      some (Disk.length $obj 1, Disk.read $obj 64 (Disk.length $obj 1),
+      some (Elf64.Disk.length $obj 1, Elf64.Disk.read $obj 64 (Elf64.Disk.length $obj 1),
         Array.toList $entries, Array.toList $labs, Array.toList $fixes) := by
     rw [draft, build_finish (m := $source) $pass]
     simp only [finish, link, ← Array.forIn_toList, bind_pure, LabelTable.get_eq _ $fits]

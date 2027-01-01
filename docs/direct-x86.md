@@ -2701,12 +2701,14 @@ decoding each Wasm file and applies its source theorem.
 | [sumfp.wasm](../x86/DirectX86/SumFpFile.lean) | `wasm_stdout` proves eventual accepted exit and the exact sequential binary64 output of the valid prefix under [the stream, line and memory assumptions](../Demos/RunningSumFp/Correct.lean). `wasm_process` also relates each completed run to the process and its ordered host effects under the host assumptions. |
 | [copy.wasm](../x86/DirectX86/CopyFile.lean) | `wasm_copy` proves the copy and exit status under the modeled Linux shim with sufficient allocation budget, successful reads and writes that make progress. |
 
-Each `linked` theorem also compares the actual relocatable object with
-its linked Linux executable. The [link proof](../x86/DirectX86/LinkProof.lean)
-reads ELF64 headers and global symbols. It establishes byte equality for
-the entire code and descriptor at `lx_code` and `lx_info` in file-backed
-read/execute and read-only load segments. It requires an unstripped ELF
-with those symbols. It makes no claim about subsequent loader actions.
+Each `linked` theorem compares the relocatable object with its linked
+Linux executable.  The [link proof](../x86/DirectX86/LinkProof.lean)
+uses the [ELF64 reader](../LeanExe/Elf64.lean) shared with the
+[register loop proofs](performance/registers.md#proofs-and-file-checks).
+It checks byte equality for the code and descriptor at `lx_code` and
+`lx_info` in file-backed read/execute and read-only load segments.
+It requires an unstripped ELF with those symbols.  The proof ends
+at the linked file, before the loader runs.
 
 [The interface proof](../x86/DirectX86/CommandProof.lean) checks each
 command’s Preview 1 import order and exported `_start` index against the

@@ -27,13 +27,7 @@ def Disk.agrees (f : Disk) (off len : Nat) (b : ByteArray) : Bool :=
 
 theorem Disk.agrees_bytes {f : Disk} {off len : Nat} {b : ByteArray}
     (ok : f.agrees off len b = true) : b.data.toList = f.bytes off len := by
-  simp only [agrees, Bool.and_eq_true, beq_iff_eq, natOfBytesPaired_eq] at ok
-  apply List.ext_getElem
-  · simp [bytes, ok.1]
-  intro i hi hj
-  have lt : i < len := by simpa [bytes] using hj
-  simp only [bytes, List.getElem_map, List.getElem_range, ← read_byte f lt off, ← ok.2]
-  exact (byteAt_natOfBytes _ _ hi).symm
+  exact Elf64.Disk.agrees_bytes (f := f) ok
 
 /-- Read function offsets as witnesses. A bad offset table cannot skip a
 check of any other descriptor field. The serializer below recomputes the

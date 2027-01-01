@@ -2108,7 +2108,8 @@ build/tools/leanexe-cuda-host: hosts/cuda-host.c
 REG_DIR := build/registers
 REG_SRC := tests/performance/registers
 REG_RS := --edition=2021 --crate-type=lib -C opt-level=3 -C panic=abort --emit=obj
-REG_MODULES := TestSupport.RegisterLoop.Source TestSupport.RegisterLoop.Compiled TestSupport.RegisterLoop.Batch
+REG_MODULES := LeanExe.Elf64 TestSupport.ArtifactAudit TestSupport.RegisterLoop.Source \
+  TestSupport.RegisterLoop.Compiled TestSupport.RegisterLoop.Batch
 REG_BUILD := lake -R -K leanThreads=1 build
 REG_ENV := lake env tests/verified/checked-env.sh
 ifeq ($(ARCH),x86_64)
@@ -2142,7 +2143,8 @@ else
 endif
 	$(REG_ENV) lean -j1 --run $(REG_SRC)/Inputs.lean >$(REG_DIR)/inputs.tmp
 	mv $(REG_DIR)/inputs.tmp $(REG_DIR)/inputs.txt
-	$(CC) $(PERF_CC) $(REG_SRC)/run.c $(REG_SRC)/reference.c $(REG_SRC)/loop.S \
+	$(CC) $(PERF_CC) -c $(REG_SRC)/loop.S -o $(REG_DIR)/loop.o
+	$(CC) $(PERF_CC) $(REG_SRC)/run.c $(REG_SRC)/reference.c $(REG_DIR)/loop.o \
 	  $(REG_LINK) $(REG_DIR)/rust.o -o $(REG_DIR)/run
 
 perf-registers: perf-register-files $(PERF)/process

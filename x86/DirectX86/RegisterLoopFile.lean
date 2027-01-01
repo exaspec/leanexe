@@ -62,12 +62,21 @@ def raw := binary_file% "../../build/registers/register.bin"
 def address := (exe.symbol "register_loop" 0x12 22).getD 0
 def position := (exe.mapped address 22 5).getD 0
 
+theorem registerAt : LeanExe.Elf64.FunctionAt exe 62 "register_loop" address position 22 raw := by
+  apply LeanExe.Elf64.functionAt <;> decide +kernel
+
 theorem register :
     exe.header = true ∧ exe.symbol "register_loop" 0x12 22 = some address ∧
     exe.mapped address 22 5 = some position ∧
     (exe.bytes position 22).toByteArray = raw ∧ RegisterLoop.Amd64.Executes raw := by
-  refine ⟨?_, ?_, ?_, ?_, RegisterLoop.Amd64.verify ?_⟩ <;> decide +kernel
+  exact ⟨registerAt.header, registerAt.symbol, registerAt.mapped, registerAt.bytes,
+    RegisterLoop.Amd64.verify (by decide +kernel)⟩
 
+theorem linked : RegisterLoop.Amd64.Executes (exe.bytes position 22).toByteArray :=
+  registerAt.transfer register.2.2.2.2
+
+#print axioms registerAt
+#print axioms linked
 #print axioms register
 #print axioms exact_object
 #print axioms execution

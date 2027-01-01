@@ -72,7 +72,8 @@ AXIOM_MODULES := Demos.Attitude.Verified Demos.Attitude.QCall Demos.Avoidance.So
   TestSupport.ArtifactAudit TestSupport.TranslationFile TestSupport.WordSession TestSupport.TranslationBatches \
   TestSupport.TranslationTrials TestSupport.FftRoundtrip TestSupport.FftPartitions TestSupport.FftVector.Pair \
   TestSupport.FftExtended.PlanRound TestSupport.FftExtended.RealAccuracy TestSupport.FftExtended.AxesInverse \
-  TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File
+  TestSupport.FftExtended.GeneralAccuracy TestSupport.FftDevice.File \
+  TestSupport.Numerical.Inputs TestSupport.Numerical.Guard TestSupport.Numerical.ReuseFiles
 verification-record:
 	uv run tests/verified/record.py
 
@@ -309,6 +310,29 @@ perf-cases: checked-imports
 	$(LEAN) --run tests/performance/Cases.lean >$(PERF)/cases.txt.tmp
 	mv $(PERF)/cases.txt.tmp $(PERF)/cases.txt
 
+# After make build.  Check O3, its two replacements, and the separate in-place exports.
+NUM_DIR := $(PERF)/numerical
+NUM_TEST := tests/performance/numerical
+NUM_MODULES := $(addprefix TestSupport.Numerical.,Program Fill Correct Compiled Entry Fuel Replacement Guard \
+  Batches Inputs Reuse Resident Sessions ReuseFiles) TestSupport.ArtifactAudit TestSupport.Batch
+.PHONY: perf-numerical-files perf-numerical perf-numerical-bench
+perf-numerical-files: checked-imports
+	$(MAKE) OPT=3 GROUP_LOCALS=0 emit-opt-gpt32
+	$(MAKE) replay-modules REPLAY_MODULES="$(NUM_MODULES)"
+	$(MAKE) axioms-modules AUDIT_MODULES="$(NUM_MODULES)"
+	lake env tests/verified/checked-env.sh uv run $(NUM_TEST)/check.py replace
+	lake env tests/verified/checked-env.sh uv run $(NUM_TEST)/check.py reuse
+
+perf-numerical: perf-numerical-files perf-cases case-lines-gpt32 $(OPT_HOST) $(PERF)/calls
+	$(LEAN) --run $(NUM_TEST)/Cases.lean >$(NUM_DIR)/edge.txt.tmp
+	mv $(NUM_DIR)/edge.txt.tmp $(NUM_DIR)/edge.txt
+	uv run $(NUM_TEST)/cases.py
+	node tests/performance/counts.mjs --numerical >$(NUM_DIR)/counts.csv.tmp
+	mv $(NUM_DIR)/counts.csv.tmp $(NUM_DIR)/counts.csv
+	mkdir -p $(NUM_DIR)/models
+	LEANEXE_GPT32_WASM=$(CURDIR)/$(NUM_DIR)/gpt32.wasm $(LEAN) --run tests/gpt32/VerifiedNative.lean wgsl \
+	  $(CURDIR)/tests/gpt32/wasm-host.mjs $(CURDIR)/$(NUM_DIR)/models
+
 # After perf-inputs or opt-check.  Check the heap bounds and measure one call per input.
 PERF_COUNTS := $(PERF)/counts-$(OPT_LEVEL)$(if $(OPT_FORMAT),-grouped).csv
 .PHONY: perf-counts
@@ -320,6 +344,17 @@ perf-counts: opt-imports perf-cases
 # Optional native comparisons.  Keep the timer and the functions in separate translation units.
 PERF_CC := -std=c11 -Wall -Wextra -Werror -O3 -ffp-contract=off -fno-math-errno
 PERF_RS := --edition=2021 --crate-type=staticlib -C opt-level=3 -C panic=abort
+.PHONY: perf-numerical-references
+perf-numerical-references:
+	mkdir -p $(NUM_DIR)
+	$(CC) $(PERF_CC) -c $(NUM_TEST)/native.c -o $(NUM_DIR)/native.o
+	$(CC) $(PERF_CC) $(NUM_DIR)/native.o $(NUM_TEST)/reference.c -lm -o $(NUM_DIR)/c
+	rustc $(PERF_RS) $(NUM_TEST)/reference.rs -o $(NUM_DIR)/reference.a
+	$(CC) $(PERF_CC) $(NUM_DIR)/native.o $(NUM_DIR)/reference.a -lm -ldl -lpthread -o $(NUM_DIR)/rust
+
+perf-numerical-bench: perf-numerical perf-numerical-references $(PERF)/process
+	uv run $(NUM_TEST)/bench.py $(WASMTIME) --cc "$(CC)" --cflags "$(PERF_CC)" --rflags "$(PERF_RS)"
+
 .PHONY: perf-references
 perf-references:
 	mkdir -p $(PERF)
@@ -1919,7 +1954,11 @@ $(PERF)/validate: tests/performance/validate.c | $(WASMTIME)
 	mkdir -p $(PERF)
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
 	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
-build/fft/simd: tests/fft/simd.c Makefile | $(WASMTIME)
+$(PERF)/calls: tests/performance/numerical/calls.c tests/performance/wasm.h tests/performance/bench.h Makefile | $(WASMTIME)
+	mkdir -p $(PERF)
+	$(CC) -std=c11 -O3 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
+	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@
+build/fft/simd: tests/fft/simd.c tests/performance/wasm.h tests/performance/bench.h Makefile | $(WASMTIME)
 	mkdir -p build/fft
 	$(CC) -std=c11 -O3 -Wall -Wextra -Werror -I$(WASMTIME)/include $< -L$(WASMTIME)/lib -lwasmtime \
 	  -Wl,-rpath,'$$ORIGIN/../tools/wasmtime/$(notdir $(WASMTIME))/lib' -o $@

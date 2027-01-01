@@ -7,8 +7,9 @@ import { checkArray } from '../memory/array.mjs';
 
 const grouped = process.argv[2] === '--group-locals';
 const sample = new Map([['--levels', 'levels'], ['--extra', 'extra']]).get(process.argv[2]);
-const levels = process.argv.slice(grouped || sample ? 3 : 2);
-if (!levels.length || !levels.every(l => /^O([0123s]|runtime)$/.test(l)) || new Set(levels).size !== levels.length)
+const numerical = process.argv.length === 3 && process.argv[2] === '--numerical';
+const levels = numerical ? ['reference', 'shared', 'reuse'] : process.argv.slice(grouped || sample ? 3 : 2);
+if (!numerical && (!levels.length || !levels.every(l => /^O([0123s]|runtime)$/.test(l)) || new Set(levels).size !== levels.length))
   throw Error('expected distinct levels from O0 O1 O2 O3 Os Oruntime');
 const tool = (args, input) => execFileSync('wasm-tools', args, {input});
 assert.equal(tool(['--version']).toString().split(/\s+/)[1], readFileSync('.wasm-tools-version', 'utf8').trim());
@@ -17,6 +18,15 @@ function info(bytes) {
   return {bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')};
 }
 function files(level, name, entry) {
+  if (numerical) {
+    assert.equal(name, 'gpt32');
+    const dir = 'build/performance/numerical/';
+    const proof = JSON.parse(readFileSync(dir + (level === 'reuse' ? 'reuse.json' : 'checked.json')));
+    const path = {reference: 'build/optimized/O3/gpt32', shared: dir + name, reuse: dir + 'reuse'}[level];
+    const bytes = readFileSync(path + '.wasm');
+    assert.equal(info(bytes).sha256, proof.sha256[level + '.wasm']);
+    return [bytes];
+  }
   const before = info(readFileSync('build/verified/' + name + '.wasm'));
   let proof;
   const dirs = grouped ? ['optimized', 'grouped'] : ['optimized'];
@@ -105,6 +115,12 @@ function run({module, ops}, name, args, kind, expected) {
   const x = new WebAssembly.Instance(module).exports;
   const count = k => Number(x['count.' + k].value);
   const params = args.map(arg => place(x, arg));
+  const reuse = numerical && (name === 'normInto32' || name === 'linearInto32');
+  if (reuse) {
+    const ptr = x.alloc(BigInt(expected.length * 8 + 8));
+    Buffer.from(x.memory.buffer).writeBigUInt64LE(BigInt(expected.length), Number(ptr));
+    params.push(ptr);
+  }
   const inputs = Number(x.allocCount.value);
   const inputBytes = ops && count('live');
   if (ops) assert.equal(count('top'), 4096 + inputBytes);
@@ -127,7 +143,8 @@ function run({module, ops}, name, args, kind, expected) {
   assert.equal(count('frees'), frees);
   const live = count('live'), peak = count('peak'), heap = count('top') - 4096;
   const output = kind === 'array-u64' ? Number(memory.readBigUInt64LE(Number(result) - 32)) + 48 : 0;
-  assert.equal(live, inputBytes + output);
+  if (reuse) assert.equal(result, params.at(-1));
+  assert.equal(live, inputBytes + (reuse ? 0 : output));
   assert(live <= peak && peak <= heap && count('top') <= memory.length);
   const stats = {allocations, frees, requested: count('requested'), inputBytes, peak, live,
     heap, growth: heap - inputBytes, pages: memory.length / 65536};
@@ -138,7 +155,9 @@ const cases = readFileSync(`build/performance/${sample ?? 'cases'}.txt`, 'utf8')
 const rows = [], columns = new Set();
 for (const level of levels) {
   for (const line of cases) {
-    const [mod, name, kind, raw, answer] = line.split('|');
+    const [mod, entry, kind, raw, answer] = line.split('|');
+    if (numerical && mod !== 'gpt32') continue;
+    const name = level === 'reuse' ? {layerNorm32: 'normInto32', linear32: 'linearInto32'}[entry] : entry;
     const args = raw.split(' ');
     const expected = kind === 'i64' ? BigInt(answer) :
       kind === 'array-u64' ? answer.slice(1, -1).split(', ').map(BigInt) : answer.split(' ').map(BigInt);

@@ -1,0 +1,40 @@
+{
+  "id": "wasm-export-replacement",
+  "goals": [
+    "Entry m idx f budget",
+    "Runs aborts env m idx store args post",
+    "Check a replacement of a Wasm loop when the number of iterations changes",
+    "Prove a common sufficient fuel budget for two exports with the same specification",
+    "Check an early Wasm trap before an expensive reduction"
+  ],
+  "modules": [
+    "TestSupport.Numerical.Replacement",
+    "TestSupport.Numerical.Guard"
+  ],
+  "declarations": [
+    "Performance.Entry",
+    "Performance.Entry.transfer",
+    "Performance.Entry.Joint",
+    "Performance.Entry.together",
+    "Performance.Fuel.required",
+    "Performance.Fuel.exact_limit",
+    "Performance.Fuel.both",
+    "Performance.Numerical.prefixTrap",
+    "Verified.Memory.Artifact",
+    "LeanExe.Optimization.Equivalent"
+  ],
+  "examples": [
+    "Performance.Numerical.checked",
+    "Performance.Numerical.candidate",
+    "Performance.Numerical.changed_eq",
+    "Performance.Numerical.Oversize"
+  ],
+  "unimported": {
+    "tests/performance/numerical/Files.lean": [
+      "shared.oversize",
+      "o3.oversize",
+      "checkedFiles",
+      "changedFunctions"
+    ]
+  }
+}

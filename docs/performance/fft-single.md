@@ -14,7 +14,9 @@ Each file transforms one complex row of length `n = 2^(m+1)` for `0 ≤ m ≤ 26
 | Half-size twiddles | `base + 16n` |
 | Data length | `16n` |
 | First swap | `base + 16n + 16 floor(n/4)` |
-| End of swaps and first final-stage twiddle | First swap plus eight bytes per swap |
+| End of swaps and first final-stage twiddle | First swap plus `8 × pairs` |
+
+The [swap count](fft-simd.md#calling-the-files) for each half-length row is `pairs = (n/2 − 2^ceil(m/2)) / 2`.  Both lanes use the same address pairs.  At 1,048,576 points the plan contains 261,632 pairs and the two coefficient tables.  The plan occupies 14,675,968 bytes.  The 64-byte prefix, data, and plan fit in 480 Wasm pages of 65,536 bytes.
 
 The [Lean inputs](../../tests/fft/SimdInputs.lean) include the complete plan for each test.  At the second argument, the plan starts with the half-size coefficients and swap addresses from `FftVector.Plan.payload`.  At the fifth argument, `FftVector.Single.payload` adds `n/2` pairs of little-endian binary64 words for the real and sine components of the full table.  The total, including the first 64 bytes, fits in `64 + 30n` bytes.  The host grows memory before installing the plan.  Calls preserve the plan and the page count.
 

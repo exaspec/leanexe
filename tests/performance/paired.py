@@ -18,6 +18,23 @@ def duration(sample):
     return sum(sample.get(k, 0) for k in ("batch_ns", "pack_ns", "unpack_ns", "reset_ns"))
 
 
+def check_layout(name, row):
+    n = row["n"]
+    if not row["single"] or name != f'{row["action"]}-{n}':
+        raise ValueError(f"wrong FFT input for {name}")
+    width = n // 2
+    m = width.bit_length() - 1
+    swaps = (width - 2**((m+1)//2)) // 2
+    stop = 64 + 16*n + 16*(width//2) + 8*swaps + 8*n
+    if row["swaps"] != swaps or row["stop"] != stop:
+        raise ValueError(f"wrong FFT plan length for {name}")
+    memory = (stop+65535)//65536 * 65536
+    for key in ("single", "single-scalar", "control"):
+        groups = row["runs"] if key == "control" else [row["tests"], *row["runs"]]
+        if any(group[key]["memory_bytes"] != memory for group in groups):
+            raise ValueError(f"wrong linear memory for {key} at {name}")
+
+
 def workload(report):
     cases = report["cases"]
     env = report["environment"]
@@ -31,6 +48,8 @@ def workload(report):
                 raise ValueError("incomplete transform tests")
         if {k for k, row in cases.items() if row["runs"]} != timed:
             raise ValueError("incomplete transform timings")
+        for name, row in cases.items():
+            check_layout(name, row)
         inputs = {k: (row["calls"], row["hashes"]) for k, row in cases.items()}
         return inputs, report["modules"], env["O3"]
     if set(cases) != {"0", "1", "16", "256", "4096", "65536", "1048576"}:

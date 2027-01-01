@@ -61,36 +61,80 @@ open Library.Numerics.Fourier.Fft.Partition
 
 open Library.Numerics.Fourier.Fft.Exact
 
-theorem twice_swaps_le (m : Nat) : 2 * (swaps m).length ≤ 2 ^ m := by
-  let s := (swaps m).toFinset
-  have elements : ∀ i ∈ s, i < 2 ^ m ∧ i < bitrev m i := by
-    intro i hi
-    simpa only [s, List.mem_toFinset, swaps, List.mem_filter, List.mem_range,
-      decide_eq_true_eq] using hi
-  have dis : Disjoint s (s.image (bitrev m)) := by
-    rw [Finset.disjoint_left]
-    intro i hi mem
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp mem
-    have wrong := (elements _ hi).2
-    rw [bitrev_bitrev _ _ (elements _ hj).1] at wrong
-    exact lt_asymm wrong (elements _ hj).2
-  have count : (s.image (bitrev m)).card = s.card := by
-    apply Finset.card_image_of_injOn
-    intro i hi j hj eq
-    simpa only [bitrev_bitrev _ _ (elements i hi).1, bitrev_bitrev _ _ (elements j hj).1]
-      using congrArg (bitrev m) eq
-  have sub : s ∪ s.image (bitrev m) ⊆ Finset.range (2 ^ m) := by
-    intro i hi
-    apply Finset.mem_range.mpr
-    rcases Finset.mem_union.mp hi with h | h
-    · exact (elements _ h).1
-    · obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp h
-      exact bitrev_lt _ _
-  have nd : (swaps m).Nodup := List.nodup_range.filter _
-  have size : s.card = (swaps m).length := List.toFinset_card_of_nodup nd
-  have result := Finset.card_le_card sub
-  rw [Finset.card_union_of_disjoint dis, count, size, Finset.card_range] at result
+private def fixed (m : Nat) := (Finset.range (2 ^ m)).filter fun i => bitrev m i = i
+
+private theorem fixed_step (m : Nat) : (fixed (m+2)).card = 2 * (fixed m).card := by
+  suffices (Finset.range 2 ×ˢ fixed m).card = (fixed (m+2)).card by
+    simpa using this.symm
+  apply Finset.card_bij fun p _ => 2 * (p.2 + p.1 * 2 ^ m) + p.1
+  · rintro ⟨e, b⟩ h
+    simp only [Finset.mem_product, fixed, Finset.mem_filter, Finset.mem_range] at h ⊢
+    obtain ⟨he, hb, eq⟩ := h
+    refine ⟨?_, ?_⟩
+    · rw [pow_succ, pow_succ]
+      interval_cases e <;> simp <;> omega
+    · rw [bitrev_two_mul_add _ _ _ he, bitrev_add_top m b e hb he, eq, pow_succ]
+      ring
+  · rintro ⟨e, b⟩ h ⟨f, c⟩ k eq
+    simp only [Finset.mem_product, Finset.mem_range] at h k
+    change 2 * (b + e * 2 ^ m) + e = 2 * (c + f * 2 ^ m) + f at eq
+    obtain rfl : e = f := by omega
+    congr 1
+    omega
+  · intro q h
+    obtain ⟨u, e, he, rfl⟩ : ∃ u e, e < 2 ∧ q = 2 * u + e :=
+      ⟨q/2, q%2, by omega, (Nat.div_add_mod q 2).symm⟩
+    have eq := (Finset.mem_filter.mp h).2
+    rw [bitrev_two_mul_add _ _ _ he, bitrev, pow_succ,
+      ← Nat.mul_assoc e (2 ^ m) 2] at eq
+    have mid : bitrev m u + e * 2 ^ m = u := by omega
+    refine ⟨(e, bitrev m u), ?_, by simp only [mid]⟩
+    simp only [Finset.mem_product, fixed, Finset.mem_filter, Finset.mem_range]
+    exact ⟨he, bitrev_lt m u, (bitrev_add_mul_pow m (bitrev m u) e).symm.trans
+      (congrArg (bitrev m) mid)⟩
+
+private theorem fixed_card (m : Nat) : (fixed m).card = 2 ^ ((m+1)/2) := by
+  induction m using Nat.twoStepInduction with
+  | zero => decide
+  | one => decide
+  | more m ih _ => rw [fixed_step, ih, show (m+2+1)/2 = (m+1)/2+1 by omega, pow_succ']
+
+private theorem count_pairs (s : Finset Nat) (f : Nat → Nat)
+    (maps : ∀ i ∈ s, f i ∈ s) (inv : ∀ i ∈ s, f (f i) = i) :
+    2 * (s.filter fun i => i < f i).card + (s.filter fun i => f i = i).card = s.card := by
+  have pairs : (s.filter fun i => i < f i).card = (s.filter fun i => f i < i).card := by
+    apply Finset.card_nbij' f f
+    all_goals
+      intro i hi
+      obtain ⟨mem, h⟩ := Finset.mem_filter.mp hi
+      simp only [SetLike.mem_coe, Finset.mem_filter, maps i mem, inv i mem, h, and_self]
+  have rest := Finset.card_filter_add_card_filter_not (s := s.filter fun i => ¬ i < f i)
+    (fun i => f i = i)
+  have all := Finset.card_filter_add_card_filter_not (s := s) (fun i => i < f i)
+  simp only [Finset.filter_filter,
+    show ∀ i, (¬ i < f i) ∧ f i = i ↔ f i = i from fun i => by omega,
+    show ∀ i, (¬ i < f i) ∧ ¬ f i = i ↔ f i < i from fun i => by omega] at rest
   omega
+
+private theorem twice_swaps_add_fixed (m : Nat) :
+    2 * (swaps m).length + 2 ^ ((m+1)/2) = 2 ^ m := by
+  have count := count_pairs (Finset.range (2 ^ m)) (bitrev m)
+    (fun i _ => Finset.mem_range.mpr (bitrev_lt m i))
+    (fun i h => bitrev_bitrev m i (Finset.mem_range.mp h))
+  have swaps_eq : (Finset.range (2 ^ m)).filter (fun i => i < bitrev m i) = (swaps m).toFinset := by
+    ext
+    simp [swaps]
+  have nd : (swaps m).Nodup := List.nodup_range.filter _
+  rw [swaps_eq, List.toFinset_card_of_nodup nd, Finset.card_range] at count
+  rw [← fixed_card]
+  exact count
+
+theorem swaps_length (m : Nat) : (swaps m).length = (2 ^ m - 2 ^ ((m+1)/2)) / 2 := by
+  have := twice_swaps_add_fixed m
+  omega
+
+theorem twice_swaps_le (m : Nat) : 2 * (swaps m).length ≤ 2 ^ m :=
+  Nat.le.intro (twice_swaps_add_fixed m)
 
 theorem Plan.bytes (m : Nat) (hm : m ≤ 26) :
     (contiguous m hm).stop.toNat =
@@ -101,5 +145,8 @@ theorem Plan.bytes (m : Nat) (hm : m ≤ 26) :
   refine ⟨rfl, ?_⟩
   change 64 + 32 * 2 ^ m + 16 * (2 ^ m / 2) + 8 * (swaps m).length ≤ 64 + 44 * 2 ^ m
   omega
+
+#print axioms swaps_length
+#print axioms Plan.bytes
 
 end FftVector

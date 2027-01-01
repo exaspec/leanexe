@@ -16,6 +16,8 @@ Each file exports `memory`, `fft`, and `ifft`.  Each function takes five `i32` a
 | `start` | `phase + 16 floor(n/2)` | Pairs of little-endian 32-bit addresses to exchange, in increasing order of the smaller index |
 | `stop` | `start + 8 × pairs` | First byte past the plan |
 
+For `n = 2^m`, the [exact number of swaps](../../tests/TestSupport/FftVector/Setup.lean) is `pairs = (n − 2^ceil(m/2)) / 2`.  Reversing the low `m` bits fixes the indices whose `m` bits read the same in both directions.  The first `ceil(m/2)` bits determine such an index.  Each remaining index belongs to one exchanged pair.
+
 [The plan constructor](../../tests/TestSupport/FftVector/Payload.lean) computes the addresses and the bytes between `phase` and `stop`.  [The input program](../../tests/fft/SimdInputs.lean) writes these bytes to `build/fft/simd-N-plan.bin` and the interleaved rows to `build/fft/simd-N-packed.bin` for each tested length `N`.  The [C host](../../tests/fft/simd.c) grows the exported memory to cover `stop`, loads the plan once, and replaces only the data between calls.  A round trip calls `ifft` directly on the output of `fft`.
 
 The host supplies the addresses, the exact plan, and two inputs of the same length that pass the library's `massOk` test.  The raw entry points assume these conditions.  For a round trip the two forward results must also pass.  Finite input components and a sum of complex magnitudes at most `2^970` per row suffice for both checks.  The library exports perform their own input checks.

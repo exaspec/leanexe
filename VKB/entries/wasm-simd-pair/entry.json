@@ -1,6 +1,7 @@
 {
   "id": "wasm-simd-pair",
   "goals": [
+    "(FftVector.swaps m).length, for an exact bound on the size of a permutation table",
     "Wasm.Simd.toLanes 64 (pair a b) = [a.toNat, b.toNat]",
     "Wasm.Simd.zipLanes 64 (f64LaneBin f) (pair a b) (pair c d) = pair (f a c) (f b d)",
     "Wasm.wp m (.v128Store off :: rest) Q st stack env",
@@ -33,6 +34,8 @@
     "LeanExe.ProofKit.Memory.WritesRange"
   ],
   "examples": [
+    "FftVector.swaps_length",
+    "FftVector.Plan.bytes",
     "FftVector.Plan.installed",
     "FftVector.Plan.load_ready",
     "FftVector.wp_butterfly",

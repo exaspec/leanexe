@@ -34,12 +34,14 @@ def compare(row, result):
     """Check the difference to Lean in each component against a row-dependent tolerance."""
     n = row["n"]
     m = n.bit_length() - 1
-    data, expected, _, _ = inputs(n, row["action"])
-    if result.stat().st_size != 32*n:
+    single = row.get("single", False)
+    rows = 1 if single else 2
+    data, expected, _, _ = inputs(n, row["action"], single)
+    if result.stat().st_size != 16*rows*n:
         raise ValueError("partial native result")
     data, expected, actual = (p.read_bytes() for p in (data, expected, result))
     worst = 0
-    for offset in (0, 16*n):
+    for offset in range(0, 16*rows*n, 16*n):
         x, y, z = (struct.unpack_from(f"<{2*n}d", buf, offset) for buf in (data, expected, actual))
         mass = sum(abs(units(a)) for a in x)
         delta = max(abs(units(b) - units(c)) for b, c in zip(y, z))
@@ -54,9 +56,11 @@ def compare(row, result):
 
 
 def native(row, name, dest, differences):
-    data = inputs(row["n"], row["action"])[0]
+    single = row.get("single", False)
+    data = inputs(row["n"], row["action"], single)[0]
+    extra = ["--single"] if single else []
     lines = output(PERF / "process", NATIVE[name], str(row["n"]), str(row["calls"]),
-                   data, dest, row["action"]).splitlines()
+                   data, dest, row["action"], *extra).splitlines()
     line, proc = lines
     tag, count, prepare, scratch, reset, total = line.split()
     if (tag != name or int(count) != row["calls"] or int(total) <= 0
@@ -72,6 +76,20 @@ def native(row, name, dest, differences):
                 **process_stats(proc))
 
 
+def configure(env, cc):
+    env["cc"] = output(cc, "--version").splitlines()[0]
+    env["rustc"] = output("rustc", "--version")
+    env["fftw"] = info(REF / "fftw-3.3.11.tar.gz")
+    macros = (REF / "fftw-3.3.11/timer.macros").read_text().splitlines()
+    features = {"HAVE_TICK_COUNTER", "HAVE_ARMV8_CNTVCT_EL0", "HAVE_NEON",
+                "HAVE_SSE2", "HAVE_AVX", "HAVE_AVX2"}
+    enabled = {line.split()[1] for line in macros if line.startswith("#define HAVE_")}
+    env["fftw_features"] = sorted(features & enabled)
+    if "HAVE_TICK_COUNTER" not in env["fftw_features"]:
+        raise ValueError("FFTW lacks a timer for measured planning")
+    env["cargo"] = info(Path("tests/fft/reference/Cargo.lock"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wasmtime", type=Path)
@@ -83,17 +101,7 @@ def main():
     os.sched_setaffinity(0, {args.cpu})
     args.level, args.native = "paired", False
     env = environment(args.cpu, args)
-    env["cc"] = output(args.cc, "--version").splitlines()[0]
-    env["rustc"] = output("rustc", "--version")
-    env["fftw"] = info(REF / "fftw-3.3.11.tar.gz")
-    macros = (REF / "fftw-3.3.11/timer.macros").read_text().splitlines()
-    features = {"HAVE_TICK_COUNTER", "HAVE_ARMV8_CNTVCT_EL0", "HAVE_NEON",
-                "HAVE_SSE2", "HAVE_AVX", "HAVE_AVX2"}
-    enabled = {line.split()[1] for line in macros if line.startswith("#define HAVE_")}
-    env["fftw_features"] = sorted(features & enabled)
-    if "HAVE_TICK_COUNTER" not in env["fftw_features"]:
-        raise ValueError("FFTW lacks a timer for measured planning")
-    env["cargo"] = info(Path("tests/fft/reference/Cargo.lock"))
+    configure(env, args.cc)
     drivers = dict(paired=PAIR, **NATIVE)
     binaries = {k: info(v) for k, v in drivers.items()}
     files = checked("Simd")

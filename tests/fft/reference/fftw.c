@@ -27,20 +27,21 @@ static int number(const char *s) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 6) fail("expected N CALLS DATA RESULT fft|ifft");
+  int rows = argc == 7 && !strcmp(argv[6], "--single") ? 1 : 2;
+  if (rows == 2 && argc != 6) fail("expected N CALLS DATA RESULT fft|ifft [--single]");
   int n = number(argv[1]), count = number(argv[2]);
   int sign = strcmp(argv[5], "fft") == 0 ? FFTW_FORWARD : FFTW_BACKWARD;
   if (sign == FFTW_BACKWARD && strcmp(argv[5], "ifft")) fail("invalid direction");
-  size_t size = 2 * n * sizeof(fftw_complex);
-  fftw_complex *values = fftw_alloc_complex(2*n);
-  fftw_complex *input = fftw_alloc_complex(2*n);
-  fftw_complex *first = fftw_alloc_complex(2*n);
+  size_t size = rows * n * sizeof(fftw_complex);
+  fftw_complex *values = fftw_alloc_complex(rows*n);
+  fftw_complex *input = fftw_alloc_complex(rows*n);
+  fftw_complex *first = fftw_alloc_complex(rows*n);
   if (!values || !input || !first) fail("allocation failed");
   FILE *f = fopen(argv[3], "rb");
   if (!f || fread(input, 1, size, f) != size || fgetc(f) != EOF || ferror(f) || fclose(f))
     fail(argv[3]);
   uint64_t start = now();
-  fftw_plan plan = fftw_plan_many_dft(1, &n, 2, values, NULL, 1, n, values, NULL, 1, n,
+  fftw_plan plan = fftw_plan_many_dft(1, &n, rows, values, NULL, 1, n, values, NULL, 1, n,
                                       sign, FFTW_MEASURE);
   uint64_t prepare = now() - start;
   if (!plan) fail("fftw_plan_many_dft failed");
@@ -51,7 +52,7 @@ int main(int argc, char **argv) {
     uint64_t b = now();
     fftw_execute(plan);
     if (sign == FFTW_BACKWARD) {
-      for (int k = 0; k < 2*n; ++k) {
+      for (int k = 0; k < rows*n; ++k) {
         values[k][0] /= n;
         values[k][1] /= n;
       }

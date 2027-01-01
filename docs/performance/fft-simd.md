@@ -2,7 +2,7 @@
 
 `make fft-simd` emits `build/fft/paired.wasm` and `build/fft/scalar.wasm`, checks their file proofs, and compares their results with Lean in Wasmtime.  `make fft-simd-bench FFT_CPU=2` adds timings on one Linux CPU.  Both targets run after a checked `make build` and use the repository's Wasmtime C library.  The [four library exports](../../Library/Numerics/Fourier/Fft/README.md) keep their original array interface.
 
-The two files operate on two complex rows of length `n = 2^m` with `0 ≤ m ≤ 26`.  The rows share the twiddle table and permutation.  Each vector operation combines corresponding components from different rows, preserving the order of the multiplications and additions within each row.  The scalar comparison changes the arithmetic in the butterfly.  Both implementations use vector loads and stores for the permutation and scalar instructions for inverse conjugation and scaling.
+[A separate pair of files](fft-single.md) uses the same stages on the even and odd samples of one transform.  The two files here operate on two complex rows of length `n = 2^m` with `0 ≤ m ≤ 26`.  The rows share the twiddle table and permutation.  Each vector operation combines corresponding components from different rows, preserving the order of the multiplications and additions within each row.  The scalar comparison changes the arithmetic in the butterfly.  Both implementations use vector loads and stores for the permutation and scalar instructions for inverse conjugation and scaling.
 
 ## Calling the files
 

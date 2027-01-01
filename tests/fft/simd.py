@@ -24,52 +24,77 @@ ARITHMETIC = {k: SIMD[k] for k in ("scalar", "paired")}
 ORDERS = list(permutations(["O3", *ARITHMETIC])) * 4
 
 
-def inputs(n, action):
-    return [OUT / f"simd-{n}-{key}.bin" for key in ("data", action, "plan", "packed")]
+def inputs(n, action, single=False):
+    kind = "single" if single else "simd"
+    return [OUT / f"{kind}-{n}-{key}.bin" for key in ("data", action, "plan", "packed")]
 
 
-def workloads():
+def repacked(n):
+    return OUT / f"single-{n}-repacked.bin"
+
+
+def hashes(row):
+    single = row.get("single", False)
+    paths = inputs(row["n"], row["action"], single)
+    if single:
+        paths.append(repacked(row["n"]))
+    return [digest(p) for p in paths]
+
+
+def workloads(single=False):
     records = {}
-    for line in (OUT / "simd-inputs.txt").read_text().splitlines():
+    path = OUT / ("single-inputs.txt" if single else "simd-inputs.txt")
+    for line in path.read_text().splitlines():
         m, n, base, end, swaps, elapsed = map(int, line.split("|"))
-        if not (0 <= m <= 26 and n == 1 << m and base == 64 and n not in records):
+        if not (0 <= m <= 26 and n == 1 << (m + int(single)) and base == 64 and n not in records):
             raise ValueError("invalid case list")
-        records[n] = dict(stop=end, swaps=swaps, plan_ns=elapsed)
-    if set(records) != {1 << i for i in range(17)}:
+        records[n] = dict(stop=end + (8*n if single else 0), swaps=swaps, plan_ns=elapsed)
+    if set(records) != {1 << i for i in range(int(single), 17)}:
         raise ValueError("incomplete case list")
-    return {f"{act}-{n}": prepare(n, act, spec) for n, spec in records.items()
+    return {f"{act}-{n}": prepare(n, act, spec, single) for n, spec in records.items()
             for act in ("fft", "ifft", "round")}
 
 
-def prepare(n, action, spec):
-    m = n.bit_length()-1
-    data, expected, plan, packed = inputs(n, action)
+def prepare(n, action, spec, single=False):
+    width = n//2 if single else n
+    m = width.bit_length()-1
+    data, expected, plan, packed = inputs(n, action, single)
     calls = SIZES.get(n, 1)
-    limit = 4288 + (calls+1)*(104*n+280)
-    if n != 1 << m or m > 26 or limit > 65536*65535:
-        raise ValueError("pair outside the checked range")
-    if any(p.stat().st_size != 32*n for p in (data, expected, packed)):
+    row = dict(n=n, action=action, calls=calls, **spec, runs=[])
+    if single:
+        row["single"] = True
+        if repacked(n).stat().st_size != 32*width:
+            raise ValueError("incomplete intermediate result")
+    else:
+        row["o3_limit"] = 4288 + (calls+1)*(104*n+280)
+        if row["o3_limit"] > 65536*65535:
+            raise ValueError("pair outside the checked O3 range")
+    if any(p.stat().st_size != 32*width for p in (data, expected, packed)):
         raise ValueError("incomplete data")
     offsets = bytearray()
-    for i in range(n):
+    for i in range(width):
         j = int(f"{i:0{m}b}"[::-1], 2)
         if i < j:
             offsets.extend(struct.pack("<II", 64+32*i, 64+32*j))
-    if plan.read_bytes()[16*(n//2):] != offsets or plan.stat().st_size != 16*(n//2)+len(offsets):
+    start = 16*(width//2)
+    stop = start+len(offsets)
+    last = 16*width if single else 0
+    if plan.read_bytes()[start:stop] != offsets or plan.stat().st_size != stop+last:
         raise ValueError("plan disagrees with the bit-reversal permutation")
-    end = 64+32*n+plan.stat().st_size
-    if end != spec["stop"] or len(offsets) != spec["swaps"]*8 or end > 64+44*n:
+    end = 64+32*width+plan.stat().st_size
+    if end != spec["stop"] or len(offsets) != spec["swaps"]*8 or end > 64+44*width+last:
         raise ValueError("plan length differs from Lean")
-    return dict(n=n, action=action, calls=calls, o3_limit=limit, **spec,
-                hashes=[digest(x) for x in inputs(n, action)], runs=[])
+    return row | dict(hashes=hashes(row))
 
 
 def vector(row, module):
     n, calls = row["n"], row["calls"]
+    single = row.get("single", False)
+    extra = ["--single", repacked(n)] if single else []
     line, proc = output(PERF / "process", PAIR, module, str(n), str(calls),
-                        *inputs(n, row["action"]), row["action"]).splitlines()
+                        *inputs(n, row["action"], single), row["action"], *extra).splitlines()
     tag, count, end, pages, compile_ns, init, table, pack, total, unpack = line.split()
-    if (tag != "pair" or int(count) != calls or int(total) <= 0 or int(end) != row["stop"]
+    if (tag != ("single" if single else "pair") or int(count) != calls or int(total) <= 0 or int(end) != row["stop"]
             or int(pages) != ((row["stop"]+65535)//65536)*65536):
         raise ValueError(line)
     return dict(batch_ns=int(total), pack_ns=int(pack), unpack_ns=int(unpack),
@@ -78,13 +103,17 @@ def vector(row, module):
 
 
 def baseline(row, cached, dest, counters=False):
-    data, expected, _, _ = inputs(row["n"], row["action"])
-    call = [row["action"]+"Batch", f"file-u64:{dest}", "i64:"+str(row["n"]), f"file-u64:{data}"]
+    single = row.get("single", False)
+    data, expected, _, _ = inputs(row["n"], row["action"], single)
+    name = row["action"] if single else row["action"]+"Batch"
+    size = [] if single else ["i64:"+str(row["n"])]
+    call = [name, f"file-u64:{dest}", *size, f"file-u64:{data}"]
     if counters:
         line = output(HOST, "call-stats", cached, *call)
-        if line != "stats 5 3":
+        allocs = 4 if single and name == "fft" else 5
+        if line != f"stats {allocs} {allocs-2}":
             raise ValueError(line)
-        result = dict(allocations=5, releases=3)
+        result = dict(allocations=allocs, releases=allocs-2)
     else:
         command = [HOST, "bench", cached, "60", str(row["calls"]), *call]
         result = timed(command, "", row["calls"], True)
@@ -126,7 +155,7 @@ def main():
             or info(HOST) != env["host"] or info(args.wasmtime/"lib/libwasmtime.so") != env["library"]):
         raise ValueError("changed artifacts")
     for key, row in rows.items():
-        if row["hashes"] != [digest(x) for x in inputs(row["n"], row["action"])]:
+        if row["hashes"] != hashes(row):
             raise ValueError("changed input")
         if not row["runs"]:
             continue

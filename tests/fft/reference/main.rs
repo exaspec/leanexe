@@ -3,14 +3,19 @@ use std::{env, error::Error, fs, io::Write, time::Instant};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args = env::args().skip(1).collect::<Vec<_>>();
-    let [size, calls, data, result, direction] = args.as_slice() else {
-        return Err("expected N CALLS DATA RESULT fft|ifft".into());
+    let [size, calls, data, result, direction, options @ ..] = args.as_slice() else {
+        return Err("expected N CALLS DATA RESULT fft|ifft [--single]".into());
+    };
+    let rows = match options {
+        [] => 2,
+        [option] if option == "--single" => 1,
+        _ => return Err("expected --single".into()),
     };
     let n: usize = size.parse()?;
     let count: usize = calls.parse()?;
     let bytes = fs::read(data)?;
-    if !(1..=65536).contains(&n) || bytes.len() != 32 * n || count == 0 {
-        return Err("invalid pair or call count".into());
+    if !(1..=65536).contains(&n) || bytes.len() != 16 * rows * n || count == 0 {
+        return Err("invalid input or call count".into());
     }
     let input: Vec<Complex<f64>> = bytes
         .chunks_exact(16)
@@ -21,7 +26,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             )
         })
         .collect();
-    let mut values = vec![Complex::default(); 2 * n];
+    let mut values = vec![Complex::default(); rows * n];
     let mut first = values.clone();
     let start = Instant::now();
     let mut planner = FftPlanner::new();
@@ -60,7 +65,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     let mut file = fs::File::create_new(result)?;
-    let mut output = Vec::with_capacity(32 * n);
+    let mut output = Vec::with_capacity(16 * rows * n);
     for z in values {
         output.extend_from_slice(&z.re.to_le_bytes());
         output.extend_from_slice(&z.im.to_le_bytes());

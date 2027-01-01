@@ -447,6 +447,11 @@ fft-single-inputs: checked-imports
 	$(LEAN) --run tests/fft/SimdInputs.lean --single >build/fft/single-inputs.txt.tmp
 	mv build/fft/single-inputs.txt.tmp build/fft/single-inputs.txt
 
+.PHONY: fft-single fft-single-bench
+fft-single-bench: fft-references fft-files
+fft-single fft-single-bench: fft-single-files fft-single-inputs build/fft/simd $(OPT_HOST) $(PERF)/process
+	uv run tests/fft/single.py $(WASMTIME) --cc $(CC) $(if $(FFT_CPU),--cpu $(FFT_CPU)) $(if $(filter fft-single-bench,$@),--bench)
+
 .PHONY: fft-simd-files
 fft-simd-files: fft-o3
 	mkdir -p build/fft

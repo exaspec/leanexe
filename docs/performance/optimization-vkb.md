@@ -41,6 +41,20 @@ The [public checker](../../tests/TestSupport/TranslationChain.lean) uses the mod
 
 The producer can measure a verified composition against O3, the individual files, and a repeat of the baseline on the target CPU.  Freezing the choice before measuring a second input separates selection from the test of that choice.  A producer distributing a different file for another target needs a separate proof for its bytes.
 
+### Results for two workloads
+
+At [the tested revision](https://github.com/exaspec/leanexe/tree/06eb92b484afbe96a47640e72f8271fe0873553e), the public checker accepted 35 privately proposed files for two modules.  The 1,205 named specification transfers count a specification once per file.  All 13,160 registered cases matched O3, including 15 traps.  The runs included 8,205 allocation checks.  Summed over files, Lean took 1,686 seconds to check the proofs, 1,183 to replay them, 245 to audit axioms, and 97 to check statements.
+
+For each workload and CPU the producer chose one file on a smaller input before testing on a larger one.  Each test used two blocks of balanced rounds and a duplicate O3 file.  The table reports the smaller saving of the two blocks.  Within a block each measured export contributes its median paired percentage saving in call time with equal weight.  Setup and compilation lie outside the call timer.
+
+| CPU | First workload, two exports | Second workload, one export |
+| --- | ---: | ---: |
+| Cortex-A725 | 28.99% | 0.73% |
+| Cortex-X925 | 50.60% | 0.79% |
+| Ryzen | 59.68% | 1.50% |
+
+The largest absolute median difference between duplicate O3 runs was 0.38% on the first workload and 0.04% on the second.  One export on the A725 saved 0.01%, within the variation of the control.  The chosen files preserved the allocation and release counts.  Median peak process memory differed by at most 12 KiB.  These measurements cover the two held-out inputs.  The files, search, and raw measurements remain private.  The [public examples](translation.md#examples) include separate reproducible measurements.
+
 ## Developing an entry
 
 In the [VKB format](../../VKB/TEMPLATE.md), `README.md` describes the pattern, its conditions, a worked case, and failures.  `entry.json` indexes the imports, declarations, examples, and goal shapes.  The producer implements the search outside LeanExe.  The built-in profiles work independently of the private VKB.

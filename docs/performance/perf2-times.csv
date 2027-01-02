@@ -1,0 +1,13 @@
+level,encoding,make_jobs,opt_check_s,opt_replay_s
+O0,standard,10,1427,1169
+O0,grouped,14,906,791
+O1,standard,14,1089,1093
+O1,grouped,14,1035,1021
+O2,standard,14,1377,1716
+O2,grouped,11,1558,2412
+O3,standard,14,1478,1918
+O3,grouped,11,1981,2160
+Os,standard,10,1945,2237
+Os,grouped,14,1350,1649
+Oruntime,standard,10,2079,3093
+Oruntime,grouped,11,1919,2308

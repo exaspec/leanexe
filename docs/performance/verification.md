@@ -47,6 +47,14 @@ On the GB10, `make verification-record WORKERS=8` at [9b119547b](https://github.
 
 All 319 canonical Wasm files, the shared case list, and all 4,355 export coverage records matched `5f4ff899e`.  Wasmtime and native AArch64 each passed 336,854 shared cases.  The aligned executables passed 1,024 shared cases.  The 325 native executables differed from their predecessors in 3,649 bytes, all in temporary CompCert object names outside the loadable segments.  The 1,950 accompanying files matched.
 
+### Optimized Wasm files
+
+On the GB10, `make opt-check` and `make opt-replay` each matched 233,856 proof reports to their inventories, including 222,372 named transfers.  For all 3,828 files, the three digests in the [file table](kernel.csv.gz) and the [counts from the axiom walks](fft-audits.csv) matched.  The [command times](perf2-times.csv) totaled 18,144 seconds for the initial checks and 21,567 for replay.  The number of concurrent jobs varied, and other proof checks shared the machine.
+
+Across the twelve combinations, Wasmtime passed 4,156,416 cases, including 3,804 expected traps, and 3,581,256 live block checks.  The standard encodings of O0, O1, O2, O3, and Os each matched all 1,604 archived checksums for that profile.  Repeating the measurements at those five levels reproduced the published [corpus report](../../LeanExe/Optimization/corpus.csv) and [heap and instruction counts](counts.csv) byte for byte.
+
+A separate parser compared all 47,190 pairs of function bodies from the two local encodings across the six profiles.  Expanding the local declarations gave identical types in order.  All 10,812,795 instruction bytes matched.  The [runtime profile](runtime.md#corpus) changed the same 23 exports in 17 modules relative to O3.
+
 On a Ryzen 3 PRO 7330U, the per-module `opt-check` and `opt-replay` targets covered the 20 modules in the [batch table](batches.csv) plus `fft`, `fftbridge`, `liblinalgchannel32`, `signed`, and `wgsl`.  The digests of all 300 Wasm files and their proof sources and inventories matched the [file table](kernel.csv.gz).  For each profile and encoding, Lean checked 1,003 theorems, including 928 named transfers, and Wasmtime ran 15,018 cases on 193 exports with one expected trap and 6,979 allocation checks.  The [375 supplementary cases](#execution-checks) reproduced all twelve archived reports.  Lean checked and replayed the [38 batch proofs](batches.md#proof) for each runtime encoding.
 
 ### Files read during elaboration

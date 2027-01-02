@@ -28,6 +28,8 @@ Median peak resident memory fell from 113,244 to 15,848 KiB on Ryzen, from 110,3
 
 With 32 KiB of input, loading once instead of before each call saved 28.02% to 32.65% across 96 calls.  With three calls the differences were 1.25% to 1.79%, and two identical scripts differed by 0.96% on the X925.  All four schedules use the same Wasm file.
 
+A [repeat on Ryzen](session-repeat.json.gz) at [9b119547b](https://github.com/exaspec/leanexe/tree/9b119547b698bc7b538e7fbcd5b955aa090db6b8) used the same Wasm module, host, input bytes, and command sequences.  All 47,232 calls in 1,152 processes passed.  Across 96 calls on 1 MiB, loading once reduced median process time from 61.602 to 13.240 ms and median peak resident memory from 113,156 to 15,788 KiB.  The duplicate run took 13.243 ms.
+
 ## Calls from Wasmtime
 
 In a [Wasmtime session](../../hosts/wasmtime-host.c), `file-u64 0` reads a file of words, allocates an array in the module, and saves its pointer in slot 0.  Each `arg-ptr 0` passes that pointer to the next export.  Further cycles need only the six `arg-ptr` and `call` commands.

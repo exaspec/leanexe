@@ -93,6 +93,8 @@ The controls compare profiles that emitted identical files for the same input.  
 
 In the [results table](runtime-times.csv), the `repeat` columns use the pooled controls.  The `separate` columns use each trial's controls.  Using separate controls reduces the O2 count by one on both Arm cores and the O3 count by one on the A725.  Both methods identify the same 20 inputs with improvements over both profiles on every CPU.
 
+In [two further trials](runtime-repeat.json.gz) on the same Ryzen core at [9b119547b](https://github.com/exaspec/leanexe/tree/9b119547b698bc7b538e7fbcd5b955aa090db6b8), the digests of the Wasm files and the Wasmtime host matched the earlier records.  With thresholds of 0.82% and 0.67%, runtime again reduced time on the same 22 of 28 inputs against both O2 and O3.  One more input, `fold.words`, met the criterion against O3 alone, with savings of 1.34% and 0.89%.  O2 and O3 emitted identical files for this input.  The difference between those two comparisons measures timing variation.
+
 ## Corpus
 
 The [per-module report](runtime.csv) identifies the changed exports among 7,865 functions and gives proof and test counts and the digest of each file.  The loop rule changed 20 exports and the call rule changed three.  For each [encoding](grouped.md), the Wasm files, proof sources, proof inventories, and case results matched byte for byte across x86-64 and AArch64.  The [replay results](verification.md) include all six profiles.

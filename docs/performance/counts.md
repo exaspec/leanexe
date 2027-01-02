@@ -38,7 +38,9 @@ The [LCG](../../Library/Random/Lcg/Program.lean) calls `step` once per iteration
 
 [Insertion sort](../../Library/Sorting/Insertion/Program.lean) compared 8,386,560 pairs on the longer input.  Each access to an earlier element read the array length and the element.  Inserting values shifted 4,136,743 words.  Moving to larger blocks copied another 4,594.  O2 executed four fewer instructions than O1 on this input.  Relative to the canonical file, the [O2 times](baseline.md#time-per-call) rose on the Cortex-X925 and fell on the Cortex-A725.
 
-Each inner iteration of [`linear32`](../../Library/Numerics/LinearAlgebra/Binary32/Program.lean) loaded two array lengths and two values.  Consecutive matrix reads in the inner loop at width 768 were 6,144 bytes apart.  [Layer normalization](../../Demos/Gpt32/Program.lean) read each element of the row once for the mean and twice for the variance, with a length check for every read.  At width 768, repeating the two sums for each output took 1,179,648 loop iterations and the normalization used 768 square roots.  Computing the statistics once per row would take 1,536 iterations and one square root.  A proof would need to preserve each sum's order and justify reuse across the intervening stores.
+Each inner iteration of [`linear32`](../../Library/Numerics/LinearAlgebra/Binary32/Program.lean) loaded two array lengths and two values.  At width 768, consecutive matrix reads in the inner loop were 6,144 bytes apart.  For each output, [layer normalization](../../Demos/Gpt32/Program.lean) read each element once for the mean and twice for the variance.  The two sums took 1,179,648 iterations per row, and normalization used 768 square roots.
+
+The [verified replacements](numerical.md#proofs) read adjacent weights in pairs and compute the normalization statistics once per row.  At width 768 the two sums take 1,536 iterations, and normalization uses one square root.  The [counts for the new files](numerical-counts.csv) include the cost of initializing the destination.
 
 ## Runtime profile
 

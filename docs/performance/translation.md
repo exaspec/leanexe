@@ -134,4 +134,4 @@ The last four columns sum wall times for the four example proofs and the runtime
 
 ## Other targets
 
-The public proofs use the Wasm semantics.  A native proof would need to cover the final bytes at their load addresses, the calling convention, memory preconditions, termination, and faults.  The [AArch64 experiment](../nocompiler.md#proposed-package) compares function outputs when both runs finish.  The proposed package would also need to establish those execution and image properties.
+The checker uses Wasm semantics.  For [a counted register loop](registers.md#proofs-and-file-checks), separate AArch64 and x86-64 proofs identify both implementations in the linked executable and establish their results under the entry conditions of each machine.  The [NoCompiler experiment](../nocompiler.md#proposed-package) compares function outputs when both runs finish.  A native checker for general proposals would also need proofs of the loaded bytes, termination, and fault behavior.

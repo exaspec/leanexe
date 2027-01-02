@@ -2916,6 +2916,33 @@ repeats them directly on the same binaries.
 | `x86-functions` | All-input return proofs for four function files and their linked symbols, 538 native calls and a proof audit |
 | `x86-examples` | Fixed-input ELF execution, file theorems and proof audits |
 
+### Kernel replay
+
+On a Ryzen 3 PRO 7330U, `make x86-check` took 75 minutes 44 seconds
+at [9b119547b](https://github.com/exaspec/leanexe/tree/9b119547b698bc7b538e7fbcd5b955aa090db6b8).
+All 37 axiom audits passed.  After that check and
+[`make perf-registers`](performance/registers.md#proofs-and-file-checks),
+a separate [kernel replay](../tests/verified/replay.py) covered all 963
+`DirectX86` modules, `LeanExe.Elf64`, `LeanExe.FileNat`, and
+`LeanExe.FileNat.Bytes`.  The combined [axiom audit](../tests/verified/AllAxioms.lean)
+imported the same 966 modules and their dependencies.  It reached
+157,071 constants from 100,300 project declarations and found only
+`propext`, `Classical.choice`, and `Quot.sound`.
+
+The original proof for [the binary64 sum object](../x86/DirectX86/SumFpObject.lean)
+passed elaboration and exhausted the stack during replay.  With the
+[new proof of the section length and contents](#what-the-command-file-proofs-establish),
+the same object took 571 seconds to check and 476 seconds to replay
+with the original 64 MiB stack.  The focused audit covered 8,556 project
+declarations.  On a checked build, the following commands rebuild the
+executable and its proofs, then replay and audit the object proof.
+
+```sh
+make x86-sumfp-proof
+lake -d x86 env tests/verified/checked-env.sh uv run tests/verified/replay.py 1 DirectX86.SumFpObject
+lake -d x86 env tests/verified/checked-env.sh lean -j1 --run tests/verified/AllAxioms.lean --only DirectX86.SumFpObject
+```
+
 ## Running sums over parsed words
 
 The C drivers in these examples parse each line and print the result.

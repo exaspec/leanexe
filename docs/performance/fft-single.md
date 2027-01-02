@@ -92,8 +92,28 @@ taskset -c 6 .lake/build/bin/public-plan paired
 
 ## Large forward transforms
 
-`make fft-large-bench FFT_CPU=19` runs the same six variants at 65,536, 262,144, and 1,048,576 points.  The batches contain 16, 8, and 4 calls, respectively.  The test uses the existing isolated libraries and writes `build/fft/large-19.json`.  The [CUDA comparison](fft-ptx.md#gb10-results) checks the input and expected result digests against those of the CPU runs.  Its full time includes the host copy and transfers.
+`make fft-large-bench FFT_CPU=19` uses batches of 16, 8, and 4 calls at 65,536, 262,144, and 1,048,576 points.  It builds the same isolated libraries and writes `build/fft/large-19.json`.  The [GPU comparison](fft-ptx.md#gb10-results) uses the same inputs and expected results.  All three CPU runs at [9b119547b](https://github.com/exaspec/leanexe/tree/9b119547b698bc7b538e7fbcd5b955aa090db6b8) used identical Wasm files and plans.  O3 and the runtime profile produced identical bytes for this module.
+
+Median milliseconds per transform include packing and readout for both prepared files and input copying for FFTW and RustFFT.  The O3 timer covers the call, including plan construction.  The [measurement procedure](#measurement) separates setup and execution.
+
+| CPU | Points | O3 | Prepared scalar | Prepared SIMD | FFTW | RustFFT |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ryzen | 65,536 | 17.153 | 2.693 | 1.263 | 0.284 | 0.269 |
+| Ryzen | 262,144 | 79.739 | 14.413 | 8.337 | 1.449 | 1.738 |
+| Ryzen | 1,048,576 | 427.791 | 66.827 | 44.555 | 11.491 | 11.086 |
+| A725 | 65,536 | 35.938 | 11.513 | 5.741 | 0.889 | 0.919 |
+| A725 | 262,144 | 159.695 | 51.906 | 25.751 | 4.262 | 4.233 |
+| A725 | 1,048,576 | 704.082 | 231.437 | 114.919 | 21.994 | 19.878 |
+| X925 | 65,536 | 15.250 | 3.714 | 1.852 | 0.282 | 0.324 |
+| X925 | 262,144 | 67.297 | 16.601 | 8.241 | 1.416 | 1.531 |
+| X925 | 1,048,576 | 302.324 | 74.372 | 37.083 | 8.026 | 7.377 |
+
+The median paired saving from SIMD relative to prepared scalar arithmetic ranged from 33% to 53% across the two halves of the 24 rounds.  The largest absolute median paired difference between the two scalar runs was 0.103%.  Across the nine comparisons, the SIMD file took 3.88 to 6.58 times as long as FFTW and 4.02 to 6.25 times as long as RustFFT.  FFTW produced up to 13 distinct results for one input across processes.  Every component from both libraries differed from Lean by less than 0.56% of the [comparison tolerance](fft-simd.md#native-comparisons).
+
+At 1,048,576 points the median time spent packing and reading the SIMD data was 3.18 ms on Ryzen, 5.56 ms on the A725, and 3.62 ms on the X925.  With the plan installed, the prepared files used 30 MiB of linear memory and made no guest allocations.  A separate O3 call including input placement allocated four blocks and released two.  Median peak process RSS was 119 to 122 MiB for SIMD, 207 to 208 MiB for O3, 52 to 54 MiB for FFTW, and 114 to 115 MiB for RustFFT.  The RustFFT caller supplied 16 MiB of scratch storage.
+
+For this length the [interpreter](#plan-preparation) took 15.8 to 17.0 s to generate the plan.  Installing it took 3.48 to 4.77 ms.  Median planning time ranged from 375 to 1,041 ms for FFTW and 14 to 26 ms for RustFFT, including the RustFFT scratch allocation.  The [measurements](fft-large.json.gz) and [summary](fft-large.csv) give the per-CPU times.
 
 ```sh
-uv run tests/performance/paired.py build/fft/large-19.json --csv build/fft/large.csv
+uv run tests/performance/paired.py docs/performance/fft-large.json.gz --csv build/fft-large.csv
 ```

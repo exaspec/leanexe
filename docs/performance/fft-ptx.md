@@ -37,7 +37,7 @@ The [host](../../tests/fft/radix.c) sets `a[0] = 0` and computes each 32-bit ind
 
 [The file theorems](../../tests/fft/RadixFiles.lean) check the UTF-8 bytes and use the parser's round-trip proof to establish these statements for the decoded PTX.  [The audit](../../tests/fft/RadixAudit.lean) compares the embedded bytes with both files and checks that each theorem applies the reviewed proof.  Replacing the first `mul.rn.f64` with `add.rn.f64` in a copy made Lean reject `radix.encoded`.  Changing the shift count from 32 to 31 made Lean reject `gather.encoded`.  [The CUDA assumptions](../trusted-base.md#ptx-ptx-kernels) cover the C host, compiler, driver, and device.
 
-On the GB10 the file proofs for the 3,619-byte general stage and 3,510-byte first stage took 6.61 seconds after building their imports.  Replay took 6.09 seconds, the axiom walk 7.99, and the byte and statement checks 2.55.  The audit reached 101,689 constants and found only `propext`, `Classical.choice`, and `Quot.sound`.  The test also replayed 29 supporting modules.
+On the GB10 the file proofs for the 3,619-byte general stage and 3,510-byte first stage took 6.38 seconds after building their imports.  Replay took 5.65 seconds, the axiom walk 7.84, and the byte and statement checks 2.71.  The audit reached 101,719 constants from 41,610 project declarations and found only `propext`, `Classical.choice`, and `Quot.sound`.  The test also replayed 29 supporting modules.
 
 ## Measurement
 
@@ -49,31 +49,34 @@ The host allocates two device rows, one saved device row, and a plan of `16 × (
 
 ## GB10 results
 
-In the earlier [host-permutation measurements](https://github.com/exaspec/leanexe/tree/171bedc60be56dfa4ce81df7492bb9b7f4239608), both images matched Lean bit for bit at all 21 initial permutations and 210 stages.  The [signals](../../tests/TestSupport/FftSignal.lean) include signed zero, subnormal components, and components of magnitude `10^280`.  The test used CUDA 13.0 on an NVIDIA GB10.  Each image used 28 registers per thread and zero bytes of local memory.
+At [9b119547b](https://github.com/exaspec/leanexe/tree/9b119547b698bc7b538e7fbcd5b955aa090db6b8), the GB10 matched Lean bit for bit on 21 input lengths and 210 stages for each input order and compilation mode.  The [signals](../../tests/TestSupport/FftSignal.lean) include signed zero, subnormal components, and components of magnitude `10^280`.  The general stage used 28 registers per thread and the indexed first stage used 26.  Both used zero bytes of local memory.
 
-The table gives median microseconds per forward transform.  Both GPU columns use the cubin.  The full time includes the CPU permutation.  The [single-row CPU measurements](fft-single.md#measurements-on-three-cpus) used one Cortex-X925 core on the same machine.  They include packing and readout for Wasm and reloading for the native libraries.  Input and expected result hashes agree at every common length.  The GPU and CPU runs used separate timing sessions.
+For 1,048,576 points, moving bit reversal to the first GPU stage reduced CPU packing from 4.70 ms to 0.47 ms.  The full call fell from 7.88 ms to 3.78 ms.  The median paired saving was 51.82%, with an interquartile range of 51.60% to 52.42%.  When the row was already on the device in bit-reversed order, the ordinary first stage was faster.  Starting with the original order cost 4.64% more time in the resident test.
 
-| Points | GPU full | CPU permutation | GPU resident | Wasm SIMD | FFTW | RustFFT |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 16 | 15.73 | 0.03 | 13.43 | 0.44 | 0.06 | 0.06 |
-| 64 | 19.83 | 0.06 | 19.42 | 1.13 | 0.14 | 0.17 |
-| 256 | 27.51 | 0.19 | 28.76 | 4.35 | 0.48 | 0.65 |
-| 1,024 | 47.91 | 0.69 | 43.04 | 19.42 | 2.25 | 3.11 |
-| 4,096 | 66.08 | 2.76 | 51.28 | 89.01 | 11.02 | 15.42 |
-| 16,384 | 90.14 | 16.50 | 59.57 | 408.19 | 57.31 | 70.78 |
-| 65,536 | 231.08 | 83.49 | 103.90 | 1,857.06 | 282.63 | 324.14 |
-| 262,144 | 1,071.94 | 623.54 | 301.81 | | | |
-| 1,048,576 | 7,733.16 | 4,690.68 | 2,585.24 | | | |
+The table gives median microseconds per forward transform.  The four CUDA columns use cubins and distinguish where bit reversal occurs.  The resident test with CPU reversal starts with a permuted row on the device.  The last three columns use one Cortex-X925 core on the same machine, including packing and readout for Wasm and reloading for FFTW and RustFFT.  The CPU times come from the [large transform test](fft-single.md#large-forward-transforms) for 65,536 points and above, and the [single transform test](fft-single.md#measurement) for smaller inputs.  Input and expected result hashes matched between host and device tests.
 
-The first measured length at which the full CUDA call took less time than Wasm SIMD was 4,096.  FFTW and RustFFT were faster through 16,384.  At 65,536 the full CUDA call took 18% less time than FFTW and 29% less than RustFFT.  Across the nine lengths and both modes, the largest absolute median paired difference was 1.19% between the driver and cubin images and 1.68% between the two measurements of the same cubin.
+| Points | Full, CPU reversal | Full, GPU reversal | Resident, CPU reversal | Resident, GPU reversal | Wasm SIMD | FFTW | RustFFT |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 16.03 | 16.01 | 14.10 | 14.10 | 0.44 | 0.06 | 0.06 |
+| 64 | 22.59 | 22.62 | 20.22 | 20.23 | 1.13 | 0.14 | 0.17 |
+| 256 | 29.38 | 28.81 | 30.01 | 30.05 | 4.35 | 0.49 | 0.67 |
+| 1,024 | 48.11 | 47.32 | 43.04 | 43.04 | 19.42 | 2.25 | 3.02 |
+| 4,096 | 65.77 | 63.45 | 51.29 | 51.29 | 88.89 | 11.01 | 15.28 |
+| 16,384 | 89.85 | 75.65 | 59.56 | 59.56 | 408.41 | 57.55 | 69.27 |
+| 65,536 | 229.32 | 157.92 | 103.54 | 104.83 | 1,852.42 | 281.64 | 323.57 |
+| 262,144 | 1,066.28 | 512.33 | 292.33 | 301.59 | 8,241.00 | 1,415.56 | 1,531.20 |
+| 1,048,576 | 7,882.98 | 3,784.70 | 2,733.63 | 2,859.41 | 37,083.19 | 8,025.97 | 7,377.31 |
 
-At 1,048,576 points the CPU permutation accounted for 61% of the full time.  The 25th and 75th percentiles were 7.65 and 7.75 ms for the full call and 2.584 and 2.586 ms for the resident call.  The host requested 56 MiB plus 320 bytes on the device and 32 MiB of page-locked memory.  Peak process RSS was 171.8 MiB, including test data.
+The first measured length at which the full CUDA call took less time than Wasm SIMD was 4,096.  FFTW and RustFFT were faster through 16,384.  At 65,536 the full call with GPU reversal took 44% less time than FFTW and 51% less than RustFFT.  Across all nine lengths, input orders, and transfer modes, the largest absolute median paired difference was 0.58% between driver and cubin images and 0.63% between two runs of the same cubin.
 
-The table excludes setup.  Assembly took 8.26 ms, and median CUDA initialization took 235 ms.  For the longest row the Lean input generator took 3.23 s to build the coefficient and parameter arrays.  The host built the index array in 1.43 ms and spent 18.9 ms allocating buffers and uploading the plan and saved row.
+At the largest length the host requested 56 MiB plus 320 bytes of device storage for the rows and plan, 4 MiB on the device for the optional index table, and 32 MiB of page-locked host memory.  Peak process RSS was 177.7 MiB, including test data.
 
-[The raw observations](fft-ptx.json.gz) include CUDA events, the order of each round, process times, memory use, file hashes, and all 21 lengths.  [The summary program](../../tests/performance/fft_ptx.py) checks the order balance, recomputes the medians, and matches the signals with [the CPU archive](fft-single.json.gz).  The [CSV table](fft-ptx.csv) uses nanoseconds.
+Setup lies outside the table.  Assembly took 8.38 ms for the general stage and 7.14 ms for the indexed first stage.  Median CUDA initialization took 235 ms.  For the largest length, the Lean interpreter took 3.21 s to generate coefficients and stage parameters and 7.25 s to generate the reference indices.  The C host built its index array in 1.69 ms, allocated buffers and installed the plan in 12.61 ms, and allocated and uploaded the optional index table in 0.28 ms.
+
+[The raw observations](fft-ptx.json.gz) include CUDA events, the order of each round, process times, memory use, file hashes, and all 21 lengths.  [The summary program](../../tests/performance/fft_ptx.py) checks the order balance, recomputes the medians, and matches the signals with the CPU measurements for [short transforms](fft-ptx-cpu.json.gz) and [large transforms](fft-large.json.gz).  The [CSV table](fft-ptx.csv) uses nanoseconds.
 
 ```sh
 uv run tests/performance/fft_ptx.py docs/performance/fft-ptx.json.gz \
-  --single docs/performance/fft-single.json.gz --csv build/fft-ptx.csv
+  --single docs/performance/fft-ptx-cpu.json.gz --large docs/performance/fft-large.json.gz \
+  --csv build/fft-ptx.csv
 ```

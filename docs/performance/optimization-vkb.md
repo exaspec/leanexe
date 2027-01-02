@@ -45,6 +45,8 @@ The producer can measure a verified composition against O3, the individual files
 
 At [the tested revision](https://github.com/exaspec/leanexe/tree/06eb92b484afbe96a47640e72f8271fe0873553e), the public checker accepted 35 privately proposed files for two modules.  The 1,205 named specification transfers count a specification once per file.  All 13,160 registered cases matched O3, including 15 traps.  The runs included 8,205 allocation checks.  Summed over files, Lean took 1,686 seconds to check the proofs, 1,183 to replay them, 245 to audit axioms, and 97 to check statements.
 
+On a Ryzen 3 PRO 7330U at [9b119547b](https://github.com/exaspec/leanexe/tree/9b119547b698bc7b538e7fbcd5b955aa090db6b8), the public checker in a separate checkout reconstructed all 35 proofs from the supplied Wasm files and ordered edits.  The O3 files and generated Lean sources matched the AArch64 originals byte for byte.  All 1,205 transfers and 70 batch proofs passed kernel replay and the axiom and statement checks.  Wasmtime reproduced all 13,160 outcomes and 8,205 allocation checks.
+
 For each workload and CPU the producer chose one file on a smaller input before testing on a larger one.  Each test used two blocks of balanced rounds and a duplicate O3 file.  The table reports the smaller saving of the two blocks.  Within a block each measured export contributes its median paired percentage saving in call time with equal weight.  Setup and compilation lie outside the call timer.
 
 | CPU | First workload, two exports | Second workload, one export |

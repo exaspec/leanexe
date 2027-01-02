@@ -55,6 +55,8 @@ Across the twelve combinations, Wasmtime passed 4,156,416 cases, including 3,804
 
 A separate parser compared all 47,190 pairs of function bodies from the two local encodings across the six profiles.  Expanding the local declarations gave identical types in order.  All 10,812,795 instruction bytes matched.  The [runtime profile](runtime.md#corpus) changed the same 23 exports in 17 modules relative to O3.
 
+For each runtime encoding, the [separate imports](masters.md#reproduction) supplied 637 additional specifications.  Lean also checked the exact initial heap bounds for all 319 registered modules and for Fma, Uscale, and Kalman.
+
 On a Ryzen 3 PRO 7330U, the per-module `opt-check` and `opt-replay` targets covered the 20 modules in the [batch table](batches.csv) plus `fft`, `fftbridge`, `liblinalgchannel32`, `signed`, and `wgsl`.  The digests of all 300 Wasm files and their proof sources and inventories matched the [file table](kernel.csv.gz).  For each profile and encoding, Lean checked 1,003 theorems, including 928 named transfers, and Wasmtime ran 15,018 cases on 193 exports with one expected trap and 6,979 allocation checks.  The [375 supplementary cases](#execution-checks) reproduced all twelve archived reports.  Lean checked and replayed the [38 batch proofs](batches.md#proof) for each runtime encoding.
 
 ### Files read during elaboration

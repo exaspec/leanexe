@@ -41,6 +41,30 @@ The [direct x86-64 proof](../direct-x86.md#supported-wasm-and-verification-scope
 
 On a Ryzen 3 PRO 7330U, the per-module `opt-check` and `opt-replay` targets covered `fft` and `fftbridge` in both encodings across all six profiles.  All 24 Wasm files, proof sources, and inventories matched the [file table](kernel.csv.gz).  For each combination, all 230 calls across five exports passed the result and allocation checks.  Replay checked 198 named transfers and six general theorems per combination.  The counts of declarations and dependencies matched the GB10 for all 24 files.
 
+## Checks at 9b119547b
+
+On the GB10, `make verification-record WORKERS=8` at [9b119547b](https://github.com/exaspec/leanexe/tree/9b119547b698bc7b538e7fbcd5b955aa090db6b8) took 22,340 seconds while the Wasm checks ran in another checkout.  Lean replayed all 5,197 modules of the checked build, including 57 additions since [the FFT run](#fft-and-simd-checks).  The main axiom audit covered 4,692 modules and reached 631,621 constants from 545,732 project declarations.  The [197 additional audits](standalone-perf2.csv) covered the remaining 505 modules.  All audits found only `propext`, `Classical.choice`, and `Quot.sound`.  The table gives the `AUDIT_MODULES` argument of each `make axioms-modules` command and the two counts for that invocation.  The imports overlap.
+
+All 319 canonical Wasm files, the shared case list, and all 4,355 export coverage records matched `5f4ff899e`.  Wasmtime and native AArch64 each passed 336,854 shared cases.  The aligned executables passed 1,024 shared cases.  The 325 native executables differed from their predecessors in 3,649 bytes, all in temporary CompCert object names outside the loadable segments.  The 1,950 accompanying files matched.
+
+On a Ryzen 3 PRO 7330U, the per-module `opt-check` and `opt-replay` targets covered the 20 modules in the [batch table](batches.csv) plus `fft`, `fftbridge`, `liblinalgchannel32`, `signed`, and `wgsl`.  The digests of all 300 Wasm files and their proof sources and inventories matched the [file table](kernel.csv.gz).  For each profile and encoding, Lean checked 1,003 theorems, including 928 named transfers, and Wasmtime ran 15,018 cases on 193 exports with one expected trap and 6,979 allocation checks.  The [375 supplementary cases](#execution-checks) reproduced all twelve archived reports.  Lean checked and replayed the [38 batch proofs](batches.md#proof) for each runtime encoding.
+
+### Files read during elaboration
+
+The [shared file reader](../../LeanExe/FileNat/Bytes.lean) combines adjacent digits, starting in base 256 and squaring the base at each round.  [`natOfBytesPaired_eq`](../../LeanExe/FileNat.lean) proves equality with the original little-endian conversion.  The length distinguishes files that differ only by trailing zeros.
+
+The [file inventory](file-inputs.csv) covers 141 uses of `file_nat%` in 84 Lean sources.  The [ESP32-C3 suffix proof](../../tests/baremetal/Esp32Tail.lean) checks the final 240 bytes of each of two images, giving 142 comparisons in all.  A separate program assembled each number from the file in groups of eight bytes.  Every number and length matched the declarations in the corresponding compiled Lean module.  A declaration that stores both values appears in both the `numeral` and `length` columns.  The 128 distinct files, identified by host architecture and path, totaled 4,394,890 bytes.
+
+Tests on the AArch64 division image, ESP32-C3 firmware, and the [AArch64 register loop](registers.md#proofs-and-file-checks) each detected an appended zero, reversed bytes, and a changed final byte.
+
+The [x86-64 replay](../direct-x86.md#kernel-replay) covered the file reader, ELF parser, and all 963 modules of the back end.  The revised proof derives the text length from the ELF section and checks consecutive groups of instructions.  The 231,517 instruction bytes of the binary64 sum object stayed unchanged.
+
+### Emulator and hardware coverage
+
+The AArch64 model agreed with QEMU on 11,800 cases.  The [Cortex-M7](../m7-bare-metal.md#validating-the-model-against-the-processor) tests with seeds 1 and 20261107 each checked 7,869 cases of 39 instruction forms and 330 division cases, including division path lengths.  The RV32 tests covered 7,068 instruction cases and 101,589 code generator cases.  The [battery management system](../rv32-bare-metal.md#the-images-on-qemus-sifive_e) matched all 261 Lean answers in 33 scenarios under QEMU.  Four further scenarios require board resets.  A proof of the complete RV32 image for this program remains open.
+
+No boards were connected for this run.  The seven M7 timing estimates use new traces with the earlier calibration.  The physical M7 instruction comparison, cycle-counter measurements, UART diagnostics, and [ESP32-C3](../rv32-bare-metal.md#the-esp32-c3-board) serial tests remain untested on this revision.
+
 ## Execution checks
 
 For O0, O1, O2, O3, and Os with standard local declarations, the second AArch64 run reproduced the [original corpus](../../LeanExe/Optimization/corpus.md).  All 1,595 Wasm files, their Lean proof sources and inventories, the shared case list, and the execution and counter records matched the SHA-256 digests archived for [`mem`](https://github.com/exaspec/leanexe/tree/dacf4ea8c2cc0228a8a2387bb2d4d2caaff872a2).
